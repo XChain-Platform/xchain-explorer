@@ -47,8 +47,8 @@ all. That is not a failed comparison, it is a refusal to mint evidence: the
 probe rejects a run where no stylesheet matched `SHEET`, where a sheet was
 unreadable, where a first-party linked sheet did not load, was absent from
 `document.styleSheets`, or loaded no rules, where the rule snapshot came back empty, where the render census
-matched no anchor, where the browser had no Typed OM `computedStyleMap` for the
-layout-derived keys, where a declared-path longhand is empty with no readable
+matched no anchor outside `body` and the shared nav/footer shell, where the browser had no Typed OM
+`computedStyleMap` for the layout-derived keys, where a declared-path longhand is empty with no readable
 owning shorthand, or where the Bootstrap mode witness on `body` does not change.
 A comment-only component sheet on the probe's empty-by-design list may load with zero rules; a disk-backed unit test
 pins that list exactly so new or newly populated sheets cannot drift through the exemption.

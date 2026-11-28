@@ -54,7 +54,7 @@ function anchors(value, label) {
   const match = /^(\d+)\/(\d+)$/.exec(value);
   if (!match) fail(`${label} must have matched/total form`);
   const matched = Number(match[1]), total = Number(match[2]);
-  if (matched < 1 || matched > total) fail(`${label} has an invalid matched count`);
+  if (matched < 2 || matched > total) fail(`${label} has an invalid matched count`);
   if (total !== probeSchema.anchors.count)
     fail(`Render census anchor count (${total}) incompatible with current probe (${probeSchema.anchors.count})`);
   return { matched, total };

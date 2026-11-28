@@ -38,6 +38,7 @@ const { announceRollback, noteShortFetch } = rollback;
 // The ceiling and rewind of the two (block, action_index) cursors (pair_cursor.js).
 const { deliveredBlock, lowerPairCursor } = require('./pair_cursor.js');
 const verifyDelivered = require('./delivered_identity.js');
+const { identityOf } = require('../../db/connection/block_identity.js');
 
 class CoinPass {
 
@@ -222,14 +223,13 @@ function trimHistory(history, tip) {
         if (height <= tip - HISTORY_DEPTH) history.delete(height);
 }
 
-// Remember each announced block's hash so a later poll can tell a replaced height
-// from an unchanged one.
+// Remember each announced block's identity so a later poll can detect replacement.
 function rememberBlocks(prev, blocks) {
     const history = historyOf(prev);
     for (const block of blocks) {
         const height = Number(block.block_index);
         const entry  = history.get(height);
-        history.set(height, { hash: block.block_hash || null, firstAction: entry ? entry.firstAction : null });
+        history.set(height, { hash: identityOf(block), firstAction: entry ? entry.firstAction : null });
     }
     if (blocks.length) trimHistory(history, Number(blocks[blocks.length - 1].block_index));
 }
@@ -275,7 +275,7 @@ async function findForkPoint(detector, config, prev) {
     if (!heights.length) return null;
     const lowest = heights[0];
     const rows   = await detector.db.getBlocksSince(config, lowest - 1, HISTORY_DEPTH * 2) || [];
-    const now    = new Map(rows.map((row) => [Number(row.block_index), row.block_hash || null]));
+    const now    = new Map(rows.map((row) => [Number(row.block_index), identityOf(row)]));
     for (const height of heights) {
         if (!now.has(height)) return height;
         const known = history.get(height).hash;

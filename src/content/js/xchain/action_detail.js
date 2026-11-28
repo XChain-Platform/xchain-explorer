@@ -184,8 +184,8 @@ function actionDetail_renderMarketActions(html, action, info, coin){
         // Both link legs are ACTION indexes on their own chains (links.coin1_action_index /
         // coin2_action_index, indexer db.js createLink), not tickers, so /token/ opened a token
         // search for a number. showLinkDetails already uses /action/ for these two.
-        html += info.coin1 + ' action ' + formatLink('/' + networkCoin(info.coin1) + '/action/' + info.coin1_action_index, info.coin1_action_index) + ' to ';
-        html += info.coin2 + ' action ' + formatLink('/' + networkCoin(info.coin2) + '/action/' + info.coin2_action_index, info.coin2_action_index);
+        html += escapeHtml(info.coin1) + ' action ' + formatLink('/' + networkCoin(info.coin1) + '/action/' + info.coin1_action_index, info.coin1_action_index) + ' to ';
+        html += escapeHtml(info.coin2) + ' action ' + formatLink('/' + networkCoin(info.coin2) + '/action/' + info.coin2_action_index, info.coin2_action_index);
     }
     if(action=='LIST'){
         let fmt = isNull(info.action_format) ? null : Number(info.action_format);

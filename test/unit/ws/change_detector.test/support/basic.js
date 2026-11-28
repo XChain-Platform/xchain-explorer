@@ -206,6 +206,7 @@ function registerDispenseLifecycle() {
         it('emits DISPENSE for DISPENSE action', async function () {
             const action = { action_index: 501, action: 'DISPENSE', source: '1abc', status: 'valid' };
             const db = createMockDb({ blockIndex: 100, actionIndex: 501, actions: [action] });
+            db.getDispenseDispenserIndex = sinon.stub().resolves(41);
             const cd = new ChangeDetector({ db, pollInterval: 60000 });
             cd.state['BTC'] = { blockIndex: 100, actionIndex: 500, initialized: true };
 

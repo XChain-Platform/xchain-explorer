@@ -153,4 +153,11 @@ describe('theme parity baselines: the classic record and the validator self-test
         assert.equal(run.status, 0, run.stderr);
         assert.match(run.stdout, /capture-baseline self-test: \d+ passed, 0 failed/);
     });
+
+    it('rejects a capture whose only matched anchor is body', function () {
+        const baseline = readBaseline('baseline-2026-10-20.json');
+        const page = baseline.pages[Object.keys(baseline.pages)[0]];
+        page.anchors = `1/${probeSchema.anchors.count}`;
+        assert.throws(() => validateBaseline(baseline), /invalid matched count/);
+    });
 });

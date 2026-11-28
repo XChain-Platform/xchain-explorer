@@ -119,6 +119,20 @@ describe('ANCHOR v3 folded verdict render', function(){
         expect($('#anchor-identity .anchor-status-badge').text()).to.equal('valid');
     });
 
+    it('uses neutral empty-fold wording for v3 while preserving the v0 incomplete warning', function(){
+        for(const status of ['valid', 'invalid: SECTION_COUNT (empty fold)']){
+            const folded = Object.assign({}, FOLDED, { chain: null, sections: [], status });
+            const $ = render(folded);
+            expect($('#anchor-sections').text()).to.contain('folded anchor carried no checkpoint sections');
+            expect($('#anchor-sections').text()).not.to.contain('incomplete read');
+            expect($('#anchor-identity .anchor-status-badge').text()).to.equal(status);
+        }
+        const legacy = Object.assign({}, FOLDED, {
+            version: 0, chain: null, sections: [], status: 'invalid: incomplete'
+        });
+        expect(render(legacy)('#anchor-sections').text()).to.contain('incomplete read');
+    });
+
     it('scopes verdicts from row attributes rather than sibling version bytes', function(){
         const mixedVersions = Object.assign({}, FOLDED, {
             sections: CHECKPOINTS.map(s => Object.assign({}, s)).concat([

@@ -16,6 +16,8 @@
 
 'use strict';
 
+const { identityOf } = require('../../db/connection/block_identity.js');
+
 async function verifyDelivered(detector, config, prev) {
     if (prev.pendingReorg || typeof detector.db.getBlockHashesSince !== 'function') return;
     const history = prev.history;
@@ -26,7 +28,7 @@ async function verifyDelivered(detector, config, prev) {
     const low = heights[0];
     const high = heights[heights.length - 1];
     const rows = await detector.db.getBlockHashesSince(config, low - 1, high - low + 1);
-    const current = new Map((rows || []).map((row) => [Number(row.block_index), row.block_hash || null]));
+    const current = new Map((rows || []).map((row) => [Number(row.block_index), identityOf(row)]));
     const replaced = heights.some((height) => {
         if (!current.has(height)) return true;
         const known = history.get(height).hash;

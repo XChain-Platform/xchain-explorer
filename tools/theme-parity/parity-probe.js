@@ -297,16 +297,16 @@ const probe = (function () {
   };
   // Count every layout key read as a used value because the browser has no Typed OM;
   // health() refuses such a capture, and the count stays out of `o` so hashes do not move.
-  const rendSnap = () => { const o = {}; let n = 0, untyped = 0;
-    for (const sel of A) { let el; try { el = document.querySelector(sel); } catch(e) {}
+  const rendSnap = () => { const o = {}; let n = 0, content = 0, untyped = 0;
+    for (const sel of A) { let el, els = []; try { els = document.querySelectorAll(sel); el = els[0]; } catch(e) {}
       if (!el) { o[sel+' | __absent'] = '1'; continue; }
+      if (sel !== 'body' && Array.from(els).some(e => !e.closest('nav.navbar, footer.footer'))) content++;
       n++; untyped += censusRead(o, sel+' | ', el, getComputedStyle(el)); }
-    return { o, n, total: A.length, untyped }; };
-  // Everything a capture can be wrong ABOUT, asked of the capture itself. A
-  // fingerprint of nothing is stable, so an empty snapshot and a healthy one
-  // are indistinguishable downstream: a fresh before/after pair taken on a page
+    return { o, n, content, total: A.length, untyped }; };
+  // Ask the capture what it can be wrong about: a fingerprint of nothing is stable.
+  // Empty and healthy snapshots are indistinguishable downstream: a pair taken on a page
   // that matched no sheet and no element agrees over nothing and reads as a
-  // parity pass. These are the signals ruleSnap/rendSnap already compute.
+  // parity pass; these are the signals ruleSnap/rendSnap already compute.
   const health = (mode, R, D) => {
     const bad = [];
     if (!R.sheets) bad.push(mode+': no stylesheet matched SHEET, so the rule layer read nothing');
@@ -318,7 +318,7 @@ const probe = (function () {
       +R.emptyDeclared.join(', '));
     if (R.untyped) bad.push(mode+': custom-property-only rules read '+R.untyped+' layout-derived keys through '
       +'getComputedStyle because this browser has no CSS Typed OM computedStyleMap; use one that has it');
-    if (!D.n) bad.push(mode+': the render census matched none of its '+D.total+' anchors');
+    if (!D.content) bad.push(mode+': the render census matched no anchor outside body and the nav/footer page shell');
     // Refuse used-value layout keys: they drift with page content and read as a CSS change.
     if (D.untyped) bad.push(mode+': the render census read '+D.untyped+' layout-derived keys through '
       +'getComputedStyle because this browser has no CSS Typed OM computedStyleMap; use one that has it');

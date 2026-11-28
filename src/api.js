@@ -248,8 +248,8 @@ if(vmQuery.isEnabled()){
     if(vmFault)
         log.error('VM_QUERY_REFUSING', {
             fault: vmFault,
-            detail: 'EXPLORER_VM_QUERY_ENABLED is set but contract simulation is refusing; check the deployed VM with ' +
-                'bin/check-explorer-vm-drift.sh, refresh it, then restart'
+            detail: 'EXPLORER_VM_QUERY_ENABLED is set but contract simulation is refusing; use the canonical Node runtime, ' +
+                'check the deployed VM, refresh it if needed, then restart'
         });
 }
 

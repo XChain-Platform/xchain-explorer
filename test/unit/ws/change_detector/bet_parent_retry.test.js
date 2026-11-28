@@ -61,7 +61,10 @@ describe('BET parent lookup retry', function () {
 });
 
 describe('lifecycle enrichment lookup retry', function () {
-    for (const action of ['DISPENSER_CANCEL', 'DISPENSER_EDIT', 'ORDER_MATCH', 'ATTEST']) {
+    for (const action of [
+        'DISPENSER_CANCEL', 'DISPENSER_EDIT', 'DISPENSE',
+        'DISPENSER_CLOSE', 'DISPENSER_EXPIRE', 'ORDER_MATCH', 'ATTEST'
+    ]) {
         it(`holds ${action} until its lifecycle lookup succeeds`, async function () {
             await expectLifecycleRetry(action);
         });
@@ -84,6 +87,13 @@ async function expectLifecycleRetry(action) {
         readers.getAttestationByActionIndex = lookup;
         lookup.onSecondCall().resolves({ version: 0, action_index: 501n, request_id: 'r', provider_id: 'p' });
         expected = 'ATTESTATION_REQUEST';
+    } else if (action === 'DISPENSE') {
+        readers.getDispenseDispenserIndex = lookup;
+        lookup.onSecondCall().resolves(41);
+    } else if (action === 'DISPENSER_CLOSE' || action === 'DISPENSER_EXPIRE') {
+        readers.getDispenserLifecycleDispenserIndex = lookup;
+        lookup.onSecondCall().resolves(41);
+        expected = action === 'DISPENSER_CLOSE' ? 'DISPENSER_CLOSED' : 'DISPENSER_EXPIRED';
     } else {
         readers.getValidDispenserMutationIndex = lookup;
         lookup.onSecondCall().resolves(41);
@@ -100,6 +110,11 @@ async function expectLifecycleRetry(action) {
     const events = detector.emit.getCalls().filter((call) => call.args[0] === 'lifecycle_event');
     expect(events.map((call) => call.args[2].type)).to.include(expected);
     expect(lookup.calledTwice).to.equal(true);
+    if (action === 'DISPENSE' || action === 'DISPENSER_CLOSE' || action === 'DISPENSER_EXPIRE') {
+        const event = events.find((call) => call.args[2].type === expected);
+        expect(event.args[2].data.dispenser_action_index).to.equal(41);
+        expect(event.args[2].channel).to.equal('dispenser');
+    }
 }
 
 // A BTC detector one row behind its tip, with that row and the given parent readers.

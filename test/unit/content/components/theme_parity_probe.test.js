@@ -317,7 +317,7 @@ describe('theme parity probe (behavioural)', () => {
 
   it('exports per-component selector coverage unioned across both modes', () => {
     const component = new URL('/components/stat-tile/component.css', FIRST_PARTY).href;
-    const win = page({ markup: '<div class="xc-stat-tile xc-night"></div>', sheets: [sheet(component, [
+    const win = page({ markup: '<div class="card xc-stat-tile xc-night"></div>', sheets: [sheet(component, [
       rule('.xc-stat-tile', { color: 'red' }),
       rule('[data-bs-theme="dark"] .xc-night', { color: 'white' }),
       rule('.xc-timeline-item', { color: 'blue' }),

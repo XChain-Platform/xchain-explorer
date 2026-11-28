@@ -43,17 +43,21 @@ const Database = proxyquire('../../../../src/db/index.js', {
 
 // Real indexer DDL, from the sibling repo in the platform monorepo checkout.
 const INDEXER_SQL_DIR = path.join(__dirname, '..', '..', '..', '..', '..', 'xchain-indexer', 'src', 'sql');
-const DDL_FILES = ['blocks.sql', 'index_transactions.sql'];
+const DDL_FILES = ['blocks.sql', 'index_transactions.sql', 'transactions.sql'];
 
 // Mechanical MariaDB -> SQLite translation. Touches ONLY type/engine syntax;
 // extractColumns() below asserts the column identifiers survive unchanged.
-function toSqlite(ddl) {
-    return ddl
+function toSqlite(ddl, table) {
+    let translated = ddl
         .replace(/BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY/g, 'INTEGER PRIMARY KEY AUTOINCREMENT')
         .replace(/BIGINT UNSIGNED/g, 'BIGINT')
+        .replace(/MEDIUMTEXT CHARACTER SET \w+ COLLATE \w+/g, 'TEXT')
         .replace(/\) ENGINE=\w+[^;]*;/g, ');')
         // SQLite has no prefix indexes: `hash(64)` -> `hash`
         .replace(/\((\w+)\(\d+\)\)/g, '($1)');
+    if(table === 'transactions')
+        translated = translated.replace(/(CREATE\s+(?:UNIQUE\s+)?INDEX\s+)(\w+)/g, '$1transactions_$2');
+    return translated;
 }
 
 // Pull the column names out of a CREATE TABLE body (real or translated).
@@ -84,7 +88,7 @@ function loadRealSchema() {
     for (const f of DDL_FILES) {
         const raw   = fs.readFileSync(path.join(INDEXER_SQL_DIR, f), 'utf8');
         const table = f.replace('.sql', '');
-        const lite  = toSqlite(raw);
+        const lite  = toSqlite(raw, table);
         // The translation must not add/drop/rename columns, or this suite
         // would be testing a schema that drifted from the real one.
         expect(extractColumns(lite, table)).to.deep.equal(extractColumns(raw, table));
@@ -97,7 +101,7 @@ function resetReorgFixture() {
     const util       = new Utility(configInfo);
     db  = new Database({ configInfo, util });
     cfg = makeConfig({ coin: 'BTC' });
-    sqlite.exec('DELETE FROM blocks; DELETE FROM index_transactions;');
+    sqlite.exec('DELETE FROM blocks; DELETE FROM transactions; DELETE FROM index_transactions;');
     // Route the queries under test through the real-DDL SQLite tables so
     // any reference to a non-existent column throws like MariaDB's
     // ER_BAD_FIELD_ERROR (the assertion that caught the missing-column bug).
@@ -106,17 +110,25 @@ function resetReorgFixture() {
 }
 
 function addHash(hash) {
+    const existing = sqlite.prepare('SELECT id FROM index_transactions WHERE hash=? LIMIT 1').get(hash);
+    if(existing) return Number(existing.id);
     return Number(sqlite.prepare('INSERT INTO index_transactions (hash) VALUES (?)').run(hash).lastInsertRowid);
 }
 
-function addBlock(index, ledgerHash) {
-    const hashId = (ledgerHash === null) ? null : addHash(ledgerHash);
-    sqlite.prepare('INSERT INTO blocks (block_index, block_time, ledger_hash_id) VALUES (?, ?, ?)')
-        .run(index, 1700000000 + index, hashId);
+function addBlock(index, ledgerHash, actionsHash = null, txHashes = []) {
+    const ledgerId = (ledgerHash === null) ? null : addHash(ledgerHash);
+    const actionsId = (actionsHash === null) ? null : addHash(actionsHash);
+    sqlite.prepare('INSERT INTO blocks (block_index, block_time, ledger_hash_id, actions_hash_id) VALUES (?, ?, ?, ?)')
+        .run(index, 1700000000 + index, ledgerId, actionsId);
+    txHashes.forEach((hash, offset) => {
+        sqlite.prepare('INSERT INTO transactions (tx_index, block_index, tx_hash_id) VALUES (?, ?, ?)')
+            .run(index * 100 + offset, index, addHash(hash));
+    });
 }
 
 function dropBlocksFrom(index) {
     sqlite.prepare('DELETE FROM blocks WHERE block_index >= ?').run(index);
+    sqlite.prepare('DELETE FROM transactions WHERE block_index >= ?').run(index);
 }
 
 describe('checkReorgAndInvalidate against the REAL indexer DDL', function () {
@@ -131,7 +143,8 @@ function registerReorgTests() {
         addBlock(100, 'ledger-100');
         const reorg = await db.checkReorgAndInvalidate(cfg);
         expect(reorg).to.equal(false);
-        expect(db._lastTip.BTC).to.deep.equal({ index: 100, hash: 'ledger-100' });
+        expect(db._lastTip.BTC.index).to.equal(100);
+        expect(db._lastTip.BTC.hash).to.include('ledger-100');
     });
 
     it('does not invalidate on a clean append', async function () {
@@ -148,6 +161,15 @@ function registerReorgTests() {
         dropBlocksFrom(100);
         addBlock(100, 'ledger-100-b');
         addBlock(101, 'ledger-101-b');
+        expect(await db.checkReorgAndInvalidate(cfg)).to.equal(true);
+        expect(db._reorgGen.BTC).to.equal(1);
+    });
+
+    it('invalidates when only an ordered transaction hash changes', async function () {
+        addBlock(100, 'ledger-100', 'actions-100', ['tx-old']);
+        await db.checkReorgAndInvalidate(cfg);
+        dropBlocksFrom(100);
+        addBlock(100, 'ledger-100', 'actions-100', ['tx-new']);
         expect(await db.checkReorgAndInvalidate(cfg)).to.equal(true);
         expect(db._reorgGen.BTC).to.equal(1);
     });

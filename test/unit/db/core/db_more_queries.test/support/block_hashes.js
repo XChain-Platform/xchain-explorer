@@ -17,6 +17,7 @@
 'use strict';
 
 const { sinon, expect, makeDb, cfg } = require('./helpers.js');
+const { composeBlockIdentity } = require('../../../../../../src/db/connection/block_identity.js');
 
 describe('Database#getBlockHashesSince', function () {
     afterEach(function () { sinon.restore(); });
@@ -25,14 +26,17 @@ describe('Database#getBlockHashesSince', function () {
         const db = makeDb();
         let captured;
         sinon.stub(db, 'doQuery').callsFake(async (_config, sql, args) => {
+            if(String(sql).includes('FROM transactions t'))
+                return [{ block_index: 11, tx_index: 4, tx_hash: 'tx-a' }];
             captured = { sql: String(sql), args };
-            return [{ block_index: 11, block_hash: 'abc' }];
+            return [{ block_index: 11, block_time: 99, block_hash: 'abc', actions_hash: 'def' }];
         });
         const rows = await db.getBlockHashesSince(cfg(), 10, 2);
         expect(captured.args).to.deep.equal([10, 2]);
         expect(captured.sql).to.include('t1.id=b1.ledger_hash_id');
+        expect(captured.sql).to.include('t2.id=b1.actions_hash_id');
         expect(captured.sql).to.include('b1.block_index > ?');
-        expect(rows).to.deep.equal([{ block_index: 11, block_hash: 'abc' }]);
+        expect(rows[0].block_identity).to.equal(composeBlockIdentity(rows[0], ['tx-a']));
     });
 
     it('returns an empty array when the query has no result set', async function () {

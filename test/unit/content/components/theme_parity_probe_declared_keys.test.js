@@ -68,7 +68,7 @@ const sheet = (href, rules) => ({ href, cssRules: rules });
 function capture(sheets, { markup = '<footer class="footer"><a href="#">x</a></footer>', usedValues = {} } = {}) {
   const dom = new JSDOM(
     `<!doctype html><html data-bs-theme="light"><head><style>${MODE_CSS}</style></head>` +
-    `<body data-bs-theme="dark">${markup}</body></html>`,
+    `<body data-bs-theme="dark">${markup}<div class="card"></div></body></html>`,
     { url: 'http://localhost:18080/RDOGE', runScripts: 'outside-only' },
   );
   const win = dom.window;

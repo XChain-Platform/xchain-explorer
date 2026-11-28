@@ -20,8 +20,8 @@ const sinon = require('sinon');
 const { expect } = require('chai');
 const coinPass = require('../../../../src/ws/change_detector/coin.js');
 
-function block(index, hash, actionCount = 0) {
-    return { block_index: index, block_hash: hash, action_count: actionCount };
+function block(index, hash, actionCount = 0, identity = hash) {
+    return { block_index: index, block_hash: hash, block_identity: identity, action_count: actionCount };
 }
 
 function action(actionIndex, blockIndex) {
@@ -57,7 +57,7 @@ function makeDetector(chain, actions) {
             chain.blocks.filter((b) => b.block_index > since).slice(0, limit), actions.rows),
         getBlockHashesSince: async (config, since, limit) => chain.blocks
             .filter((b) => b.block_index > since).slice(0, limit)
-            .map((b) => ({ block_index: b.block_index, block_hash: b.block_hash })),
+            .map((b) => ({ block_index: b.block_index, block_hash: b.block_hash, block_identity: b.block_identity })),
         getActionsSince: async (config, since, limit) =>
             actions.rows.filter((a) => BigInt(a.action_index) > BigInt(since)).slice(0, limit),
         bumpReorgGeneration: sinon.spy()
@@ -227,7 +227,31 @@ describe('change detector startup history integrity', function () {
     });
 });
 
+function registerPrivateIdentityTest() {
+    it('rewinds when only the private transaction fingerprint changes', async function () {
+        const chain = { blocks: [block(10, 'a', 1, 'identity-a')] };
+        const actions = { rows: [action(5n, 10)] };
+        const detector = makeDetector(chain, actions);
+        await detector.checkCoin('BTC');
+
+        chain.blocks.push(block(11, 'same-ledger', 1, 'identity-old'));
+        actions.rows.push(action(6n, 11));
+        await detector.checkCoin('BTC');
+        detector.emit.resetHistory();
+
+        chain.blocks[1] = block(11, 'same-ledger', 1, 'identity-new');
+        await detector.checkCoin('BTC');
+
+        expect(detector.emit.calledWithMatch('reorg', 'BTC')).to.equal(true);
+        expect(emitted(detector)).to.deep.equal({ blocks: ['same-ledger'], actions: [6n] });
+        expect(detector.state.BTC.history.get(11).hash).to.equal('identity-new');
+        expect(detector.db.bumpReorgGeneration.calledOnceWithExactly('BTC')).to.equal(true);
+    });
+}
+
 describe('change detector sent-block identity check', function () {
+    registerPrivateIdentityTest();
+
     it('rewinds a block delivered beyond the earlier reorg probe when it is replaced', async function () {
         const chain = { blocks: [block(10, 'a', 1)] };
         const actions = { rows: [action(5n, 10)] };

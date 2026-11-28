@@ -2839,14 +2839,6 @@
         "Fuzz: Utility numeric classification isFloat is false for integers past 32 bits and true for a real fraction",
         "Fuzz: Utility numeric classification isInteger and isFloat are mutually exclusive for every finite number (2000)"
       ],
-      "0a845a324c12c62e": [
-        "BET parent lookup retry holds a BET_EDIT until its valid-edit lookup succeeds, then sends it keyed once",
-        "BET parent lookup retry holds the action cursor until the parent lookup succeeds",
-        "lifecycle enrichment lookup retry holds ATTEST until its lifecycle lookup succeeds",
-        "lifecycle enrichment lookup retry holds DISPENSER_CANCEL until its lifecycle lookup succeeds",
-        "lifecycle enrichment lookup retry holds DISPENSER_EDIT until its lifecycle lookup succeeds",
-        "lifecycle enrichment lookup retry holds ORDER_MATCH until its lifecycle lookup succeeds"
-      ],
       "0b34a578c0b72e50": [
         "Boundary: Icon Path Traversal backslash traversal on Linux: treated as literal chars, file not found",
         "Boundary: Icon Path Traversal blocks basic path traversal ../../etc/passwd",
@@ -2921,6 +2913,19 @@
         "PRICE detail helpers renders the scalar PRICE fields without changing their display forms",
         "PRICE signature helper marks unparseable signatures and reveals the signer row",
         "PRICE signature helper renders signature count and signer hashes"
+      ],
+      "0bedacb6c3b93772": [
+        "theme parity probe mode witness accepts a census content anchor outside the shared shell",
+        "theme parity probe mode witness accepts a theme whose rendered surfaces are intentionally mode-flat",
+        "theme parity probe mode witness gets a custom property from a stylesheet through jsdom computed style",
+        "theme parity probe mode witness keeps the witness variable owned by the vendor stylesheet",
+        "theme parity probe mode witness refuses a body with no census content anchor",
+        "theme parity probe mode witness refuses the shared navigation and footer shell without page content",
+        "theme parity probe mode witness rejects a switch applied to the wrong element from dark",
+        "theme parity probe mode witness rejects a switch applied to the wrong element from light",
+        "theme parity probe shorthand recovery records a resolved margin shorthand and moves its rule hash",
+        "theme parity probe shorthand recovery records a resolved state-rule background shorthand",
+        "theme parity probe shorthand recovery refuses an empty declared read with no owning shorthand"
       ],
       "0bfb8b4bc19093b0": [
         "Database#getQueryWhereSql for getVoteDelegations (type in {tick, delegator, delegate, block}) an unrecognized type adds no extra clause (falls through cleanly)",
@@ -3148,6 +3153,17 @@
         "E2E-34: Empty database returns graceful responses sends endpoint returns empty array on empty DB",
         "E2E-34: Empty database returns graceful responses status endpoint returns 200 on empty DB",
         "E2E-34: Empty database returns graceful responses token query returns error on empty DB"
+      ],
+      "12abad0bece52901": [
+        "BET parent lookup retry holds a BET_EDIT until its valid-edit lookup succeeds, then sends it keyed once",
+        "BET parent lookup retry holds the action cursor until the parent lookup succeeds",
+        "lifecycle enrichment lookup retry holds ATTEST until its lifecycle lookup succeeds",
+        "lifecycle enrichment lookup retry holds DISPENSE until its lifecycle lookup succeeds",
+        "lifecycle enrichment lookup retry holds DISPENSER_CANCEL until its lifecycle lookup succeeds",
+        "lifecycle enrichment lookup retry holds DISPENSER_CLOSE until its lifecycle lookup succeeds",
+        "lifecycle enrichment lookup retry holds DISPENSER_EDIT until its lifecycle lookup succeeds",
+        "lifecycle enrichment lookup retry holds DISPENSER_EXPIRE until its lifecycle lookup succeeds",
+        "lifecycle enrichment lookup retry holds ORDER_MATCH until its lifecycle lookup succeeds"
       ],
       "12b0ffb05d87eed8": [
         "getActionLedgerTicks against the REAL indexer DDL names the ticks each action credited, debited or escrowed"
@@ -3415,6 +3431,16 @@
         "list-page composition (M2.3) the mount manifest each page ships names one data-table per page, on the table the page renders",
         "list-page composition (M2.3) the mount manifest each page ships ships as JSON data, not as code, and cannot close its own script element",
         "list-page composition (M2.3) the mount manifest each page ships validates against the data-table prop table"
+      ],
+      "1a4345be92e23232": [
+        "theme parity baselines: every dated baseline is accounted for finds the dated baselines on disk",
+        "theme parity baselines: every dated baseline is accounted for holds a valid baseline with component coverage, or records why not",
+        "theme parity baselines: every dated baseline is accounted for holds at least one baseline the current probe accepts, or records why not",
+        "theme parity baselines: every dated baseline is accounted for keeps no table entry for a baseline that no longer exists",
+        "theme parity baselines: every dated baseline is accounted for validates each baseline or refuses it with its recorded reason",
+        "theme parity baselines: the classic record and the validator self-test fits every classic render key count to the current anchor and property census",
+        "theme parity baselines: the classic record and the validator self-test passes the capture-baseline self-test",
+        "theme parity baselines: the classic record and the validator self-test rejects a capture whose only matched anchor is body"
       ],
       "1a7da10d92f47219": [
         "BET_EXPIRE action detail @regression joins the feed terms through bet_feeds, not through a bet_expires table (there is none)",
@@ -5220,15 +5246,6 @@
         "mixinReaders installs every extracted method non-enumerably leaves Object.keys and for-in over the prototype empty",
         "mixinReaders installs every extracted method non-enumerably yields no method name from a for-in over a constructed instance"
       ],
-      "498d3dd3a31dbf3b": [
-        "theme parity baselines: every dated baseline is accounted for finds the dated baselines on disk",
-        "theme parity baselines: every dated baseline is accounted for holds a valid baseline with component coverage, or records why not",
-        "theme parity baselines: every dated baseline is accounted for holds at least one baseline the current probe accepts, or records why not",
-        "theme parity baselines: every dated baseline is accounted for keeps no table entry for a baseline that no longer exists",
-        "theme parity baselines: every dated baseline is accounted for validates each baseline or refuses it with its recorded reason",
-        "theme parity baselines: the classic record and the validator self-test fits every classic render key count to the current anchor and property census",
-        "theme parity baselines: the classic record and the validator self-test passes the capture-baseline self-test"
-      ],
       "49ffb797a253373a": [
         "attestation.html detail page @regression an absent request id never becomes a path segment [has-id] a real request id still reaches the composed route unchanged",
         "attestation.html detail page @regression an absent request id never becomes a path segment [hostile-id] a path-bearing id is escaped into ONE segment rather than steering the route",
@@ -6327,6 +6344,50 @@
         "list totals cache: which methods lists only methods the Database answers",
         "list totals cache: which methods prunes the COUNT of a tip-bound list and leaves its page query whole",
         "list totals cache: which methods runs the COUNT as built, every time, for a method outside both sets"
+      ],
+      "5ef89939a74a85dc": [
+        "vm-query EXPLORER_VM_MAX_STATE_BYTES overrides the byte cap",
+        "vm-query a burst arriving during the DB loads cannot bypass the concurrency gate",
+        "vm-query caps concurrent slots PER IP so paced clients cannot hold the whole pool",
+        "vm-query maps a STATE_TOO_LARGE state load to 413 and threads the row/byte caps",
+        "vm-query passes nulled snapshots, tip block context, and the derived contract address to the VM",
+        "vm-query per-IP cap defaults to half the global pool (min 1) and skips when no IP is supplied",
+        "vm-query protocol size-cap parity @regression explorer query-VM MAX_CODE_SIZE === canonical protocol constant",
+        "vm-query protocol size-cap parity @regression explorer query-VM MAX_CODE_SIZE === canonical xchain-vm isolate cap",
+        "vm-query protocol size-cap parity @regression the caps the isolate actually receives are the named constants (no bare literal reintroduced)",
+        "vm-query protocol size-cap parity @regression the compiled consensus pin equals the canonical sibling xchain-vm epoch",
+        "vm-query rejects with NOT_FOUND (404) when the contract row is missing",
+        "vm-query rejects with VM_BUSY (429) above the concurrency cap and recovers after",
+        "vm-query rejects with VM_MODULE_UNAVAILABLE (503) when xchain-vm did not load",
+        "vm-query rejects with VM_QUERY_DISABLED (503) when the flag is off",
+        "vm-query request validation (all 400) empty method",
+        "vm-query request validation (all 400) method over 64 bytes",
+        "vm-query request validation (all 400) method with wire delimiter",
+        "vm-query request validation (all 400) missing method",
+        "vm-query request validation (all 400) more than 32 params",
+        "vm-query request validation (all 400) non-string caller",
+        "vm-query request validation (all 400) param over 1024 bytes",
+        "vm-query request validation (all 400) param with wire delimiter",
+        "vm-query request validation (all 400) params not an array",
+        "vm-query shutdown is a safe no-op when the VM was never used",
+        "vm-query threads a user-supplied caller through",
+        "vm-query vendored-VM consensus gate a canonical-shaped VM passes the gate and simulates",
+        "vm-query vendored-VM consensus gate an absent module stays VM_MODULE_UNAVAILABLE (a different repair)",
+        "vm-query vendored-VM consensus gate names the reason, so the log says which repair is needed",
+        "vm-query vendored-VM consensus gate refuses before request validation, so a bad body cannot mask the drift",
+        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): a V8 runtime mismatch",
+        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): a divergent MAX_CODE_SIZE",
+        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): a modules runtime mismatch",
+        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): a newer consensus epoch",
+        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): a runtime check that throws",
+        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): an older consensus epoch",
+        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): no BINARY_ALLOC_GATE_BLOCK_TIME",
+        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): no CONSENSUS_VERSION export (VM predates the contract era)",
+        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): no JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME",
+        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): no PKG3_SANDBOX_ACTIVATION",
+        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): no consensus runtime check",
+        "vm-query vendored-VM consensus gate reports runtime mismatch details on one line with the correct repair",
+        "vm-query vendored-VM consensus gate the flag being off still answers VM_QUERY_DISABLED, not drift"
       ],
       "5f7b1fb9e3851a00": [
         "Database#getCapabilitySnapshotRows (existing raw reader, unchanged) selects exactly signing_pubkey, amount, source (no id/created_at) -- the verify path's narrower shape",
@@ -10376,45 +10437,6 @@
         "Platform switcher the vendored link list omits the internal dashboard, and includes every live host",
         "Platform switcher the vendored link list points every entry at an https xchain.io origin"
       ],
-      "ad8a262995e981db": [
-        "vm-query EXPLORER_VM_MAX_STATE_BYTES overrides the byte cap",
-        "vm-query a burst arriving during the DB loads cannot bypass the concurrency gate",
-        "vm-query caps concurrent slots PER IP so paced clients cannot hold the whole pool",
-        "vm-query maps a STATE_TOO_LARGE state load to 413 and threads the row/byte caps",
-        "vm-query passes nulled snapshots, tip block context, and the derived contract address to the VM",
-        "vm-query per-IP cap defaults to half the global pool (min 1) and skips when no IP is supplied",
-        "vm-query protocol size-cap parity @regression explorer query-VM MAX_CODE_SIZE === canonical protocol constant",
-        "vm-query protocol size-cap parity @regression explorer query-VM MAX_CODE_SIZE === canonical xchain-vm isolate cap",
-        "vm-query protocol size-cap parity @regression the caps the isolate actually receives are the named constants (no bare literal reintroduced)",
-        "vm-query protocol size-cap parity @regression the compiled consensus pin equals the canonical sibling xchain-vm epoch",
-        "vm-query rejects with NOT_FOUND (404) when the contract row is missing",
-        "vm-query rejects with VM_BUSY (429) above the concurrency cap and recovers after",
-        "vm-query rejects with VM_MODULE_UNAVAILABLE (503) when xchain-vm did not load",
-        "vm-query rejects with VM_QUERY_DISABLED (503) when the flag is off",
-        "vm-query request validation (all 400) empty method",
-        "vm-query request validation (all 400) method over 64 bytes",
-        "vm-query request validation (all 400) method with wire delimiter",
-        "vm-query request validation (all 400) missing method",
-        "vm-query request validation (all 400) more than 32 params",
-        "vm-query request validation (all 400) non-string caller",
-        "vm-query request validation (all 400) param over 1024 bytes",
-        "vm-query request validation (all 400) param with wire delimiter",
-        "vm-query request validation (all 400) params not an array",
-        "vm-query shutdown is a safe no-op when the VM was never used",
-        "vm-query threads a user-supplied caller through",
-        "vm-query vendored-VM consensus gate a canonical-shaped VM passes the gate and simulates",
-        "vm-query vendored-VM consensus gate an absent module stays VM_MODULE_UNAVAILABLE (a different repair)",
-        "vm-query vendored-VM consensus gate names the reason, so the log says which repair is needed",
-        "vm-query vendored-VM consensus gate refuses before request validation, so a bad body cannot mask the drift",
-        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): a divergent MAX_CODE_SIZE",
-        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): a newer consensus epoch",
-        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): an older consensus epoch",
-        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): no BINARY_ALLOC_GATE_BLOCK_TIME",
-        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): no CONSENSUS_VERSION export (VM predates the contract era)",
-        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): no JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME",
-        "vm-query vendored-VM consensus gate refuses to simulate with VM_QUERY_VM_DRIFT (503): no PKG3_SANDBOX_ACTIVATION",
-        "vm-query vendored-VM consensus gate the flag being off still answers VM_QUERY_DISABLED, not drift"
-      ],
       "aeb3ed801c47f3bf": [
         "Database tip health replay finality clears the not-final verdict once the indexer reports replayed",
         "Database tip health replay finality keeps an indexed height below the open replay target final",
@@ -10676,6 +10698,10 @@
         "getCommitments decoration and getData through runListQuery a plain string count still binds the shared base args",
         "getCommitments decoration and getData through runListQuery getData on /api/commitments?page=101 pages inside the derived table and counts joinless",
         "getCommitments decoration and getData through runListQuery the decoration legs and their correlated subqueries sit outside the paged derived table"
+      ],
+      "bc354429ca3d476b": [
+        "LINK action summary escaping escapes both wire coin names before returning table markup",
+        "LINK action summary escaping keeps ordinary coin labels and action links intact"
       ],
       "bced88f9890fabc9": [
         "explorer row action status mapping accepts UNSTAKE lifecycle statuses without widening other actions",
@@ -11964,6 +11990,19 @@
         "bet_latches starts a missing latch cursor from zero",
         "bet_latches uses the last fetched index while a cursor has backlog"
       ],
+      "dc03d25ec362b86d": [
+        "ANCHOR v3 fold activation gate [TRAP] a v3 row below its network fold height is not rendered as a folded bundle",
+        "ANCHOR v3 fold activation gate a v3 row AT the fold height is recognized (>= is the boundary)",
+        "ANCHOR v3 fold activation gate fails closed on an UNARMED, UNPINNED, unknown-network or undeclared fold gate",
+        "ANCHOR v3 fold activation gate keeps the bare network fold height as a compatibility fallback",
+        "ANCHOR v3 fold activation gate uses the DOGE-qualified fold height before the bare network fallback",
+        "ANCHOR v3 fold activation gate uses the explorer network when an invalid row declares a different network",
+        "ANCHOR v3 folded verdict render keeps an archive-free v3 folded bundle on the checkpoint-only layout",
+        "ANCHOR v3 folded verdict render recognizes v3 and renders its checkpoint and archive payload legs",
+        "ANCHOR v3 folded verdict render scopes verdicts from row attributes rather than sibling version bytes",
+        "ANCHOR v3 folded verdict render shows the archive failure separately from the valid checkpoint sections",
+        "ANCHOR v3 folded verdict render uses neutral empty-fold wording for v3 while preserving the v0 incomplete warning"
+      ],
       "dc20841654fa8096": [
         "config COIN_SUPPORTED contains all 9 coin/network combinations",
         "config COIN_SUPPORTED has exactly 9 entries",
@@ -12530,18 +12569,6 @@
         "checkpoint supersede verify serves the target and higher heights as not final while replay is open",
         "checkpoint supersede verify verifies a superseding checkpoint with both fields in the gated canonical"
       ],
-      "ed2b123a348433ec": [
-        "ANCHOR v3 fold activation gate [TRAP] a v3 row below its network fold height is not rendered as a folded bundle",
-        "ANCHOR v3 fold activation gate a v3 row AT the fold height is recognized (>= is the boundary)",
-        "ANCHOR v3 fold activation gate fails closed on an UNARMED, UNPINNED, unknown-network or undeclared fold gate",
-        "ANCHOR v3 fold activation gate keeps the bare network fold height as a compatibility fallback",
-        "ANCHOR v3 fold activation gate uses the DOGE-qualified fold height before the bare network fallback",
-        "ANCHOR v3 fold activation gate uses the explorer network when an invalid row declares a different network",
-        "ANCHOR v3 folded verdict render keeps an archive-free v3 folded bundle on the checkpoint-only layout",
-        "ANCHOR v3 folded verdict render recognizes v3 and renders its checkpoint and archive payload legs",
-        "ANCHOR v3 folded verdict render scopes verdicts from row attributes rather than sibling version bytes",
-        "ANCHOR v3 folded verdict render shows the archive failure separately from the valid checkpoint sections"
-      ],
       "ed75b98afec63a99": [
         "validator-set proof retry hints keeps auth and unmapped errors free of retry hints",
         "validator-set proof retry hints relays a transient indexer hint without changing status or code"
@@ -12897,12 +12924,6 @@
         "pool DATETIME decode on a non-UTC host decodes UTC-literal values as UTC under TZ=UTC",
         "pool DATETIME decode on a non-UTC host shows the driver default is host-zone dependent under TZ=America/Chicago"
       ],
-      "f4ea9747e36708e1": [
-        "showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string [REGRESSION] a BET feed member's raw base64 details never reaches getActionDetails",
-        "showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string a row with no summary (details false) falls back to the flat row",
-        "showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string renders completed UNSTAKE green and a missing consensus status neutral with a dash",
-        "showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string the transaction actions table still gets its nested summary object"
-      ],
       "f55618a4aebfe5a0": [
         "Broadcaster mempool fan-out resolves addresses byte-exactly applies the same exactness to the removal frame",
         "Broadcaster mempool fan-out resolves addresses byte-exactly costs one id read per subscribed spelling, not one per mempool row",
@@ -13086,16 +13107,6 @@
         "Database \u2013 connection management setupConnectionPools() resets pools to empty object on each call",
         "Database \u2013 connection management setupConnectionPools() reuses the same pool only when host/port/user/pass AND database all match"
       ],
-      "f90eedf0395916a9": [
-        "theme parity probe mode witness accepts a theme whose rendered surfaces are intentionally mode-flat",
-        "theme parity probe mode witness gets a custom property from a stylesheet through jsdom computed style",
-        "theme parity probe mode witness keeps the witness variable owned by the vendor stylesheet",
-        "theme parity probe mode witness rejects a switch applied to the wrong element from dark",
-        "theme parity probe mode witness rejects a switch applied to the wrong element from light",
-        "theme parity probe shorthand recovery records a resolved margin shorthand and moves its rule hash",
-        "theme parity probe shorthand recovery records a resolved state-rule background shorthand",
-        "theme parity probe shorthand recovery refuses an empty declared read with no owning shorthand"
-      ],
       "f953b74844f8299e": [
         "pruneCountJoins: list lanes counts list-all issues over the base table and its two inner joins",
         "pruneCountJoins: list lanes counts the raw action feed over actions and blocks only",
@@ -13247,6 +13258,14 @@
         "ROLLCALL detail reads rollcall_actions for actions with no first-seen signer @regression recovers from the missing-table error a stale positive memo earns",
         "ROLLCALL detail reads rollcall_actions for actions with no first-seen signer @regression renders an action that carried only already-seen pubkeys from its rollcall_actions row"
       ],
+      "ff3f2be842cfe4d3": [
+        "showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string [REGRESSION] a BET feed member's raw base64 details never reaches getActionDetails",
+        "showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string a row with no summary (details false) falls back to the flat row",
+        "showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string escapes status in list edits and every transfer-leg table",
+        "showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string renders a wire-controlled status as text rather than markup",
+        "showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string renders completed UNSTAKE green and a missing consensus status neutral with a dash",
+        "showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string the transaction actions table still gets its nested summary object"
+      ],
       "ff48afd63b75d2cc": [
         "action detail cards (M2.5) configures no type the page does not carry",
         "action detail cards (M2.5) found the per-type blocks it is asserting about",
@@ -13358,8 +13377,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 565,
-        "titleCount": 8703,
+        "fileCount": 566,
+        "titleCount": 8720,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13447,12 +13466,12 @@
           "test/unit/content/components/component_registry.test.js": "e55afde36345b87b",
           "test/unit/content/components/content_charts.test.js": "67d00a741bbb219a",
           "test/unit/content/components/content_charts_render.test.js": "ad08471c2f023941",
-          "test/unit/content/components/theme_parity_baselines.test.js": "498d3dd3a31dbf3b",
+          "test/unit/content/components/theme_parity_baselines.test.js": "1a4345be92e23232",
           "test/unit/content/components/theme_parity_probe.test.js": "8221053e98b564df",
           "test/unit/content/components/theme_parity_probe.test/custom_property_rules.test.js": "0e8947cdf8b32ecf",
           "test/unit/content/components/theme_parity_probe.test/linked_stylesheets.test.js": "303ef1ae601a1f13",
           "test/unit/content/components/theme_parity_probe_declared_keys.test.js": "ab861e0619b06ccc",
-          "test/unit/content/components/theme_parity_probe_edge_cases.test.js": "f90eedf0395916a9",
+          "test/unit/content/components/theme_parity_probe_edge_cases.test.js": "0bedacb6c3b93772",
           "test/unit/content/components/theme_parity_probe_var_fallback.test.js": "ee749a44ac507351",
           "test/unit/content/components/theme_token_literal_gate.test.js": "9bc0900c8670fe5c",
           "test/unit/content/components/theme_token_literal_spacing.test.js": "500b94ade5951791",
@@ -13463,6 +13482,7 @@
           "test/unit/content/detail/action/content_client_action_proof_gating.test.js": "03b500abda6fe6ea",
           "test/unit/content/detail/action/content_client_action_status_reason.test.js": "61ddbf68368860b4",
           "test/unit/content/detail/action/content_client_delegate_revoke.test.js": "b661464ab6186e0a",
+          "test/unit/content/detail/action/content_client_link_summary_escape.test.js": "bc354429ca3d476b",
           "test/unit/content/detail/action/content_client_ownership_settlement_render.test.js": "c0c60e0b2230a83b",
           "test/unit/content/detail/action/content_client_renderer_action_parity.test.js": "d6d30acc445fa9b2",
           "test/unit/content/detail/action/content_client_settlement_anchor_render.test.js": "56f149e06289b759",
@@ -13473,7 +13493,7 @@
           "test/unit/content/detail/anchor/archive_publish_electorate.test.js": "8372e81d200825cb",
           "test/unit/content/detail/anchor/content_client_anchor_action_gate.test.js": "ab42cd95056af625",
           "test/unit/content/detail/anchor/content_client_anchor_detail.test.js": "414b6e6c883fcf8f",
-          "test/unit/content/detail/anchor/content_client_anchor_detail.test/anchor_v3_verdicts.test.js": "ed2b123a348433ec",
+          "test/unit/content/detail/anchor/content_client_anchor_detail.test/anchor_v3_verdicts.test.js": "dc03d25ec362b86d",
           "test/unit/content/detail/anchor/content_client_anchor_sections_row.test.js": "6ec62f07f4cf0059",
           "test/unit/content/detail/bridge_and_xcall/content_client_bridge_invariant_gate.test.js": "7999c01ddf3d9e9a",
           "test/unit/content/detail/bridge_and_xcall/content_client_cross_chain_coin.test.js": "6e9c8e77bb62623e",
@@ -13512,7 +13532,7 @@
           "test/unit/content/lists/content_client_system_summaries.test.js": "ea7158b0632dfbee",
           "test/unit/content/lists/content_client_token_linked_files.test.js": "15f7cbb223a61c3b",
           "test/unit/content/lists/content_client_transaction_empty_and_hash.test.js": "612f83af8994b9ac",
-          "test/unit/content/lists/datatable/content_client_action_datatable.test.js": "f4ea9747e36708e1",
+          "test/unit/content/lists/datatable/content_client_action_datatable.test.js": "ff3f2be842cfe4d3",
           "test/unit/content/lists/datatable/content_client_action_markers.test.js": "4b0fcfde925ca917",
           "test/unit/content/lists/datatable/content_client_datatable_endpoints.test.js": "ea85d7fc9231fd35",
           "test/unit/content/lists/list_pages/content_client_cancel_edit_list_pages.test.js": "0581987f35af229d",
@@ -13560,7 +13580,7 @@
           "test/unit/contract/owner_withdraw_protocol_time.test.js": "4ec961ce8bfc42b2",
           "test/unit/contract/sibling_gate_policy.test.js": "b7cd67cd8e0417f3",
           "test/unit/contract/vendor_vm_check_guard.test.js": "7304e1ed71fa88f6",
-          "test/unit/contract/vm_query.test.js": "ad8a262995e981db",
+          "test/unit/contract/vm_query.test.js": "5ef89939a74a85dc",
           "test/unit/db/action_detail/contracts_sql.test.js": "1747eb98d7356dc2",
           "test/unit/db/action_detail/crosschain_sql.test.js": "d85df9e505425c70",
           "test/unit/db/action_detail/misc_sql.test.js": "17c62f5862b729e4",
@@ -13887,7 +13907,7 @@
           "test/unit/ws/change_detector.test.js": "d0dc441f36275a8d",
           "test/unit/ws/change_detector/attestation_events.test.js": "5517e4db7d8c5250",
           "test/unit/ws/change_detector/bet_latches.test.js": "dbbbe200376c26b1",
-          "test/unit/ws/change_detector/bet_parent_retry.test.js": "0a845a324c12c62e",
+          "test/unit/ws/change_detector/bet_parent_retry.test.js": "12abad0bece52901",
           "test/unit/ws/change_detector/dispenser_refresh_targeting.test.js": "d6546de9e84bc02b",
           "test/unit/ws/change_detector/fork_point_rewind.test.js": "13c74e7dc8b6a8a0",
           "test/unit/ws/change_detector/lifecycle_edit_cancel_routing.test.js": "1ffaac579a96af26",

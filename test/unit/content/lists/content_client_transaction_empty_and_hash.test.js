@@ -90,6 +90,7 @@ describe('transaction page: an empty action list renders instead of throwing', f
             function tokenUrl(coin, tick){ return "/" + coin + "/token/" + encodeURIComponent(String(tick)); }
             function formatLink(href, text){ return '<a href="' + href + '">' + text + '</a>'; }
             function formatAmount(v){ return String(v); }
+            function escapeHtml(v){ return String(v); }
             function getActionDetails(){ return 'summary'; }
             function initStaticDatatable(){ }
         `);

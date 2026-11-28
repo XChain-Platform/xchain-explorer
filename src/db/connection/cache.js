@@ -36,55 +36,39 @@
 'use strict';
 
 const { MUTABLE_ACTION_FIELDS } = require('../shared.js');
+const { attachBlockIdentities, identityOf } = require('./block_identity.js');
 
 // Name the ANCHOR wire versions whose status a later chunk can restamp (see isCacheableAction).
 const ANCHOR_RESTAMPED_VERSIONS = [1, 3];
 
-// The identity of the block standing at a height, as the request path reads it:
-// its ledger hash and its actions hash, both interned in index_transactions. A
-// replacement block at the same height differs in at least one of them unless it
-// carries the same actions with the same ledger effects, which serves the same
-// rows anyway.
+// Resolve the two indexer hashes that seed the private block identity. The
+// ordered transaction-hash fingerprint is attached in block_identity.js.
 const BLOCK_IDENTITY_JOINS = `LEFT JOIN index_transactions t1 ON (t1.id=b1.ledger_hash_id)
              LEFT JOIN index_transactions t2 ON (t2.id=b1.actions_hash_id)`;
 
 // The indexed tip and its identity. MAX() over the block_index index is an
-// index-max lookup, and the joins are one indexed seek plus two primary-key
-// reads. The derived table always yields one row, so an empty chain answers
+// index-max lookup, and these joins are one indexed seek plus two primary-key
+// reads before block_identity.js reads the ordered transaction hashes. The
+// derived table always yields one row, so an empty chain answers
 // { tip: null } as the bare MAX() probe does.
-const TIP_IDENTITY_SQL = `SELECT m.tip, t1.hash AS block_hash, t2.hash AS actions_hash
+const TIP_IDENTITY_SQL = `SELECT m.tip, b1.block_time, t1.hash AS block_hash, t2.hash AS actions_hash
              FROM (SELECT MAX(block_index) AS tip FROM blocks) m
              LEFT JOIN blocks b1 ON (b1.block_index=m.tip)
              ` + BLOCK_IDENTITY_JOINS + `
              LIMIT 1`;
 
 // The identity of the block at one earlier height.
-const ROW_IDENTITY_SQL = `SELECT t1.hash AS block_hash, t2.hash AS actions_hash
+const ROW_IDENTITY_SQL = `SELECT b1.block_index, b1.block_time, t1.hash AS block_hash, t2.hash AS actions_hash
              FROM blocks b1
              ` + BLOCK_IDENTITY_JOINS + `
              WHERE b1.block_index=? LIMIT 1`;
-
-// The ledger hash of the block at one height, the identity the ChangeDetector
-// poll (checkReorgAndInvalidate) compares.
-const POLL_ROW_SQL = `SELECT t1.hash AS block_hash
-                     FROM blocks b1
-                     LEFT JOIN index_transactions t1 ON (t1.id=b1.ledger_hash_id)
-                     WHERE b1.block_index=? LIMIT 1`;
-
-// One identity string for a blocks row read with BLOCK_IDENTITY_JOINS, or null
-// when neither hash is present (hashing disabled), which carries no identity.
-function requestIdentity(row){
-    const ledger  = (row.block_hash === undefined || row.block_hash === null) ? null : String(row.block_hash);
-    const actions = (row.actions_hash === undefined || row.actions_hash === null) ? null : String(row.actions_hash);
-    return (ledger === null && actions === null) ? null : (ledger || '') + '/' + (actions || '');
-}
 
 // Has the block seen at prev.index been replaced, given the tip now reads cur?
 // Both observers apply this one rule: the tip height went backwards, or the block
 // at the last-seen height is gone or carries a different identity. At an
 // unchanged height the tip row is that block, so no second read is made. A prior
 // reading with no identity (null hash) compares on height alone.
-async function blockReplaced(db, config, prev, cur, rowSql, identityOf){
+async function blockReplaced(db, config, prev, cur, rowSql){
     if(!prev) return false;
     if(cur.index < prev.index) return true;
     let atHash = cur.hash;
@@ -93,6 +77,7 @@ async function blockReplaced(db, config, prev, cur, rowSql, identityOf){
         // "block is gone", not a swallowed error.
         const at = await db.doQuery(config, rowSql, [prev.index]);
         if(!at || !at.length) return true;
+        await attachBlockIdentities(db, config, at);
         atHash = identityOf(at[0]);
     }
     return prev.hash !== null && atHash !== prev.hash;
@@ -199,7 +184,7 @@ class DatabaseCache {
 
     // Generation token for the getData result cache and the list totals cache
     // (query_sql/data_totals.js): the coin's current indexed tip height and the
-    // identity of the block at it, as '<height>:<ledger hash>/<actions hash>'
+    // identity of the block at it, as '<height>:<private block identity>'
     // ('<height>' alone when the block carries no hashes). blocks.js reads the
     // height off the front.
     //
@@ -228,9 +213,9 @@ class DatabaseCache {
     // coin, so those caches are checked against the chain on every request, not
     // only on the WebSocket poll.
     //
-    // Cost: one tip read per coin per memo window (EXPLORER_TIP_MEMO_MS, default
-    // 1 s), NOT per request, plus one single-row identity read in a window where
-    // the height moved. A request burst still collapses onto a single heavy query.
+    // Cost: one tip and transaction-hash read per coin per memo window
+    // (EXPLORER_TIP_MEMO_MS, default 1 s), NOT per request, plus the same pair at
+    // the previous height when the tip moves. A request burst still collapses.
     // A probe that fails returns null, which makes the caller skip the cache for
     // that request: never serve a possibly-stale list because the freshness check
     // itself broke. A failed probe also leaves _requestTip as it was.
@@ -244,9 +229,10 @@ class DatabaseCache {
         try {
             const rows = await this.doQuery(config, TIP_IDENTITY_SQL, []);
             if(rows && rows.length && !this.util.isNull(rows[0].tip)){
-                const cur = { index: Number(rows[0].tip), hash: requestIdentity(rows[0]) };
+                await attachBlockIdentities(this, config, rows);
+                const cur = { index: Number(rows[0].tip), hash: identityOf(rows[0]) };
                 if(!this._requestTip) this._requestTip = {};
-                if(await blockReplaced(this, config, this._requestTip[coin], cur, ROW_IDENTITY_SQL, requestIdentity))
+                if(await blockReplaced(this, config, this._requestTip[coin], cur, ROW_IDENTITY_SQL))
                     this.bumpReorgGeneration(coin);
                 this._requestTip[coin] = cur;
                 tip = String(rows[0].tip) + ((cur.hash === null) ? '' : ':' + cur.hash);
@@ -278,27 +264,26 @@ class DatabaseCache {
     // itself fails. Piggybacks on the tip query the poll loop already needs.
     async checkReorgAndInvalidate(config){
         const coin = config.coin;
-        // The blocks table stores no chain block hash; its identity columns are
-        // *_hash_id references into index_transactions (ledger_hash_id is the
-        // per-block ledger-state hash the indexer recomputes when a height is
-        // replaced). Resolve it through the join and use it as the block's
-        // identity for reorg detection.
+        // Resolve the indexer hashes, block time and ordered transaction hashes
+        // into the same private identity used by request and WebSocket readers.
         const tip  = await this.doQuery(config,
-            `SELECT b1.block_index, t1.hash AS block_hash
+            `SELECT b1.block_index, b1.block_time, t1.hash AS block_hash, t2.hash AS actions_hash
              FROM blocks b1
              LEFT JOIN index_transactions t1 ON (t1.id=b1.ledger_hash_id)
+             LEFT JOIN index_transactions t2 ON (t2.id=b1.actions_hash_id)
              ORDER BY b1.block_index DESC LIMIT 1`, []);
         // Empty chain (no blocks yet): nothing to compare, nothing to invalidate.
         if(!tip || !tip.length || tip[0].block_index === null) return false;
+        await attachBlockIdentities(this, config, tip);
         const curIndex = Number(tip[0].block_index);
-        const curHash  = (tip[0].block_hash === undefined) ? null : tip[0].block_hash;
+        const curHash  = identityOf(tip[0]);
         // The tip height went backwards, or the block at the last-seen height is
-        // gone or carries a different hash (blockReplaced). A prior poll that
-        // saw a NULL ledger_hash_id (hashing disabled or not yet computed)
+        // gone or carries a different identity (blockReplaced). A prior poll that
+        // saw neither indexer hash (hashing disabled or not yet computed)
         // carries no identity to compare, so it compares on height alone rather
         // than bumping the generation on every poll.
         const reorg = await blockReplaced(this, config, this._lastTip[coin], { index: curIndex, hash: curHash },
-            POLL_ROW_SQL, (row) => (row.block_hash === undefined) ? null : row.block_hash);
+            ROW_IDENTITY_SQL);
         if(reorg) this.bumpReorgGeneration(coin);
         this._lastTip[coin] = { index: curIndex, hash: curHash };
         return reorg;

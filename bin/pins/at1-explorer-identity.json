@@ -2993,6 +2993,14 @@
         "theme parity probe custom-property-only rules covers chart bindings and snapshots the chart button rendered values",
         "theme parity probe custom-property-only rules covers theme token rules without adding rendered snapshot keys"
       ],
+      "0e8e556657052878": [
+        "checkReorgAndInvalidate against the REAL indexer DDL does not invalidate on a clean append",
+        "checkReorgAndInvalidate against the REAL indexer DDL invalidates when only an ordered transaction hash changes",
+        "checkReorgAndInvalidate against the REAL indexer DDL invalidates when the block at a seen height is replaced (hash changed)",
+        "checkReorgAndInvalidate against the REAL indexer DDL invalidates when the tip rewinds",
+        "checkReorgAndInvalidate against the REAL indexer DDL runs the tip poll against the real schema without a bad-column error",
+        "checkReorgAndInvalidate against the REAL indexer DDL stays quiet across polls when ledger hashing is off (NULL ledger_hash_id)"
+      ],
       "0f17ceaef4dcb05b": [
         "processFeeQuoteRequest POST body path reads the JSON body and accepts params above the query cap",
         "processFeeQuoteRequest POST body path rejects non-string fields and missing action",
@@ -3179,20 +3187,6 @@
       ],
       "1350bbd1148fa068": [
         "HTTP CORS rate-limit headers exposes rate-limit headers on normal and rate-limited responses"
-      ],
-      "13c74e7dc8b6a8a0": [
-        "change detector fork-point rewind re-emits same-height blocks and actions first seen at initialization",
-        "change detector fork-point rewind rewinds only to the lowest replaced height",
-        "change detector fork-point rewind still clamps to a lower tip when nothing is remembered",
-        "change detector reorg retry after a failed read keeps a one-shot reorg verdict when the fork-point read fails",
-        "change detector reorg retry after a failed read keeps a one-shot reorg verdict when the tip read fails",
-        "change detector reorg retry after a failed read rewinds every cursor below a lower new tip after a failed poll",
-        "change detector sent-block identity check does not call a null remembered hash a replacement while its row remains",
-        "change detector sent-block identity check rewinds a block delivered beyond the earlier reorg probe when it is replaced",
-        "change detector sent-block identity check rewinds when the last delivered block vanishes",
-        "change detector startup history integrity retries a history seed that failed before recording first actions",
-        "change detector startup history integrity rewinds seeded actions when the chain grows during the history read",
-        "change detector startup history integrity seeds on the replacement chain when a reorg lands between a failed seed and its retry"
       ],
       "13dfdbaefb6250f2": [
         "Security: bundled sibling lockfile snapshots @regression @tier4 SNAP-1: package.json still declares the bundled siblings as local paths",
@@ -5448,6 +5442,21 @@
         "API docs page spec URL points Swagger UI at /openapi.json",
         "API docs page spec URL serves the generated docs/openapi.json at the initializer URL"
       ],
+      "4cc025df52a47b3c": [
+        "change detector fork-point rewind re-emits same-height blocks and actions first seen at initialization",
+        "change detector fork-point rewind rewinds only to the lowest replaced height",
+        "change detector fork-point rewind still clamps to a lower tip when nothing is remembered",
+        "change detector reorg retry after a failed read keeps a one-shot reorg verdict when the fork-point read fails",
+        "change detector reorg retry after a failed read keeps a one-shot reorg verdict when the tip read fails",
+        "change detector reorg retry after a failed read rewinds every cursor below a lower new tip after a failed poll",
+        "change detector sent-block identity check does not call a null remembered hash a replacement while its row remains",
+        "change detector sent-block identity check rewinds a block delivered beyond the earlier reorg probe when it is replaced",
+        "change detector sent-block identity check rewinds when only the private transaction fingerprint changes",
+        "change detector sent-block identity check rewinds when the last delivered block vanishes",
+        "change detector startup history integrity retries a history seed that failed before recording first actions",
+        "change detector startup history integrity rewinds seeded actions when the chain grows during the history read",
+        "change detector startup history integrity seeds on the replacement chain when a reorg lands between a failed seed and its retry"
+      ],
       "4d7c0d2f7bdad1dd": [
         "LIST union detail rows does not read a union member through an unrelated joined address or tick",
         "LIST union detail rows returns member list action indexes in numeric order"
@@ -6444,13 +6453,6 @@
         "ATTEST response signature detail rendering keeps the empty signature fallback unchanged",
         "ATTEST response signature detail rendering marks malformed signatures in both signature cells",
         "ATTEST response signature detail rendering renders a populated signature array unchanged"
-      ],
-      "604a229cef54f8d7": [
-        "checkReorgAndInvalidate against the REAL indexer DDL does not invalidate on a clean append",
-        "checkReorgAndInvalidate against the REAL indexer DDL invalidates when the block at a seen height is replaced (hash changed)",
-        "checkReorgAndInvalidate against the REAL indexer DDL invalidates when the tip rewinds",
-        "checkReorgAndInvalidate against the REAL indexer DDL runs the tip poll against the real schema without a bad-column error",
-        "checkReorgAndInvalidate against the REAL indexer DDL stays quiet across polls when ledger hashing is off (NULL ledger_hash_id)"
       ],
       "60c0064eeeceb96e": [
         "channel manager channel and type names holds exactly the entity channels",
@@ -8747,6 +8749,17 @@
         "market charts draw under a CSP without unsafe-eval the removed path is what used to break: jQuery .html() evals an injected script",
         "market charts draw under a CSP without unsafe-eval the shipped chart fragments carry no script to evaluate"
       ],
+      "910f4213f70cadc9": [
+        "every request reads the coin tip first observeCoinTip reads the tip of the pooled coin the path names",
+        "every request reads the coin tip first processRequest reads the tip before it serves",
+        "the id/action caches across a same-height reorg a clean append keeps the id/action caches",
+        "the id/action caches across a same-height reorg the poll still reports the reorg after the request path saw it first",
+        "the id/action caches across a same-height reorg the request-path tip reading retires the address-id cache",
+        "the reorg poll runs with the live feed off WS_ENABLED=false polls every pooled coin and the drain stops it",
+        "the result cache across a same-height reorg changes the generation when only an ordered transaction hash changes",
+        "the result cache across a same-height reorg the generation token carries the height and the block identity",
+        "the result cache across a same-height reorg the result cache misses when the tip block is replaced at the same height"
+      ],
       "9134d4bfe85fbeaa": [
         "hub-mirror-migrate adds all three retraction columns and the source_chain index to a legacy table",
         "hub-mirror-migrate adds both legs plus finalizing_view to a legacy cross_chain_matches",
@@ -10099,16 +10112,6 @@
         "Security: .npmrc hygiene does not disable TLS certificate verification",
         "Security: .npmrc hygiene does not disable integrity or signature checking",
         "Security: .npmrc hygiene does not point installs at an unencrypted registry"
-      ],
-      "a21042d45a26eab5": [
-        "every request reads the coin tip first observeCoinTip reads the tip of the pooled coin the path names",
-        "every request reads the coin tip first processRequest reads the tip before it serves",
-        "the id/action caches across a same-height reorg a clean append keeps the id/action caches",
-        "the id/action caches across a same-height reorg the poll still reports the reorg after the request path saw it first",
-        "the id/action caches across a same-height reorg the request-path tip reading retires the address-id cache",
-        "the reorg poll runs with the live feed off WS_ENABLED=false polls every pooled coin and the drain stops it",
-        "the result cache across a same-height reorg the generation token carries the height and the block identity",
-        "the result cache across a same-height reorg the result cache misses when the tip block is replaced at the same height"
       ],
       "a2c823d5852437ae": [
         "owner_withdraw: declaresOwnerWithdraw opts in only on the boolean true",
@@ -13378,7 +13381,7 @@
       },
       "test": {
         "fileCount": 566,
-        "titleCount": 8720,
+        "titleCount": 8723,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13607,14 +13610,14 @@
           "test/unit/db/core/db_query_builder.test.js": "f683b54e4c9a9768",
           "test/unit/db/core/db_reader_composition.test.js": "b486e2f3f5015801",
           "test/unit/db/core/db_reorg_cache_and_outage.test.js": "d77548f71fa8f07b",
-          "test/unit/db/core/db_reorg_real_ddl.test.js": "604a229cef54f8d7",
+          "test/unit/db/core/db_reorg_real_ddl.test.js": "0e8e556657052878",
           "test/unit/db/core/db_result_cache.test.js": "c52649880b115c3a",
           "test/unit/db/core/db_status_coin_isolation.test.js": "ccecc38acaf586ce",
           "test/unit/db/files_multipart_reader.test.js": "dd828fb691853def",
           "test/unit/db/guards/block_query_guard.test.js": "fa17ad3e8edcf750",
           "test/unit/db/guards/checkpoint_query_guard.test.js": "82adc841104ffb13",
           "test/unit/db/guards/ping_empty_pool_guard.test.js": "c02294c909b16034",
-          "test/unit/db/guards/reorg_same_height_caches.test.js": "a21042d45a26eab5",
+          "test/unit/db/guards/reorg_same_height_caches.test.js": "910f4213f70cadc9",
           "test/unit/db/mempool/db_mempool_address_case.test.js": "9ac8b8de1255f237",
           "test/unit/db/mempool/db_mempool_address_refs.test.js": "959cfcc187d82f85",
           "test/unit/db/mempool/db_mempool_listall_paging.test.js": "21dd83888010e79b",
@@ -13909,7 +13912,7 @@
           "test/unit/ws/change_detector/bet_latches.test.js": "dbbbe200376c26b1",
           "test/unit/ws/change_detector/bet_parent_retry.test.js": "12abad0bece52901",
           "test/unit/ws/change_detector/dispenser_refresh_targeting.test.js": "d6546de9e84bc02b",
-          "test/unit/ws/change_detector/fork_point_rewind.test.js": "13c74e7dc8b6a8a0",
+          "test/unit/ws/change_detector/fork_point_rewind.test.js": "4cc025df52a47b3c",
           "test/unit/ws/change_detector/lifecycle_edit_cancel_routing.test.js": "1ffaac579a96af26",
           "test/unit/ws/change_detector/market_refresh_conformance.test.js": "ba3e78799ec61879",
           "test/unit/ws/change_detector/pool_reconcile.test.js": "c36bc4bc4dce89a6",
@@ -14015,7 +14018,7 @@
       },
       "test:db": {
         "fileCount": 47,
-        "titleCount": 1556,
+        "titleCount": 1557,
         "files": {
           "test/unit/action_detail/history/db_history_batch_parent.test.js": "1943a08ef9875b52",
           "test/unit/action_detail/history/db_history_unmapped_actions.test.js": "381a93ad4ecc32fc",
@@ -14040,7 +14043,7 @@
           "test/unit/db/core/db_query_builder.test.js": "f683b54e4c9a9768",
           "test/unit/db/core/db_reader_composition.test.js": "b486e2f3f5015801",
           "test/unit/db/core/db_reorg_cache_and_outage.test.js": "d77548f71fa8f07b",
-          "test/unit/db/core/db_reorg_real_ddl.test.js": "604a229cef54f8d7",
+          "test/unit/db/core/db_reorg_real_ddl.test.js": "0e8e556657052878",
           "test/unit/db/core/db_result_cache.test.js": "c52649880b115c3a",
           "test/unit/db/mempool/db_mempool_address_case.test.js": "9ac8b8de1255f237",
           "test/unit/db/mempool/db_mempool_address_refs.test.js": "959cfcc187d82f85",

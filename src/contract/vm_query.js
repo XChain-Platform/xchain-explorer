@@ -21,14 +21,14 @@
  * are never committed).
  *
  * xchain-vm is an OPTIONAL dependency, so every entry point degrades to a
- * typed error when the module is unavailable. The whole
+ * typed error when the module is unavailable, and the module is resolved
+ * once when this file loads rather than on each query. The whole
  * feature is gated behind EXPLORER_VM_QUERY_ENABLED (default off): running
  * arbitrary on-chain code, however sandboxed, is a compute surface an
  * operator must consciously enable.
  */
 
 const crypto = require('crypto');
-
 // Every environment read goes through config.js's live read-through view of
 // process.env, so config.js stays the one place the gate lets env be read. The
 // view is looked up per read so that requiring this module never loads config.js,

@@ -200,6 +200,15 @@ function inflateWithinCeiling(stored, ceiling) {
     });
 }
 
+function resolveMaxRatio(value) {
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value === 'string' && value.trim() !== '') {
+        const parsed = Number(value);
+        if (Number.isFinite(parsed)) return parsed;
+    }
+    return COMPRESSION_MAX_RATIO;
+}
+
 /**
  * Inflate stored bytes, streamed and ratio-bounded. Never throws, never
  * returns partial output.
@@ -211,7 +220,7 @@ function inflateWithinCeiling(stored, ceiling) {
  *                    error: string|null, storedLength: number, originalLength: number}>}
  */
 function inflateStoredBytes(stored, options = {}) {
-    const maxRatio = (options.maxRatio === undefined) ? COMPRESSION_MAX_RATIO : options.maxRatio;
+    const maxRatio = resolveMaxRatio(options.maxRatio);
 
     stored = normalizeStored(stored);
     if (stored === null) return Promise.resolve(asStored(Buffer.alloc(0), 'INVALID_INPUT'));

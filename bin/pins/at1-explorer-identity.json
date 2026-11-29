@@ -11298,6 +11298,13 @@
         "applyConfigResult() hostile delta keys gives an inherited name such as toString its own plain level",
         "applyConfigResult() hostile delta keys ignores __proto__ and constructor keys and keeps the legitimate rows"
       ],
+      "cc5842515dd95252": [
+        "explorer FILE decompression unusable maxRatio keeps the streamed ratio guard on for Infinity",
+        "explorer FILE decompression unusable maxRatio keeps the streamed ratio guard on for NaN",
+        "explorer FILE decompression unusable maxRatio keeps the streamed ratio guard on for a non-numeric string",
+        "explorer FILE decompression unusable maxRatio keeps the streamed ratio guard on for an object",
+        "explorer FILE decompression unusable maxRatio preserves a zero ratio as a strict caller limit"
+      ],
       "ccecc38acaf586ce": [
         "getStatus fences a coin measurement that outlives its deadline a measurement finishing after its deadline cannot rewrite the degraded report",
         "getStatus isolates a stalled coin from a healthy one answers within the deadline, keeps the healthy coin and nulls the stalled one",
@@ -13380,8 +13387,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 566,
-        "titleCount": 8723,
+        "fileCount": 567,
+        "titleCount": 8728,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13796,6 +13803,7 @@
           "test/unit/http/cache_control/cache_control_routes.test.js": "250861b21b9e6338",
           "test/unit/http/cache_control/cache_control_stamp.test.js": "cf937012411274f7",
           "test/unit/http/compression.test.js": "976e4c1517f34e26",
+          "test/unit/http/compression.test/01_unusable_max_ratio_keeps_the_guard_on.test.js": "cc5842515dd95252",
           "test/unit/http/connect_demo/connect_demo_routes.test.js": "319a296209054e13",
           "test/unit/http/contract_state_proof.test.js": "09a5bd038de2012d",
           "test/unit/http/cors_rate_limit_headers.test.js": "1350bbd1148fa068",

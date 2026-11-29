@@ -46,8 +46,8 @@ A capture can also come back as `{ invalid: [reasons] }` with no hashes at
 all. That is not a failed comparison, it is a refusal to mint evidence: the
 probe rejects a run where no stylesheet matched `SHEET`, where a sheet was
 unreadable, where a first-party linked sheet did not load, was absent from
-`document.styleSheets`, or loaded no rules, where the rule snapshot came back empty, where the render census
-matched no anchor outside `body` and the shared nav/footer shell, where the browser had no Typed OM
+`document.styleSheets`, or loaded no rules, where the rule snapshot came back empty, where the first match
+actually sampled for every render-census selector stayed inside `body` or the shared nav/footer shell, where the browser had no Typed OM
 `computedStyleMap` for the layout-derived keys, where a declared-path longhand is empty with no readable
 owning shorthand, or where the Bootstrap mode witness on `body` does not change.
 A comment-only component sheet on the probe's empty-by-design list may load with zero rules; a disk-backed unit test

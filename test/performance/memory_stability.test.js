@@ -11,7 +11,7 @@
  * contact legal@dankest.llc.
  *
  **********************************************************************
- * Handler-only memory stability tests: excludes the production ingress chain.
+ * Full-ingress memory stability tests: includes the production HTTP chain.
  * Detects heap leaks during sustained load.
  *
  * Samples process.memoryUsage() before and after autocannon runs to detect
@@ -36,24 +36,31 @@ function heapMB() {
     return process.memoryUsage().heapUsed / 1024 / 1024;
 }
 
+function expectNoRefusals(result) {
+    const non2xx = result.non2xx || 0;
+    expect(non2xx, `Expected only 2xx responses, got ${non2xx} non-2xx responses`).to.equal(0);
+}
+
 async function checkSustainedLoadGrowth() {
     this.timeout(45000);
 
     // Warm up: let JIT settle and caches fill
-    await runAutocannon({
+    const warmup = await runAutocannon({
         url:         getServerUrl() + '/RBTC/explorer/tokens',
         connections: 5,
         duration:    3,
     });
+    expectNoRefusals(warmup);
 
     forceGC();
     const heapBefore = heapMB();
 
-    await runAutocannon({
+    const sustained = await runAutocannon({
         url:         getServerUrl() + '/RBTC/explorer/tokens',
         connections: 10,
         duration:    15,
     });
+    expectNoRefusals(sustained);
 
     forceGC();
     const heapAfter = heapMB();
@@ -70,11 +77,12 @@ async function checkLoadCycleStability() {
     const samples = [];
 
     for (let cycle = 0; cycle < 3; cycle++) {
-        await runAutocannon({
+        const result = await runAutocannon({
             url:         getServerUrl() + '/RBTC/api/sends/50/block',
             connections: 10,
             duration:    5,
         });
+        expectNoRefusals(result);
         forceGC();
         samples.push(heapMB());
     }
@@ -92,11 +100,12 @@ async function checkCacheBound() {
 
     // Hit many different addresses/tokens to exercise cache
     const base = getServerUrl();
-    await runAutocannon({
+    const result = await runAutocannon({
         url:         base + '/RBTC/explorer/tokens',
         connections: 10,
         duration:    5,
     });
+    expectNoRefusals(result);
 
     forceGC();
     const heapSnapshot = heapMB();

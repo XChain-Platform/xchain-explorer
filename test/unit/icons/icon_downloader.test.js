@@ -49,6 +49,7 @@ require('./icon_downloader.test/support/discovery_status.js');
 require('./icon_downloader.test/support/token_processing.js');
 require('./icon_downloader.test/support/source_bytes_1.js');
 require('./icon_downloader.test/support/source_bytes_2.js');
+require('./icon_downloader.test/support/selected_image_urls.js');
 require('./icon_downloader.test/support/source_storage.js');
 require('./icon_downloader.test/support/cleanup.js');
 require('./icon_downloader.test/support/flavor_processing.js');

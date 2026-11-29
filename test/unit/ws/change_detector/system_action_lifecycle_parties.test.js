@@ -40,8 +40,12 @@ function pollWith(actions, fail) {
     det.db.util = { isNull: (v) => v === null || v === undefined };
     det.db.getLifecycleParties = partyReaders.getLifecycleParties;
     det.db.getBetActionFeedIndex = sinon.stub().resolves(null);
-    det.db.doQuery = fail ? sinon.stub().rejects(fail)
-        : sinon.stub().callsFake(async (config, sql, args) => args.map((i) => ({ action_index: i, address: 'p' + i })));
+    const answer = async (config, sql, args) => args.map((i) => ({ action_index: i, address: 'p' + i }));
+    det.db.doQuery = sinon.stub().callsFake(answer);
+    if (fail) {
+        det.db.doQuery.onFirstCall().rejects(fail);
+        det.db.doQuery.onSecondCall().callsFake(answer);
+    }
     det.state.BTC = { blockIndex: 0, actionIndex: 0n, initialized: true };
     det.db.getMaxActionIndex.resolves(BigInt(actions.length));
     det.db.getActionsSince.resolves(actions);
@@ -84,11 +88,17 @@ describe('lifecycle frames of source-less system actions name their parties', fu
 
     it('still emits the frame without destinations when the party read fails', async function () {
         const { det, frames } = pollWith([systemRow(1n, 'ORDER_MATCH'), systemRow(2n, 'SWAP_EXPIRE')], new Error('down'));
+        let failure;
+        try { await det.checkCoin('BTC'); } catch (err) { failure = err; }
+        expect(failure).to.have.property('message', 'down');
+        expect(frames).to.deep.equal([]);
+        expect(det.state.BTC.actionIndex).to.equal(0n);
+
         await det.checkCoin('BTC');
         expect(frames.map((f) => [f.type, f.data.destinations])).to.deep.equal([
-            ['ORDER_MATCH', undefined], ['SWAP_EXPIRED', undefined]
+            ['ORDER_MATCH', ['p1']], ['SWAP_EXPIRED', ['p2']]
         ]);
-        expect(det.db.doQuery.callCount).to.equal(1);
+        expect(det.db.doQuery.callCount).to.equal(2);
         expect(det.state.BTC.actionIndex).to.equal(2n);
     });
 });
@@ -134,6 +144,22 @@ const sent = (client) => client.ws.send.getCalls().map((c) => JSON.parse(c.args[
     .map((m) => [m.type, m.data.action_index, m.data.destinations]);
 
 async function settle() { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); }
+
+function registerReplayPartyReadFailureTest() {
+    it('returns a retryable error when replay party routing cannot be read', async function () {
+        const { db, s } = setup();
+        db.getLifecycleParties.rejects(new Error('down'));
+        const client = addClient(s, 1);
+        s.handleSubscribe(client, { action: 'subscribe', channels: ['address'],
+            params: { address: '1maker', since_action_index: '0' }, id: 'r' });
+        await settle();
+
+        const messages = client.ws.send.getCalls().map((c) => JSON.parse(c.args[0]));
+        expect(messages.find((m) => m.type === 'error').data.code).to.equal('CATCH_UP_NOT_READY');
+        expect(messages.some((m) => m.type === 'CATCH_UP_COMPLETE')).to.equal(false);
+        expect(messages.some((m) => m.type === 'ORDER_MATCH')).to.equal(false);
+    });
+}
 
 describe('system action lifecycle frames reach their parties address channels', function () {
     afterEach(() => sinon.restore());
@@ -181,4 +207,6 @@ describe('system action lifecycle frames reach their parties address channels', 
             expect(sent(client).filter((f) => f[0] !== 'NEW_ACTION')).to.have.lengthOf(size);
         }
     });
+
+    registerReplayPartyReadFailureTest();
 });

@@ -87,8 +87,7 @@ async function fetchActionSource(dl, src, depth, flavor, deps){
         if(!picked) throw new Error('action: JSON has no usable image');
         const inline = decodeInlineDataUrl(picked, 'action');
         if(inline) return inline;
-        let next = resolveDescriptionToSource(picked);
-        if(!next) next = { scheme: 'image_url', url: picked };
+        const next = resolveSelectedImageSource(picked, resolveDescriptionToSource);
         return await dl.fetchSourceBytes(next, depth - 1, flavor);
     }
     return bytes;
@@ -101,6 +100,15 @@ function decodeInlineDataUrl(picked, label){
     const buf = Buffer.from(inline[1], 'base64');
     if(!buf.length) throw new Error(`${label}: empty after base64 decode`);
     return buf;
+}
+
+function resolveSelectedImageSource(picked, resolveDescriptionToSource){
+    const resolved = resolveDescriptionToSource(picked);
+    if(!resolved) return { scheme: 'image_url', url: picked };
+    if(/^https?:\/\//i.test(picked) &&
+        (resolved.scheme === 'image_url' || resolved.scheme === 'arweave_url'))
+        return Object.assign({}, resolved, { url: picked });
+    return resolved;
 }
 
 // stamp: the image bytes are inline in the description.
@@ -146,8 +154,7 @@ async function fetchDocumentSource(dl, src, depth, flavor, deps){
         if(!picked) throw new Error(`${src.scheme}: JSON has no usable image`);
         const inline = decodeInlineDataUrl(picked, src.scheme);
         if(inline) return inline;
-        let next = resolveDescriptionToSource(picked);
-        if(!next) next = { scheme: 'image_url', url: picked };
+        const next = resolveSelectedImageSource(picked, resolveDescriptionToSource);
         return await dl.fetchSourceBytes(next, depth - 1, flavor);
     }
 

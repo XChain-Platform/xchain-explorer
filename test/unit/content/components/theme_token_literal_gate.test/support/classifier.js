@@ -17,7 +17,7 @@ function tokenizeValue(value) {
   for (const ch of value) {
     if (ch === '(') depth++;
     if (ch === ')') depth--;
-    if (depth === 0 && /[\s,]/.test(ch)) {
+    if (depth === 0 && /[\s,*/]/.test(ch)) {
       if (cur) tokens.push(cur);
       cur = '';
     } else {
@@ -92,7 +92,7 @@ const ALLOWLIST = [
 
 // url() stays opaque so asset text is ignored while sibling layers are inspected.
 const OPAQUE_FUNC_RE = /^(?:var|url|rgba?|hsla?)\(/i;
-const CALL_RE = /^([a-zA-Z][\w-]*)\((.*)\)$/s;
+const CALL_RE = /^([a-zA-Z][\w-]*)?\((.*)\)$/s;
 
 function flattenTokens(value, depth = 0) {
   const out = [];

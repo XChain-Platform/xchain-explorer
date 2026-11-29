@@ -29,6 +29,7 @@ const HARNESSES = [
     'chaos/helpers/chaos-setup.js',
     'chaos/api_overload.test.js'
 ];
+const PERF_HARNESS = 'performance/helpers/perf-setup.js';
 
 describe('chaos harness ingress', function () {
     for(const relative of HARNESSES) {
@@ -53,4 +54,18 @@ describe('chaos harness ingress', function () {
             });
         });
     }
+});
+
+describe('performance harness ingress', function () {
+    const source = fs.readFileSync(path.join(TEST_ROOT, PERF_HARNESS), 'utf8');
+
+    it('boots through the production app factory', function () {
+        expect(source).to.match(/require\('\.\.\/\.\.\/\.\.\/src\/api\.js'\)/);
+        expect(source).to.match(/createApiApp\(\{ configInfo, hubEndpoints: null \}\)/);
+        expect(source).to.not.match(/new XChainExplorer\(/);
+    });
+
+    it('mounts no bare JSON parser', function () {
+        expect(source).to.not.match(/express\.json\(/);
+    });
 });

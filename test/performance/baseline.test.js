@@ -11,7 +11,7 @@
  * contact legal@dankest.llc.
  *
  **********************************************************************
- * Handler-only performance baseline: excludes the production ingress chain.
+ * Full-ingress performance baseline: includes the production HTTP chain.
  * Measures single-request latency for all endpoint categories.
  *
  * Measures handler + MariaDB round-trip time for individual requests.
@@ -53,6 +53,10 @@ function timedGet(url) {
     });
 }
 
+function expectSuccessfulResponse(result, url) {
+    expect(result.status, `Expected HTTP 200 from ${url}, got ${result.status}`).to.equal(200);
+}
+
 function registerEndpointLatencyTests() {
     for (const endpoint of ENDPOINTS) {
         it(`${endpoint.name} (${endpoint.path}) responds in < ${LATENCY_THRESHOLD_MS}ms`, async function () {
@@ -60,12 +64,14 @@ function registerEndpointLatencyTests() {
             const url = getServerUrl() + endpoint.path;
 
             // Warm-up request (JIT, connection pool init)
-            await timedGet(url);
+            const warmup = await timedGet(url);
+            expectSuccessfulResponse(warmup, url);
 
             // Measure over 5 iterations, take the median
             const times = [];
             for (let i = 0; i < 5; i++) {
                 const result = await timedGet(url);
+                expectSuccessfulResponse(result, url);
                 times.push(result.elapsed);
             }
             times.sort((a, b) => a - b);
@@ -82,8 +88,10 @@ function registerAdditionalLatencyTests() {
         this.timeout(10000);
         const url = getServerUrl() + '/RBTC/api/sends/50/block?page=2&limit=10';
 
-        await timedGet(url);
+        const warmup = await timedGet(url);
+        expectSuccessfulResponse(warmup, url);
         const result = await timedGet(url);
+        expectSuccessfulResponse(result, url);
 
         expect(result.elapsed).to.be.below(LATENCY_THRESHOLD_MS,
             `Page 2 latency ${result.elapsed}ms exceeds threshold`);
@@ -96,6 +104,7 @@ function registerAdditionalLatencyTests() {
 
         for (let i = 0; i < 20; i++) {
             const result = await timedGet(url);
+            expectSuccessfulResponse(result, url);
             times.push(result.elapsed);
         }
 

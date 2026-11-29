@@ -242,15 +242,15 @@ function rememberBlocks(prev, blocks) {
 async function seedCoin(detector, config, prev, currentBlockIndex, currentActionIndex) {
     const rows = await detector.db.getBlocksSince(config, currentBlockIndex - HISTORY_DEPTH, HISTORY_DEPTH * 2) || [];
     if (prev.initialized) return;
-    seedCursors(prev, currentBlockIndex, currentActionIndex);
+    const history = prev.history = new Map();
     rememberBlocks(prev, rows);
-    const history = historyOf(prev);
     for (const row of rows) {
-        if (row.first_action_index === null || row.first_action_index === undefined) continue;
         const entry = history.get(Number(row.block_index));
+        if (!entry || row.first_action_index === null || row.first_action_index === undefined) continue;
         const first = BigInt(row.first_action_index);
         if (entry.firstAction === null || first < entry.firstAction) entry.firstAction = first;
     }
+    seedCursors(prev, currentBlockIndex, currentActionIndex);
 }
 
 // Remember the lowest action index announced per block, which is where the

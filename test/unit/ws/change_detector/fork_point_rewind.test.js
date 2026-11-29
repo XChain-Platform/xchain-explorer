@@ -225,6 +225,38 @@ describe('change detector startup history integrity', function () {
         expect(rollback.args[2].first_invalid_action_index).to.equal('10');
         expect(emitted(detector).actions).to.deep.equal([10n, 11n]);
     });
+
+    it('keeps retained first actions when a block arrives during a full history seed', async function () {
+        const chain = { blocks: Array.from({ length: 300 }, (_, i) => block(i + 1, 'h' + (i + 1), 1)) };
+        const actions = { rows: Array.from({ length: 300 }, (_, i) => action(BigInt(i + 1), i + 1)) };
+        const detector = makeDetector(chain, actions);
+        const readBlocks = detector.db.getBlocksSince;
+        let grew = false;
+        detector.db.getBlocksSince = async (...args) => {
+            if (!grew) {
+                grew = true;
+                chain.blocks.push(block(301, 'h301', 1));
+                actions.rows.push(action(301n, 301));
+            }
+            return readBlocks(...args);
+        };
+
+        await detector.checkCoin('BTC');
+        expect(detector.state.BTC.initialized).to.equal(true);
+        expect(detector.state.BTC.history.get(300).firstAction).to.equal(300n);
+        expect(detector.state.BTC.history.get(301).firstAction).to.equal(301n);
+        await detector.checkCoin('BTC');
+        detector.emit.resetHistory();
+
+        chain.blocks[299] = block(300, 'h300b', 1);
+        chain.blocks[300] = block(301, 'h301b', 1);
+        detector.reorged = true;
+        await detector.checkCoin('BTC');
+
+        const rollback = detector.emit.getCalls().find((c) => c.args[0] === 'reorg');
+        expect(rollback.args[2].first_invalid_action_index).to.equal('300');
+        expect(emitted(detector).actions).to.deep.equal([300n, 301n]);
+    });
 });
 
 function registerPrivateIdentityTest() {

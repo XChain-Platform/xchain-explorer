@@ -11,7 +11,7 @@
  * contact legal@dankest.llc.
  *
  **********************************************************************
- * Handler-only concurrent load tests: excludes the production ingress chain.
+ * Full-ingress concurrent load tests: includes the production HTTP chain.
  * Measures p95/p99 latency at increasing connection counts.
  *
  * Validates that response times stay within bounds as concurrency scales.
@@ -35,6 +35,11 @@ const RAMP_LEVELS = [
 
 const TARGET_PATH = '/RBTC/explorer/tokens';
 
+function expectNoRefusals(result) {
+    const non2xx = result.non2xx || 0;
+    expect(non2xx, `Expected only 2xx responses, got ${non2xx} non-2xx responses`).to.equal(0);
+}
+
 function registerRampTests() {
     for (const level of RAMP_LEVELS) {
         it(`${level.connections} concurrent connections: p99 < ${level.p99ThresholdMs}ms`, async function () {
@@ -45,6 +50,7 @@ function registerRampTests() {
                 connections: level.connections,
                 duration:    DURATION,
             });
+            expectNoRefusals(result);
 
             const p99     = result.latency.p99;
             const avg     = result.latency.average;
@@ -69,6 +75,7 @@ function registerErrorRateTest() {
             connections: 50,
             duration:    DURATION,
         });
+        expectNoRefusals(result);
 
         const totalReqs = result.requests.total;
         const errors    = result.errors || 0;
@@ -88,6 +95,7 @@ function registerLatencyDistributionTest() {
             connections: 25,
             duration:    DURATION,
         });
+        expectNoRefusals(result);
 
         const avg = result.latency.average;
         const p99 = result.latency.p99;

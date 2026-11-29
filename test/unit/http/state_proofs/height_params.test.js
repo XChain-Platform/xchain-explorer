@@ -92,3 +92,27 @@ describe('balance-proof routes canonicalize address spelling before proof lookup
         });
     }
 });
+
+describe('balance-proof routes refuse invalid token ticks before proof lookup', function () {
+    const handlers = ['processBalanceProofRequest', 'processLockedBalanceProofRequest'];
+    const invalidTicks = ['A\u0000B', 'A\nB', 'A\u007fB', 'X'.repeat(251)];
+
+    for (const handler of handlers) {
+        it(handler + ' rejects control characters and oversized ticks', async function () {
+            for (const tick of invalidTicks) {
+                const out = await run(handler, { address: VALID_ADDRESS, tick }, {});
+                assert.strictEqual(out.code, 400, JSON.stringify(tick));
+                assert.strictEqual(out.body.code, 'INVALID_TICK');
+                assert.strictEqual(out.reachedServer, false);
+            }
+        });
+
+        it(handler + ' preserves accepted ticks byte for byte', async function () {
+            for (const tick of ['X'.repeat(250), 'ABC', ' ABC ']) {
+                const out = await run(handler, { address: VALID_ADDRESS, tick }, {});
+                assert.strictEqual(out.reachedServer, true, JSON.stringify(tick));
+                assert.strictEqual(out.args[4], tick);
+            }
+        });
+    }
+});

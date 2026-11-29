@@ -295,12 +295,12 @@ const probe = (function () {
     }
     return { rules, snap, un: un.sort(), sheets, coverage: sortedCoverage(coverage), emptyDeclared, untyped };
   };
-  // Count every layout key read as a used value because the browser has no Typed OM;
-  // health() refuses such a capture, and the count stays out of `o` so hashes do not move.
+  // Credit content only from the first match the census reads. Count layout keys read
+  // as used values without Typed OM; both counts stay out of `o` so hashes do not move.
   const rendSnap = () => { const o = {}; let n = 0, content = 0, untyped = 0;
     for (const sel of A) { let el, els = []; try { els = document.querySelectorAll(sel); el = els[0]; } catch(e) {}
       if (!el) { o[sel+' | __absent'] = '1'; continue; }
-      if (sel !== 'body' && Array.from(els).some(e => !e.closest('nav.navbar, footer.footer'))) content++;
+      if (sel !== 'body' && !el.closest('nav.navbar, footer.footer')) content++;
       n++; untyped += censusRead(o, sel+' | ', el, getComputedStyle(el)); }
     return { o, n, content, total: A.length, untyped }; };
   // Ask the capture what it can be wrong about: a fingerprint of nothing is stable.
@@ -318,7 +318,7 @@ const probe = (function () {
       +R.emptyDeclared.join(', '));
     if (R.untyped) bad.push(mode+': custom-property-only rules read '+R.untyped+' layout-derived keys through '
       +'getComputedStyle because this browser has no CSS Typed OM computedStyleMap; use one that has it');
-    if (!D.content) bad.push(mode+': the render census matched no anchor outside body and the nav/footer page shell');
+    if (!D.content) bad.push(mode+': the render census sampled no anchor outside body and the nav/footer page shell');
     // Refuse used-value layout keys: they drift with page content and read as a CSS change.
     if (D.untyped) bad.push(mode+': the render census read '+D.untyped+' layout-derived keys through '
       +'getComputedStyle because this browser has no CSS Typed OM computedStyleMap; use one that has it');

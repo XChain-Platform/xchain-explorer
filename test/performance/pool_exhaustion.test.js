@@ -11,7 +11,7 @@
  * contact legal@dankest.llc.
  *
  **********************************************************************
- * Handler-only pool exhaustion tests: excludes the production ingress chain.
+ * Full-ingress pool exhaustion tests: includes the production HTTP chain.
  * Verifies behavior when concurrent requests exceed the DB pool limit.
  *
  * With connectionLimit=25, these tests fire 30+ simultaneous requests to verify
@@ -41,6 +41,11 @@ function httpGet(url) {
     });
 }
 
+function expectNoIngressRefusals(results) {
+    const refusals = results.filter(result => result.status === 429).length;
+    expect(refusals, `Expected no ingress refusals, got ${refusals}`).to.equal(0);
+}
+
 async function setUpPoolExhaustion() {
     this.timeout(60000);
     await db.setupDatabase('../performance/helpers/seed-performance.sql');
@@ -58,6 +63,7 @@ async function testThirtyRequests() {
     const url      = getServerUrl() + '/RBTC/explorer/tokens';
     const promises = Array.from({ length: 30 }, () => httpGet(url));
     const results  = await Promise.all(promises);
+    expectNoIngressRefusals(results);
 
     const errors    = results.filter(r => r.status !== 200).length;
     const errorRate = errors / results.length;
@@ -71,7 +77,8 @@ async function testFiftyRequests() {
     const url   = getServerUrl() + '/RBTC/api/sends/50/block';
     const start = Date.now();
     const promises = Array.from({ length: 50 }, () => httpGet(url));
-    await Promise.all(promises);
+    const results = await Promise.all(promises);
+    expectNoIngressRefusals(results);
     const elapsed = Date.now() - start;
 
     expect(elapsed).to.be.below(20000,
@@ -84,7 +91,8 @@ async function testRecovery() {
 
     // Burst: saturate the pool
     const burst = Array.from({ length: 40 }, () => httpGet(url));
-    await Promise.all(burst);
+    const burstResults = await Promise.all(burst);
+    expectNoIngressRefusals(burstResults);
 
     // Recovery: single requests should be fast again
     const recovery = await httpGet(url);
@@ -112,6 +120,7 @@ async function testSharedPool() {
         }
     }
     const results = await Promise.all(promises);
+    expectNoIngressRefusals(results);
 
     const errors = results.filter(r => r.status !== 200).length;
     expect(errors).to.be.below(5,

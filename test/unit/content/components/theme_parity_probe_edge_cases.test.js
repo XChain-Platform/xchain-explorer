@@ -100,6 +100,27 @@ function registerCensusAnchorTests() {
     const res = win.__XC('content', 'before');
     assert.ok(!res.invalid, JSON.stringify(res.invalid));
   });
+
+  it('refuses a shell anchor sampled ahead of the only content anchor', () => {
+    const markup = '<nav class="navbar"><a href="#">x</a></nav>'
+      + '<main><a href="#">y</a></main>';
+    const win = makePage({ markup });
+    const res = win.__XC('shell-first', 'before');
+    assert.match(res.invalid.join(' '), /nav\/footer page shell/);
+    assert.equal(Object.keys(win.localStorage).length, 0);
+  });
+
+  it('credits and samples the same content anchor', () => {
+    const capture = (color) => makePage({
+      markup: `<main><a href="#" style="color: ${color}">y</a></main>`
+        + '<nav class="navbar"><a href="#">x</a></nav>',
+    }).__XC('content-first', 'before');
+    const first = capture('rgb(1, 2, 3)');
+    const second = capture('rgb(4, 5, 6)');
+    assert.ok(!first.invalid, JSON.stringify(first.invalid));
+    assert.ok(!second.invalid, JSON.stringify(second.invalid));
+    assert.notEqual(first.light.rend.hash, second.light.rend.hash);
+  });
 }
 
 describe('theme parity probe mode witness', () => {

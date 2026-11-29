@@ -92,6 +92,8 @@ class LifecycleEvents {
                 throw e;
             }
         }
+        if (batch.parties === undefined && typeof this.db.getLifecycleParties === 'function')
+            batch.parties = await readLifecycleParties(this, config, batch.actions || []);
         batch.lifecycleReads = reads;
     }
 
@@ -198,22 +200,24 @@ function attestEvent(type, fields, action) {
 
 // The parties of an action the indexer mints itself (it has no source), as an array
 // for the frame's `destinations`, which address routing and the SDK's address guard
-// both read. Null for any other action type, and null when the batch read failed, so
-// the frame still goes out on its other channels. Without a batch the action reads
-// alone.
+// both read. Null for any other action type. A failed read rejects the batch before
+// its frames or cursor can advance. Without a batch the action reads alone.
 async function lifecyclePartiesOf(detector, config, action, batch) {
     if (typeof detector.db.getLifecycleParties !== 'function') return null;
     const scope = batch || { actions: [action] };
-    if (scope.parties === undefined) {
-        try {
-            scope.parties = await detector.db.getLifecycleParties(config, scope.actions);
-        } catch (e) {
-            scope.parties = null;
-            log.warn('CHANGE_DETECTOR_LIFECYCLE_PARTIES_FAILED', { coin: config.coin, err: e && e.message });
-        }
-    }
+    if (scope.parties === undefined)
+        scope.parties = await readLifecycleParties(detector, config, scope.actions);
     const parties = scope.parties ? scope.parties.get(String(action.action_index)) : null;
     return parties ? [...parties] : null;
+}
+
+async function readLifecycleParties(detector, config, actions) {
+    try {
+        return await detector.db.getLifecycleParties(config, actions);
+    } catch (e) {
+        log.warn('CHANGE_DETECTOR_LIFECYCLE_PARTIES_FAILED', { coin: config.coin, err: e && e.message });
+        throw e;
+    }
 }
 
 // The payload every lifecycle event starts from, before its family's enrichment.

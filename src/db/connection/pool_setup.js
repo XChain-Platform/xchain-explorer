@@ -90,6 +90,15 @@ function resetPoolMaps(db){
     db.baseCoin = {};
 }
 
+function installPoolMaps(db, source){
+    db.pools         = source.pools;
+    db.decoderDb     = source.decoderDb;
+    db.decoderPools  = source.decoderPools;
+    db.decoderApiUrl = source.decoderApiUrl;
+    db.checkpointDb  = source.checkpointDb;
+    db.baseCoin      = source.baseCoin;
+}
+
 // Fill the maps for one coin/network whose config carries an indexer database
 // entry. `info` is the coin's whole config block and `net` the network key in it.
 function setNetworkPools(db, mariadb, info, coin, net){
@@ -261,4 +270,4 @@ function setCheckpointDb(db, kcfg, cfg, key, coin, net){
     }
 }
 
-module.exports = { resetPoolMaps, setNetworkPools };
+module.exports = { resetPoolMaps, installPoolMaps, setNetworkPools };

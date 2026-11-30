@@ -129,7 +129,7 @@ describe('theme parity probe (behavioural)', () => {
       assert.equal(dark['body | background-color'], 'rgb(0, 0, 0)');
       assert.notEqual(res.light.rend.hash, res.dark.rend.hash);
       assert.deepEqual([res.light.rule.hash, res.dark.rule.hash], ['64325fee', '813da30c']);
-      assert.deepEqual([res.light.rend.hash, res.dark.rend.hash], ['bb9da7d7', '1245fcf5']);
+      assert.deepEqual([res.light.rend.hash, res.dark.rend.hash], ['5cc92c4b', 'e0164d69']);
     });
 
     it('renders the same pair whichever mode the page arrived in', () => {

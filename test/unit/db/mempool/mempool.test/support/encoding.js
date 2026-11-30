@@ -27,6 +27,41 @@
 'use strict';
 
 const { fs, path, sinon, expect, ChangeDetector, Broadcaster, envView, mkDb, SEND_ROW, MINT_ROW, TRASH_ROW, LEGACY_HEX_ROW, getDecoderPaths, loadCanonicalizer, makeEncodingFixture, readDecoderSite, readDecoderGate } = require('./helpers.js');
+const acorn = require('acorn');
+const walk = require('acorn-walk');
+
+function isStoredData(node) {
+    return node && node.type === 'MemberExpression' &&
+        node.object.type === 'Identifier' && node.object.name === 'stored' &&
+        ((!node.computed && node.property.name === 'data') ||
+            (node.computed && node.property.type === 'Literal' && node.property.value === 'data'));
+}
+
+function isStoredDataOrBlank(node) {
+    if (isStoredData(node)) return true;
+    if (node && node.type === 'Literal' && node.value === '') return true;
+    return node && node.type === 'ConditionalExpression' &&
+        isStoredDataOrBlank(node.consequent) && isStoredDataOrBlank(node.alternate);
+}
+
+function decoderMempoolDataBinding(src) {
+    const ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'script' });
+    let binding = null;
+    walk.simple(ast, {
+        CallExpression(node) {
+            if (node.callee.type !== 'MemberExpression' ||
+                node.callee.property.name !== 'insertMempoolTransaction') return;
+            const record = node.arguments[0];
+            if (!record || record.type !== 'ObjectExpression') return;
+            const data = record.properties.find(property =>
+                property.type === 'Property' &&
+                ((!property.computed && property.key.name === 'data') ||
+                    (property.key.type === 'Literal' && property.key.value === 'data')));
+            if (data) binding = data.value;
+        }
+    });
+    return binding;
+}
 
 /******************************************************************
  * Cross-repo encoding pin
@@ -83,15 +118,23 @@ describe("decoder mempool surface", () => {
             // the entry, so this pin holds whether the sibling checkout is at the
             // split or still at the pre-split layout it moved from; either miss
             // throws naming both paths it looked at, rather than reading stale text.
-            const { site } = readDecoderSite(decoderSrc);
+            const { src, site } = readDecoderSite(decoderSrc);
             // The decoder folded the mempool and confirmed-block writes into one
             // storage gate, so the UTF-8 decode moved out of this call site and into
             // buildStoredActionRecord. What this pin protects is unchanged: the column
             // still receives the decoded string. Assert the binding here and the decode
             // in the helper that now owns it, rather than the old inline variable.
-            // Admit only an empty-string blank guard in front of the decoded value.
-            expect(site, 'decoder mempool INSERT no longer stores the shared storage-gate record')
-                .to.match(/data:\s*(?:\w+\s*\?\s*(['"])\1\s*:\s*)?stored\.data/);
+            // Every value branch must be either the decoded payload or the blank
+            // sentinel. Parsing the binding keeps this pin independent of how the
+            // decoder spells a compound blanking condition.
+            const dataBinding = decoderMempoolDataBinding(src);
+            expect(dataBinding, 'decoder mempool INSERT data binding is missing').to.not.equal(null);
+            expect(isStoredDataOrBlank(dataBinding),
+                'decoder mempool INSERT no longer stores only the shared record or a blank sentinel')
+                .to.equal(true);
+            expect(JSON.stringify(dataBinding),
+                'decoder mempool INSERT no longer binds the shared storage-gate record')
+                .to.include('stored').and.include('data');
             expect(site, 'decoder mempool payload no longer comes from the shared storage gate')
                 .to.include('buildStoredActionRecord(');
             const { gate } = readDecoderGate(decoderSrc);

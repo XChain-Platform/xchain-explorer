@@ -10612,6 +10612,16 @@
         "multipart manifest summary preserves complete and mismatch terminal results",
         "multipart manifest summary returns null for part and invalid manifest records"
       ],
+      "b8a23302e6124d60": [
+        "chaos harness ingress chaos/api_overload.test.js boots through the production app factory",
+        "chaos harness ingress chaos/api_overload.test.js mounts no bare express.json parser",
+        "chaos harness ingress chaos/helpers/chaos-setup.js boots through the production app factory",
+        "chaos harness ingress chaos/helpers/chaos-setup.js mounts no bare express.json parser",
+        "performance harness ingress boots through the production app factory",
+        "performance harness ingress mounts no bare JSON parser",
+        "production app ingress used by the chaos harnesses mounts CORS, the limiter, the body ceiling, the explorer, then the refusal handler",
+        "production app ingress used by the chaos harnesses mounts the limiter ahead of the body parser, so a throttled body is never read"
+      ],
       "b9db13a34f23a092": [
         "XBRIDGE SQL constants counts each snapshot member list in SQL and never ships the list itself",
         "XBRIDGE SQL constants exports table names that are safe plain identifiers",
@@ -13232,16 +13242,6 @@
         "cancel and edit parent links keeps the rejected child memo visible",
         "cancel and edit parent links renders every missing-parent sentinel without an anchor"
       ],
-      "fe1cc84bb853021f": [
-        "chaos harness ingress chaos/api_overload.test.js mounts CORS, then the production body ceiling, then the explorer, then the refusal handler",
-        "chaos harness ingress chaos/api_overload.test.js mounts no bare express.json parser",
-        "chaos harness ingress chaos/api_overload.test.js mounts the limiter ahead of the body parser, so a throttled body is never read",
-        "chaos harness ingress chaos/helpers/chaos-setup.js mounts CORS, then the production body ceiling, then the explorer, then the refusal handler",
-        "chaos harness ingress chaos/helpers/chaos-setup.js mounts no bare express.json parser",
-        "chaos harness ingress chaos/helpers/chaos-setup.js mounts the limiter ahead of the body parser, so a throttled body is never read",
-        "performance harness ingress boots through the production app factory",
-        "performance harness ingress mounts no bare JSON parser"
-      ],
       "fe1d2bee2fe9022b": [
         "collectibles gallery (M5.1) classification drops a DIVISIBLE token the server should never have served",
         "collectibles gallery (M5.1) classification drops an indivisible token whose ceiling is NOT locked",
@@ -13814,7 +13814,7 @@
           "test/unit/federation/price_batches.test.js": "7b73323831ace85a",
           "test/unit/helpers/source_slice.test.js": "4b7b0941e0e9456b",
           "test/unit/http/api_boot/contract_call_body.test.js": "37b3dc4641745cce",
-          "test/unit/http/api_boot/harness_ingress_order.test.js": "fe1cc84bb853021f",
+          "test/unit/http/api_boot/harness_ingress_order.test.js": "b8a23302e6124d60",
           "test/unit/http/api_boot/http_listener.test.js": "9d573d01a65d75ab",
           "test/unit/http/api_boot/json_body.test.js": "3df0e6bd868e537e",
           "test/unit/http/api_boot/listen_host.test.js": "78cd57ab43cd9d97",

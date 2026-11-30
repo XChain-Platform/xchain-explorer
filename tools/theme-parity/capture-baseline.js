@@ -322,14 +322,15 @@ function selfTest() {
   const tests = [
     () => assert.equal(probeSchema.properties.count, 29),
     () => assert.equal(buildBaseline(fixture(), { date: '2026-10-12', venue: 'self-test' })
-      .pages.home.rend.keys, 87),
+      .pages.home.rend.keys, 2 * probeSchema.properties.count + probeSchema.anchors.count - 2),
     () => assert.throws(() => buildBaseline(fixture(23), { date: '2026-10-12', venue: 'self-test' }),
       /Render census property count \(23\) incompatible with current probe \(29\)/),
     () => { const capture = fixture(); capture.probe.properties.hash = '00000000';
       assert.throws(() => buildBaseline(capture, { date: '2026-10-12', venue: 'self-test' }),
         /properties census does not match/);
     },
-    () => { const capture = fixture(); capture.pages.home.light.rend.keys = 75;
+    () => { const capture = fixture();
+      capture.pages.home.light.rend.keys = 2 * 23 + probeSchema.anchors.count - 2;
       assert.throws(() => buildBaseline(capture, { date: '2026-10-12', venue: 'self-test' }),
         /Render census property count \(23\) incompatible with current probe \(29\)/);
     },
@@ -347,7 +348,8 @@ function selfTest() {
     },
     () => validateBaseline(buildBaseline(fixture(), { date: '2026-10-12', venue: 'self-test' })),
     () => assert.throws(() => validateBaseline({ pages: {
-      home: { anchors: '2/31', rend: { keys: 75 } },
+      home: { anchors: `2/${probeSchema.anchors.count}`,
+        rend: { keys: 2 * 23 + probeSchema.anchors.count - 2 } },
     } }), /Render census property count \(23\) incompatible with current probe \(29\)/),
     () => { const baseline = baselineFixture();
       delete baseline.probe;

@@ -3922,6 +3922,9 @@
         "Database#getSearch without a contract FULLTEXT index propagates a non-1191 contract count error",
         "Database#getSearch without a contract FULLTEXT index propagates a non-1191 contract page error"
       ],
+      "1ea6ba4554704625": [
+        "mid-row unsubscribe and resubscribe delivers the remaining lifecycle frames after the key rejoins"
+      ],
       "1eedfbabce422479": [
         "explorer paging boundaries against the REAL indexer DDL opens the address and block feeds at the rows the list selects",
         "indexed block lane against the REAL indexer DDL returns the same rows and total as the b1.block_index form",
@@ -13407,8 +13410,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 567,
-        "titleCount": 8748,
+        "fileCount": 568,
+        "titleCount": 8749,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13928,6 +13931,7 @@
           "test/unit/ws/broadcaster.test.js": "8c59c7fa405c0345",
           "test/unit/ws/broadcaster/action_routes.test.js": "6afecb1770d12000",
           "test/unit/ws/broadcaster/coin_map.test.js": "85622d6bfa9a6bb0",
+          "test/unit/ws/broadcaster/midrow_resubscribe_dedupe.test.js": "1ea6ba4554704625",
           "test/unit/ws/broadcaster/types_filter_state_frames.test.js": "525bb89b3ce779c5",
           "test/unit/ws/broadcaster_action_destinations.test.js": "5e1c022af4360e26",
           "test/unit/ws/broadcaster_mempool_address_case.test.js": "f55618a4aebfe5a0",

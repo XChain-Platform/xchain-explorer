@@ -114,6 +114,11 @@ class ChannelFanout {
         if (row && row.joined) row.joined.add(clientId + '|' + channelKey);
     }
 
+    pruneJoinedMidRow(coin, clientId, channelKey) {
+        const row = this._actionRows && this._actionRows.get(coin);
+        if (row && row.joined) row.joined.delete(clientId + '|' + channelKey);
+    }
+
     // Spend one client's once subscription on a channel key after a frame was delivered
     // outside the fan-out (the catch-up replay), with the same UNSUBSCRIBED frame.
     spendOnceSubscription(clientId, channelKey) {
@@ -278,6 +283,7 @@ function deliverToSubscriber(broadcaster, client, filter, event, actionData, act
 function removeOnceSubscriptions(broadcaster, channelManager, subscribers, clients, toRemove) {
     for (const { clientId, channelKey: key } of toRemove) {
         const client = clients.get(clientId);
+        broadcaster.pruneJoinedMidRow(client && client.coin, clientId, key);
         subscribers.delete(clientId);
         if (subscribers.size === 0) channelManager.subscriptions.delete(key);
         if (client) {

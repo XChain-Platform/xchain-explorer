@@ -152,7 +152,7 @@ function requestSnapshots(server, client, result, prevKeys, msg) {
 // Freezes each newly live key's replay ceiling at the live detector's mark, so a replay
 // for that key never reads a row the live feed also sends it. A key the client already
 // held keeps its first ceiling; null means the coin was unseeded (catch_up.js resolves it).
-function freezeReplayCeilings(server, client, prevKeys) {
+function freezeReplayCeilings(server, client, prevKeys, replaying) {
     const detector = server.broadcaster && server.broadcaster.changeDetector;
     if (!detector || typeof detector.liveActionMark !== 'function') return;
     const mark = detector.liveActionMark(client.coin);
@@ -165,7 +165,7 @@ function freezeReplayCeilings(server, client, prevKeys) {
         if (prevKeys.has(key)) continue;
         client.replayCeilings.set(key, mark);
         // A row in flight is at this ceiling, so its remaining lifecycle frames come from the replay.
-        if (midRow) server.broadcaster.markJoinedMidRow(client.coin, client.id, key);
+        if (midRow && replaying) server.broadcaster.markJoinedMidRow(client.coin, client.id, key);
     }
 }
 
@@ -266,7 +266,8 @@ class WebSocketSubscriptions {
 
         const result = this.channelManager.subscribe(client, channels, params);
         // Same turn as the subscribe above, with no await between: see freezeReplayCeilings.
-        freezeReplayCeilings(this, client, prevKeys);
+        freezeReplayCeilings(this, client, prevKeys,
+            params.since_action_index !== undefined && params.since_action_index !== null);
 
         if (!result.success) {
             const err = result.error;
@@ -318,6 +319,11 @@ class WebSocketSubscriptions {
         //. Shape matches SUBSCRIBED/Broadcaster's server-initiated
         // UNSUBSCRIBED: bare channel name plus entity identifiers as siblings.
         for (const target of result.unsubscribed) {
+            if (target.was_subscribed && this.broadcaster &&
+                typeof this.broadcaster.pruneJoinedMidRow === 'function') {
+                const key = this.channelManager.channelKeyForSub(client.coin, target);
+                this.broadcaster.pruneJoinedMidRow(client.coin, client.id, key);
+            }
             const confirmation = {
                 type:      'UNSUBSCRIBED',
                 timestamp: Date.now(),

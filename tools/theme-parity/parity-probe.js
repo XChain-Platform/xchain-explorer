@@ -42,7 +42,7 @@
  *           See README.md, "What the two layers mean". The render layer below
  *           is still where a dark-mode regression shows.
  *
- *   rend  - a fixed census of 31 anchor selectors x 29 properties, read as
+ *   rend  - a fixed census of 35 anchor selectors x 29 properties, read as
  *           computed values no matter which stylesheet won. This proves the
  *           RENDERED result is unchanged, and unlike the rule layer it DOES
  *           differ between light and dark, so it is the layer that can
@@ -74,7 +74,7 @@
  *   - It fingerprinted whatever it found, including nothing. A page where no
  *     href matched SHEET, where a linked sheet did not load, or where no
  *     selector matched an element, still returned stable hashes over an empty
- *     snapshot and 31 absence markers.
+ *     snapshot and 35 absence markers.
  *
  * A browser with no CSS Typed OM (Element.prototype.computedStyleMap) is refused
  * too: the render census would read its layout-derived keys as used values.
@@ -132,7 +132,8 @@ const probe = (function () {
     'table.dataTable','table.dataTable thead th','table.dataTable tbody td','table.dataTable tbody tr',
     '.btn','.btn-primary','a','h1','h2','.badge','.form-control','.form-select','input','select',
     '#market-info','.market-header','.table-stats th','.table-market-stats th','.dataTables_wrapper',
-    '.dataTables_wrapper .dataTables_paginate .paginate_button','.bg-green td','.bg-red td','.pagination'];
+    '.dataTables_wrapper .dataTables_paginate .paginate_button','.bg-green td','.bg-red td','.pagination',
+    '.xc-stat-tile','.xc-countdown','.xc-timeline-item','.xc-badge'];
   // Every box property on all four sides: the table-cell anchor declares padding-right
   // and its first and last cells set border-left-width and border-right-width.
   const P = ['color','background-color','background-image','border-top-color','border-bottom-color',

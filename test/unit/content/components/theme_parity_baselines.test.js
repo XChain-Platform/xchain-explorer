@@ -38,12 +38,12 @@ const TOOL = path.join(DIR, 'capture-baseline.js');
 
 // Dated records the current probe refuses on purpose, with the refusal each earns
 const KNOWN_INCOMPATIBLE = {
-    // Captured with the 23-property census, before the 2026-10-07 property additions
-    'baseline-2026-08-20.json': /Render census property count \(23\) incompatible with current probe \(29\)/,
+    // Captured with the 31-anchor census, before the component anchor additions
+    'baseline-2026-08-20.json': /Render census anchor count \(31\) incompatible with current probe \(35\)/,
     // Headless capture in a per-mode shape the builder never writes: no anchors, no probe schema
     'baseline-2026-10-12-classic.json': /Page coin_home\.anchors must have matched\/total form$/,
-    // Probe schema v2 records rendered values for custom-property-only rules
-    'baseline-2026-10-20.json': /Baseline schema version \(1\) incompatible with current probe \(2\)/,
+    // Captured with the 31-anchor census, before the component anchor additions
+    'baseline-2026-10-20.json': /Render census anchor count \(31\) incompatible with current probe \(35\)/,
 };
 
 // Why no baseline is usable evidence today: baseline-2026-10-20.json, the only builder-made

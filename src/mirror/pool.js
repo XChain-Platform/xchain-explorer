@@ -24,6 +24,7 @@
 
 const mariadb = require('mariadb');
 const poolSizing = require('./pool_sizing');
+const SESSION_INIT_SQL = "SET SESSION sql_mode='STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'";
 
 // The statement limit for schema DDL, matching the indexer migration runner's default.
 const DDL_TIMEOUT_MS = 3600000;
@@ -43,6 +44,7 @@ class HubMirrorPool {
             // or decoder pools does not drag this one along, and vice versa.
             connectionLimit:  poolSizing.resolvePoolSize('hub-mirror'),
             insertIdAsNumber: true,
+            initSql:          SESSION_INIT_SQL,
             queryTimeout:     poolSizing.resolveQueryTimeout('hub-mirror'),
             // Session at +00:00 like the hub, so CURRENT_TIMESTAMP defaults land UTC-literal
             timezone:         'Z'

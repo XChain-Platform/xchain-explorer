@@ -11,17 +11,12 @@
 // contact legal@dankest.llc.
 
 const http = require('http');
-const net  = require('net');
+const fs   = require('fs');
+const path = require('path');
 const { expect } = require('chai');
-const express        = require('express');
-const cors           = require('cors');
-const { testCorsOptions } = require('../helpers/cors.js');
-const rateLimit      = require('express-rate-limit');
 const { createTestConfigInfo } = require('../integration/helpers/app-setup');
 const { applyChaosBootEnv } = require('./helpers/chaos-setup');
-const XChainExplorer = require('../../src/XChainExplorer.js');
-const staticMounts   = require('../../src/http/static_mounts.js');
-const { applyJsonBody, applyBodyErrorHandler } = require('../../src/http/api_boot/json_body.js');
+const { createApp: createApiApp } = require('../../src/api.js');
 const autocannon     = require('autocannon');
 
 const {
@@ -38,33 +33,17 @@ const {
 } = require('./helpers/toxiproxy-client');
 
 // ---------------------------------------------------------------------------
-// Own rate-limited server (independent of shared cache in chaos-setup)
+// Rate-limited server independent of the shared cache in chaos-setup
 // ---------------------------------------------------------------------------
 
 let rlServer    = null;
 let rlServerUrl = null;
 
-// Mounts the explorer behind CORS, a per-IP limiter of `limit` requests a
-// minute, the production body ceiling and its refusal handler, in that order.
 async function startRateLimitedServer(limit) {
-    const app = express();
-    app.use(cors(testCorsOptions()));
-
-    app.use(rateLimit({
-        windowMs:        60 * 1000,
-        limit,
-        standardHeaders: true,
-        legacyHeaders:   false,
-        // Production's own predicate, so an overload run exercises the skip rule
-        // the server actually ships rather than a stale inlined copy of it.
-        skip: staticMounts.isStaticAsset,
-    }));
-    applyJsonBody(app, XChainExplorer);
-
-    const configInfo = createTestConfigInfo(DB_PORT);
-    const explorer   = new XChainExplorer(app, configInfo);
-    applyBodyErrorHandler(app);
+    process.env.EXPLORER_RATE_LIMIT_RPM = String(limit);
     applyChaosBootEnv();
+    const configInfo = createTestConfigInfo(DB_PORT);
+    const { app, explorer } = createApiApp({ configInfo, hubEndpoints: null });
     await explorer.init();
 
     const server = http.createServer(app);
@@ -100,6 +79,42 @@ function runAutocannonHelper(opts) {
         autocannon.track(instance, { renderProgressBar: false });
     });
 }
+
+function chaosJavaScriptFiles(dir) {
+    const files = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const entryPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) files.push(...chaosJavaScriptFiles(entryPath));
+        else if (entry.name.endsWith('.js')) files.push(entryPath);
+    }
+    return files;
+}
+
+describe('Chaos harness production boot guard', function () {
+    it('does not build a local parser or rate limiter', function () {
+        const forbidden = [
+            ['express', '-rate-limit'].join(''),
+            ['express', '.json('].join(''),
+            ['applyJson', 'Body'].join(''),
+            ['applyBody', 'ErrorHandler'].join(''),
+            ['rate', 'Limit({'].join('')
+        ];
+        for (const file of chaosJavaScriptFiles(__dirname)) {
+            const source = fs.readFileSync(file, 'utf8');
+            for (const needle of forbidden) {
+                expect(source, `${path.relative(__dirname, file)} contains ${needle}`)
+                    .to.not.include(needle);
+            }
+        }
+
+        const helperSource = fs.readFileSync(path.join(__dirname, 'helpers/chaos-setup.js'), 'utf8');
+        const overloadSource = fs.readFileSync(__filename, 'utf8');
+        expect(helperSource).to.include('createApiApp({ configInfo, hubEndpoints: null })');
+        expect(helperSource).to.include("EXPLORER_RATE_LIMIT_RPM = '10000000'");
+        expect(overloadSource).to.include('createApiApp({ configInfo, hubEndpoints: null })');
+        expect(overloadSource).to.include('startRateLimitedServer(500)');
+    });
+});
 
 // ---------------------------------------------------------------------------
 // Helpers

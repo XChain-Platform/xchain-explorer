@@ -24,15 +24,9 @@
 
 const http           = require('http');
 const net            = require('net');
-const express        = require('express');
-const cors           = require('cors');
-const { testCorsOptions } = require('../../helpers/cors.js');
-const rateLimit      = require('express-rate-limit');
 const autocannon     = require('autocannon');
 const { createTestConfigInfo } = require('../../integration/helpers/app-setup');
-const XChainExplorer = require('../../../src/XChainExplorer.js');
-const staticMounts   = require('../../../src/http/static_mounts.js');
-const { applyJsonBody, applyBodyErrorHandler } = require('../../../src/http/api_boot/json_body.js');
+const { createApp: createApiApp } = require('../../../src/api.js');
 const toxiproxy      = require('./toxiproxy-client');
 const mariadb        = require('mariadb');
 const fs             = require('fs');
@@ -58,35 +52,15 @@ function applyChaosBootEnv() {
 }
 
 /**
- * Boot an Express app with the explorer attached.
- * Optionally applies rate limiting to match production config.
- * The body ceiling and its refusal handler are production's own, mounted in
- * production's order (CORS, limiter, parser, routes, refusal handler).
+ * Boot the production app with the explorer attached.
  */
-async function bootServer(opts = {}) {
+async function bootServer() {
     if (cachedSetup) return cachedSetup;
 
-    const app = express();
-    app.use(cors(testCorsOptions()));
-
-    if (opts.rateLimit === true) {
-        app.use(rateLimit({
-            windowMs:        60 * 1000,
-            limit:           opts.rateMax || 500,
-            standardHeaders: true,
-            legacyHeaders:   false,
-            // Production's own predicate, not a copy of it: an inlined regex here
-            // let the load-shedding suite pass against a skip rule the server no
-            // longer uses, so a regression in the real one went unseen.
-            skip: staticMounts.isStaticAsset,
-        }));
-    }
-    applyJsonBody(app, XChainExplorer);
-
-    const configInfo = createTestConfigInfo(DB_PORT);
-    const explorer   = new XChainExplorer(app, configInfo);
-    applyBodyErrorHandler(app);
+    process.env.EXPLORER_RATE_LIMIT_RPM = '10000000';
     applyChaosBootEnv();
+    const configInfo = createTestConfigInfo(DB_PORT);
+    const { app, explorer } = createApiApp({ configInfo, hubEndpoints: null });
     await explorer.init();
 
     await new Promise((resolve, reject) => {

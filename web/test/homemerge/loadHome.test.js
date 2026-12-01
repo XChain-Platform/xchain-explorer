@@ -138,6 +138,10 @@ describe('feeUnit', () => {
         expect(feeUnit(base)).toBe(expected);
     });
 
+    it('uses base units for inherited object keys', () => {
+        expect(feeUnit('toString')).toBe('base units');
+    });
+
     it('exports a frozen fee-unit map', () => {
         expect(FEE_UNITS).toEqual({
             BTC: 'sats/vB',

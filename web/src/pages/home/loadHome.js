@@ -43,5 +43,5 @@ export function sumTotals(values) {
 }
 
 export function feeUnit(base) {
-    return FEE_UNITS[base] || 'base units';
+    return Object.hasOwn(FEE_UNITS, base) ? FEE_UNITS[base] : 'base units';
 }

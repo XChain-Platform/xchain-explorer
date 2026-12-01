@@ -12317,6 +12317,10 @@
         "hub DB sync live row events refuses an event from a different hub schema version and owes every table a re-page",
         "hub DB sync pending price events stops at the cap and forces a failed flush"
       ],
+      "e36205206a1b520e": [
+        "pool sql_mode pin pins every indexer and decoder pool",
+        "pool sql_mode pin pins the hub mirror pool"
+      ],
       "e469e2696bc2d982": [
         "protocol lifecycle list routes binds every address and token alternative in the XBRIDGE filters",
         "protocol lifecycle list routes executes the mixed-generation ROLLCALL list against the real indexer column sets",
@@ -13410,8 +13414,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 568,
-        "titleCount": 8749,
+        "fileCount": 569,
+        "titleCount": 8751,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13900,6 +13904,7 @@
           "test/unit/mirror/operational_cache/hub_operational_cache_app_error.test.js": "0023bc318aa0fab2",
           "test/unit/mirror/operational_cache/hub_operational_cache_eviction.test.js": "e22ec8314947af64",
           "test/unit/mirror/pool_sizing/query_timeout.test.js": "3afc43217b5456a4",
+          "test/unit/mirror/sql_mode_pin.test.js": "e36205206a1b520e",
           "test/unit/mirror/validators_hub_registry.test.js": "6ba3113e0aba826f",
           "test/unit/precision/client_decimal_precision.test.js": "8741b491d3481283",
           "test/unit/precision/decimal_tails.test.js": "f827b9a4c38a0806",

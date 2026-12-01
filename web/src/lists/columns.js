@@ -8,11 +8,13 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-const columns = (...labels) => labels.map((label) => ({ label }))
+const columns = (...labels) => Object.freeze(
+    labels.map((label) => Object.freeze({ label })),
+)
 
 const TOKEN_HISTORY = columns('Block', 'Time', 'Action', 'Details')
 
-export const TOKEN_COLUMNS = {
+export const TOKEN_COLUMNS = Object.freeze({
     history: TOKEN_HISTORY,
     holders: columns('Address', 'Amount', 'Percentage', 'Estimated Value'),
     mints: columns('Block', 'Time', 'Source', 'Token', 'Amount'),
@@ -36,11 +38,11 @@ export const TOKEN_COLUMNS = {
     swap_matches: TOKEN_HISTORY,
     links: TOKEN_HISTORY,
     prices: TOKEN_HISTORY,
-}
+})
 
 const ADDRESS_HISTORY = columns('Block', 'Time', 'Action', 'Details')
 
-export const ADDRESS_COLUMNS = {
+export const ADDRESS_COLUMNS = Object.freeze({
     balances: columns('Token', 'Amount', 'Percentage of Supply', 'Estimated Value'),
     history: ADDRESS_HISTORY,
     debits: columns('Block', 'Time', 'Address', 'Token', 'Amount', 'Action'),
@@ -74,7 +76,7 @@ export const ADDRESS_COLUMNS = {
     order_matches: ADDRESS_HISTORY,
     votes: ADDRESS_HISTORY,
     contracts: ADDRESS_HISTORY,
-}
+})
 
 export function columnsFor(subject, list) {
     const registry = subject === 'token'

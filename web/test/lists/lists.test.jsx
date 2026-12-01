@@ -8,6 +8,9 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,6 +21,103 @@ import { useTabCounts } from '../../src/lists/useTabCounts.js';
 afterEach(cleanup);
 
 const params = { COIN: 'TBTC', QUERY: 'XCHAIN', TICK: 'XCHAIN' };
+
+const EXPLORER_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+const TOKEN_HTML = readFileSync(join(EXPLORER_ROOT, 'src/content/html/token.html'), 'utf8');
+const ADDRESS_HTML = readFileSync(join(EXPLORER_ROOT, 'src/content/html/address.html'), 'utf8');
+
+const TOKEN_TABLES = {
+    history: 'history',
+    holders: 'holder',
+    mints: 'mint',
+    sends: 'send',
+    issues: 'issue',
+    orders: 'order',
+    markets: 'market',
+    airdrops: 'airdrop',
+    callbacks: 'callback',
+    destroys: 'destroy',
+    dispensers: 'dispenser',
+    dispenses: 'dispense',
+    dividends: 'dividend',
+    files: 'file',
+    swaps: 'swap',
+    sleeps: 'sleep',
+    subtokens: 'token',
+};
+
+const TOKEN_FALLBACKS = [
+    'fees',
+    'bridge-transfers',
+    'order_matches',
+    'swap_matches',
+    'links',
+    'prices',
+];
+
+const ADDRESS_TABLES = {
+    balances: 'balance',
+    history: 'history',
+    debits: 'debit',
+    credits: 'credit',
+    fees: 'fee',
+    sends: 'send',
+    escrows: 'escrow',
+    mints: 'mint',
+    issues: 'issue',
+    batches: 'batch',
+    dividends: 'dividend',
+    dispensers: 'dispenser',
+    orders: 'order',
+    destroys: 'destroy',
+    dispenses: 'dispense',
+    messages: 'message',
+    airdrops: 'airdrop',
+    broadcasts: 'broadcast',
+    links: 'link',
+    lists: 'list',
+    sleeps: 'sleep',
+    swaps: 'swap',
+    callbacks: 'callback',
+    sweeps: 'sweep',
+    files: 'file',
+    addresses: 'address',
+};
+
+const ADDRESS_FALLBACKS = [
+    'executions',
+    'stakes',
+    'delegations',
+    'rewards',
+    'order_matches',
+    'votes',
+    'contracts',
+];
+
+function tableLabels(html, tableName) {
+    const tablePattern = new RegExp(
+        `<table\\b[^>]*\\bid=["']datatable-${tableName}["'][^>]*>[\\s\\S]*?<\\/table>`,
+        'i',
+    );
+    const table = html.match(tablePattern)?.[0];
+    const head = table?.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/i)?.[1];
+
+    expect(table, `datatable-${tableName} must exist`).toBeDefined();
+    expect(head, `datatable-${tableName} must have a head`).toBeDefined();
+
+    return [...head.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi)]
+        .map(([, value]) => value
+            .replace(/<[^>]*>/g, '')
+            .replaceAll('&amp;', '&')
+            .replaceAll('&nbsp;', ' ')
+            .replace(/\s+/g, ' ')
+            .trim())
+        .filter((label) => label && label !== '#');
+}
+
+function registryLabels(registry, key) {
+    return registry[key].map(({ label }) => label);
+}
 
 function CountsHarness({ client }) {
     const state = useTabCounts({
@@ -153,17 +253,34 @@ describe('ListTab', () => {
 });
 
 describe('column registries', () => {
-    it('cover every token and address data tab', () => {
-        expect(Object.keys(TOKEN_COLUMNS)).toHaveLength(23);
-        expect(Object.keys(ADDRESS_COLUMNS)).toHaveLength(33);
-        expect(TOKEN_COLUMNS.markets.map(({ label }) => label)).toEqual([
-            'Market', 'Last Price', 'Ask', 'Bid', '24h Volume', '24h Change',
-        ]);
-        expect(TOKEN_COLUMNS.subtokens.map(({ label }) => label)).toEqual([
-            'Block', 'Time', 'Token', 'Total Supply', 'Max Supply', 'Max Mint', 'Locks',
-        ]);
-        expect(ADDRESS_COLUMNS.balances.map(({ label }) => label)).toEqual([
-            'Token', 'Amount', 'Percentage of Supply', 'Estimated Value',
-        ]);
+    it('matches every token legacy table head and History fallback', () => {
+        for (const [key, tableName] of Object.entries(TOKEN_TABLES)) {
+            expect(registryLabels(TOKEN_COLUMNS, key), key).toEqual(tableLabels(TOKEN_HTML, tableName));
+        }
+        for (const key of TOKEN_FALLBACKS) {
+            expect(TOKEN_COLUMNS[key], key).toBe(TOKEN_COLUMNS.history);
+        }
+        expect(Object.keys(TOKEN_COLUMNS).sort()).toEqual(
+            [...Object.keys(TOKEN_TABLES), ...TOKEN_FALLBACKS].sort(),
+        );
+    });
+
+    it('matches every address legacy table head and History fallback', () => {
+        for (const [key, tableName] of Object.entries(ADDRESS_TABLES)) {
+            expect(registryLabels(ADDRESS_COLUMNS, key), key).toEqual(tableLabels(ADDRESS_HTML, tableName));
+        }
+        for (const key of ADDRESS_FALLBACKS) {
+            expect(ADDRESS_COLUMNS[key], key).toBe(ADDRESS_COLUMNS.history);
+        }
+        expect(Object.keys(ADDRESS_COLUMNS).sort()).toEqual(
+            [...Object.keys(ADDRESS_TABLES), ...ADDRESS_FALLBACKS].sort(),
+        );
+    });
+
+    it('keeps registries, column arrays, and column definitions immutable', () => {
+        expect(Object.isFrozen(TOKEN_COLUMNS)).toBe(true);
+        expect(Object.isFrozen(ADDRESS_COLUMNS)).toBe(true);
+        expect(Object.isFrozen(TOKEN_COLUMNS.markets)).toBe(true);
+        expect(Object.isFrozen(ADDRESS_COLUMNS.balances[0])).toBe(true);
     });
 });

@@ -22,6 +22,7 @@ import { SheetRows } from '../../src/parts/SheetRows.jsx';
 import { StatCard } from '../../src/parts/StatCard.jsx';
 import { TabBar } from '../../src/parts/TabBar.jsx';
 import { Tag } from '../../src/parts/Tag.jsx';
+import { ago, amt, date, int, short } from '../../src/parts/format.js';
 
 const testDir = dirname(fileURLToPath(import.meta.url));
 
@@ -114,5 +115,36 @@ describe('shared page parts', () => {
     it('uses no literal CSS colors', async () => {
         const css = await readFile(join(testDir, '../../src/parts/parts.module.css'), 'utf8');
         expect(css).not.toMatch(/#[\da-f]{3,8}|rgba?\(|hsla?\(/i);
+    });
+});
+
+describe('shared page formatters', () => {
+    it('formats decimal amounts and integers like the layout helpers', () => {
+        expect(amt('1234567.120000009')).toBe('1,234,567.12');
+        expect(amt('1234.56789', 3)).toBe('1,234.567');
+        expect(amt('')).toBe('–');
+        expect(int(1234567)).toBe('1,234,567');
+        expect(int('')).toBe('');
+        expect(int(null)).toBe('–');
+    });
+
+    it('formats relative and absolute Unix timestamps', () => {
+        const now = 1_704_067_200;
+
+        expect(ago(now - 30, now)).toBe('just now');
+        expect(ago(now - 75, now)).toBe('75s ago');
+        expect(ago(now - 3_600, now)).toBe('60 min ago');
+        expect(ago(now - 86_400, now)).toBe('24 h ago');
+        expect(ago(now - 172_800, now)).toBe('2 days ago');
+        expect(ago(null, now)).toBe('–');
+        expect(date(now)).toBe('2024-01-01 00:00 UTC');
+        expect(date(null)).toBe('–');
+    });
+
+    it('shortens long identifiers while preserving short and missing values', () => {
+        expect(short('abcdefghijkl')).toBe('abcdef…ijkl');
+        expect(short('abcdefghij')).toBe('abcdefghij');
+        expect(short(null)).toBe('');
+        expect(short('abcdefghijkl', 3, 2)).toBe('abc…kl');
     });
 });

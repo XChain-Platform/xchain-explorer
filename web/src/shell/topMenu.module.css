@@ -1,0 +1,199 @@
+/*
+ * Copyright © 2025–2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC – https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ */
+
+.desktopMenu {
+    display: flex;
+    align-items: center;
+    gap: var(--xc-space-1);
+}
+
+.menuLink,
+.phoneTrigger {
+    border: 0;
+    border-radius: var(--xc-radius-md);
+    padding: 6px 10px;
+    background: transparent;
+    color: var(--xc-text-muted);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.menuLink:hover,
+.menuLink:focus-visible,
+.phoneTrigger:hover,
+.phoneTrigger:focus-visible {
+    background: var(--xc-bg-muted);
+    color: var(--xc-text);
+}
+
+.megaMenu {
+    position: fixed;
+    z-index: 20;
+    top: 58px;
+    left: max(var(--xc-space-4), calc((100vw - 1240px) / 2));
+    right: max(var(--xc-space-4), calc((100vw - 1240px) / 2));
+    max-height: calc(100vh - 74px);
+    overflow: auto;
+    padding: var(--xc-space-4);
+    border: var(--xc-card-border);
+    border-radius: var(--xc-card-radius);
+    background: var(--xc-card-bg);
+    box-shadow: var(--xc-shadow-header-menu);
+}
+
+.dataContent {
+    display: grid;
+    gap: var(--xc-space-3);
+}
+
+.history {
+    width: fit-content;
+    color: var(--xc-link);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--xc-space-4);
+}
+
+.columns section {
+    min-width: 0;
+}
+
+.columns h3,
+.dataHeading,
+.sheetHeader h2 {
+    margin: 0 0 var(--xc-space-2);
+    color: var(--xc-text);
+    font-size: var(--xc-text-sm);
+}
+
+.columns ul {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.columns a,
+.phoneNav a,
+.phoneMeta a {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+    text-decoration: none;
+}
+
+.columns a:hover,
+.columns a:focus-visible,
+.phoneNav a:hover,
+.phoneNav a:focus-visible,
+.phoneMeta a:hover,
+.phoneMeta a:focus-visible {
+    color: var(--xc-link);
+}
+
+.phoneMenu {
+    margin-left: auto;
+}
+
+.phoneTrigger {
+    border: var(--xc-card-border);
+}
+
+.backdrop {
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    border: 0;
+    background: color-mix(in srgb, var(--xc-text) 42%, transparent);
+}
+
+.sheet {
+    position: fixed;
+    z-index: 31;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-height: 85vh;
+    overflow: auto;
+    padding: var(--xc-space-4);
+    border: var(--xc-card-border);
+    border-bottom: 0;
+    border-radius: var(--xc-card-radius) var(--xc-card-radius) 0 0;
+    background: var(--xc-card-bg);
+    box-shadow: var(--xc-shadow-bottom-sheet);
+}
+
+.sheetHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--xc-space-4);
+}
+
+.sheetHeader h2 {
+    margin: 0;
+    font-size: var(--xc-text-lg);
+}
+
+.sheetHeader button {
+    border: 0;
+    background: transparent;
+    color: var(--xc-link);
+    font: inherit;
+    cursor: pointer;
+}
+
+.sheetBody {
+    display: grid;
+    gap: var(--xc-space-4);
+}
+
+.phoneNav,
+.phoneMeta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--xc-space-2);
+}
+
+.phoneNav a,
+.phoneMeta a {
+    padding: var(--xc-space-2);
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-bg-muted);
+    color: var(--xc-text);
+    font-weight: 600;
+}
+
+.dataHeading {
+    margin-bottom: calc(-1 * var(--xc-space-2));
+    font-size: var(--xc-text-lg);
+}
+
+@media (max-width: 720px) {
+    .columns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 420px) {
+    .columns {
+        grid-template-columns: 1fr;
+    }
+}

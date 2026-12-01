@@ -12,6 +12,7 @@ import logo from '@xchain-wallet/core/branding/images/xchain-color-750.png';
 import { menuLinks } from './menuLinks.js';
 import { NetworkSwitch } from './NetworkSwitch.jsx';
 import { Search } from './Search.jsx';
+import { TopMenu } from './TopMenu.jsx';
 import styles from './shell.module.css';
 
 export function Header({
@@ -50,6 +51,7 @@ export function Header({
                         );
                     })}
                 </nav>
+                <TopMenu links={links} />
                 {searchHidden ? <span className={styles.searchSpace} /> : (
                     <Search network={network} navigate={navigate} />
                 )}

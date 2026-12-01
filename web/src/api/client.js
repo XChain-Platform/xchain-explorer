@@ -1,0 +1,122 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+function fillParameter(isCoin, params, parameter) {
+    const value = params[parameter];
+    if (value === undefined) {
+        throw new RangeError(`Missing parameter: ${parameter}`);
+    }
+    if (parameter === 'COIN') {
+        if (!isCoin(value)) {
+            throw new RangeError(`Invalid coin: ${value}`);
+        }
+        return String(value);
+    }
+    return encodeURIComponent(String(value));
+}
+
+function buildUrl(context, name, params = {}, query) {
+    const template = context.templates[name];
+    if (typeof template !== 'string') {
+        throw new RangeError(`Unknown endpoint: ${name}`);
+    }
+    const path = template.replace(/\{([^{}]+)\}/g, (_, parameter) => (
+        fillParameter(context.isCoin, params, parameter)
+    ));
+    const search = new URLSearchParams();
+    for (const key of Object.keys(query || {})) {
+        search.append(key, String(query[key]));
+    }
+    const suffix = search.toString();
+    return suffix ? `${path}?${suffix}` : path;
+}
+
+async function errorFor(response) {
+    let body = null;
+    try {
+        body = await response.json();
+    } catch {
+        body = null;
+    }
+    const error = new Error(`Request failed with status ${response.status}`);
+    error.status = response.status;
+    error.body = body;
+    return error;
+}
+
+function retryDelay(response) {
+    const value = response.headers.get('Retry-After');
+    const seconds = value === null || value.trim() === '' ? NaN : Number(value);
+    return Math.min(10, Number.isFinite(seconds) ? Math.max(0, seconds) : 1) * 1000;
+}
+
+async function request(context, target) {
+    let response = await context.fetch(target, {
+        signal: AbortSignal.timeout(context.timeoutMs),
+    });
+    if (response.status === 429 || response.status >= 500) {
+        await context.sleep(retryDelay(response));
+        response = await context.fetch(target, {
+            signal: AbortSignal.timeout(context.timeoutMs),
+        });
+    }
+    if (!response.ok) {
+        throw await errorFor(response);
+    }
+    return response.json();
+}
+
+async function read(context, name, params, { query, cacheMs = 0 } = {}) {
+    const target = buildUrl(context, name, params, query);
+    const cached = context.cache.get(target);
+    if (cached && context.now() < cached.expiresAt) {
+        return cached.body;
+    }
+    if (cached) {
+        context.cache.delete(target);
+    }
+
+    let pending = context.inFlight.get(target);
+    if (!pending) {
+        pending = request(context, target);
+        context.inFlight.set(target, pending);
+        pending.finally(() => context.inFlight.delete(target)).catch(() => {});
+    }
+
+    const body = await pending;
+    if (cacheMs > 0) {
+        context.cache.set(target, { body, expiresAt: context.now() + cacheMs });
+    }
+    return body;
+}
+
+export function createClient({
+    templates,
+    isCoin,
+    fetch,
+    sleep,
+    now,
+    timeoutMs = 10000,
+}) {
+    const context = {
+        templates,
+        isCoin,
+        fetch,
+        sleep,
+        now,
+        timeoutMs,
+        inFlight: new Map(),
+        cache: new Map(),
+    };
+    return {
+        url: (name, params, query) => buildUrl(context, name, params, query),
+        read: (name, params, options) => read(context, name, params, options),
+    };
+}

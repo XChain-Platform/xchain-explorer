@@ -11,10 +11,11 @@
 import { isDetailMiss, missFromError } from '../detailMiss.js';
 
 export async function loadToken(client, coin, tick) {
+    const route = Object.freeze({ COIN: coin });
     const [tokenResult, networkResult, marketsResult] = await Promise.allSettled([
-        client.read('token', { COIN: coin, QUERY: tick }),
-        client.readNetwork(coin),
-        client.read('tokenMarkets', { COIN: coin, TICK: tick }),
+        client.read('token', { ...route, QUERY: tick }),
+        client.readNetwork(route.COIN),
+        client.read('tokenMarkets', { ...route, TICK: tick }),
     ]);
 
     if (tokenResult.status === 'rejected') {

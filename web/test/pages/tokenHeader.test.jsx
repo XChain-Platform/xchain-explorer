@@ -9,13 +9,14 @@
 // contact legal@dankest.llc.
 
 import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import marketFixture from '../fixtures/testnet/TDOGE_api_markets_VELVETDUCK-996efe6262f3.json';
 import networkFixture from '../fixtures/testnet/TDOGE_api_network-7c19858413bf.json';
 import tokenFixture from '../fixtures/testnet/TDOGE_api_token_VELVETDUCK-65cf8737504e.json';
 import { DetailsTab } from '../../src/pages/token/DetailsTab.jsx';
 import { TokenHeader } from '../../src/pages/token/TokenHeader.jsx';
 import { TokenPage } from '../../src/pages/token/TokenPage.jsx';
+import { loadToken } from '../../src/pages/token/loadToken.js';
 
 const token = tokenFixture.body;
 const network = networkFixture.body;
@@ -31,6 +32,27 @@ function valueFor(view, label) {
     const term = view.getByText(label, { selector: 'dt' });
     return term.parentElement.querySelector('dd').textContent;
 }
+
+describe('loadToken route reads', () => {
+    it('reads token, network, and markets only for the route coin', async () => {
+        const read = vi.fn((name) => Promise.resolve(
+            name === 'token' ? token : marketFixture.body,
+        ));
+        const readNetwork = vi.fn(() => Promise.resolve(network));
+
+        await expect(loadToken({ read, readNetwork }, 'TLTC', 'XCHAIN')).resolves.toMatchObject({
+            miss: false,
+            token,
+            network,
+        });
+
+        expect(read.mock.calls).toEqual([
+            ['token', { COIN: 'TLTC', QUERY: 'XCHAIN' }],
+            ['tokenMarkets', { COIN: 'TLTC', TICK: 'XCHAIN' }],
+        ]);
+        expect(readNetwork.mock.calls).toEqual([['TLTC']]);
+    });
+});
 
 describe('TokenHeader layout 31', () => {
     it('renders the ruled labels in order without a header Decimals row or buttons', () => {

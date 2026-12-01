@@ -22,7 +22,7 @@ import {
   sheetProblems,
 } from '../e2e/pageHealth.mjs';
 
-const retriedUrl = 'https://explorer.example/api/tokens';
+const retriedUrl = '/api/tokens';
 const rateLimitMessage = 'Failed to load resource: the server responded with a status of 429 ()';
 
 describe('page health', () => {
@@ -80,22 +80,22 @@ describe('page health', () => {
 
   it('names HTTP failures and unanswered requests in arrival order', () => {
     const responses = [
-      { url: 'https://explorer.example/missing', status: 404 },
-      { url: 'https://explorer.example/broken', status: 500 },
-      { url: 'https://explorer.example/offline', status: 0 },
+      { url: '/missing', status: 404 },
+      { url: '/broken', status: 500 },
+      { url: '/offline', status: 0 },
     ];
 
     expect(requestProblems(responses)).toEqual([
-      '404 https://explorer.example/missing',
-      '500 https://explorer.example/broken',
-      'failed https://explorer.example/offline',
+      '404 /missing',
+      '500 /broken',
+      'failed /offline',
     ]);
   });
 
   it('keeps other console errors and ignores warnings', () => {
     const messages = [
-      { type: 'error', text: 'Uncaught TypeError', url: 'https://explorer.example/' },
-      { type: 'warning', text: 'Deprecated API', url: 'https://explorer.example/' },
+      { type: 'error', text: 'Uncaught TypeError', url: '/' },
+      { type: 'warning', text: 'Deprecated API', url: '/' },
     ];
 
     expect(consoleProblems(messages, [])).toEqual(['Uncaught TypeError']);

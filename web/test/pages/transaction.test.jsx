@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createApiClient } from '../../src/api/client.js';
 import { loadTransaction } from '../../src/pages/tx/loadTransaction.js';
 import { TransactionPage } from '../../src/pages/tx/TransactionPage.jsx';
-import { confirmations } from '../../src/pages/tx/summary.js';
+import { confirmations, primaryAction } from '../../src/pages/tx/summary.js';
 import actionRecord from '../fixtures/testnet/TBTC_api_action_566-2c40ed38f9ee.json';
 import networkRecord from '../fixtures/testnet/TBTC_api_network-8f71a6037d55.json';
 import transactionRecord from '../fixtures/testnet/TBTC_api_transaction_988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb-79adb3292edb.json';
@@ -118,8 +118,21 @@ describe('TransactionPage', () => {
         [164310, 163736, 575],
         [100, 100, 1],
         [100, 101, 0],
+        [100, 0, 0],
+        [100, '', 0],
+        [100, 'not-a-height', 0],
     ])('counts tip %s and block %s as %s confirmations', (tip, block, expected) => {
         expect(confirmations(tip, block)).toBe(expected);
+    });
+
+    it('selects the lowest EXECUTE index independently of response order', () => {
+        const actions = [
+            { action: 'EXECUTE', action_index: '9' },
+            { action: 'SEND', action_index: '1' },
+            { action: 'EXECUTE', action_index: '3' },
+        ];
+
+        expect(primaryAction(actions)).toBe(actions[2]);
     });
 });
 
@@ -144,5 +157,34 @@ describe('loadTransaction request scale', () => {
             actionRecord.url,
         ]);
         expect(actionReads).toEqual([actionRecord.url]);
+    });
+
+    it('uses the route coin for the selected primary action read', async () => {
+        const tx = {
+            ...structuredClone(transactionRecord.body),
+            actions: [
+                { action: 'EXECUTE', action_index: '9' },
+                { action: 'SEND', action_index: '1' },
+                { action: 'EXECUTE', action_index: '3' },
+            ],
+        };
+        const actionUrl = `/${COIN}/api/action/3`;
+        const counter = createFetchCounter((url) => {
+            if (url === transactionRecord.url) return { body: tx };
+            if (url === networkRecord.url) return { body: networkRecord.body };
+            if (url === actionUrl) return { body: { ...actionRecord.body, action_index: '3' } };
+            return null;
+        });
+        const client = createApiClient({ fetch: counter.fetch, sleep: async () => {} });
+
+        const result = await loadTransaction(client, COIN, HASH);
+
+        expect(result.primary.action_index).toBe('3');
+        expect(counter.urls()).toEqual([
+            transactionRecord.url,
+            networkRecord.url,
+            actionUrl,
+        ]);
+        expect(counter.urls().every((url) => url.startsWith(`/${COIN}/api/`))).toBe(true);
     });
 });

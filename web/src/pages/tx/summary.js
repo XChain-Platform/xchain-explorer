@@ -12,28 +12,37 @@
  *
  **********************************************************************/
 
+function actionIndex(action) {
+    const value = Number(action?.action_index);
+    return Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
+}
+
+function earlierAction(current, candidate) {
+    if (current === null) return candidate;
+
+    const currentExecute = current?.action === 'EXECUTE';
+    const candidateExecute = candidate?.action === 'EXECUTE';
+    if (currentExecute !== candidateExecute) return candidateExecute ? candidate : current;
+
+    return actionIndex(candidate) < actionIndex(current) ? candidate : current;
+}
+
 export function primaryAction(actions) {
     if (!Array.isArray(actions) || actions.length === 0) return null;
+    return actions.reduce(earlierAction, null);
+}
 
-    const executeActions = actions.filter(({ action }) => action === 'EXECUTE');
-    const candidates = executeActions.length > 0 ? executeActions : actions;
+function blockHeight(value) {
+    if (value === null || value === undefined || value === '') return null;
 
-    return candidates.reduce((lowest, candidate) => (
-        Number(candidate.action_index) < Number(lowest.action_index)
-            ? candidate
-            : lowest
-    ));
+    const height = Number(value);
+    return Number.isFinite(height) ? height : null;
 }
 
 export function confirmations(tipBlock, blockIndex) {
-    if (tipBlock === null || tipBlock === '' || blockIndex === null || blockIndex === '') {
-        return 0;
-    }
-
-    const tip = Number(tipBlock);
-    const block = Number(blockIndex);
-
-    if (!Number.isFinite(tip) || !Number.isFinite(block)) return 0;
+    const tip = blockHeight(tipBlock);
+    const block = blockHeight(blockIndex);
+    if (tip === null || block === null || block <= 0) return 0;
 
     return Math.max(0, tip - block + 1);
 }

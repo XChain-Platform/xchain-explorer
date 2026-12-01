@@ -11,15 +11,16 @@
 import { missFromError } from '../detailMiss.js';
 
 export async function loadAddress(client, coin, address) {
+    const routeParams = { COIN: coin, QUERY: address };
     let loaded;
     try {
         loaded = await Promise.all([
-            client.read('address', { COIN: coin, QUERY: address }),
+            client.read('address', routeParams),
             client.readNetwork(coin),
-            client.read('addressBalances', { COIN: coin, QUERY: address }, {
+            client.read('addressBalances', routeParams, {
                 query: { limit: 25 },
             }),
-            client.readCount('addressHistory', { COIN: coin, QUERY: address }),
+            client.readCount('addressHistory', routeParams),
         ]);
     } catch (error) {
         if (missFromError('address', error)) return { miss: true };

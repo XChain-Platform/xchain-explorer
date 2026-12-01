@@ -111,6 +111,20 @@ describe('AddressPage', () => {
 
         await screen.findByRole('heading', { name: ADDRESS });
         await waitFor(() => expect(client.readCount).toHaveBeenCalledTimes(7));
+        expect(client.read.mock.calls).toEqual([
+            ['address', { COIN: 'TBTC', QUERY: ADDRESS }],
+            [
+                'addressBalances',
+                { COIN: 'TBTC', QUERY: ADDRESS },
+                { query: { limit: 25 } },
+            ],
+        ]);
+        expect(client.readNetwork.mock.calls).toEqual([['TBTC']]);
+        expect(client.readCount).toHaveBeenNthCalledWith(
+            1,
+            'addressHistory',
+            { COIN: 'TBTC', QUERY: ADDRESS },
+        );
         expect(screen.getByRole('tab', { name: 'Balances' }).getAttribute('aria-selected')).toBe('true');
         expect(screen.getByText('Token balances')).toBeTruthy();
         expect(client.readCount.mock.calls.map(([endpoint]) => endpoint)).toEqual([
@@ -134,9 +148,24 @@ describe('AddressPage', () => {
     });
 
     it('renders not-found for the live TDOGE address miss shape', async () => {
-        render(<AddressPage coin="TDOGE" id={ADDRESS} client={pageClient({ miss: true })} />);
+        const client = pageClient({ miss: true });
+        render(<AddressPage coin="TDOGE" id={ADDRESS} client={client} />);
 
         expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
         expect(screen.queryByRole('heading', { name: ADDRESS })).toBeNull();
+        expect(client.read).toHaveBeenCalledWith(
+            'address',
+            { COIN: 'TDOGE', QUERY: ADDRESS },
+        );
+        expect(client.readNetwork).toHaveBeenCalledWith('TDOGE');
+        expect(client.read).toHaveBeenCalledWith(
+            'addressBalances',
+            { COIN: 'TDOGE', QUERY: ADDRESS },
+            { query: { limit: 25 } },
+        );
+        expect(client.readCount).toHaveBeenCalledWith(
+            'addressHistory',
+            { COIN: 'TDOGE', QUERY: ADDRESS },
+        );
     });
 });

@@ -1,0 +1,147 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Header } from '../../src/shell/Header.jsx';
+import { DATA_MENU } from '../../src/shell/dataMenu.js';
+
+const templatePath = resolve(process.cwd(), 'src/content/components/nav/template.html');
+const template = readFileSync(templatePath, 'utf8');
+const originalMatchMedia = window.matchMedia;
+
+function label(text) {
+    return text.replaceAll('&amp;', '&').trim();
+}
+
+function item(anchor) {
+    return {
+        label: label(anchor.match(/<\/i>\s*([^<]+)/)?.[1]),
+        path: anchor.match(/href="\/\{COIN\}\/([^"]+)"/)?.[1],
+    };
+}
+
+function legacyDataMenu() {
+    const block = template.match(
+        /<li class="nav-item dropdown d-none" id="data-menu">([\s\S]*?)(?=<li class="nav-item" id="api-menu">)/,
+    )?.[1];
+    const history = block.match(
+        /<a class="dropdown-item rounded fw-semibold mb-1"[\s\S]*?<\/a>/,
+    )?.[0];
+    const groups = [...block.matchAll(
+        /<div class="xc-navmega-group">([\s\S]*?)<\/div>/g,
+    )].map(([, group]) => ({
+        label: label(group.match(/<h6 class="dropdown-header">([^<]+)<\/h6>/)?.[1]),
+        items: [...group.matchAll(
+            /<a class="dropdown-item rounded"[\s\S]*?<\/a>/g,
+        )].map(([anchor]) => item(anchor)),
+    }));
+
+    return { history: item(history), groups };
+}
+
+function stubPhone(matches) {
+    window.matchMedia = vi.fn(() => ({
+        matches,
+        media: '(max-width: 720px)',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+    }));
+}
+
+afterEach(() => {
+    cleanup();
+    window.matchMedia = originalMatchMedia;
+});
+
+describe('top menu', () => {
+    it('keeps every legacy Data item, group, label, path and order', () => {
+        const expected = legacyDataMenu();
+        const count = 1 + expected.groups.reduce(
+            (total, group) => total + group.items.length,
+            0,
+        );
+
+        expect(DATA_MENU).toEqual(expected);
+        expect(expected.history.label).toBe('History');
+        expect(expected.groups).toHaveLength(13);
+        expect(count).toBe(88);
+    });
+
+    it('mounts Data, API and About after the design navigation', () => {
+        stubPhone(false);
+        render(
+            <Header
+                config={{ legacyBase: 'https://legacy.example' }}
+                network="testnet"
+                coin="TDOGE"
+                page="token"
+            />,
+        );
+
+        const primary = screen.getByRole('navigation', { name: 'Primary navigation' });
+        const data = screen.getByRole('button', { name: 'Data' });
+        expect(primary.compareDocumentPosition(data) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'API' }).getAttribute('href')).toBe(
+            'https://legacy.example/api',
+        );
+        expect(screen.getByRole('link', { name: 'About' }).getAttribute('href')).toBe(
+            'https://legacy.example/about',
+        );
+    });
+
+    it('uses the detail coin and the home network BTC coin in legacy links', () => {
+        stubPhone(false);
+        const { unmount } = render(
+            <Header
+                config={{ legacyBase: 'https://legacy.example/' }}
+                network="testnet"
+                coin="TDOGE"
+            />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Data' }));
+        expect(screen.getByRole('link', { name: 'History' }).getAttribute('href')).toBe(
+            'https://legacy.example/TDOGE/history',
+        );
+
+        unmount();
+        render(
+            <Header config={{ legacyBase: 'https://legacy.example' }} network="regtest" />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Data' }));
+        expect(screen.getByRole('link', { name: 'History' }).getAttribute('href')).toBe(
+            'https://legacy.example/RBTC/history',
+        );
+    });
+
+    it('opens a phone sheet with design nav, all Data groups, API and About', () => {
+        stubPhone(true);
+        render(
+            <Header
+                config={{ legacyBase: 'https://legacy.example' }}
+                network="testnet"
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+        const sheet = screen.getByRole('dialog', { name: 'Menu' });
+        const sheetQueries = within(sheet);
+
+        expect(sheetQueries.getByRole('navigation', { name: 'Menu links' })).toBeTruthy();
+        expect(sheetQueries.getAllByRole('link')).toHaveLength(95);
+        expect(sheetQueries.getAllByRole('heading', { level: 3 }).map(
+            (heading) => heading.textContent,
+        )).toEqual(DATA_MENU.groups.map((group) => group.label));
+        expect(sheetQueries.getByRole('link', { name: 'API' })).toBeTruthy();
+        expect(sheetQueries.getByRole('link', { name: 'About' })).toBeTruthy();
+    });
+});

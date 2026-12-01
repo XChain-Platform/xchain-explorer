@@ -13,7 +13,7 @@ import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Header } from '../../src/shell/Header.jsx';
-import { DATA_MENU } from '../../src/shell/dataMenu.js';
+import { DATA_MENU, DATA_MENU_ITEM_COUNT } from '../../src/shell/dataMenu.js';
 
 const templatePath = resolve(process.cwd(), 'src/content/components/nav/template.html');
 const template = readFileSync(templatePath, 'utf8');
@@ -74,7 +74,8 @@ describe('top menu', () => {
         expect(DATA_MENU).toEqual(expected);
         expect(expected.history.label).toBe('History');
         expect(expected.groups).toHaveLength(13);
-        expect(count).toBe(88);
+        expect(DATA_MENU_ITEM_COUNT).toBe(count);
+        expect(DATA_MENU_ITEM_COUNT).toBe(88);
     });
 
     it('mounts Data, API and About after the design navigation', () => {

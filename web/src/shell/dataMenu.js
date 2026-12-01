@@ -165,3 +165,8 @@ export const DATA_MENU = {
         },
     ],
 };
+
+export const DATA_MENU_ITEM_COUNT = 1 + DATA_MENU.groups.reduce(
+    (total, group) => total + group.items.length,
+    0,
+);

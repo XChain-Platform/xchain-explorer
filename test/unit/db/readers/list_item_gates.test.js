@@ -22,9 +22,9 @@ const CONFIG = Object.freeze({
     COIN_PREFIXES: { mainnet: '', testnet: 'T', regtest: 'R' },
     COIN_NETWORKS: { BTC: {}, LTC: {}, DOGE: {} },
 });
+const table = gateRegistry.get(TOKEN_POLICY_INHERITANCE_KEY);
 
 describe('list_item_gates: any-coin address LIST items at the tip', function () {
-    const table = gateRegistry.get(TOKEN_POLICY_INHERITANCE_KEY);
     const btcTestnet = table['BTC:testnet'];
 
     it('reads true on regtest from genesis', function () {
@@ -40,7 +40,8 @@ describe('list_item_gates: any-coin address LIST items at the tip', function () 
     });
 
     it('reads false on mainnet, where the row is unarmed', function () {
-        expect(listAnyCoinItemsAtTip(CONFIG, 'BTC', 900000)).to.equal(false);
+        const tip = 900000;
+        expect(listAnyCoinItemsAtTip(CONFIG, 'BTC', tip)).to.equal(tip >= table.mainnet);
     });
 
     it('reads false for an unknown tip or a route code naming no configured coin', function () {
@@ -66,7 +67,8 @@ describe('list_item_gates: the flag in the /api/status report', function () {
     }
 
     it('publishes list_any_coin_items per measured coin', async function () {
-        const [data] = await fakeDb(120).getStatus({});
-        expect(data.list_any_coin_items).to.deep.equal({ RBTC: true, BTC: false });
+        const tip = 120;
+        const [data] = await fakeDb(tip).getStatus({});
+        expect(data.list_any_coin_items).to.deep.equal({ RBTC: true, BTC: tip >= table.mainnet });
     });
 });

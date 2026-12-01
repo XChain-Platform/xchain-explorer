@@ -137,6 +137,47 @@ describe('TransactionPage', () => {
 });
 
 describe('loadTransaction request scale', () => {
+    it('starts the primary action read before the network read settles', async () => {
+        const transaction = Promise.withResolvers();
+        const network = Promise.withResolvers();
+        const reads = [];
+        const client = {
+            read(name, params) {
+                reads.push({ name, params });
+                if (name === 'transaction') return transaction.promise;
+                if (name === 'action') return Promise.resolve(structuredClone(actionRecord.body));
+                throw new Error(`Unexpected read: ${name}`);
+            },
+            readNetwork(coin) {
+                reads.push({ name: 'network', params: { COIN: coin } });
+                return network.promise;
+            },
+        };
+
+        const loading = loadTransaction(client, COIN, HASH);
+        expect(reads).toEqual([
+            { name: 'transaction', params: { COIN, HASH } },
+            { name: 'network', params: { COIN } },
+        ]);
+
+        try {
+            transaction.resolve(structuredClone(transactionRecord.body));
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(reads).toEqual([
+                { name: 'transaction', params: { COIN, HASH } },
+                { name: 'network', params: { COIN } },
+                { name: 'action', params: { COIN, INDEX: actionRecord.body.action_index } },
+            ]);
+        } finally {
+            network.resolve(structuredClone(networkRecord.body));
+        }
+
+        const result = await loading;
+        expect(result.primary.action_index).toBe(actionRecord.body.action_index);
+    });
+
     it.each([2, 20])('reads exactly one primary action for %s actions', async (actionCount) => {
         const tx = scaleActions(transactionRecord.body, actionCount);
         const counter = createFetchCounter((url) => {

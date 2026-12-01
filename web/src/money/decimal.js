@@ -12,18 +12,23 @@
  *
  ********************************************************************/
 
+const DECIMAL = /^(\-?)(\d+)(?:\.(\d+))?$/;
+
+function decimalParts(input) {
+    const match = String(input == null ? '0' : input).match(DECIMAL);
+    if (!match) return { integer: 0n, scale: 0 };
+    const fraction = match[3] || '';
+    return {
+        integer: BigInt(`${match[1]}${match[2]}${fraction}`),
+        scale: fraction.length,
+    };
+}
+
 export function multiplyDecimals(left, right) {
-    const parts = [left, right].map((value) => {
-        const text = String(value == null ? '0' : value);
-        const match = text.match(/^(\-?)(\d+)(?:\.(\d+))?$/);
-        if (!match) return { value: 0n, scale: 0 };
-        return {
-            value: BigInt(`${match[1]}${match[2]}${match[3] || ''}`),
-            scale: (match[3] || '').length,
-        };
-    });
-    const product = parts[0].value * parts[1].value;
-    const scale = parts[0].scale + parts[1].scale;
+    const leftParts = decimalParts(left);
+    const rightParts = decimalParts(right);
+    const product = leftParts.integer * rightParts.integer;
+    const scale = leftParts.scale + rightParts.scale;
     const negative = product < 0n;
     let digits = (negative ? -product : product).toString().padStart(scale + 1, '0');
     if (scale) digits = `${digits.slice(0, -scale)}.${digits.slice(-scale)}`.replace(/\.?0+$/, '');

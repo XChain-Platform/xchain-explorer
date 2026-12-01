@@ -36,12 +36,28 @@ describe('fiat', () => {
         expect(fiat('1', coin.price.usd)).toBe('$59,933.00');
     });
 
-    it('returns no text when the price is missing', () => {
-        expect(fiat('1')).toBe('');
+    it.each([undefined, null, '', 'abc', Infinity])('returns no text for unusable price %s', (price) => {
+        expect(fiat('1', price)).toBe('');
+    });
+
+    it.each([undefined, null, ''])('returns no text for missing amount %s', (amount) => {
+        expect(fiat(amount, coin.price.usd)).toBe('');
     });
 });
 
 describe('multiplyDecimals', () => {
+    it('multiplies decimal strings without floating point conversion', () => {
+        expect(multiplyDecimals('2', '0.5')).toBe('1');
+    });
+
+    it('counts a value that is not a plain decimal string as zero', () => {
+        expect(multiplyDecimals('1e3', '12.5')).toBe('0');
+    });
+
+    it('keeps the product sign and trims a bare fractional point', () => {
+        expect(multiplyDecimals('-2.500', '4.0')).toBe('-10');
+    });
+
     it('keeps a 30-digit supply product exact', () => {
         expect(multiplyDecimals('123456789012345678901234567890', '0.12345678'))
             .toBe('15241577640603577764060357776.3907942');
@@ -57,6 +73,7 @@ describe('Amount', () => {
         expect(dollarText.className).toBe('xe-fiat');
         expect(dollarText.style.color).toBe('var(--xc-text-muted)');
         expect(dollarText.style.fontSize).toBe('0.92em');
+        expect(dollarText.style.fontWeight).toBe('500');
         expect(dollarText.style.marginLeft).toBe('8px');
     });
 

@@ -17,6 +17,7 @@ import { fiat } from './fiat.js';
 const FIAT_STYLE = {
     color: 'var(--xc-text-muted)',
     fontSize: '0.92em',
+    fontWeight: 500,
     marginLeft: 8,
 };
 

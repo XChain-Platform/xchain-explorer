@@ -8,6 +8,10 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { pathToFileURL } from 'node:url';
+
+import { CSP } from './csp.mjs';
+
 function header(response, name) {
     return response?.headers?.get?.(name) ?? null;
 }
@@ -129,4 +133,36 @@ export async function checkPreview(base, { fetch, sleep, csp }) {
     }
 
     return { ok: failures.length === 0, failures };
+}
+
+async function main() {
+    const [base, ...extra] = process.argv.slice(2);
+    if (!base || extra.length > 0) {
+        process.stderr.write('Usage: node web/tools/check-preview.mjs <base>\n');
+        process.exitCode = 2;
+        return;
+    }
+
+    const result = await checkPreview(base, {
+        fetch: globalThis.fetch,
+        sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+        csp: CSP,
+    });
+
+    if (result.ok) {
+        process.stdout.write('PREVIEW CHECK OK\n');
+        return;
+    }
+
+    for (const failure of result.failures) {
+        process.stderr.write(`PREVIEW CHECK FAILED: ${failure}\n`);
+    }
+    process.exitCode = 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    main().catch((error) => {
+        process.stderr.write(`${error.message}\n`);
+        process.exitCode = 1;
+    });
 }

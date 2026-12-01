@@ -68,6 +68,19 @@ describe('checkPageLoad', () => {
         ]);
     });
 
+    it('names a URL repeated in both loads only once', () => {
+        const repeated = '/repeated';
+
+        expect(checkPageLoad({
+            page: 'addresses',
+            expected: 2,
+            small: [repeated, repeated],
+            large: [repeated, repeated]
+        })).toEqual([
+            `addresses: ${repeated} requested 2 times`
+        ]);
+    });
+
     it('skips an exact count when expected is null but checks growth and repeats', () => {
         const repeated = '/repeated';
 

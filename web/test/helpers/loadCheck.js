@@ -39,6 +39,8 @@ export function checkPageLoad({ page, expected, small, large }) {
         );
     }
 
+    const reportedUrls = new Set();
+
     for (const urls of [small, large]) {
         const counts = new Map();
 
@@ -47,8 +49,9 @@ export function checkPageLoad({ page, expected, small, large }) {
         }
 
         for (const [url, count] of counts) {
-            if (count > 1) {
+            if (count > 1 && !reportedUrls.has(url)) {
                 problems.push(`${page}: ${url} requested ${count} times`);
+                reportedUrls.add(url);
             }
         }
     }

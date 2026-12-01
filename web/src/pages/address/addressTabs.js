@@ -48,3 +48,12 @@ const more = Object.freeze([
 ]);
 
 export const ADDRESS_TABS = Object.freeze({ visible, more });
+
+export function addressEndpoint(key) {
+    const suffix = key
+        .split('_')
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join('');
+
+    return `address${suffix}`;
+}

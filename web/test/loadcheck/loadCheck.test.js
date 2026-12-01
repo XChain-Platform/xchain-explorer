@@ -13,13 +13,13 @@ import { createFetchCounter } from '../helpers/fetchCounter.js';
 import { checkPageLoad } from '../helpers/loadCheck.js';
 
 const transactionUrls = [
-    'https://example.test/transactions',
-    'https://example.test/prices',
-    'https://example.test/status'
+    '/transactions',
+    '/prices',
+    '/status'
 ];
 const numberedUrls = count => Array.from(
     { length: count },
-    (_, index) => `https://example.test/request/${index + 1}`
+    (_, index) => `/request/${index + 1}`
 );
 
 describe('checkPageLoad', () => {
@@ -56,7 +56,7 @@ describe('checkPageLoad', () => {
     });
 
     it('names a URL read twice in the small load once with its count', () => {
-        const repeated = 'https://example.test/repeated';
+        const repeated = '/repeated';
 
         expect(checkPageLoad({
             page: 'addresses',
@@ -69,7 +69,7 @@ describe('checkPageLoad', () => {
     });
 
     it('skips an exact count when expected is null but checks growth and repeats', () => {
-        const repeated = 'https://example.test/repeated';
+        const repeated = '/repeated';
 
         expect(checkPageLoad({
             page: 'tokens',

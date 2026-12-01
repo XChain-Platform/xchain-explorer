@@ -38,7 +38,7 @@ function bodyFor(url, rowCount = 2) {
         return { totals: { tokens: 3 } };
     }
     if (url.includes('/api/actions?')) {
-        return { total: 10, data: [] };
+        return { total: 10, data: Array.from({ length: rowCount }, (_, id) => ({ id })) };
     }
     if (url.includes('/api/token/')) {
         return { market: { price: '1', floor: '0.5' } };

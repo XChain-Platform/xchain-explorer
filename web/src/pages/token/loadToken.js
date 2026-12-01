@@ -8,6 +8,37 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { isDetailMiss, missFromError } from '../detailMiss.js';
+
+export async function loadToken(client, coin, tick) {
+    const [tokenResult, networkResult, marketsResult] = await Promise.allSettled([
+        client.read('token', { COIN: coin, QUERY: tick }),
+        client.readNetwork(coin),
+        client.read('tokenMarkets', { COIN: coin, TICK: tick }),
+    ]);
+
+    if (tokenResult.status === 'rejected') {
+        if (missFromError('token', tokenResult.reason)) return { miss: true };
+        throw tokenResult.reason;
+    }
+
+    const token = tokenResult.value;
+    if (isDetailMiss('token', { status: 200, body: token })) return { miss: true };
+    if (networkResult.status === 'rejected') throw networkResult.reason;
+
+    const markets = marketsResult.status === 'fulfilled' && Array.isArray(marketsResult.value?.data)
+        ? marketsResult.value.data
+        : [];
+
+    return {
+        miss: false,
+        token,
+        network: networkResult.value,
+        markets,
+        market: marketFor(markets, tick),
+    };
+}
+
 export function marketFor(rows, tick) {
     if (!Array.isArray(rows)) return null;
 

@@ -13,6 +13,7 @@
  **********************************************************************/
 
 import { resolveTisDataRefs } from './dataRefs.js';
+import { apiClient } from '../api/client.js';
 import { isLegacyTis, legacyJsonToTis } from './legacyTis.js';
 import { expectedHash, metadataUrl } from './metadataUrl.js';
 
@@ -31,15 +32,41 @@ function parseObject(text) {
     }
 }
 
+function hex(bytes) {
+    return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export async function hashMatches(text, expected, subtle = globalThis.crypto?.subtle) {
+    if (!expected) return true;
+    if (!subtle || typeof subtle.digest !== 'function') return false;
+    const bytes = new TextEncoder().encode(text);
+    return hex(await subtle.digest('SHA-256', bytes)) === expected.toLowerCase();
+}
+
+export function createMetadataReader({
+    client = apiClient,
+    fetch = (...args) => globalThis.fetch(...args),
+} = {}) {
+    return async ({ url, coin, tick }) => {
+        const target = url.startsWith('/')
+            ? url
+            : client.url('relay', {}, { url, coin, tick });
+        const response = await fetch(target, { signal: AbortSignal.timeout(10000) });
+        return { status: response.status, text: await response.text() };
+    };
+}
+
 export async function loadTis(description, options = {}) {
     let pinned = false;
 
     try {
-        const { coin, tick, readMetadata, rawPath, ordUrl } = options || {};
-        pinned = Boolean(expectedHash(description));
+        const { coin, tick, rawPath, ordUrl, subtle } = options || {};
+        const hash = expectedHash(description);
+        pinned = Boolean(hash);
         const url = metadataUrl(description, { rawPath, ordUrl });
         if (!url) return result('none', null, pinned);
 
+        const readMetadata = options.readMetadata || createMetadataReader(options);
         const { status, text } = await readMetadata({ url, coin, tick });
         const parsed = parseObject(text);
         if (status === 502 && parsed?.code === 'RELAY_HASH_MISMATCH') {
@@ -47,6 +74,9 @@ export async function loadTis(description, options = {}) {
         }
         if (!(status >= 200 && status < 300) || !parsed) {
             return result('error', null, pinned);
+        }
+        if (!(await hashMatches(text, hash, subtle))) {
+            return result('unverified', null, pinned);
         }
 
         const tis = isLegacyTis(parsed) ? legacyJsonToTis(parsed) : parsed;

@@ -1,0 +1,174 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Footer } from '../../src/shell/Footer.jsx';
+import { Header } from '../../src/shell/Header.jsx';
+import { NetworkSwitch } from '../../src/shell/NetworkSwitch.jsx';
+import { PageState } from '../../src/shell/PageState.jsx';
+import { Search } from '../../src/shell/Search.jsx';
+import { SearchResults } from '../../src/shell/SearchResults.jsx';
+import { NETWORK_STORAGE_KEY } from '../../src/shell/networkMemory.js';
+
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+});
+
+describe('explorer shell', () => {
+    it('renders every header part and the ruled footer copy', () => {
+        render(
+            <>
+                <Header
+                    config={{ legacyBase: 'https://legacy.example' }}
+                    network="testnet"
+                    page="token"
+                    coin="TDOGE"
+                    navigate={vi.fn()}
+                />
+                <Footer network="testnet" />
+            </>,
+        );
+
+        expect(screen.getByRole('link', { name: 'XChain Explorer' })).toBeTruthy();
+        expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeTruthy();
+        expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+            'XChain Explorer', 'Home', 'Tokens', 'Actions', 'Markets', 'Validators',
+        ]);
+        expect(screen.getByRole('searchbox')).toBeTruthy();
+        expect(screen.getByRole('radiogroup', { name: 'Network' })).toBeTruthy();
+        expect(screen.getByText('EN')).toBeTruthy();
+        expect(screen.getByText(
+            'XChain Explorer. Bitcoin, Dogecoin and Litecoin on one Testnet view.',
+        )).toBeTruthy();
+    });
+
+    it('remembers a network pick and goes to its unified home', () => {
+        const values = new Map();
+        const storage = {
+            getItem: (key) => values.get(key) ?? null,
+            setItem: (key, value) => values.set(key, value),
+        };
+        const navigate = vi.fn();
+        render(
+            <NetworkSwitch
+                network="testnet"
+                storage={storage}
+                navigate={navigate}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('radio', { name: 'Regtest' }));
+        expect(values.get(NETWORK_STORAGE_KEY)).toBe('regtest');
+        expect(navigate).toHaveBeenCalledWith('/regtest');
+    });
+
+    it('submits a trimmed and encoded unified search route', () => {
+        const navigate = vi.fn();
+        render(<Search network="mainnet" navigate={navigate} />);
+
+        fireEvent.change(screen.getByRole('searchbox'), { target: { value: '  RED DUCK  ' } });
+        fireEvent.submit(screen.getByRole('search'));
+
+        expect(navigate).toHaveBeenCalledWith('/mainnet/search/RED%20DUCK');
+    });
+});
+
+describe('search results', () => {
+    it('lists the same tick once for each matching chain with chain badges', async () => {
+        const read = vi.fn(async (name, params, options) => {
+            if (name === 'search') {
+                return { totals: { tokens: params.COIN === 'TLTC' ? 0 : 1 } };
+            }
+            expect(options).toEqual({ query: { limit: 25 } });
+            return { data: [{ tick: 'XCHAIN', description: 'Gas token' }] };
+        });
+
+        render(
+            <SearchResults
+                network="testnet"
+                query="XCHAIN"
+                client={{ read }}
+                navigate={vi.fn()}
+            />,
+        );
+
+        const links = await screen.findAllByRole('link', { name: /Token XCHAIN/ });
+        expect(links.map((link) => link.getAttribute('href'))).toEqual([
+            '/TBTC/token/XCHAIN',
+            '/TDOGE/token/XCHAIN',
+        ]);
+        expect(screen.getByText('TBTC')).toBeTruthy();
+        expect(screen.getByText('TDOGE')).toBeTruthy();
+        expect(read).toHaveBeenCalledTimes(5);
+    });
+
+    it('opens the page when all chains produce exactly one match', async () => {
+        const navigate = vi.fn();
+        const read = vi.fn(async (name, params) => {
+            if (name === 'search') {
+                return { totals: { transactions: params.COIN === 'TBTC' ? 1 : 0 } };
+            }
+            return { data: [{ hash: 'abc123' }] };
+        });
+
+        render(
+            <SearchResults
+                network="testnet"
+                query="abc123"
+                client={{ read }}
+                navigate={navigate}
+            />,
+        );
+
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith('/TBTC/tx/abc123'));
+    });
+
+    it('keeps successful results and identifies a failed chain', async () => {
+        const read = vi.fn(async (name, params) => {
+            if (name === 'search' && params.COIN === 'TDOGE') throw new Error('offline');
+            if (name === 'search') return { totals: { tokens: params.COIN === 'TBTC' ? 1 : 0 } };
+            return { data: [{ tick: 'XCHAIN' }] };
+        });
+
+        render(
+            <SearchResults
+                network="testnet"
+                query="XCHAIN"
+                client={{ read }}
+                navigate={vi.fn()}
+            />,
+        );
+
+        const failures = await screen.findByRole('list', { name: 'Unavailable chains' });
+        expect(failures.textContent).toContain('TDOGE unavailable');
+        expect(screen.getByRole('link', { name: /Token XCHAIN/ })).toBeTruthy();
+    });
+});
+
+describe('page state', () => {
+    it('provides a skeleton and a 404 state', () => {
+        const { rerender } = render(<PageState loading />);
+        expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
+
+        rerender(<PageState notFound />);
+        expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
+    });
+
+    it('counts down a rate limit', async () => {
+        vi.useFakeTimers();
+        render(<PageState rateLimitSeconds={2} />);
+        expect(screen.getByText('Try again in 2 seconds.')).toBeTruthy();
+
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(screen.getByText('Try again in 1 second.')).toBeTruthy();
+    });
+});

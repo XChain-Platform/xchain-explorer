@@ -1,0 +1,84 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const webDir = dirname(fileURLToPath(import.meta.url));
+const explorerDir = resolve(webDir, '..');
+const walletPin = JSON.parse(await readFile(join(webDir, 'wallet-pin.json'), 'utf8')).commit;
+const walletDir = process.env.XCHAIN_WALLET_DIR
+    ? resolve(explorerDir, process.env.XCHAIN_WALLET_DIR)
+    : resolve(explorerDir, '../xchain-wallet');
+const kitDir = join(webDir, '.wallet-kit', walletPin);
+const coreDir = join(kitDir, 'packages/core/src');
+const reactPluginPath = join(walletDir, 'node_modules/@vitejs/plugin-react/dist/index.js');
+const react = (await import(/* @vite-ignore */ pathToFileURL(reactPluginPath).href)).default;
+const reactVersion = JSON.parse(
+    await readFile(join(walletDir, 'node_modules/react/package.json'), 'utf8'),
+).version;
+const explorerCommit = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: explorerDir,
+    encoding: 'utf8',
+}).trim();
+
+const coinCodes = ['BTC', 'DOGE', 'LTC', 'TBTC', 'TDOGE', 'TLTC', 'RBTC', 'RDOGE', 'RLTC'];
+const proxyTarget = { target: 'https://explorer.xchain.io', changeOrigin: true };
+const previewProxy = Object.fromEntries([
+    ...coinCodes.map((coin) => [`/${coin}/api/`, proxyTarget]),
+    ['/icon/', proxyTarget],
+    ['/relay', proxyTarget],
+]);
+
+function kitModulePath(id) {
+    const cleanId = id.split('?')[0];
+    const path = relative(coreDir, cleanId);
+    if (path.startsWith(`..${sep}`) || path === '..') return null;
+    return path.split(sep).join('/');
+}
+
+function buildInfoPlugin() {
+    return {
+        name: 'xchain-build-info',
+        generateBundle() {
+            const kitModules = [...this.getModuleIds()]
+                .map(kitModulePath)
+                .filter(Boolean)
+                .sort();
+            const source = `${JSON.stringify({
+                explorerCommit,
+                walletPin,
+                reactVersion,
+                kitModules,
+            }, null, 2)}\n`;
+            this.emitFile({ type: 'asset', fileName: 'build-info.json', source });
+        },
+    };
+}
+
+export default {
+    root: webDir,
+    plugins: [react(), buildInfoPlugin()],
+    resolve: {
+        alias: {
+            '@xchain-wallet/core': coreDir,
+            '#theme-format': join(coreDir, 'theme/format/validateTheme.js'),
+        },
+        dedupe: ['react', 'react-dom'],
+    },
+    server: {
+        fs: { allow: [explorerDir, walletDir] },
+    },
+    preview: { proxy: previewProxy },
+    cacheDir: '.vite',
+    build: { outDir: 'dist', emptyOutDir: true },
+};

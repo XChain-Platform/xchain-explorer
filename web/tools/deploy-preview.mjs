@@ -42,7 +42,10 @@ function execute(cmd, args) {
 }
 
 export async function deployPreview({ dryRun = false } = {}) {
-    const plan = previewPlan({ sha: explorerSha(), host: 'services01' });
+    const host = process.env.XCHAIN_PREVIEW_HOST ?? (dryRun ? 'preview.example' : null);
+    if (host === null) throw new Error('XCHAIN_PREVIEW_HOST is required');
+
+    const plan = previewPlan({ sha: explorerSha(), host });
     return runPlan(plan, {
         exec: execute,
         print: (line) => process.stdout.write(`${line}\n`),

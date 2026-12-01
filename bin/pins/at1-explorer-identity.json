@@ -10538,6 +10538,17 @@
         "token action clause builders getTokens appends the ticker search for token and subtoken types",
         "token action clause builders getTokens delegates every other type to genericClause"
       ],
+      "b42b2bde3299800f": [
+        "web API freeze guard fails exact path coverage when a matched path is missing from the lock",
+        "web API freeze guard fails hash coverage when a used OpenAPI path changes",
+        "web API freeze guard fails template coverage for a fixture template absent from OpenAPI",
+        "web API freeze guard fails the source scan for a stray API literal",
+        "web API freeze guard keeps API path literals out of web/src except endpoints.json",
+        "web API freeze guard locks exactly the set of paths matched by endpoint templates",
+        "web API freeze guard locks the canonical hash of every used OpenAPI path",
+        "web API freeze guard records the OpenAPI path matched by every endpoint template",
+        "web API freeze guard stays green when an unused OpenAPI path changes"
+      ],
       "b486e2f3f5015801": [
         "db.js composes its extracted reader families declares no method name twice across db.js and the modules",
         "db.js composes its extracted reader families has extracted at least one family (the decomposition has not been reverted)",
@@ -13414,8 +13425,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 569,
-        "titleCount": 8751,
+        "fileCount": 570,
+        "titleCount": 8760,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13932,6 +13943,7 @@
           "test/unit/security/configuration/bundled_sibling_snapshot.test.js": "13dfdbaefb6250f2",
           "test/unit/security/configuration/dependency_advisories.test.js": "88d02f3eb79e7a61",
           "test/unit/theme/theme_resolution.test.js": "9ee09614469dece3",
+          "test/unit/web/web_api_freeze.test.js": "b42b2bde3299800f",
           "test/unit/ws/bet_frame_keys.test.js": "8f07c8b4794b7a91",
           "test/unit/ws/broadcaster.test.js": "8c59c7fa405c0345",
           "test/unit/ws/broadcaster/action_routes.test.js": "6afecb1770d12000",

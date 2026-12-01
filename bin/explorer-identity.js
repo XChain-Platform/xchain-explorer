@@ -385,30 +385,61 @@ function collect(script) {
     // the same suites twice and make one rename look like two.
     if (parsed.composite) return { composite: parsed.composite.slice().sort() };
 
-    const res = spawnSync(MOCHA_BIN, ['--dry-run', '--reporter', 'json', ...parsed.args], {
-        cwd: REPO_ROOT,
-        env: { ...process.env, ...parsed.env },
-        maxBuffer: 256 * 1024 * 1024,
-        encoding: 'utf8',
-    });
-    if (res.error) return { error: String(res.error.message) };
-
-    let report;
-    try {
-        // The json reporter writes the report to stdout, but a spec file that
-        // logs at load time writes there too; the report is the last JSON object,
-        // so parsing starts at the last line that opens one.
-        const start = res.stdout.indexOf('{\n  "stats"');
-        report = JSON.parse(start === -1 ? res.stdout : res.stdout.slice(start));
-    } catch (e) {
-        return { error: `unparseable mocha json (exit ${res.status}): ${res.stderr.slice(0, 400)}` };
+    const unitGlob = 'test/unit/**/*.test.js';
+    let runs = [parsed.args];
+    const globIndex = parsed.args.indexOf(unitGlob);
+    if (globIndex !== -1 && parsed.args.includes('--recursive')) {
+        const unitRoot = path.join(REPO_ROOT, 'test', 'unit');
+        const hasTest = (dir) => fs.readdirSync(dir, { withFileTypes: true }).some((entry) => {
+            const child = path.join(dir, entry.name);
+            return entry.isDirectory() ? hasTest(child) : entry.isFile() && entry.name.endsWith('.test.js');
+        });
+        const selectors = fs.readdirSync(unitRoot, { withFileTypes: true })
+            .filter((entry) => entry.isDirectory() && hasTest(path.join(unitRoot, entry.name)))
+            .map((entry) => `test/unit/${entry.name}/**/*.test.js`);
+        if (fs.readdirSync(unitRoot, { withFileTypes: true })
+            .some((entry) => entry.isFile() && entry.name.endsWith('.test.js'))) {
+            selectors.unshift('test/unit/*.test.js');
+        }
+        runs = selectors.map((selector) => {
+            const args = parsed.args.slice();
+            args[globIndex] = selector;
+            return args;
+        });
     }
 
+    const tmpRoot = path.join(REPO_ROOT, 'tmp');
+    fs.mkdirSync(tmpRoot, { recursive: true });
+    const reportDir = fs.mkdtempSync(path.join(tmpRoot, 'explorer-identity-'));
     const files = {};
-    for (const test of (report.tests || []).concat(report.pending || [])) {
-        const rel = test.file ? path.relative(REPO_ROOT, test.file) : '(no file)';
-        if (!files[rel]) files[rel] = [];
-        files[rel].push(test.fullTitle);
+    try {
+        for (let i = 0; i < runs.length; i += 1) {
+            const output = path.join(reportDir, `${i}.json`);
+            const res = spawnSync(MOCHA_BIN, [
+                '--dry-run', '--reporter', 'json', '--reporter-option', `output=${output}`, ...runs[i],
+            ], {
+                cwd: REPO_ROOT,
+                env: { ...process.env, ...parsed.env },
+                maxBuffer: 256 * 1024 * 1024,
+                encoding: 'utf8',
+            });
+            if (res.error) return { error: String(res.error.message) };
+
+            let report;
+            try {
+                report = JSON.parse(fs.readFileSync(output, 'utf8'));
+            } catch (e) {
+                return { error: `unparseable mocha json (exit ${res.status}): ${res.stderr.slice(0, 400)}` };
+            }
+
+            for (const test of (report.tests || []).concat(report.pending || [])) {
+                const rel = test.file ? path.relative(REPO_ROOT, test.file) : '(no file)';
+                if (!files[rel]) files[rel] = [];
+                files[rel].push(test.fullTitle);
+            }
+        }
+    } finally {
+        fs.rmSync(reportDir, { recursive: true, force: true });
     }
     const sorted = {};
     let titles = 0;

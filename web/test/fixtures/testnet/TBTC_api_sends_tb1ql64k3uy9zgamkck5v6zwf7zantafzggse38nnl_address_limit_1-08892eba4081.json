@@ -1,0 +1,26 @@
+{
+  "url": "/TBTC/api/sends/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl/address?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "SEND",
+        "action_format": 0,
+        "action_index": "567",
+        "amount": "5",
+        "block_index": "163736",
+        "destination": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "memo": null,
+        "source": "C:BTC:563",
+        "status": "valid",
+        "tick": "DOGE.BRIDGEQA",
+        "timestamp": "1795834344",
+        "tx_hash": "988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+        "tx_index": "427"
+      }
+    ],
+    "total": 14,
+    "runtime": "5ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:55.763Z"
+}

@@ -1,0 +1,19 @@
+{
+  "url": "/TBTC/api/holders/XCHAIN?limit=1",
+  "status": 200,
+  "body": {
+    "coin_price": "0",
+    "data": [
+      {
+        "address": "mrewards4RQFYoZ5yEv4xr12PzfjDYViks",
+        "amount": "999868"
+      }
+    ],
+    "decimals": 8,
+    "supply": "3033378.7069607",
+    "tick": "XCHAIN",
+    "total": 50,
+    "runtime": "2ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:52.821Z"
+}

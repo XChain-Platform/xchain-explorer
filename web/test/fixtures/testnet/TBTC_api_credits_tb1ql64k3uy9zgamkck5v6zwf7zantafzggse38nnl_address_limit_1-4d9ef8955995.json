@@ -1,0 +1,22 @@
+{
+  "url": "/TBTC/api/credits/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl/address?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "SEND",
+        "action_index": "567",
+        "address": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "amount": "5",
+        "block_index": "163736",
+        "tick": "DOGE.BRIDGEQA",
+        "timestamp": "1795834344",
+        "tx_hash": "988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+        "tx_index": "427"
+      }
+    ],
+    "total": 28,
+    "runtime": "2ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:54.978Z"
+}

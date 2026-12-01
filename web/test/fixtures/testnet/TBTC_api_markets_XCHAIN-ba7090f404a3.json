@@ -1,0 +1,33 @@
+{
+  "url": "/TBTC/api/markets/XCHAIN",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "id": 4,
+        "last_updated": "1796061935",
+        "tick1": "BTC",
+        "tick1_24hr_change": "0",
+        "tick1_24hr_high": "0",
+        "tick1_24hr_low": "0",
+        "tick1_24hr_price": "0",
+        "tick1_24hr_volume": "0",
+        "tick1_ask": "0",
+        "tick1_bid": "0",
+        "tick1_price": "0",
+        "tick2": "XCHAIN",
+        "tick2_24hr_change": "0",
+        "tick2_24hr_high": "0",
+        "tick2_24hr_low": "0",
+        "tick2_24hr_price": "0",
+        "tick2_24hr_volume": "0",
+        "tick2_ask": "0",
+        "tick2_bid": "0",
+        "tick2_price": "0"
+      }
+    ],
+    "total": "1",
+    "runtime": "1ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:52.280Z"
+}

@@ -1,0 +1,22 @@
+{
+  "url": "/TBTC/api/actions?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "ISSUE",
+        "action_format": 0,
+        "action_index": "570",
+        "block_index": "164216",
+        "source": "mujFezVB81VsnXy6tHSukZhFKBdYcvz1YT",
+        "timestamp": "1796106459",
+        "tx_hash": "256b703e187ac41d8579a298954298e1c6c504893df7503c1cc7c3f904e5820b",
+        "tx_index": "430"
+      }
+    ],
+    "next_before": "570",
+    "total": 570,
+    "runtime": "3ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:44.183Z"
+}

@@ -1,0 +1,19 @@
+{
+  "url": "/TDOGE/api/holders/VELVETDUCK?limit=1",
+  "status": 200,
+  "body": {
+    "coin_price": "0",
+    "data": [
+      {
+        "address": "nWhqLyaTCYezcrJwbfvvTZ2kzrgkV82RFz",
+        "amount": "555"
+      }
+    ],
+    "decimals": 0,
+    "supply": "555",
+    "tick": "VELVETDUCK",
+    "total": 1,
+    "runtime": "1ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:51.232Z"
+}

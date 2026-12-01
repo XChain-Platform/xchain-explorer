@@ -1,0 +1,50 @@
+{
+  "url": "/TBTC/api/issues/XCHAIN/token?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "ISSUE",
+        "action_format": 2,
+        "action_index": "6",
+        "allow_list": null,
+        "block_index": "149887",
+        "block_list": null,
+        "bridge_chains": null,
+        "callback_amount": null,
+        "callback_block": null,
+        "callback_tick": null,
+        "decimals": null,
+        "description": null,
+        "lock_bridge": null,
+        "lock_callback": null,
+        "lock_description": null,
+        "lock_max_mint": null,
+        "lock_max_supply": null,
+        "lock_mint": null,
+        "lock_mint_supply": null,
+        "lock_sleep": null,
+        "max_mint": null,
+        "max_supply": null,
+        "memo": null,
+        "min_depth": null,
+        "mint_address_max": null,
+        "mint_start_block": null,
+        "mint_stop_block": null,
+        "mint_supply": "1000000",
+        "source": "mgassdEpzH2AuKGK9W5FZh8drWYKrpXk6D",
+        "status": "valid",
+        "tick": "XCHAIN",
+        "timestamp": "1787770666",
+        "transfer": null,
+        "transfer_supply": null,
+        "tx_hash": "ac988d7f4ed54cdc1ebb94842aa3e61be436dcca6b727d4d0298df55aff1d56b",
+        "tx_index": "6"
+      }
+    ],
+    "next_before": "6",
+    "total": 2,
+    "runtime": "2ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:53.623Z"
+}

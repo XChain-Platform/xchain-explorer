@@ -1,0 +1,22 @@
+{
+  "url": "/TDOGE/api/actions?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "PRICE",
+        "action_format": 0,
+        "action_index": "6887",
+        "block_index": "68127118",
+        "source": "nsTake2f4kufdAKA2KxeJegJequuoJNBdb",
+        "timestamp": "1796162324",
+        "tx_hash": "53bc3008dec860a577f855213de0bd183abbd37a342642248381d6ef36770adc",
+        "tx_index": "6810"
+      }
+    ],
+    "next_before": "6887",
+    "total": 6887,
+    "runtime": "11ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:46.434Z"
+}

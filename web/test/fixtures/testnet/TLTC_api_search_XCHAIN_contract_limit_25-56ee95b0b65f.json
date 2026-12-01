@@ -1,0 +1,32 @@
+{
+  "url": "/TLTC/api/search/XCHAIN/contract?limit=25",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action_index": "61",
+        "contract_address": "C:LTC:61",
+        "meta_name": "Playground Log",
+        "meta_version": "1.0.0",
+        "snippet": "XChain testnet playground contract: keeps a counter and a short note in contract state. Deployed and exercised via the official SDK to measure real gas."
+      },
+      {
+        "action_index": "31",
+        "contract_address": "C:LTC:31",
+        "meta_name": "Playground Log",
+        "meta_version": "1.0.0",
+        "snippet": "XChain testnet playground contract: keeps a counter and a short note in contract state. Deployed and exercised via the official SDK to measure real gas."
+      }
+    ],
+    "total": 2,
+    "totals": {
+      "addresses": 0,
+      "broadcasts": 1,
+      "contracts": 2,
+      "tokens": 0,
+      "transactions": 0
+    },
+    "runtime": "2ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:58.552Z"
+}

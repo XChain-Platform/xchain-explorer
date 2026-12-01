@@ -1,0 +1,10 @@
+{
+  "url": "/TDOGE/api/transaction/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9/tx_hash",
+  "status": 200,
+  "body": {
+    "actions": [],
+    "tx_data": null,
+    "runtime": "1ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:57.222Z"
+}

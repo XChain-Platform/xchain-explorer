@@ -1,0 +1,62 @@
+{
+  "url": "/TBTC/api/action/566",
+  "status": 200,
+  "body": {
+    "action": "EXECUTE",
+    "action_format": 0,
+    "action_index": "566",
+    "block_index": "163736",
+    "caller": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+    "contract_index": "563",
+    "contract_meta_name": "QAEdge",
+    "contract_meta_version": "1.0.0",
+    "credits": null,
+    "debits": [
+      {
+        "address": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "tick": "XCHAIN",
+        "amount": "0.01399"
+      }
+    ],
+    "emissions": [
+      {
+        "position": 0,
+        "emitted_action": "SEND",
+        "action_index": "567"
+      }
+    ],
+    "emitted_by": null,
+    "emitted_count": 1,
+    "error_message": null,
+    "escrows": null,
+    "fee": {
+      "source": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+      "destination": null,
+      "tick": "XCHAIN",
+      "amount": "0.01399",
+      "method": "1",
+      "gas_cost": "1399",
+      "gas_price": "0.00001",
+      "xchain_amount": "0.01399",
+      "payment_mode": 2,
+      "native_coin_amount": null,
+      "native_coin": null,
+      "oracle_round": null,
+      "fee_preference": 1,
+      "fee_version": 2
+    },
+    "gas_limit": "1000000",
+    "gas_used": "1399",
+    "input_params": "DOGE.BRIDGEQA",
+    "method_name": "withdraw",
+    "source": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+    "status": "valid",
+    "status_reason": null,
+    "timestamp": "1795834344",
+    "tx_data": "EXECUTE|0|563|withdraw|DOGE.BRIDGEQA",
+    "tx_hash": "988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+    "tx_index": "427",
+    "runtime": "0ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:59.181Z"
+}

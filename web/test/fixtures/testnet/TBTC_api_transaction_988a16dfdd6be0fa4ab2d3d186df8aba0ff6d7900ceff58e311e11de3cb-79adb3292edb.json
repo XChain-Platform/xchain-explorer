@@ -1,0 +1,42 @@
+{
+  "url": "/TBTC/api/transaction/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9/tx_hash",
+  "status": 200,
+  "body": {
+    "actions": [
+      {
+        "action_index": "567",
+        "action": "SEND",
+        "status": "valid",
+        "status_reason": null,
+        "details": {
+          "tick": "DOGE.BRIDGEQA",
+          "amount": "5",
+          "destination": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl"
+        }
+      },
+      {
+        "action_index": "566",
+        "action": "EXECUTE",
+        "status": "valid",
+        "status_reason": null,
+        "details": {
+          "source": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+          "action_format": 0,
+          "action_index": "566",
+          "contract_index": "563",
+          "method_name": "withdraw",
+          "contract_meta_name": "QAEdge",
+          "contract_meta_version": "1.0.0"
+        }
+      }
+    ],
+    "block_index": "163736",
+    "source": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+    "timestamp": "1795834344",
+    "tx_data": "EXECUTE|0|563|withdraw|DOGE.BRIDGEQA",
+    "tx_hash": "988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+    "tx_index": "427",
+    "runtime": "2ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:56.299Z"
+}

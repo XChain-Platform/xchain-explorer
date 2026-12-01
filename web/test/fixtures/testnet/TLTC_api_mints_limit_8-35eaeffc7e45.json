@@ -1,0 +1,42 @@
+{
+  "url": "/TLTC/api/mints?limit=8",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "MINT",
+        "action_format": 0,
+        "action_index": "55",
+        "amount": "1000",
+        "block_index": "4909870",
+        "destination": null,
+        "memo": null,
+        "source": "tltc1q4w84f4772kj0jmwxtya0d7a99v725xuetx509n",
+        "status": "invalid: TICK (unknown)",
+        "tick": "PLGWIN",
+        "timestamp": "1791302361",
+        "tx_hash": "b6da1d023cab78245a0bca3aaa7a10ee97978ab1293e74914a7493b5f878a34e",
+        "tx_index": "48"
+      },
+      {
+        "action": "MINT",
+        "action_format": 0,
+        "action_index": "36",
+        "amount": "100",
+        "block_index": "4909867",
+        "destination": null,
+        "memo": null,
+        "source": "tltc1q4w84f4772kj0jmwxtya0d7a99v725xuetx509n",
+        "status": "valid",
+        "tick": "PLGTEST",
+        "timestamp": "1791302199",
+        "tx_hash": "7ef0ccb65ba8a1defd65d3adbe4728241746de94b9eca8531036bbc91ca6e7e4",
+        "tx_index": "32"
+      }
+    ],
+    "next_before": "36",
+    "total": 2,
+    "runtime": "1ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:48.748Z"
+}

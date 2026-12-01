@@ -1,0 +1,27 @@
+{
+  "url": "/TBTC/api/mints/XCHAIN/token?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "MINT",
+        "action_format": 0,
+        "action_index": "547",
+        "amount": "200",
+        "block_index": "156276",
+        "destination": null,
+        "memo": null,
+        "source": "tb1q25qdzrzg5vnu7p3hcchepxy2zpgu0vduxjc09e",
+        "status": "valid",
+        "tick": "XCHAIN",
+        "timestamp": "1791832829",
+        "tx_hash": "624785c0d8c74ad76fccca1c5374cb5036845d90e0f2b649721f04808bdb1117",
+        "tx_index": "415"
+      }
+    ],
+    "next_before": "547",
+    "total": 223,
+    "runtime": "3ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:53.099Z"
+}

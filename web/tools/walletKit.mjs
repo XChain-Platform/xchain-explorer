@@ -128,7 +128,13 @@ export function ensureWalletKit({ explorerRoot, walletDir, pin } = {}) {
         }
     }
 
-    return { kitDir, walletDir: resolvedWalletDir, pin: resolvedPin };
+    return {
+        kitDir,
+        walletDir: resolvedWalletDir,
+        pin: resolvedPin,
+        webDir,
+        explorerDir: resolvedExplorerRoot,
+    };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {

@@ -8,6 +8,12 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import endpoints from './endpoints.json';
+import { isCoin } from './networks.js';
+
+export const NETWORK_CACHE_MS = 30_000;
+export const TAB_COUNT_CACHE_MS = 60_000;
+
 function fillParameter(isCoin, params, parameter) {
     const value = params[parameter];
     if (value === undefined) {
@@ -120,3 +126,44 @@ export function createClient({
         read: (name, params, options) => read(context, name, params, options),
     };
 }
+
+function defaultSleep(milliseconds) {
+    return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+export function createApiClient({
+    fetch = (...args) => globalThis.fetch(...args),
+    sleep = defaultSleep,
+    now = () => Date.now(),
+    timeoutMs = 10000,
+} = {}) {
+    const { exceptions, ...apiTemplates } = endpoints;
+    const client = createClient({
+        templates: { ...apiTemplates, ...exceptions },
+        isCoin,
+        fetch,
+        sleep,
+        now,
+        timeoutMs,
+    });
+    const read = (name, params, options = {}) => client.read(
+        name,
+        params,
+        name === 'network' && options.cacheMs === undefined
+            ? { ...options, cacheMs: NETWORK_CACHE_MS }
+            : options,
+    );
+
+    return {
+        ...client,
+        read,
+        readNetwork: (coin) => read('network', { COIN: coin }),
+        readCount: (name, params, query = {}) => client.read(
+            name,
+            params,
+            { query: { ...query, limit: 1 }, cacheMs: TAB_COUNT_CACHE_MS },
+        ),
+    };
+}
+
+export const apiClient = createApiClient();

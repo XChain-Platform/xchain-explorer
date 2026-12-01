@@ -1,0 +1,92 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+const NETWORKS = new Set(['mainnet', 'testnet', 'regtest']);
+const LEGACY_PAGES = new Set(['/about', '/api', '/privacy', '/terms']);
+
+function legacyResult(pathname, search, { legacyBase, origin }) {
+    let base;
+
+    try {
+        base = new URL(legacyBase);
+    } catch {
+        return { kind: 'notfound' };
+    }
+
+    if (base.origin === origin) {
+        return { kind: 'notfound' };
+    }
+
+    return {
+        kind: 'legacy',
+        href: `${legacyBase.replace(/\/$/, '')}${pathname}${search}`,
+    };
+}
+
+export function resolveLocation({ pathname, search }, ctx) {
+    const routePath = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
+
+    if (routePath === '/') {
+        const network = NETWORKS.has(ctx.rememberedNetwork)
+            ? ctx.rememberedNetwork
+            : ctx.defaultNetwork;
+        return { kind: 'redirect', to: `/${network}` };
+    }
+
+    const parts = routePath.split('/').slice(1);
+
+    if (parts.length === 1 && NETWORKS.has(parts[0])) {
+        return { kind: 'page', page: 'home', network: parts[0] };
+    }
+
+    if (parts.length === 3 && NETWORKS.has(parts[0]) && parts[1] === 'search') {
+        try {
+            return {
+                kind: 'page',
+                page: 'search',
+                network: parts[0],
+                query: decodeURIComponent(parts[2]),
+            };
+        } catch {
+            return { kind: 'notfound' };
+        }
+    }
+
+    const coin = parts[0];
+    const network = coin ? ctx.coinNetwork(coin) : null;
+
+    if (network !== null && parts.length === 1) {
+        return { kind: 'redirect', to: `/${network}` };
+    }
+
+    if (network !== null && parts.length === 3 && parts[1] === 'transaction') {
+        return { kind: 'redirect', to: `/${coin}/tx/${parts[2]}` };
+    }
+
+    if (
+        network !== null
+        && parts.length === 3
+        && ['token', 'address', 'tx'].includes(parts[1])
+    ) {
+        return {
+            kind: 'page',
+            page: parts[1],
+            coin,
+            network,
+            id: parts[2],
+        };
+    }
+
+    if (network !== null || LEGACY_PAGES.has(routePath)) {
+        return legacyResult(pathname, search, ctx);
+    }
+
+    return { kind: 'notfound' };
+}

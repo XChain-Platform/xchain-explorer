@@ -1,0 +1,42 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
+import { Card } from '../../parts/Card.jsx';
+import { Panel } from '../../parts/Panel.jsx';
+import { SheetRows } from '../../parts/SheetRows.jsx';
+import { amt, int } from '../../parts/format.js';
+import { tokenDetailRows } from './detailRows.js';
+import styles from './token.module.css';
+
+function displayValue(row) {
+    if (row.kind === 'address') {
+        return row.value == null ? amt(null) : <AddressText address={row.value} />;
+    }
+    if (row.kind === 'int') return int(row.value);
+    if (row.kind === 'amount') return amt(row.value, row.decimals);
+    if (row.kind === 'list') return row.value.length ? row.value.join(', ') : amt(null);
+    return row.value == null || row.value === '' ? amt(null) : String(row.value);
+}
+
+export function DetailsTab({ token, id = 'token-panel' }) {
+    const rows = tokenDetailRows(token).map((row) => ({
+        key: row.label,
+        label: row.label,
+        value: displayValue(row),
+    }));
+    return (
+        <Panel id={id} className={styles.detailsPanel}>
+            <Card title="Details" className={styles.detailsCard}>
+                <SheetRows rows={rows} />
+            </Card>
+        </Panel>
+    );
+}

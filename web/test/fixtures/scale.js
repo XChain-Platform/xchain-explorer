@@ -13,6 +13,28 @@
  *********************************************************************/
 
 const INDEX_KEYS = ['action_index', 'tx_index']
+const isIndex = value => typeof value === 'string' && /^\d+$/.test(value)
+
+function nextIndexes (source) {
+  return Object.fromEntries(INDEX_KEYS.map(indexKey => {
+    const maximum = source.reduce((current, row) => {
+      const value = row?.[indexKey]
+
+      return isIndex(value) && BigInt(value) > current ? BigInt(value) : current
+    }, -1n)
+
+    return [indexKey, maximum + 1n]
+  }))
+}
+
+function freshenIndexes (row, next) {
+  for (const indexKey of INDEX_KEYS) {
+    if (isIndex(row?.[indexKey])) {
+      row[indexKey] = String(next[indexKey])
+      next[indexKey] += 1n
+    }
+  }
+}
 
 export function scaleList (body, n, { key = 'data' } = {}) {
   const source = body?.[key]
@@ -24,28 +46,13 @@ export function scaleList (body, n, { key = 'data' } = {}) {
     throw new TypeError('n must be a positive integer')
   }
 
-  const maxima = Object.fromEntries(INDEX_KEYS.map(indexKey => [
-    indexKey,
-    source.reduce((maximum, row) => {
-      const value = row?.[indexKey]
-      return typeof value === 'string' && /^\d+$/.test(value)
-        ? maximum === undefined || BigInt(value) > maximum
-          ? BigInt(value)
-          : maximum
-        : maximum
-    }, undefined)
-  ]))
+  const next = nextIndexes(source)
 
   const rows = Array.from({ length: n }, (_, index) => {
     const row = structuredClone(source[index % source.length])
 
     if (index >= source.length) {
-      const added = BigInt(index - source.length + 1)
-      for (const indexKey of INDEX_KEYS) {
-        if (typeof row?.[indexKey] === 'string' && /^\d+$/.test(row[indexKey])) {
-          row[indexKey] = String(maxima[indexKey] + added)
-        }
-      }
+      freshenIndexes(row, next)
     }
 
     return row

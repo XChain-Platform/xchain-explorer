@@ -1,0 +1,10 @@
+{
+  "url": "/TBTC/api/token/VELVETDUCK",
+  "status": 404,
+  "body": {
+    "error": "The requested resource was not found.",
+    "code": "NOT_FOUND",
+    "runtime": "1ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:57.481Z"
+}

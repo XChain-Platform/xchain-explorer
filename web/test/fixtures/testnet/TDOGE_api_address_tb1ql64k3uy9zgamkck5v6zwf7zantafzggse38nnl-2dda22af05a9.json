@@ -1,0 +1,10 @@
+{
+  "url": "/TDOGE/api/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+  "status": 400,
+  "body": {
+    "error": "Invalid address",
+    "code": "INVALID_ADDRESS",
+    "runtime": "1ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:56.964Z"
+}

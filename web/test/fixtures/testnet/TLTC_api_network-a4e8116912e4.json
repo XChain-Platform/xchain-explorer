@@ -1,0 +1,75 @@
+{
+  "url": "/TLTC/api/network",
+  "status": 200,
+  "body": {
+    "coin": {
+      "name": "Litecoin",
+      "symbol": "LTC",
+      "price": {
+        "btc": "1.00000000",
+        "usd": "0.00"
+      }
+    },
+    "fee": {
+      "low": 1,
+      "medium": 1,
+      "high": 1
+    },
+    "finality": {
+      "BTC": 6,
+      "LTC": 12,
+      "DOGE": 60
+    },
+    "network": {
+      "block": 5077418,
+      "time": 1796170112,
+      "unconfirmed": 0,
+      "unconfirmed_node": 1
+    },
+    "totals": {
+      "addresses": 1,
+      "airdrops": 0,
+      "anchor_actions": 0,
+      "batches": 1,
+      "broadcasts": 3,
+      "callbacks": 0,
+      "coinpay_expires": 0,
+      "coinpay_obligations": 0,
+      "coinpays": 0,
+      "destroys": 1,
+      "dispensers": 3,
+      "dispenses": 1,
+      "dividends": 0,
+      "files": 2,
+      "issues": 14,
+      "links": 1,
+      "lists": 3,
+      "messages": 1,
+      "mints": 2,
+      "order_cancels": 0,
+      "order_edits": 0,
+      "order_matches": 0,
+      "orders": 2,
+      "prices": 1,
+      "sends": 18,
+      "sleeps": 1,
+      "swap_cancels": 0,
+      "swap_edits": 0,
+      "swap_matches": 0,
+      "swaps": 1,
+      "sweeps": 0,
+      "tokens": 9,
+      "full_node_verifications": 0
+    },
+    "xchain": {
+      "name": "XChain",
+      "symbol": "XCHAIN",
+      "price": {
+        "btc": "0.00000000",
+        "usd": "0.00"
+      }
+    },
+    "runtime": "49ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:47.588Z"
+}

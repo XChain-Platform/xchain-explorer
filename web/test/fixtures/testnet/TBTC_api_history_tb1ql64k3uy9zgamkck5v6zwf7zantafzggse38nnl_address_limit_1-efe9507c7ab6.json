@@ -1,0 +1,28 @@
+{
+  "url": "/TBTC/api/history/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl/address?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "SEND",
+        "action_index": "567",
+        "block_index": "163736",
+        "details": {
+          "tick": "DOGE.BRIDGEQA",
+          "amount": "5",
+          "destination": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl"
+        },
+        "parent_batch_action_index": null,
+        "status": "valid",
+        "status_reason": null,
+        "timestamp": "1795834344",
+        "tx_hash": "988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+        "tx_index": "427"
+      }
+    ],
+    "next_before": "567",
+    "total": 86,
+    "runtime": "1ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:54.427Z"
+}

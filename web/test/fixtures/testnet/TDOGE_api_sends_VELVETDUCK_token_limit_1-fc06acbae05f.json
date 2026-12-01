@@ -1,0 +1,10 @@
+{
+  "url": "/TDOGE/api/sends/VELVETDUCK/token?limit=1",
+  "status": 200,
+  "body": {
+    "data": [],
+    "total": 0,
+    "runtime": "2ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:51.747Z"
+}

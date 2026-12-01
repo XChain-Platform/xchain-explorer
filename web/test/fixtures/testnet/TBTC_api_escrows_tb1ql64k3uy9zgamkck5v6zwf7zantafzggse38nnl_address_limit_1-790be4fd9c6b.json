@@ -1,0 +1,22 @@
+{
+  "url": "/TBTC/api/escrows/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl/address?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "DISPENSER_EXPIRE",
+        "action_index": "562",
+        "address": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "amount": "-38",
+        "block_index": "163580",
+        "tick": "JAVIERTEST",
+        "timestamp": "1795742311",
+        "tx_hash": null,
+        "tx_index": null
+      }
+    ],
+    "total": 12,
+    "runtime": "2ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:56.036Z"
+}

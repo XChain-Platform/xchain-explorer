@@ -1,0 +1,37 @@
+{
+  "url": "/TDOGE/api/history/VELVETDUCK/token?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "ISSUE",
+        "action_index": "140",
+        "block_index": "67866968",
+        "details": {
+          "tick": "VELVETDUCK",
+          "source": "nWhqLyaTCYezcrJwbfvvTZ2kzrgkV82RFz",
+          "allow_list": null,
+          "block_list": null,
+          "action_format": 1,
+          "action_index": "140",
+          "action_class": null,
+          "controller": null,
+          "unbind": null,
+          "callback_tick": null,
+          "callback_amount": null,
+          "cooldown_blocks": null
+        },
+        "parent_batch_action_index": null,
+        "status": "valid",
+        "status_reason": null,
+        "timestamp": "1788420176",
+        "tx_hash": "5fa69b3d434bbec60ac043f32a0888c911e636244293986a0ff4fe2bb7152dd5",
+        "tx_index": "140"
+      }
+    ],
+    "next_before": "140",
+    "total": 2,
+    "runtime": "7ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:50.964Z"
+}

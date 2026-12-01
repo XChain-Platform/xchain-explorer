@@ -1,0 +1,22 @@
+{
+  "url": "/TLTC/api/actions?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "VOTE",
+        "action_format": 2,
+        "action_index": "82",
+        "block_index": "4940000",
+        "source": null,
+        "timestamp": "1793184340",
+        "tx_hash": null,
+        "tx_index": null
+      }
+    ],
+    "next_before": "82",
+    "total": 82,
+    "runtime": "2ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:48.165Z"
+}

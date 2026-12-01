@@ -1,0 +1,50 @@
+{
+  "url": "/TDOGE/api/issues/VELVETDUCK/token?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "ISSUE",
+        "action_format": 1,
+        "action_index": "140",
+        "allow_list": null,
+        "block_index": "67866968",
+        "block_list": null,
+        "bridge_chains": null,
+        "callback_amount": null,
+        "callback_block": null,
+        "callback_tick": null,
+        "decimals": null,
+        "description": "https://ooakosimo.github.io/velvetduck-xchain-lab/velvetduck.json",
+        "lock_bridge": null,
+        "lock_callback": null,
+        "lock_description": null,
+        "lock_max_mint": null,
+        "lock_max_supply": null,
+        "lock_mint": null,
+        "lock_mint_supply": null,
+        "lock_sleep": null,
+        "max_mint": null,
+        "max_supply": null,
+        "memo": null,
+        "min_depth": null,
+        "mint_address_max": null,
+        "mint_start_block": null,
+        "mint_stop_block": null,
+        "mint_supply": null,
+        "source": "nWhqLyaTCYezcrJwbfvvTZ2kzrgkV82RFz",
+        "status": "valid",
+        "tick": "VELVETDUCK",
+        "timestamp": "1788420176",
+        "transfer": null,
+        "transfer_supply": null,
+        "tx_hash": "5fa69b3d434bbec60ac043f32a0888c911e636244293986a0ff4fe2bb7152dd5",
+        "tx_index": "140"
+      }
+    ],
+    "next_before": "140",
+    "total": 2,
+    "runtime": "2ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:52.009Z"
+}

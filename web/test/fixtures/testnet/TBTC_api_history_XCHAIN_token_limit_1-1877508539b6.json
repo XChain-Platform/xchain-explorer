@@ -1,0 +1,32 @@
+{
+  "url": "/TBTC/api/history/XCHAIN/token?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "EXECUTE",
+        "action_index": "566",
+        "block_index": "163736",
+        "details": {
+          "source": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+          "action_format": 0,
+          "action_index": "566",
+          "contract_index": "563",
+          "method_name": "withdraw",
+          "contract_meta_name": "QAEdge",
+          "contract_meta_version": "1.0.0"
+        },
+        "parent_batch_action_index": null,
+        "status": "valid",
+        "status_reason": null,
+        "timestamp": "1795834344",
+        "tx_hash": "988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+        "tx_index": "427"
+      }
+    ],
+    "next_before": "566",
+    "total": 425,
+    "runtime": "6ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:52.552Z"
+}

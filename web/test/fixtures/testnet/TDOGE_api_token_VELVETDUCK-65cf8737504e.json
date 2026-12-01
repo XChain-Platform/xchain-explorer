@@ -1,0 +1,60 @@
+{
+  "url": "/TDOGE/api/token/VELVETDUCK",
+  "status": 200,
+  "body": {
+    "callback": {
+      "tick": null,
+      "price": null,
+      "block": "0",
+      "amount": "0"
+    },
+    "controllers": [],
+    "info": {
+      "coin": "TDOGE",
+      "tick": "VELVETDUCK",
+      "description": "https://ooakosimo.github.io/velvetduck-xchain-lab/velvetduck.json",
+      "owner": "nWhqLyaTCYezcrJwbfvvTZ2kzrgkV82RFz",
+      "tick_id": 4,
+      "escrow_action_index": null,
+      "bridge_chains": null,
+      "min_depth": null,
+      "bridged": 0,
+      "decimals": 0
+    },
+    "linked_files": [],
+    "lists": {
+      "allow": null,
+      "block": null
+    },
+    "locks": {
+      "bridge": false,
+      "callback": false,
+      "description": false,
+      "max_mint": false,
+      "max_supply": false,
+      "mint": false,
+      "mint_supply": false,
+      "sleep": false
+    },
+    "market": {
+      "price": "0.00000000",
+      "floor": "0.00000000"
+    },
+    "mints": {
+      "max": "0",
+      "address_max": "0",
+      "start_block": 0,
+      "stop_block": 0
+    },
+    "open_polls": [],
+    "projects": [],
+    "registry": null,
+    "supply": {
+      "current": "555",
+      "max": "555",
+      "decimals": 0
+    },
+    "runtime": "5ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:50.424Z"
+}

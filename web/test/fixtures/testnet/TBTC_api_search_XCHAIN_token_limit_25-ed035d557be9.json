@@ -1,0 +1,22 @@
+{
+  "url": "/TBTC/api/search/XCHAIN/token?limit=25",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "description": null,
+        "tick": "XCHAIN"
+      }
+    ],
+    "total": 1,
+    "totals": {
+      "addresses": 0,
+      "broadcasts": 0,
+      "contracts": 0,
+      "tokens": 1,
+      "transactions": 0
+    },
+    "runtime": "2ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:57.749Z"
+}

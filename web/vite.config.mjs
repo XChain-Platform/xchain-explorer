@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { buildThemeFiles } from './tools/themeBuild.mjs';
 
 const webDir = dirname(fileURLToPath(import.meta.url));
 const explorerDir = resolve(webDir, '..');
@@ -23,6 +24,9 @@ const kitDir = join(webDir, '.wallet-kit', walletPin);
 const coreDir = join(kitDir, 'packages/core/src');
 const reactPluginPath = join(walletDir, 'node_modules/@vitejs/plugin-react/dist/index.js');
 const react = (await import(/* @vite-ignore */ pathToFileURL(reactPluginPath).href)).default;
+const { validateTheme } = await import(
+    /* @vite-ignore */ pathToFileURL(join(coreDir, 'theme/format/validateTheme.js')).href
+);
 const reactVersion = JSON.parse(
     await readFile(join(walletDir, 'node_modules/react/package.json'), 'utf8'),
 ).version;
@@ -65,9 +69,25 @@ function buildInfoPlugin() {
     };
 }
 
+export function copyThemeFiles({
+    srcDir = join(kitDir, 'themes'),
+    outDir = join(webDir, 'dist/themes'),
+} = {}) {
+    return buildThemeFiles({ srcDir, outDir, validate: validateTheme });
+}
+
+function themeFilesPlugin() {
+    return {
+        name: 'xchain-theme-files',
+        closeBundle() {
+            copyThemeFiles();
+        },
+    };
+}
+
 export default {
     root: webDir,
-    plugins: [react(), buildInfoPlugin()],
+    plugins: [react(), buildInfoPlugin(), themeFilesPlugin()],
     resolve: {
         alias: {
             '@xchain-wallet/core': coreDir,

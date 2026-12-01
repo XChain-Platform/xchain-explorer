@@ -1,7 +1,1 @@
-{
-  "copyright": "Copyright © 2025–2026 Dankest, LLC",
-  "basedOn": "XChain Platform by Dankest, LLC, https://dankest.llc",
-  "spdxLicenseIdentifier": "AGPL-3.0-or-later",
-  "licenseNotice": "Part of XChain Platform. Licensed under the GNU Affero General Public License v3.0 or later; see LICENSE.md. A commercial license is available from legal@dankest.llc.",
-  "commit": "c186c953c8a69b583fd45f008e9ce27a95e1c3e8"
-}
+{ "commit": "c186c953c8a69b583fd45f008e9ce27a95e1c3e8" }

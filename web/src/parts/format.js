@@ -19,7 +19,7 @@ export function amt(v, maxFrac = 8) {
 }
 
 export function int(v) {
-    if (v == null || v === '') return DASH;
+    if (v == null) return DASH;
     return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
@@ -39,8 +39,7 @@ export function date(ts) {
 }
 
 export function short(v, head = 6, tail = 4) {
-    if (v == null || v === '') return DASH;
-    const value = String(v);
+    const value = String(v == null ? '' : v);
     return value.length <= head + tail + 1
         ? value
         : `${value.slice(0, head)}…${value.slice(-tail)}`;

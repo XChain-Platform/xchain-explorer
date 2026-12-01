@@ -1,0 +1,8 @@
+{
+  "legacyBase": "https://explorer.xchain.io",
+  "defaultNetwork": "testnet",
+  "theme": {
+    "default": "xchain",
+    "file": null
+  }
+}

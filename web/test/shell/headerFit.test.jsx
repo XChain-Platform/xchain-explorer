@@ -16,9 +16,9 @@ import { Header } from '../../src/shell/Header.jsx';
 
 const originalMatchMedia = window.matchMedia;
 
-function stubPhone() {
+function stubPhone(matches = true) {
     window.matchMedia = vi.fn(() => ({
-        matches: true,
+        matches,
         media: '(max-width: 720px)',
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
@@ -31,6 +31,18 @@ afterEach(() => {
 });
 
 describe('phone header fit', () => {
+    it('replaces the flat desktop links with five compact menu controls', () => {
+        stubPhone(false);
+        render(<Header network="testnet" page="home" />);
+
+        expect(screen.getByRole('navigation', { name: 'Primary navigation' })
+            .querySelectorAll('a')).toHaveLength(0);
+        ['Blockchain', 'Trade', 'Network', 'Developers'].forEach((label) => {
+            expect(screen.getByRole('button', { name: label }).querySelector('svg')).toBeTruthy();
+        });
+        expect(screen.getByRole('link', { name: 'About' }).querySelector('svg')).toBeNull();
+    });
+
     it('keeps logo, search, gear and icon Menu controls on one ordered row', () => {
         const shellCss = readFileSync(
             resolve(process.cwd(), 'web/src/shell/shell.module.css'),

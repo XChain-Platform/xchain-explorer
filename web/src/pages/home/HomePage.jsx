@@ -155,7 +155,6 @@ function ActionList({ rows, legacyBase, viewCoin }) {
                             <a href={`/${row.coin}/tx/${row.tx_hash}`}>{row.action}</a>
                         </Tag>
                         <span className={styles.actionDetails}>
-                            <Chain coin={row.coin} />
                             <ActionDetails
                                 coin={row.coin}
                                 segments={actionDetails(row.action, row, row.coin)}

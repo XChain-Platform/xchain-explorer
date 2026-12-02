@@ -75,10 +75,13 @@ describe('home latest rows', () => {
         expect(within(main).queryByRole('columnheader', { name: 'From / to' })).toBeNull();
 
         const blocks = within(main).getByRole('list', { name: 'Latest Blocks' });
+        const firstBlock = within(blocks).getAllByRole('listitem')[0];
+        expect(within(firstBlock).getByRole('img', { name: 'TBTC' })).toBeTruthy();
         expect(within(blocks).getByText('50 sends · 1 issue')).toBeTruthy();
         expect(within(blocks).getByText('No XChain actions')).toBeTruthy();
 
         const actions = within(main).getByRole('list', { name: 'Latest Actions' });
+        expect(within(actions).queryByRole('img')).toBeNull();
         const detail = within(actions).getByTitle(
             `${source} sent 5 XCHAIN to ${destination}`,
         );

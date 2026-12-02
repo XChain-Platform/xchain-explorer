@@ -93,13 +93,19 @@ export function technicalRows(tx, primary = {}) {
 export function actionRows(tx, primary = {}) {
   const emissions = primary.emissions ?? [];
 
-  return sortedActions(tx).map(action => ({
-    index: action.action_index,
-    action: action.action,
-    status: action.status,
-    details: action.details ?? null,
-    emittedBy: emissions.some(emission => (
-      String(emission.action_index) === String(action.action_index)
-    )) ? primary.action_index : null,
-  }));
+  return sortedActions(tx).map(action => {
+    const isPrimary = String(action.action_index) === String(primary.action_index);
+    return {
+      index: action.action_index,
+      action: action.action,
+      status: action.status,
+      details: action.details ?? null,
+      info: isPrimary
+        ? { ...(action.details ?? {}), ...primary }
+        : { ...(action.details ?? {}) },
+      emittedBy: emissions.some(emission => (
+        String(emission.action_index) === String(action.action_index)
+      )) ? primary.action_index : null,
+    };
+  });
 }

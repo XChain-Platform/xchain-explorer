@@ -11,6 +11,8 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
+import { ActionDetails } from '../../actions/ActionDetails.jsx';
+import { actionDetails } from '../../actions/details/index.js';
 import { apiClient } from '../../api/client.js';
 import { Amount } from '../../money/Amount.jsx';
 import { Card } from '../../parts/Card.jsx';
@@ -127,26 +129,13 @@ function DetailCards({ coin, network, now, primary, tx }) {
     );
 }
 
-function actionDetail(row, primary) {
-    const detail = row.details ?? {};
-    let text = '';
-    if (row.action === 'EXECUTE') {
-        const source = String(row.index) === String(primary?.action_index) ? primary : detail;
-        const contract = [source?.contract_meta_name, source?.contract_meta_version]
-            .filter(Boolean).join(' ');
-        text = [source?.method_name, contract && `on ${contract}`].filter(Boolean).join(' ');
-    } else if (row.action === 'SEND') {
-        text = `${amt(detail.amount)} ${detail.tick ?? ''} to ${detail.destination ?? ''}`.trim();
-    } else if (row.action === 'MINT') {
-        text = `${amt(detail.amount)} ${detail.tick ?? ''}`.trim();
-    } else if (row.action === 'ISSUE') {
-        text = String(detail.tick ?? '');
-    } else {
-        text = Object.values(detail).filter((value) => value != null).join(' ');
-    }
-    return row.emittedBy === null
-        ? text
-        : `${text}${text ? '. ' : ''}Emitted by EXECUTE #${row.emittedBy}.`;
+function actionDetailSegments(row, coin) {
+    const segments = actionDetails(row.action, row.info, coin);
+    if (row.emittedBy === null) return segments;
+    return [
+        ...segments,
+        { text: `. Emitted by EXECUTE #${row.emittedBy}.` },
+    ];
 }
 
 function actionHref(coin, index) {
@@ -162,7 +151,11 @@ function ActionsCard({ coin, primary, tx }) {
             ),
         },
         { label: 'Action', key: 'action', render: (row) => <Tag>{row.action}</Tag> },
-        { label: 'Detail', key: 'detail', render: (row) => actionDetail(row, primary) },
+        {
+            label: 'Detail', key: 'detail', render: (row) => (
+                <ActionDetails coin={coin} segments={actionDetailSegments(row, coin)} />
+            ),
+        },
         { label: 'Status', key: 'status', render: (row) => <StatusTag value={row.status} /> },
         {
             label: 'View', key: 'view', align: 'right', render: (row) => (

@@ -54,17 +54,16 @@
 .megaMenu {
     position: fixed;
     z-index: 20;
-    top: 58px;
-    left: 50%;
+    top: var(--task-menu-top);
+    left: var(--task-menu-left);
     width: min(calc(100vw - 2 * var(--xc-space-4)), var(--task-menu-width));
-    max-height: calc(100vh - 74px);
+    max-height: calc(100vh - var(--task-menu-top) - 16px);
     overflow: auto;
     padding: var(--xc-space-4);
     border: var(--xc-card-border);
     border-radius: var(--xc-card-radius);
     background: var(--xc-card-bg);
     box-shadow: var(--xc-shadow-header-menu);
-    transform: translateX(-50%);
     display: grid;
     grid-template-columns: 250px minmax(0, 1fr);
     gap: 18px;

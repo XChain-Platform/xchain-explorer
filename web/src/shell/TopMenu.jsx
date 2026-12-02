@@ -9,7 +9,7 @@
 // contact legal@dankest.llc.
 
 import { Menu as MenuIcon, Star } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { DATA_MENU } from './dataMenu.js';
 import { navIcon } from './navIcons.js';
 import { PhoneTaskMenu } from './PhoneTaskMenu.jsx';
@@ -85,13 +85,15 @@ function phoneTaskMenus(menus) {
     });
 }
 
-function TaskPanel({ menu, menuData, menuId }) {
+function TaskPanel({ menu, menuData, menuId, position }) {
     return (
         <div
             id={menuId}
             className={styles.megaMenu}
             style={{
                 '--task-menu-columns': menu.columns.length,
+                '--task-menu-left': `${position.left}px`,
+                '--task-menu-top': `${position.top}px`,
                 '--task-menu-width': `${270 + menu.columns.length * 268}px`,
             }}
         >
@@ -165,12 +167,38 @@ function TaskPanel({ menu, menuData, menuId }) {
 
 function DesktopMenu({ links }) {
     const [openKey, setOpenKey] = useState(null);
+    const [panelPosition, setPanelPosition] = useState({ left: 16, top: 0 });
     const idPrefix = useId();
     const menuRef = useRef(null);
+    const buttonRefs = useRef(new Map());
     const openIndex = TASK_MENUS.findIndex(({ key }) => key === openKey);
     const AboutIcon = navIcon('About');
 
     useDismiss(openKey !== null, () => setOpenKey(null), [menuRef]);
+
+    useLayoutEffect(() => {
+        if (openIndex < 0) return undefined;
+
+        const positionPanel = () => {
+            const button = buttonRefs.current.get(openKey);
+            if (!button) return;
+
+            const rect = button.getBoundingClientRect();
+            const width = Math.min(
+                window.innerWidth - 32,
+                270 + links.menus[openIndex].columns.length * 268,
+            );
+            const maxLeft = window.innerWidth - 16 - width;
+            setPanelPosition({
+                left: Math.max(16, Math.min(rect.left, maxLeft)),
+                top: rect.bottom + 8,
+            });
+        };
+
+        positionPanel();
+        window.addEventListener('resize', positionPanel);
+        return () => window.removeEventListener('resize', positionPanel);
+    }, [links.menus, openIndex, openKey]);
 
     return (
         <div ref={menuRef} className={styles.desktopMenu}>
@@ -180,6 +208,10 @@ function DesktopMenu({ links }) {
                 return (
                     <button
                         key={menu.key}
+                        ref={(button) => {
+                            if (button) buttonRefs.current.set(menu.key, button);
+                            else buttonRefs.current.delete(menu.key);
+                        }}
                         type="button"
                         className={styles.menuLink}
                         aria-expanded={openKey === menu.key}
@@ -202,6 +234,7 @@ function DesktopMenu({ links }) {
                     menu={links.menus[openIndex]}
                     menuData={TASK_MENUS[openIndex]}
                     menuId={`${idPrefix}-${openKey}`}
+                    position={panelPosition}
                 />
             )}
         </div>

@@ -16,6 +16,7 @@ import tokenFixture from '../fixtures/testnet/TDOGE_api_token_VELVETDUCK-65cf873
 import tokenNetworkFixture from '../fixtures/testnet/TDOGE_api_network-7c19858413bf.json';
 import { AddressHeader } from '../../src/pages/address/AddressHeader.jsx';
 import { TokenHeader } from '../../src/pages/token/TokenHeader.jsx';
+import entityStyles from '../../src/parts/entityHeader.module.css';
 
 const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
 
@@ -59,6 +60,8 @@ describe('shared entity header layout', () => {
         const tokenParts = parts(tokenView, 'Velvet Duck');
 
         for (const name of ['card', 'shell', 'art', 'main', 'identity', 'sheet']) {
+            expect(addressParts[name].classList.contains(entityStyles[name])).toBe(true);
+            expect(tokenParts[name].classList.contains(entityStyles[name])).toBe(true);
             expect(tokenParts[name].className).toBe(addressParts[name].className);
         }
         for (const header of [addressParts, tokenParts]) {

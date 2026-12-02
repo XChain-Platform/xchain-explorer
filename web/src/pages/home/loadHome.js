@@ -14,6 +14,32 @@
 
 import { fanout } from '../../api/fanout.js';
 import { NETWORK_COINS, btcCoin } from '../../api/networks.js';
+import { getPreference } from '../../shell/preferences.js';
+
+const DEFAULT_ROW_LIMIT = 25;
+const MAX_ROW_LIMIT = 100;
+
+function homeRowLimit() {
+    const preferred = Number(getPreference('rows'));
+    if (!Number.isFinite(preferred)) return DEFAULT_ROW_LIMIT;
+    return Math.min(MAX_ROW_LIMIT, Math.max(1, Math.trunc(preferred)));
+}
+
+function actionRows(history, actions) {
+    const senders = new Map(
+        (Array.isArray(actions.data) ? actions.data : [])
+            .map((action) => [String(action.action_index), action.source])
+    );
+
+    return (Array.isArray(history.data) ? history.data : []).map((row) => {
+        const details = row.details && typeof row.details === 'object' ? row.details : {};
+        return {
+            ...row,
+            ...details,
+            source: senders.get(String(row.action_index)) ?? details.source,
+        };
+    });
+}
 
 export async function loadHome(client, network, coins) {
     if (!Object.hasOwn(NETWORK_COINS, network)) {
@@ -32,24 +58,21 @@ export async function loadHome(client, network, coins) {
         selectedCoins = networkCoins.filter((coin) => coins.includes(coin));
     }
 
+    const limit = homeRowLimit();
     const chainsRead = fanout(selectedCoins, async (coin) => {
         const params = { COIN: coin };
-        const [networkBody, blocks, actions, sends, mints, issues] = await Promise.all([
+        const [networkBody, blocks, history, actions] = await Promise.all([
             client.readNetwork(coin),
-            client.read('blocks', params, { query: { limit: 8 } }),
-            client.read('actions', params, { query: { limit: 1 } }),
-            client.read('sends', params, { query: { limit: 8 } }),
-            client.read('mints', params, { query: { limit: 8 } }),
-            client.read('issues', params, { query: { limit: 8 } }),
+            client.read('blocks', params, { query: { limit } }),
+            client.read('history', params, { query: { limit } }),
+            client.read('actions', params, { query: { limit } }),
         ]);
 
         return {
             network: networkBody,
             actionsTotal: actions.total,
             blocks: Array.isArray(blocks.data) ? blocks.data : [],
-            latest: [sends, mints, issues].flatMap(({ data }) => (
-                Array.isArray(data) ? data : []
-            )),
+            latest: actionRows(history, actions),
         };
     });
     const bitcoinCoin = btcCoin(network);
@@ -77,7 +100,55 @@ export const FEE_UNITS = Object.freeze({
     LTC: 'lits/byte',
 });
 
-export function newestAcross(chains, count = 8) {
+function compareIndexDescending(left, right, key) {
+    try {
+        const leftIndex = BigInt(left[key]);
+        const rightIndex = BigInt(right[key]);
+        if (leftIndex !== rightIndex) return leftIndex > rightIndex ? -1 : 1;
+    } catch {
+        const difference = Number(right[key]) - Number(left[key]);
+        if (Number.isFinite(difference) && difference !== 0) return difference;
+    }
+    return 0;
+}
+
+function rowKind(chains) {
+    const sample = chains.flatMap(({ rows }) => (Array.isArray(rows) ? rows : []))[0];
+    if (sample && Object.hasOwn(sample, 'action_index')) return 'action';
+    if (sample && Object.hasOwn(sample, 'block_index')) return 'block';
+    return 'generic';
+}
+
+function interleaveBlocks(chains, count) {
+    const queues = chains.map(({ coin, rows }) => ({
+        coin,
+        rows: (Array.isArray(rows) ? rows : [])
+            .map((row, order) => ({ order, row }))
+            .sort((left, right) => (
+                compareIndexDescending(left.row, right.row, 'block_index')
+                || left.order - right.order
+            )),
+    }));
+    const merged = [];
+
+    for (let offset = 0; merged.length < count; offset += 1) {
+        let found = false;
+        for (const { coin, rows } of queues) {
+            if (rows[offset] === undefined) continue;
+            merged.push({ ...rows[offset].row, coin });
+            found = true;
+            if (merged.length === count) break;
+        }
+        if (!found) break;
+    }
+    return merged;
+}
+
+export function newestAcross(chains, count) {
+    const kind = rowKind(chains);
+    const limit = count ?? (kind === 'generic' ? 8 : homeRowLimit());
+    if (kind === 'block') return interleaveBlocks(chains, limit);
+
     let order = 0;
     const rows = chains.flatMap(({ coin, rows: chainRows }) => {
         if (!Array.isArray(chainRows)) return [];
@@ -89,8 +160,12 @@ export function newestAcross(chains, count = 8) {
     });
 
     return rows
-        .sort((a, b) => Number(b.row.timestamp) - Number(a.row.timestamp) || a.order - b.order)
-        .slice(0, count)
+        .sort((left, right) => (
+            kind === 'action'
+                ? compareIndexDescending(left.row, right.row, 'action_index') || left.order - right.order
+                : Number(right.row.timestamp) - Number(left.row.timestamp) || left.order - right.order
+        ))
+        .slice(0, limit)
         .map(({ row }) => row);
 }
 

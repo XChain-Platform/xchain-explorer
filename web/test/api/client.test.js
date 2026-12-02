@@ -41,6 +41,7 @@ describe('API client', () => {
             network: '/{COIN}/api/network',
             blocks: '/{COIN}/api/blocks',
             actions: '/{COIN}/api/actions',
+            history: '/{COIN}/api/history',
             sends: '/{COIN}/api/sends',
             mints: '/{COIN}/api/mints',
             issues: '/{COIN}/api/issues',

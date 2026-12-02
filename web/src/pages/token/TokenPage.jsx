@@ -72,7 +72,7 @@ function iconUrl(client, coin, tick) {
 function tisIconUrl(tis) {
     const images = Array.isArray(tis?.images) ? tis.images : [];
     const icon = images.find((image) => (
-        image && /icon/i.test(`${image.name ?? ''} ${image.role ?? ''} ${image.type ?? ''}`)
+        image && /icon/i.test(`${image.name ?? ''} ${image.role ?? ''}`)
     )) ?? images[0];
     return icon?.data || null;
 }

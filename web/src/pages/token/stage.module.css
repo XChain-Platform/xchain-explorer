@@ -17,7 +17,9 @@
 .p-stage-frame audio { width: 100%; }
 .p-stage-poster { width: 100%; height: 100%; display: block; object-fit: cover; filter: brightness(.72); }
 .p-stage-action { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--xc-space-2); color: var(--xc-surface); text-align: center; font-size: var(--xc-text-xs); }
-.p-stage-action .s-btn { background: var(--xc-surface); }
+.p-stage-action .s-btn { background: var(--xc-surface); color: var(--xc-text); }
+.p-stage-action .s-btn > span { display: none; }
+.p-stage-action .s-btn::after { content: attr(aria-label); }
 .p-thumbs { display: flex; gap: var(--xc-space-2); margin-top: var(--xc-space-3); }
 .p-thumb { display: flex; align-items: center; gap: var(--xc-space-2); min-width: 0; color: var(--xc-text-muted); font-size: var(--xc-text-sm); }
 .p-thumb img { width: var(--xc-space-8); height: var(--xc-space-8); border-radius: var(--xc-radius-md); object-fit: cover; }

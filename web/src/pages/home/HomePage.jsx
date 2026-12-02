@@ -13,21 +13,22 @@
  ********************************************************************/
 
 import { useEffect, useMemo, useState } from 'react';
-import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
+import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
+import { ActionDetails } from '../../actions/ActionDetails.jsx';
+import { actionDetails } from '../../actions/details/index.js';
 import { apiClient } from '../../api/client.js';
 import { baseOf, btcCoin, NETWORK_LABELS } from '../../api/networks.js';
 import { Card } from '../../parts/Card.jsx';
-import { ChainChip } from '../../parts/ChainChip.jsx';
-import { DataTable } from '../../parts/DataTable.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { StatCard } from '../../parts/StatCard.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, int } from '../../parts/format.js';
 import { PageState } from '../../shell/PageState.jsx';
 import { chainCoins, usePreference } from '../../shell/preferences.js';
-import { Search } from '../../shell/Search.jsx';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
+import { blockHoldsPhrase } from './blockHolds.js';
 import { loadHome, newestAcross } from './loadHome.js';
+import { RowsPill } from './RowsPill.jsx';
 import { statCards } from './statCards.js';
 import styles from './home.module.css';
 
@@ -96,46 +97,42 @@ function HomeStats({ result }) {
 }
 
 function Chain({ coin }) {
-    return <ChainChip descriptor={chainDescriptor(coin)} label={coin} />;
+    return <ChainBadge descriptor={chainDescriptor(coin)} size="sm" />;
 }
 
-function AddressLink({ coin, value }) {
-    return value ? (
-        <a
-            className={styles.addressLink}
-            href={`/${coin}/address/${encodeURIComponent(value)}`}
-            title={value}
-        >
-            <AddressText address={value} fit focusable={false} />
-        </a>
-    ) : <span className={styles.missingAddress}>{amt(null)}</span>;
+function ListHead({ children }) {
+    return (
+        <div className={styles.listHead}>
+            <h2 className={styles.listTitle}>{children}</h2>
+            <RowsPill />
+        </div>
+    );
 }
 
 function BlockList({ rows, legacyBase, viewCoin }) {
-    const columns = [
-        { key: 'chain', label: 'Chain', render: (row) => <Chain coin={row.coin} /> },
-        {
-            key: 'block', label: 'Block', numeric: true, render: (row) => (
-                <a href={legacyHref(legacyBase, row.coin, `block/${row.block_index}`)}>
-                    {int(row.block_index)}
-                </a>
-            ),
-        },
-        {
-            key: 'age', label: 'Age', numeric: true, render: (row) => (
-                <span className={styles.nowrap}>{ago(row.timestamp)}</span>
-            ),
-        },
-    ];
     return (
-        <Card title="Latest Blocks" className={styles.listCard}>
-            <DataTable
-                caption="Latest Blocks"
-                className={`${styles.fixedLayout} ${styles.blockTable}`}
-                columns={columns}
-                rows={rows}
-                rowKey={(row) => `${row.coin}:${row.block_index}`}
-            />
+        <Card className={styles.listCard}>
+            <ListHead>Latest Blocks</ListHead>
+            <div className={styles.latestRows} role="list" aria-label="Latest Blocks">
+                {rows.map((row) => (
+                    <div
+                        className={`${styles.latestRow} ${styles.blockRow}`}
+                        role="listitem"
+                        key={`${row.coin}:${row.block_index}`}
+                    >
+                        <span className={styles.blockIdentity}>
+                            <Chain coin={row.coin} />
+                            <a href={legacyHref(legacyBase, row.coin, `block/${row.block_index}`)}>
+                                {int(row.block_index)}
+                            </a>
+                        </span>
+                        <span className={styles.blockHolds}>{blockHoldsPhrase(row.actions)}</span>
+                        <span className={`${styles.age} ${styles.nowrap}`}>
+                            {ago(row.timestamp)}
+                        </span>
+                    </div>
+                ))}
+            </div>
             <a className={styles.viewAll} href={legacyHref(legacyBase, viewCoin, 'blocks')}>
                 View all blocks
             </a>
@@ -143,54 +140,33 @@ function BlockList({ rows, legacyBase, viewCoin }) {
     );
 }
 
-function Route({ row }) {
-    return (
-        <span className={styles.route}>
-            <AddressLink coin={row.coin} value={row.source} />
-            <span>to</span>
-            <AddressLink coin={row.coin} value={row.destination} />
-        </span>
-    );
-}
-
 function ActionList({ rows, legacyBase, viewCoin }) {
-    const columns = [
-        { key: 'chain', label: 'Chain', render: (row) => <Chain coin={row.coin} /> },
-        {
-            key: 'action', label: 'Action', render: (row) => (
-                <Tag><a href={`/${row.coin}/tx/${row.tx_hash}`}>{row.action}</a></Tag>
-            ),
-        },
-        {
-            key: 'amount', label: 'Amount', render: (row) => (
-                <span className={`${styles.amount} ${styles.nowrap}`}>
-                    {amt(row.action === 'ISSUE' ? null : row.amount)}{' '}
-                    <a
-                        className={styles.amountToken}
-                        href={`/${row.coin}/token/${encodeURIComponent(row.tick)}`}
-                        title={row.tick}
-                    >
-                        {row.tick}
-                    </a>
-                </span>
-            ),
-        },
-        { key: 'route', label: 'From / to', render: (row) => <Route row={row} /> },
-        {
-            key: 'age', label: 'Age', numeric: true, render: (row) => (
-                <span className={styles.nowrap}>{ago(row.timestamp)}</span>
-            ),
-        },
-    ];
     return (
-        <Card title="Latest Actions" className={styles.listCard}>
-            <DataTable
-                caption="Latest Actions"
-                className={`${styles.fixedLayout} ${styles.actionTable}`}
-                columns={columns}
-                rows={rows}
-                rowKey={(row) => `${row.coin}:${row.action_index}`}
-            />
+        <Card className={styles.listCard}>
+            <ListHead>Latest Actions</ListHead>
+            <div className={styles.latestRows} role="list" aria-label="Latest Actions">
+                {rows.map((row) => (
+                    <div
+                        className={`${styles.latestRow} ${styles.actionRow}`}
+                        role="listitem"
+                        key={`${row.coin}:${row.action_index}`}
+                    >
+                        <Tag className={styles.actionBadge}>
+                            <a href={`/${row.coin}/tx/${row.tx_hash}`}>{row.action}</a>
+                        </Tag>
+                        <span className={styles.actionDetails}>
+                            <Chain coin={row.coin} />
+                            <ActionDetails
+                                coin={row.coin}
+                                segments={actionDetails(row.action, row, row.coin)}
+                            />
+                        </span>
+                        <span className={`${styles.age} ${styles.nowrap}`}>
+                            {ago(row.timestamp)}
+                        </span>
+                    </div>
+                ))}
+            </div>
             <a className={styles.viewAll} href={legacyHref(legacyBase, viewCoin, 'actions')}>
                 View all actions
             </a>
@@ -217,7 +193,7 @@ function chainFilterLine(chains) {
     );
 }
 
-function HomeContent({ network, result, legacyBase, navigate }) {
+function HomeContent({ network, result, legacyBase }) {
     const successful = result.chains.filter((chain) => chain.ok);
     const blocks = newestAcross(successful.map((chain) => ({
         coin: chain.coin,
@@ -235,11 +211,6 @@ function HomeContent({ network, result, legacyBase, navigate }) {
                 title={`XChain ${NETWORK_LABELS[network]} Explorer`}
                 sub={chainFilterLine(result.chains)}
             />
-            <section className={styles.searchSection} aria-label="Explorer search">
-                <Card className={styles.searchCard}>
-                    <Search className={styles.homeSearch} network={network} navigate={navigate} />
-                </Card>
-            </section>
             <HomeStats result={result} />
             <section className={styles.lists} aria-label="Latest network activity">
                 <BlockList rows={blocks} legacyBase={legacyBase} viewCoin={viewCoin} />
@@ -254,9 +225,9 @@ export function HomePage({
     client = apiClient,
     config = {},
     legacyBase = config.legacyBase || '',
-    navigate,
 }) {
     const chain = usePreference('chain');
+    const rows = usePreference('rows');
     const coins = useMemo(() => chainCoins(network), [chain, network]);
     const [revision, setRevision] = useState(0);
     const [state, setState] = useState({ loading: true, result: null, error: null });
@@ -269,7 +240,7 @@ export function HomePage({
             (error) => { if (active) setState({ loading: false, result: null, error }); },
         );
         return () => { active = false; };
-    }, [client, coins, network, revision]);
+    }, [client, coins, network, revision, rows]);
 
     const errors = state.result?.chains.filter((chain) => !chain.ok) || [];
     return (
@@ -285,7 +256,6 @@ export function HomePage({
                         network={network}
                         result={state.result}
                         legacyBase={legacyBase}
-                        navigate={navigate}
                     />
                 ) : null}
             </PageState>

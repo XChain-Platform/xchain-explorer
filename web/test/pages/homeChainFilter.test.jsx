@@ -30,16 +30,30 @@ const fixtures = new Map(manifest.files.map((entry) => [
 ]));
 const homeReads = (coin) => [
     `/${coin}/api/network`,
-    `/${coin}/api/blocks?limit=8`,
-    `/${coin}/api/actions?limit=1`,
-    `/${coin}/api/sends?limit=8`,
-    `/${coin}/api/mints?limit=8`,
-    `/${coin}/api/issues?limit=8`,
+    `/${coin}/api/blocks?limit=25`,
+    `/${coin}/api/history?limit=25`,
+    `/${coin}/api/actions?limit=25`,
 ];
+
+function fixtureBody(url) {
+    const direct = fixtures.get(url);
+    if (direct) return direct;
+
+    const match = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/(blocks|history|actions)\?limit=25$/);
+    if (!match) return null;
+    const [, coin, resource] = match;
+    if (resource === 'blocks') return fixtures.get(`/${coin}/api/blocks?limit=8`);
+    if (resource === 'actions') return fixtures.get(`/${coin}/api/actions?limit=1`);
+
+    const data = ['sends', 'mints', 'issues'].flatMap((name) => (
+        fixtures.get(`/${coin}/api/${name}?limit=8`)?.body?.data ?? []
+    )).map((row) => ({ ...row, details: { ...row } }));
+    return { status: 200, body: { data } };
+}
 
 function fixtureClient() {
     const counter = createFetchCounter((url) => {
-        const fixture = fixtures.get(url);
+        const fixture = fixtureBody(url);
         if (!fixture) throw new Error(`Missing fixture for ${url}`);
         return { status: fixture.status, body: fixture.body };
     });
@@ -49,8 +63,8 @@ function fixtureClient() {
     };
 }
 
-function bodyRows(name) {
-    return within(screen.getByRole('table', { name })).getAllByRole('row').slice(1);
+function listRows(name) {
+    return within(screen.getByRole('list', { name })).getAllByRole('listitem');
 }
 
 afterEach(() => {
@@ -76,10 +90,12 @@ describe('HomePage chain preference', () => {
         ]);
 
         for (const name of ['Latest Blocks', 'Latest Actions']) {
-            const rows = bodyRows(name);
+            const rows = listRows(name);
             expect(rows.length).toBeGreaterThan(0);
             rows.forEach((row) => {
-                expect(within(row).getAllByRole('cell')[0].textContent).toBe('TDOGE');
+                within(row).getAllByRole('link').forEach((link) => {
+                    expect(link.getAttribute('href')).toMatch(/^https:\/\/legacy\.example\/TDOGE\/|^\/TDOGE\//);
+                });
             });
         }
 

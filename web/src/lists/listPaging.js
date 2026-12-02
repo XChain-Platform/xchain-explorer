@@ -13,7 +13,18 @@
  *********************************************************************/
 
 export const LIST_PAGE_SIZE = 25;
+export const LIST_PAGE_SIZES = Object.freeze([25, 50, 100]);
 export const LIST_ROW_CEILING = 100000;
+
+export function listPageSize(value) {
+    if (typeof value !== 'number' && typeof value !== 'string') {
+        return LIST_PAGE_SIZE;
+    }
+
+    const number = Number(value);
+
+    return LIST_PAGE_SIZES.includes(number) ? number : LIST_PAGE_SIZE;
+}
 
 export function maxListPage(size = LIST_PAGE_SIZE) {
     return Math.floor((LIST_ROW_CEILING - 1) / size) + 1;
@@ -25,12 +36,13 @@ function wholePage(value) {
     return Number.isFinite(number) && Number.isInteger(number) && number >= 1 ? number : 1;
 }
 
-export function listQuery(page) {
-    const normalized = Math.min(wholePage(page), maxListPage());
+export function listQuery(page, size) {
+    const normalizedSize = listPageSize(size);
+    const normalized = Math.min(wholePage(page), maxListPage(normalizedSize));
 
     return normalized === 1
-        ? { limit: LIST_PAGE_SIZE }
-        : { limit: LIST_PAGE_SIZE, page: normalized };
+        ? { limit: normalizedSize }
+        : { limit: normalizedSize, page: normalized };
 }
 
 export function pageCount(total, size = LIST_PAGE_SIZE) {
@@ -43,8 +55,9 @@ export function pageCount(total, size = LIST_PAGE_SIZE) {
     return Math.min(Math.ceil(number / size), maxListPage(size));
 }
 
-export function pagerState(total, page) {
-    const pages = pageCount(total);
+export function pagerState(total, page, size) {
+    const normalizedSize = listPageSize(size);
+    const pages = pageCount(total, normalizedSize);
     const normalized = Math.min(wholePage(page), Math.max(pages, 1));
 
     return {

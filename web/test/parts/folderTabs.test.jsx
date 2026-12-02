@@ -29,6 +29,22 @@ const items = [
     { id: 'orders', label: 'Orders', group: 'activity', groupLabel: 'Activity' },
 ];
 
+function rect(left, right) {
+    return { left, right, width: right - left, top: 0, bottom: 40, height: 40 };
+}
+
+function setTabGeometry(view, bounds, { overflowStart = false, overflowEnd = false } = {}) {
+    const tabs = view.getAllByRole('tab');
+    const strip = tabs[0].parentElement.parentElement;
+    vi.spyOn(strip, 'getBoundingClientRect').mockReturnValue(rect(0, 300));
+    tabs.forEach((tab, index) => {
+        vi.spyOn(tab, 'getBoundingClientRect').mockReturnValue(rect(...bounds[index]));
+    });
+    strip.setAttribute('data-overflow-start', String(overflowStart));
+    strip.setAttribute('data-overflow-end', String(overflowEnd));
+    return { strip, tabs };
+}
+
 afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -59,11 +75,6 @@ describe('folder tabs', () => {
 
         const view = render(<TestTabs />);
         expect(view.getAllByRole('tab')).toHaveLength(items.length);
-        expect(scrollIntoView).toHaveBeenCalledWith({
-            inline: 'center',
-            block: 'nearest',
-            behavior: 'auto',
-        });
 
         fireEvent.click(view.getByRole('button', { name: /More/ }));
         const panel = view.getByRole('dialog', { name: 'All sections' });
@@ -80,6 +91,95 @@ describe('folder tabs', () => {
         });
         expect(scrollIntoView.mock.contexts.at(-1))
             .toBe(view.getByRole('tab', { name: 'Orders' }));
+    });
+
+    it('renders a plain tablist without wallet segmented classes or imports', async () => {
+        const view = render(<TabBar items={items} value="overview" />);
+        const tablist = view.getByRole('tablist');
+        const source = await readFile(join(testDir, '../../src/parts/TabBar.jsx'), 'utf8');
+
+        expect([...tablist.classList].some((name) => name.includes('segment'))).toBe(false);
+        expect(source).not.toContain('core/ui/Tabs');
+    });
+
+    it('selects and focuses the next tab with ArrowRight', () => {
+        function TestTabs() {
+            const [value, setValue] = useState('overview');
+            return <TabBar items={items} value={value} onChange={setValue} />;
+        }
+
+        const view = render(<TestTabs />);
+        fireEvent.keyDown(view.getByRole('tab', { name: 'Overview' }), { key: 'ArrowRight' });
+
+        const history = view.getByRole('tab', { name: 'History' });
+        expect(history.getAttribute('aria-selected')).toBe('true');
+        expect(document.activeElement).toBe(history);
+    });
+
+    it('selects and focuses the last tab with End', () => {
+        function TestTabs() {
+            const [value, setValue] = useState('overview');
+            return <TabBar items={items} value={value} onChange={setValue} />;
+        }
+
+        const view = render(<TestTabs />);
+        fireEvent.keyDown(view.getByRole('tab', { name: 'Overview' }), { key: 'End' });
+
+        const orders = view.getByRole('tab', { name: 'Orders' });
+        expect(orders.getAttribute('aria-selected')).toBe('true');
+        expect(document.activeElement).toBe(orders);
+    });
+
+    it('does not scroll when a clicked tab is fully visible without fades', () => {
+        const scrollIntoView = vi.fn();
+        Object.defineProperty(Element.prototype, 'scrollIntoView', {
+            configurable: true,
+            value: scrollIntoView,
+        });
+        const view = render(<TabBar items={items} value="overview" />);
+        setTabGeometry(view, [[0, 90], [90, 180], [180, 270]]);
+
+        fireEvent.click(view.getByRole('tab', { name: 'History' }));
+
+        expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('centers a clicked tab that overlaps a visible edge fade', () => {
+        const scrollIntoView = vi.fn();
+        Object.defineProperty(Element.prototype, 'scrollIntoView', {
+            configurable: true,
+            value: scrollIntoView,
+        });
+        const view = render(<TabBar items={items} value="overview" />);
+        setTabGeometry(view, [[0, 90], [90, 180], [252, 282]], { overflowEnd: true });
+
+        fireEvent.click(view.getByRole('tab', { name: 'Orders' }));
+
+        expect(scrollIntoView).toHaveBeenCalledWith({
+            inline: 'center',
+            block: 'nearest',
+            behavior: 'smooth',
+        });
+    });
+
+    it('centers a fully visible tab chosen from More', () => {
+        const scrollIntoView = vi.fn();
+        Object.defineProperty(Element.prototype, 'scrollIntoView', {
+            configurable: true,
+            value: scrollIntoView,
+        });
+        const view = render(<TabBar items={items} value="overview" />);
+        setTabGeometry(view, [[0, 90], [90, 180], [180, 270]]);
+
+        fireEvent.click(view.getByRole('button', { name: /More/ }));
+        fireEvent.click(within(view.getByRole('dialog', { name: 'All sections' }))
+            .getByRole('button', { name: 'Orders' }));
+
+        expect(scrollIntoView).toHaveBeenCalledWith({
+            inline: 'center',
+            block: 'nearest',
+            behavior: 'smooth',
+        });
     });
 
     it('keeps all four content-card corners rounded', async () => {

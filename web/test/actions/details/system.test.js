@@ -9,9 +9,22 @@
 // contact legal@dankest.llc.
 
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { describeSystem } from '../../../src/actions/details/system.js';
+
+const require = createRequire(import.meta.url);
+const proxyquire = require('proxyquire');
+const Utility = require('../../../../src/lib/utility.js');
+const { createConfigInfoStub } = require('../../../../test/fixtures/mock-config.js');
+const configInfo = createConfigInfoStub();
+const Database = proxyquire('../../../../src/db/index.js', {
+    './connection.js': proxyquire('../../../../src/db/connection.js', {
+        mariadb: { createPool: () => ({}) },
+    }),
+});
+const projectionDb = new Database({ configInfo, util: new Utility(configInfo) });
 
 const SYSTEM_SOURCE = readFileSync(
     resolve(process.cwd(), 'src/content/js/xchain/action_system_summaries.js'),
@@ -143,15 +156,10 @@ const SYSTEM_ROWS = [4, 5, 6, 7].map((actionIndex) => {
     return [info.action, info];
 });
 
-function markerCountRow(title, collection) {
+function projectedMarkerRow(title) {
     const source = fixtureCase(MARKER_FIXTURE_SOURCE, title);
     const actionRow = fixtureObject(source, 'projectActionSummary(');
-    const countField = collection === 'actions' ? 'member_count' : 'leg_count';
-    return [actionRow.action, {
-        action: actionRow.action,
-        action_index: actionRow.action_index,
-        [countField]: actionRow[collection].length,
-    }];
+    return [actionRow.action, projectionDb.projectActionSummary(actionRow).details];
 }
 
 const parentCase = fixtureCase(
@@ -160,10 +168,10 @@ const parentCase = fixtureCase(
 );
 const parentRow = fixtureObject(parentCase, '[{ action_index: 42');
 const MARKER_ROWS = [
-    markerCountRow('a multi-send carries leg_count beside its leg-0 fields', 'sends'),
-    markerCountRow('a multi-destroy carries the declared total, including an invalid leg', 'destroys'),
-    markerCountRow('a multi-leg airdrop carries leg_count from airdrops[]', 'airdrops'),
-    markerCountRow('a BATCH parent carries member_count even though it projects no other field', 'actions'),
+    projectedMarkerRow('a multi-send carries leg_count beside its leg-0 fields'),
+    projectedMarkerRow('a multi-destroy carries the declared total, including an invalid leg'),
+    projectedMarkerRow('a multi-leg airdrop carries leg_count from airdrops[]'),
+    projectedMarkerRow('a BATCH parent carries member_count even though it projects no other field'),
     [parentRow.action, parentRow],
 ];
 

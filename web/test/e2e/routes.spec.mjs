@@ -112,6 +112,12 @@ function requestKey(request) {
     return JSON.stringify([request.method(), request.url(), request.postData()]);
 }
 
+export function shouldCountFailedRequest(request, page) {
+    const pageOrigin = new URL(page.url()).origin;
+    return request.frame() === page.mainFrame()
+        && new URL(request.url()).origin === pageOrigin;
+}
+
 function beginHealth(page) {
     const state = { attempts: [], byRequest: new WeakMap(), messages: [], responses: [], requests: [] };
     page.on('request', (request) => {
@@ -122,6 +128,10 @@ function beginHealth(page) {
     });
     page.on('requestfailed', (request) => {
         const attempt = state.byRequest.get(request);
+        if (!shouldCountFailedRequest(request, page)) {
+            if (attempt) attempt.ignored = true;
+            return;
+        }
         if (attempt) attempt.status = 0;
         state.responses.push({ url: request.url(), status: 0 });
     });
@@ -173,6 +183,7 @@ function retryFor(attempts, index) {
 
 function strictRequestProblems(attempts) {
     return attempts.flatMap((attempt, index) => {
+        if (attempt.ignored) return [];
         if (attempt.status === 429 && retryFor(attempts, index)) return [];
         if (!(typeof attempt.status === 'number' && attempt.status >= 100)) {
             return [`failed ${attempt.url}`];

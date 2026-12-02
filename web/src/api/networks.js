@@ -26,6 +26,14 @@ export const NETWORK_LABELS = Object.freeze({
   regtest: "Regtest",
 });
 
+export const CHAINS = Object.freeze(["BTC", "DOGE", "LTC"]);
+
+export const CHAIN_LABELS = Object.freeze({
+  BTC: "Bitcoin",
+  DOGE: "Dogecoin",
+  LTC: "Litecoin",
+});
+
 export const COINS = Object.freeze(NETWORKS.flatMap((network) => NETWORK_COINS[network]));
 
 const COIN_NETWORKS = Object.freeze(
@@ -60,4 +68,11 @@ export function btcCoin(network) {
 
 export function baseOf(coin) {
   return Object.hasOwn(BASE_COINS, coin) ? BASE_COINS[coin] : null;
+}
+
+export function coinsOfChain(network, chain) {
+  const coins = NETWORK_COINS[network];
+  if (!coins) return Object.freeze([]);
+  if (!CHAINS.includes(chain)) return coins;
+  return Object.freeze(coins.filter((coin) => baseOf(coin) === chain));
 }

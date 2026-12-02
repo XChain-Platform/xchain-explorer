@@ -44,6 +44,31 @@ function rowFields(template) {
     return fields.length > 0 ? fields : null
 }
 
+function sampleValue(field) {
+    if (field === 'action') return 'UNKNOWN'
+    if (field === 'details') return {}
+    if (field === 'timestamp') return 1
+    return '1'
+}
+
+function renderedFields(column, fields, populated) {
+    const reads = new Set()
+    const values = populated
+        ? Object.fromEntries(fields.map((field) => [field, sampleValue(field)]))
+        : {}
+    const row = new Proxy(values, {
+        get(target, property, receiver) {
+            if (typeof property === 'string' && property !== 'undefined') reads.add(property)
+            if (!populated && property === 'action') return 'UNKNOWN'
+            if (!populated && property === 'details') return {}
+            return Reflect.get(target, property, receiver)
+        },
+    })
+
+    column.render(row, 0, { coin: 'XCP' })
+    return reads
+}
+
 describe('token column fields', () => {
     it('gives every token column a renderer', () => {
         for (const [list, columns] of Object.entries(TOKEN_COLUMNS)) {
@@ -53,13 +78,22 @@ describe('token column fields', () => {
         }
     })
 
-    it('uses declared row schema fields for typed token lists', () => {
+    it('uses declared and rendered row schema fields for typed token lists', () => {
         for (const [list, columns] of Object.entries(TOKEN_COLUMNS)) {
             const fields = rowFields(ENDPOINTS[TOKEN_TAB_ENDPOINTS[list]])
             if (fields === null) continue
 
             for (const column of columns) {
                 expect(fields, `${list}.${column.label}`).toContain(column.key)
+
+                const rendered = new Set([
+                    ...renderedFields(column, fields, true),
+                    ...renderedFields(column, fields, false),
+                ])
+                for (const field of rendered) {
+                    expect(fields, `${list}.${column.label} renders ${field}`).toContain(field)
+                }
+                expect(rendered, `${list}.${column.label} renders its key`).toContain(column.key)
             }
         }
     })

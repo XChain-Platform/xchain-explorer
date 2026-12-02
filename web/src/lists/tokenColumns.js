@@ -20,10 +20,6 @@ import {
     tokenCell,
 } from './cells.jsx'
 
-function schemaKey(column, key) {
-    return { ...column, key }
-}
-
 function cells(...definitions) {
     return Object.freeze(definitions.map((definition, columnIndex) => Object.freeze({
         ...definition,
@@ -34,11 +30,22 @@ function cells(...definitions) {
     })))
 }
 
+function historyDetailsCell() {
+    const definition = detailsCell('Details')
+    return {
+        ...definition,
+        key: 'action_index',
+        render(row, rowIndex, context) {
+            return definition.render({ ...row }, rowIndex, context)
+        },
+    }
+}
+
 const TOKEN_HISTORY = cells(
     blockCell('Block'),
     timeCell('Time'),
     actionCell('Action'),
-    schemaKey(detailsCell('Details'), 'action_index'),
+    historyDetailsCell(),
 )
 
 export const TOKEN_COLUMNS = Object.freeze({
@@ -46,8 +53,8 @@ export const TOKEN_COLUMNS = Object.freeze({
     holders: cells(
         addressCell('Address', 'address'),
         amountCell('Amount', 'amount'),
-        schemaKey(textCell('Percentage', 'percentage'), 'amount'),
-        schemaKey(textCell('Estimated Value', 'estimated_value'), 'address'),
+        textCell('Percentage', 'amount'),
+        textCell('Estimated Value', 'address'),
     ),
     mints: cells(
         blockCell('Block'),
@@ -71,7 +78,7 @@ export const TOKEN_COLUMNS = Object.freeze({
         tokenCell('Token', 'tick'),
         amountCell('Max Supply', 'max_supply'),
         amountCell('Max Mint', 'max_mint'),
-        schemaKey(locksCell('Locks'), 'lock_max_supply'),
+        { ...locksCell('Locks'), key: 'lock_max_supply' },
     ),
     orders: cells(
         blockCell('Block'),
@@ -167,7 +174,7 @@ export const TOKEN_COLUMNS = Object.freeze({
         amountCell('Total Supply', 'supply'),
         amountCell('Max Supply', 'max_supply'),
         amountCell('Max Mint', 'max_mint'),
-        schemaKey(locksCell('Locks'), 'lock_max_supply'),
+        { ...locksCell('Locks'), key: 'lock_max_supply' },
     ),
     fees: TOKEN_HISTORY,
     'bridge-transfers': TOKEN_HISTORY,

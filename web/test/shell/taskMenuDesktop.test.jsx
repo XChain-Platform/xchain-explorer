@@ -15,6 +15,7 @@ import { TASK_MENUS } from '../../src/shell/taskMenus.js';
 import { TopMenu } from '../../src/shell/TopMenu.jsx';
 
 const originalMatchMedia = window.matchMedia;
+const originalInnerWidth = window.innerWidth;
 
 function renderDesktopMenu() {
     window.matchMedia = vi.fn(() => ({
@@ -33,6 +34,11 @@ function renderDesktopMenu() {
 afterEach(() => {
     cleanup();
     window.matchMedia = originalMatchMedia;
+    Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: originalInnerWidth,
+    });
+    vi.restoreAllMocks();
 });
 
 describe('desktop task menu', () => {
@@ -72,6 +78,43 @@ describe('desktop task menu', () => {
         queries.getAllByRole('link').forEach((link) => {
             expect(link.querySelector('svg'), link.textContent).toBeTruthy();
         });
+    });
+
+    it('positions Trade below its trigger and updates its clamped position on resize', () => {
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
+        renderDesktopMenu();
+        const trigger = screen.getByRole('button', { name: 'Trade' });
+        const rect = vi.spyOn(trigger, 'getBoundingClientRect')
+            .mockReturnValue({ left: 100, bottom: 50 });
+
+        fireEvent.click(trigger);
+
+        const panel = document.getElementById(trigger.getAttribute('aria-controls'));
+        expect(panel.style.getPropertyValue('--task-menu-left')).toBe('100px');
+        expect(panel.style.getPropertyValue('--task-menu-top')).toBe('58px');
+
+        rect.mockReturnValue({ left: 400, bottom: 60 });
+        fireEvent(window, new Event('resize'));
+        expect(panel.style.getPropertyValue('--task-menu-left')).toBe('350px');
+        expect(panel.style.getPropertyValue('--task-menu-top')).toBe('68px');
+    });
+
+    it('clamps Developers inside the right viewport edge', () => {
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
+        renderDesktopMenu();
+        const trigger = screen.getByRole('button', { name: 'Developers' });
+        vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+            left: 1200,
+            bottom: 50,
+        });
+
+        fireEvent.click(trigger);
+
+        const panel = document.getElementById(trigger.getAttribute('aria-controls'));
+        const developers = TASK_MENUS.find(({ key }) => key === 'developers');
+        const width = Math.min(1440 - 32, 270 + developers.columns.length * 268);
+        const left = Number.parseFloat(panel.style.getPropertyValue('--task-menu-left'));
+        expect(left + width).toBeLessThanOrEqual(1424);
     });
 
     it('renders complete icon links for every task panel', () => {

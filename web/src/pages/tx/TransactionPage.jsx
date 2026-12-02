@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { useEffect, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { apiClient } from '../../api/client.js';
 import { Amount } from '../../money/Amount.jsx';
@@ -19,6 +20,7 @@ import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, date, int, short } from '../../parts/format.js';
+import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import addressStyles from '../address/address.module.css';
@@ -147,13 +149,29 @@ function actionDetail(row, primary) {
         : `${text}${text ? '. ' : ''}Emitted by EXECUTE #${row.emittedBy}.`;
 }
 
-function ActionsCard({ primary, tx }) {
+function actionHref(coin, index) {
+    return `/${coin}/action/${encodeURIComponent(index)}`;
+}
+
+function ActionsCard({ coin, primary, tx }) {
     const rows = actionRows(tx, primary);
     const columns = [
-        { label: 'Index', key: 'index', numeric: true, render: (row) => int(row.index) },
+        {
+            label: 'Index', key: 'index', numeric: true, render: (row) => (
+                <a href={actionHref(coin, row.index)}>{int(row.index)}</a>
+            ),
+        },
         { label: 'Action', key: 'action', render: (row) => <Tag>{row.action}</Tag> },
         { label: 'Detail', key: 'detail', render: (row) => actionDetail(row, primary) },
         { label: 'Status', key: 'status', render: (row) => <StatusTag value={row.status} /> },
+        {
+            label: 'View', key: 'view', align: 'right', render: (row) => (
+                <a className={partStyles.headerAction} href={actionHref(coin, row.index)}>
+                    View
+                    <ChevronRight aria-hidden="true" size={16} />
+                </a>
+            ),
+        },
     ];
     return (
         <Card title="Actions">
@@ -185,7 +203,7 @@ function TransactionContent({ coin, data, now }) {
                 <SummarySentence coin={coin} tx={tx} primary={primary} />
             </Card>
             <DetailCards coin={coin} network={network} now={now} primary={primary} tx={tx} />
-            <ActionsCard primary={primary} tx={tx} />
+            <ActionsCard coin={coin} primary={primary} tx={tx} />
         </>
     );
 }

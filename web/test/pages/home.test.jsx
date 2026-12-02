@@ -37,16 +37,6 @@ const blockOrder = [
     ['TBTC', '164,308'],
     ['TDOGE', '68,127,134'],
 ];
-const actionOrder = [
-    ['TBTC', 'ISSUE', '570'],
-    ['TDOGE', 'SEND', '6729'],
-    ['TLTC', 'SEND', '77'],
-    ['TBTC', 'ISSUE', '569'],
-    ['TDOGE', 'SEND', '6388'],
-    ['TLTC', 'ISSUE', '76'],
-    ['TBTC', 'ISSUE', '568'],
-    ['TDOGE', 'ISSUE', '6346'],
-];
 const coins = ['TBTC', 'TDOGE', 'TLTC'];
 const expectedHomeUrls = [
     ...coins.flatMap((coin) => [
@@ -73,6 +63,22 @@ function fixtureBody(url) {
     )).map((row) => ({ ...row, details: { ...row } }));
     return { status: 200, body: { data } };
 }
+
+const actionOrder = coins.flatMap((coin, chainOrder) => (
+    fixtureBody(`/${coin}/api/history?limit=25`).body.data.map((action) => ({
+        ...action,
+        coin,
+        chainOrder,
+    }))
+)).sort((left, right) => (
+    Number(right.timestamp) - Number(left.timestamp)
+    || left.chainOrder - right.chainOrder
+    || (left.coin === right.coin
+        ? Number(right.action_index) - Number(left.action_index)
+        : 0)
+)).slice(0, 8).map(({ coin, action, action_index: actionIndex }) => (
+    [coin, action, actionIndex]
+));
 
 function fixtureClient() {
     const counter = createFetchCounter((url) => {
@@ -148,7 +154,7 @@ describe('HomePage', () => {
         });
     });
 
-    it('shows 25 newest actions in interleaved index order and scopes every row link to its coin', async () => {
+    it('shows 25 newest actions in time order and scopes every row link to its coin', async () => {
         const { client } = fixtureClient();
         render(<HomePage network="testnet" client={client} legacyBase="https://legacy.example" />);
 

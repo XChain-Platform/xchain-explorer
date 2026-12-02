@@ -9,13 +9,15 @@
 // contact legal@dankest.llc.
 
 import { NETWORK_LABELS } from '../api/networks.js';
-import styles from './shell.module.css';
+import styles from './layout.module.css';
 
 export function Footer({ network }) {
     const label = NETWORK_LABELS[network] || network;
     return (
         <footer className={styles.footer}>
-            XChain Explorer. Bitcoin, Dogecoin and Litecoin on one {label} view.
+            <div className={styles.container}>
+                XChain Explorer. Bitcoin, Dogecoin and Litecoin on one {label} view.
+            </div>
         </footer>
     );
 }

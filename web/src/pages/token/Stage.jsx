@@ -1,0 +1,174 @@
+/*********************************************************************
+ *
+ * Copyright © 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ *
+ **********************************************************************/
+
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@xchain-wallet/core/ui/Button.jsx';
+
+import { Card } from '../../parts/Card.jsx';
+import { safeUrl } from '../../tis/safeUrl.js';
+import {
+    FRAME_SANDBOX,
+    buildSandboxedContentDoc,
+    customContentHeightToApply,
+    heightFromMessage,
+} from '../../tis/sandboxDoc.js';
+import { pickStage } from './stagePick.js';
+import styles from './stage.module.css';
+
+function itemLabel(item) {
+    return item?.title || item?.name || '';
+}
+
+function SandboxedFrame({ source }) {
+    const frameRef = useRef(null);
+    const heightState = useRef({ height: null, applied: 0 });
+
+    useEffect(() => {
+        const frame = frameRef.current;
+        const onMessage = (event) => {
+            const reported = heightFromMessage(event, frame?.contentWindow);
+            const height = customContentHeightToApply(heightState.current, reported);
+            if (height !== null && frame) frame.style.height = `${height}px`;
+        };
+        window.addEventListener('message', onMessage);
+        return () => window.removeEventListener('message', onMessage);
+    }, []);
+
+    return (
+        <iframe
+            ref={frameRef}
+            title="Interactive content"
+            sandbox={FRAME_SANDBOX}
+            src={source.src}
+            srcDoc={source.srcdoc}
+        />
+    );
+}
+
+function HtmlStage({ item, poster, isFilePath, readText }) {
+    const [loadState, setLoadState] = useState({ status: 'idle', source: null });
+    const posterUrl = safeUrl(poster?.data, isFilePath);
+
+    async function loadContent() {
+        setLoadState({ status: 'loading', source: null });
+        const value = item?.html ?? item?.data;
+        const url = safeUrl(value, isFilePath);
+        if (url?.startsWith('https:')) {
+            setLoadState({ status: 'ready', source: { src: url } });
+            return;
+        }
+        if (url) {
+            try {
+                const html = await readText(url);
+                setLoadState({
+                    status: 'ready',
+                    source: { srcdoc: buildSandboxedContentDoc(html) },
+                });
+            } catch {
+                setLoadState({ status: 'error', source: null });
+            }
+            return;
+        }
+        if (typeof item?.html === 'string') {
+            setLoadState({
+                status: 'ready',
+                source: { srcdoc: buildSandboxedContentDoc(item.html) },
+            });
+            return;
+        }
+        setLoadState({ status: 'refused', source: null });
+    }
+
+    if (loadState.status === 'ready') {
+        return <div className={styles['p-stage-frame']}><SandboxedFrame source={loadState.source} /></div>;
+    }
+    if (loadState.status === 'error') return <p>Interactive content could not be loaded</p>;
+    if (loadState.status === 'refused') return <p>{itemLabel(item)}</p>;
+
+    return (
+        <div className={styles['p-stage-frame']}>
+            {posterUrl ? (
+                <img className={styles['p-stage-poster']} src={posterUrl} alt="" />
+            ) : null}
+            <div className={styles['p-stage-action']}>
+                <Button
+                    className={styles['s-btn']}
+                    icon={null}
+                    onClick={loadContent}
+                    disabled={loadState.status === 'loading'}
+                >
+                    Load interactive content
+                </Button>
+                <span>Runs in a locked-down frame</span>
+            </div>
+        </div>
+    );
+}
+
+function MediaStage({ kind, item, poster, isFilePath }) {
+    const source = safeUrl(item?.data, isFilePath);
+    if (!source) return <p>{itemLabel(item)}</p>;
+    const posterUrl = safeUrl(poster?.data, isFilePath);
+
+    if (kind === 'video') return <video controls src={source} poster={posterUrl || undefined} />;
+    if (kind === 'audio') return <audio controls src={source} />;
+    return <img src={source} alt={itemLabel(item)} />;
+}
+
+function Thumbnails({ items, isFilePath }) {
+    if (items.length === 0) return null;
+    return (
+        <div className={styles['p-thumbs']}>
+            {items.map((item, index) => {
+                const source = safeUrl(item?.data, isFilePath);
+                return (
+                    <div className={styles['p-thumb']} key={`${itemLabel(item)}-${index}`}>
+                        {source ? <img src={source} alt="" /> : null}
+                        <span>{itemLabel(item)}</span>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+export function Stage({ tis, isFilePath, readText }) {
+    const stage = pickStage(tis);
+    if (stage.kind === null) return null;
+    const isHtmlFile = stage.kind === 'html' && typeof stage.item?.html !== 'string';
+    const title = isHtmlFile ? itemLabel(stage.item) || 'Published media' : 'Published media';
+
+    return (
+        <Card title={title}>
+            {stage.kind === 'html' ? (
+                <HtmlStage
+                    item={stage.item}
+                    poster={stage.poster}
+                    isFilePath={isFilePath}
+                    readText={readText}
+                />
+            ) : (
+                <div className={styles['p-stage-frame']}>
+                    <MediaStage
+                        kind={stage.kind}
+                        item={stage.item}
+                        poster={stage.poster}
+                        isFilePath={isFilePath}
+                    />
+                </div>
+            )}
+            <Thumbnails items={stage.thumbnails} isFilePath={isFilePath} />
+        </Card>
+    );
+}

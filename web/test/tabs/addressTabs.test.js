@@ -8,47 +8,93 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import {
+    Activity, ArrowLeftRight, BookOpen, FileCode, FolderOpen, Landmark,
+    LayoutDashboard,
+} from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 
 import { ADDRESS_TABS } from '../../src/pages/address/addressTabs.js';
 
+const groups = {
+    overview: {
+        group: 'overview',
+        groupLabel: 'Overview',
+        groupIcon: LayoutDashboard,
+    },
+    ledger: {
+        group: 'ledger',
+        groupLabel: 'Ledger',
+        groupIcon: BookOpen,
+    },
+    activity: {
+        group: 'activity',
+        groupLabel: 'Activity',
+        groupIcon: Activity,
+    },
+    trading: {
+        group: 'trading',
+        groupLabel: 'Trading',
+        groupIcon: ArrowLeftRight,
+    },
+    stakingGovernance: {
+        group: 'staking-governance',
+        groupLabel: 'Staking and governance',
+        groupIcon: Landmark,
+    },
+    contracts: {
+        group: 'contracts',
+        groupLabel: 'Contracts',
+        groupIcon: FileCode,
+    },
+    content: {
+        group: 'content',
+        groupLabel: 'Content',
+        groupIcon: FolderOpen,
+    },
+};
+
+function expectedTab(key, label, group) {
+    return { key, label, ...group };
+}
+
 const expectedVisible = [
-    { key: 'balances', label: 'Balances' },
-    { key: 'history', label: 'History' },
-    { key: 'debits', label: 'Debits' },
-    { key: 'credits', label: 'Credits' },
-    { key: 'fees', label: 'Fees' },
-    { key: 'executions', label: 'Executions' },
-    { key: 'sends', label: 'Sends' },
-    { key: 'escrows', label: 'Escrows' }
+    expectedTab('balances', 'Balances', groups.overview),
+    expectedTab('history', 'History', groups.overview),
+    expectedTab('debits', 'Debits', groups.ledger),
+    expectedTab('credits', 'Credits', groups.ledger),
+    expectedTab('fees', 'Fees', groups.ledger),
+    expectedTab('executions', 'Executions', groups.contracts),
+    expectedTab('sends', 'Sends', groups.activity),
+    expectedTab('escrows', 'Escrows', groups.ledger)
 ];
 
 const expectedMore = [
-    { key: 'mints', label: 'Mints' },
-    { key: 'issues', label: 'Issues' },
-    { key: 'batches', label: 'Batches' },
-    { key: 'dividends', label: 'Dividends' },
-    { key: 'dispensers', label: 'Dispensers' },
-    { key: 'orders', label: 'Orders' },
-    { key: 'destroys', label: 'Destroys' },
-    { key: 'dispenses', label: 'Dispenses' },
-    { key: 'messages', label: 'Messages' },
-    { key: 'airdrops', label: 'Airdrops' },
-    { key: 'broadcasts', label: 'Broadcasts' },
-    { key: 'links', label: 'Links' },
-    { key: 'lists', label: 'Lists' },
-    { key: 'stakes', label: 'Stakes' },
-    { key: 'delegations', label: 'Delegations' },
-    { key: 'rewards', label: 'Rewards' },
-    { key: 'order_matches', label: 'Order matches' },
-    { key: 'sleeps', label: 'Sleeps' },
-    { key: 'swaps', label: 'Swaps' },
-    { key: 'votes', label: 'Votes' },
-    { key: 'contracts', label: 'Contracts' },
-    { key: 'callbacks', label: 'Callbacks' },
-    { key: 'sweeps', label: 'Sweeps' },
-    { key: 'files', label: 'Files' },
-    { key: 'addresses', label: 'Addresses' }
+    expectedTab('mints', 'Mints', groups.activity),
+    expectedTab('issues', 'Issues', groups.activity),
+    expectedTab('batches', 'Batches', groups.activity),
+    expectedTab('dividends', 'Dividends', groups.activity),
+    expectedTab('dispensers', 'Dispensers', groups.trading),
+    expectedTab('orders', 'Orders', groups.trading),
+    expectedTab('destroys', 'Destroys', groups.activity),
+    expectedTab('dispenses', 'Dispenses', groups.trading),
+    expectedTab('messages', 'Messages', groups.content),
+    expectedTab('airdrops', 'Airdrops', groups.activity),
+    expectedTab('broadcasts', 'Broadcasts', groups.content),
+    expectedTab('links', 'Links', groups.content),
+    expectedTab('lists', 'Lists', groups.content),
+    expectedTab('stakes', 'Stakes', groups.stakingGovernance),
+    expectedTab('delegations', 'Delegations', groups.stakingGovernance),
+    expectedTab('rewards', 'Rewards', groups.stakingGovernance),
+    expectedTab('order_matches', 'Order matches', groups.trading),
+    expectedTab('sleeps', 'Sleeps', groups.activity),
+    expectedTab('swaps', 'Swaps', groups.trading),
+    expectedTab('votes', 'Votes', groups.stakingGovernance),
+    expectedTab('contracts', 'Contracts', groups.contracts),
+    expectedTab('callbacks', 'Callbacks', groups.activity),
+    expectedTab('sweeps', 'Sweeps', groups.activity),
+    expectedTab('files', 'Files', groups.content),
+    expectedTab('addresses', 'Addresses', groups.content)
 ];
 
 const addressListKeys = [

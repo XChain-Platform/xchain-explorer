@@ -25,33 +25,37 @@ import { columnsFor } from '../../lists/columns.js';
 import { useTabCounts } from '../../lists/useTabCounts.js';
 import { TabBar } from '../../parts/TabBar.jsx';
 
-const GROUPS = Object.freeze({
-    overview: Object.freeze({
+export const TOKEN_TAB_GROUPS = Object.freeze([
+    Object.freeze({
         group: 'overview',
         groupLabel: 'Overview',
         groupIcon: LayoutDashboard,
     }),
-    activity: Object.freeze({
+    Object.freeze({
         group: 'activity',
         groupLabel: 'Activity',
         groupIcon: Activity,
     }),
-    trading: Object.freeze({
+    Object.freeze({
         group: 'trading',
         groupLabel: 'Trading',
         groupIcon: ArrowLeftRight,
     }),
-    holdersSupply: Object.freeze({
+    Object.freeze({
         group: 'holders-supply',
         groupLabel: 'Holders and supply',
         groupIcon: ChartPie,
     }),
-    content: Object.freeze({
+    Object.freeze({
         group: 'content',
         groupLabel: 'Content',
         groupIcon: FolderOpen,
     }),
-});
+]);
+
+const GROUPS = Object.freeze(Object.fromEntries(
+    TOKEN_TAB_GROUPS.map((group) => [group.group, group]),
+));
 
 function tab(key, label, icon, group) {
     return Object.freeze(Object.defineProperty(
@@ -66,7 +70,7 @@ export const TOKEN_TABS = Object.freeze({
         tab('overview', 'Overview', CircleGauge, GROUPS.overview),
         tab('details', 'Details', List, GROUPS.overview),
         tab('history', 'History', History, GROUPS.overview),
-        tab('holders', 'Holders', Users, GROUPS.holdersSupply),
+        tab('holders', 'Holders', Users, GROUPS['holders-supply']),
         tab('mints', 'Mints', Hammer, GROUPS.activity),
         tab('sends', 'Sends', Send, GROUPS.activity),
         tab('issues', 'Issues', CirclePlus, GROUPS.activity),
@@ -81,7 +85,7 @@ export const TOKEN_TABS = Object.freeze({
         tab('destroys', 'Destroys', Flame, GROUPS.activity),
         tab('dispensers', 'Dispensers', Store, GROUPS.trading),
         tab('dispenses', 'Dispenses', Droplets, GROUPS.trading),
-        tab('dividends', 'Dividends', HandCoins, GROUPS.holdersSupply),
+        tab('dividends', 'Dividends', HandCoins, GROUPS['holders-supply']),
         tab('files', 'Files', Files, GROUPS.content),
         tab('order_matches', 'Order matches', Handshake, GROUPS.trading),
         tab('swaps', 'Swaps', Repeat2, GROUPS.trading),
@@ -89,7 +93,7 @@ export const TOKEN_TABS = Object.freeze({
         tab('sleeps', 'Sleeps', Moon, GROUPS.activity),
         tab('links', 'Links', Link, GROUPS.content),
         tab('prices', 'Prices', DollarSign, GROUPS.trading),
-        tab('subtokens', 'Subtokens', Layers3, GROUPS.holdersSupply),
+        tab('subtokens', 'Subtokens', Layers3, GROUPS['holders-supply']),
     ]),
 });
 

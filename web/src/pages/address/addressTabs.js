@@ -17,43 +17,47 @@ import {
     WalletCards, Waves,
 } from 'lucide-react';
 
-const GROUPS = Object.freeze({
-    overview: Object.freeze({
+export const ADDRESS_TAB_GROUPS = Object.freeze([
+    Object.freeze({
         group: 'overview',
         groupLabel: 'Overview',
         groupIcon: LayoutDashboard,
     }),
-    ledger: Object.freeze({
+    Object.freeze({
         group: 'ledger',
         groupLabel: 'Ledger',
         groupIcon: BookOpen,
     }),
-    activity: Object.freeze({
+    Object.freeze({
         group: 'activity',
         groupLabel: 'Activity',
         groupIcon: Activity,
     }),
-    trading: Object.freeze({
+    Object.freeze({
         group: 'trading',
         groupLabel: 'Trading',
         groupIcon: ArrowLeftRight,
     }),
-    stakingGovernance: Object.freeze({
+    Object.freeze({
         group: 'staking-governance',
         groupLabel: 'Staking and governance',
         groupIcon: Landmark,
     }),
-    contracts: Object.freeze({
+    Object.freeze({
         group: 'contracts',
         groupLabel: 'Contracts',
         groupIcon: FileCode,
     }),
-    content: Object.freeze({
+    Object.freeze({
         group: 'content',
         groupLabel: 'Content',
         groupIcon: FolderOpen,
     }),
-});
+]);
+
+const GROUPS = Object.freeze(Object.fromEntries(
+    ADDRESS_TAB_GROUPS.map((group) => [group.group, group]),
+));
 
 function tab(key, label, icon, group) {
     return Object.freeze(Object.defineProperty(
@@ -88,13 +92,13 @@ const more = Object.freeze([
     tab('broadcasts', 'Broadcasts', Radio, GROUPS.content),
     tab('links', 'Links', Link, GROUPS.content),
     tab('lists', 'Lists', ListChecks, GROUPS.content),
-    tab('stakes', 'Stakes', LockKeyhole, GROUPS.stakingGovernance),
-    tab('delegations', 'Delegations', Users, GROUPS.stakingGovernance),
-    tab('rewards', 'Rewards', BadgeDollarSign, GROUPS.stakingGovernance),
+    tab('stakes', 'Stakes', LockKeyhole, GROUPS['staking-governance']),
+    tab('delegations', 'Delegations', Users, GROUPS['staking-governance']),
+    tab('rewards', 'Rewards', BadgeDollarSign, GROUPS['staking-governance']),
     tab('order_matches', 'Order matches', Handshake, GROUPS.trading),
     tab('sleeps', 'Sleeps', Moon, GROUPS.activity),
     tab('swaps', 'Swaps', Repeat2, GROUPS.trading),
-    tab('votes', 'Votes', Vote, GROUPS.stakingGovernance),
+    tab('votes', 'Votes', Vote, GROUPS['staking-governance']),
     tab('contracts', 'Contracts', Code2, GROUPS.contracts),
     tab('callbacks', 'Callbacks', Undo2, GROUPS.activity),
     tab('sweeps', 'Sweeps', Waves, GROUPS.activity),

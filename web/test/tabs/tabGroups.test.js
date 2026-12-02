@@ -18,8 +18,14 @@ import {
 } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 
-import { ADDRESS_TABS } from '../../src/pages/address/addressTabs.js';
-import { TOKEN_TABS } from '../../src/pages/token/tokenTabs.js';
+import {
+    ADDRESS_TAB_GROUPS,
+    ADDRESS_TABS,
+} from '../../src/pages/address/addressTabs.js';
+import {
+    TOKEN_TAB_GROUPS,
+    TOKEN_TABS,
+} from '../../src/pages/token/tokenTabs.js';
 
 const TOKEN_GROUPS = [
     ['overview', 'Overview', LayoutDashboard, ['overview', 'details', 'history']],
@@ -77,16 +83,21 @@ const ADDRESS_GROUPS = [
     ],
 ];
 
-function expectGroups(tabLists, groups, expectedOrder) {
+function expectGroups(tabLists, tabGroups, groups, expectedOrder) {
     const tabs = [...tabLists.visible, ...tabLists.more];
     const tabsByKey = new Map(tabs.map((tab) => [tab.key, tab]));
     const groupedKeys = groups.flatMap(([, , , keys]) => keys);
 
     expect(Object.hasOwn(tabLists.visible, 'asymmetricMatch')).toBe(false);
     expect(Object.hasOwn(tabLists.more, 'asymmetricMatch')).toBe(false);
+    expect(tabGroups.map(({ group }) => group)).toEqual(expectedOrder);
+    expect(tabGroups).toEqual(groups.map(([group, groupLabel, groupIcon]) => ({
+        group,
+        groupLabel,
+        groupIcon,
+    })));
     expect(new Set(groupedKeys).size).toBe(groupedKeys.length);
     expect(new Set(groupedKeys)).toEqual(new Set(tabsByKey.keys()));
-    expect(groups.map(([group]) => group)).toEqual(expectedOrder);
 
     for (const [group, groupLabel, groupIcon, keys] of groups) {
         for (const key of keys) {
@@ -104,13 +115,13 @@ function expectGroups(tabLists, groups, expectedOrder) {
 
 describe('tab groups', () => {
     it('assigns every token tab to exactly one ordered group', () => {
-        expectGroups(TOKEN_TABS, TOKEN_GROUPS, [
+        expectGroups(TOKEN_TABS, TOKEN_TAB_GROUPS, TOKEN_GROUPS, [
             'overview', 'activity', 'trading', 'holders-supply', 'content',
         ]);
     });
 
     it('assigns every address tab to exactly one ordered group', () => {
-        expectGroups(ADDRESS_TABS, ADDRESS_GROUPS, [
+        expectGroups(ADDRESS_TABS, ADDRESS_TAB_GROUPS, ADDRESS_GROUPS, [
             'overview', 'ledger', 'activity', 'trading', 'staking-governance',
             'contracts', 'content',
         ]);

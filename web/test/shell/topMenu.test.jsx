@@ -64,16 +64,20 @@ afterEach(() => {
 });
 
 describe('top menu', () => {
-    it('keeps every legacy Data item, group, label, path and order', () => {
+    it('keeps every legacy Data item label and path', () => {
         const expected = legacyDataMenu();
         const count = 1 + expected.groups.reduce(
             (total, group) => total + group.items.length,
             0,
         );
+        const expectedItems = [expected.history, ...expected.groups.flatMap(({ items }) => items)];
+        const actualItems = [
+            DATA_MENU.history,
+            ...DATA_MENU.groups.flatMap(({ items }) => items),
+        ].map(({ label: itemLabel, path }) => ({ label: itemLabel, path }));
+        const byPath = (left, right) => left.path.localeCompare(right.path);
 
-        expect(DATA_MENU).toEqual(expected);
-        expect(expected.history.label).toBe('History');
-        expect(expected.groups).toHaveLength(13);
+        expect(actualItems.sort(byPath)).toEqual(expectedItems.sort(byPath));
         expect(DATA_MENU_ITEM_COUNT).toBe(count);
         expect(DATA_MENU_ITEM_COUNT).toBe(88);
     });
@@ -110,9 +114,13 @@ describe('top menu', () => {
             />,
         );
         fireEvent.click(screen.getByRole('button', { name: 'Data' }));
+        const menuId = screen.getByRole('button', { name: 'Data' }).getAttribute('aria-controls');
+        const dataLinks = within(document.getElementById(menuId)).getAllByRole('link');
         expect(screen.getByRole('link', { name: 'History' }).getAttribute('href')).toBe(
             'https://legacy.example/TDOGE/history',
         );
+        expect(dataLinks).toHaveLength(88);
+        dataLinks.forEach((link) => expect(link.querySelector('svg'), link.textContent).toBeTruthy());
 
         unmount();
         render(

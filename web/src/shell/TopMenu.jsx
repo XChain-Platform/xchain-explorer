@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { useEffect, useId, useState } from 'react';
+import { DATA_MENU } from './dataMenu.js';
 import styles from './topMenu.module.css';
 
 const PHONE_QUERY = '(max-width: 720px)';
@@ -37,23 +38,37 @@ function usePhoneLayout() {
 }
 
 function DataColumns({ links, idPrefix }) {
+    const HistoryIcon = DATA_MENU.history.icon;
+
     return (
         <div className={styles.dataContent}>
             <a className={styles.history} href={links.history.href}>
+                <HistoryIcon aria-hidden="true" />
                 {links.history.label}
             </a>
             <div className={styles.columns}>
                 {links.groups.map((group, index) => {
                     const headingId = `${idPrefix}-group-${index}`;
+                    const groupData = DATA_MENU.groups[index];
+                    const GroupIcon = groupData.icon;
                     return (
                         <section key={group.label} aria-labelledby={headingId}>
-                            <h3 id={headingId}>{group.label}</h3>
+                            <h3 id={headingId}>
+                                <GroupIcon aria-hidden="true" />
+                                {group.label}
+                            </h3>
                             <ul>
-                                {group.items.map((item) => (
-                                    <li key={`${item.label}-${item.href}`}>
-                                        <a href={item.href}>{item.label}</a>
-                                    </li>
-                                ))}
+                                {group.items.map((item, itemIndex) => {
+                                    const ItemIcon = groupData.items[itemIndex].icon;
+                                    return (
+                                        <li key={`${item.label}-${item.href}`}>
+                                            <a href={item.href}>
+                                                <ItemIcon aria-hidden="true" />
+                                                {item.label}
+                                            </a>
+                                        </li>
+                                    );
+                                })}
                             </ul>
                         </section>
                     );

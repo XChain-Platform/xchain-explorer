@@ -202,7 +202,12 @@ function SendsTable({ coin, sends }) {
 
 function DetailsPanel({ action, coin, now }) {
     const rows = detailRows(action);
-    const sends = Array.isArray(action.sends) ? action.sends : [];
+    const sends = Array.isArray(action.sends)
+        ? action.sends.map((send) => ({
+            ...send,
+            source: send.source ?? action.source,
+        }))
+        : [];
     return (
         <Panel id="action-panel" labelledBy="action-tabs" headLeft="Details">
             {rows.length ? <SheetRows rows={renderedRows(rows, coin, now)} /> : null}

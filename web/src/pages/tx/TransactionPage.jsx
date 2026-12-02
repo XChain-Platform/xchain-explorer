@@ -21,6 +21,7 @@ import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, date, int, short } from '../../parts/format.js';
 import { PageState } from '../../shell/PageState.jsx';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
+import addressStyles from '../address/address.module.css';
 import { loadTransaction } from './loadTransaction.js';
 import { sentenceParts } from './sentence.js';
 import { actionRows, overviewRows, technicalRows } from './txCards.js';
@@ -215,7 +216,7 @@ export function TransactionPage({
     }, [client, coin, data, transactionHash]);
 
     return (
-        <main className={styles.main}>
+        <main className={`${addressStyles.page} ${styles.main}`}>
             <PageState
                 loading={state.loading}
                 notFound={state.data?.miss === true}

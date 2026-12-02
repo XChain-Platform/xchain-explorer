@@ -14,6 +14,14 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { TOKEN_TABS } from '../../src/pages/token/tokenTabs.js';
+import { TASK_MENUS } from '../../src/shell/taskMenus.js';
+import {
+  START_HERE_TILES,
+  TASK_MENU_TRIGGERS,
+  TOKEN_TAB_ITEMS,
+} from './menuExpectations.mjs';
+
 vi.mock('node:fs/promises', () => {
   const readFile = vi.fn(async (url) => (
     String(url).endsWith('/endpoints.json')
@@ -47,6 +55,23 @@ function request(url, frame = mainFrame) {
     url: () => url,
   };
 }
+
+describe('route expectation snapshots', () => {
+  it('matches the real token tabs and task menus', () => {
+    const tokenTabs = [...TOKEN_TABS.visible, ...TOKEN_TABS.more]
+      .map(({ label, group, groupLabel }) => ({ label, group, groupLabel }));
+    const startHereTiles = TASK_MENUS.flatMap((menu) => menu.featured
+      .map(({ group, item, label }) => ({
+        group,
+        item,
+        ...(label ? { label } : {}),
+      })));
+
+    expect(TOKEN_TAB_ITEMS).toEqual(tokenTabs);
+    expect(TASK_MENU_TRIGGERS).toEqual(TASK_MENUS.map(({ label }) => label));
+    expect(START_HERE_TILES).toEqual(startHereTiles);
+  });
+});
 
 describe('failed request filter', () => {
   it('counts a same-origin API failure from the main frame', () => {

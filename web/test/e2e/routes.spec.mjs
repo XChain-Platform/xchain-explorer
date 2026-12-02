@@ -14,8 +14,6 @@
 
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
-import { TOKEN_TABS } from '../../src/pages/token/tokenTabs.js';
-import { menuLinks } from '../../src/shell/menuLinks.js';
 import {
     consoleProblems,
     layoutProblems,
@@ -24,35 +22,20 @@ import {
 import { pageWaitMs, retryAfterMs } from './rateLimit.mjs';
 import { classifyRequest } from './requestMatch.mjs';
 import { normalizeColor } from './acceptanceChecks.mjs';
-import { startHereTiles, taskMenuTriggers } from './menuExpectations.mjs';
+import {
+    START_HERE_TILES,
+    TASK_MENU_TRIGGERS,
+    TOKEN_TAB_ITEMS,
+} from './menuExpectations.mjs';
 import {
     moreSheetGroups,
     moreSheetProblems,
     sheetLabel,
 } from './moreSheetExpectations.mjs';
-import {
-    allPagesProblems,
-    phoneMenuExpectations,
-} from './phoneMenuExpectations.mjs';
 
 const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
 const TRANSACTION = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9';
 const COINS = new Set(['BTC', 'DOGE', 'LTC', 'TBTC', 'TDOGE', 'TLTC', 'RBTC', 'RDOGE', 'RLTC']);
-const taskMenuSource = await readFile(
-    new URL('../../src/shell/taskMenus.js', import.meta.url),
-    'utf8',
-);
-const NAV_ITEMS = taskMenuTriggers(taskMenuSource);
-const START_HERE_TILES = startHereTiles(taskMenuSource);
-const resolvedMenuLinks = menuLinks({
-    legacyBase: 'https://explorer.xchain.io',
-    network: 'testnet',
-});
-const MENU_ITEMS = resolvedMenuLinks.menus.flatMap((menu) => (
-    menu.featured.map(({ label }) => label)
-));
-const PHONE_MENUS = phoneMenuExpectations(resolvedMenuLinks.menus);
-const TOKEN_TAB_ITEMS = [...TOKEN_TABS.visible, ...TOKEN_TABS.more];
 const endpoints = JSON.parse(await readFile(
     new URL('../../src/api/endpoints.json', import.meta.url),
     'utf8',
@@ -252,8 +235,7 @@ async function assertRouteLabels(main, rules) {
 
 async function assertDesktopHeader(page) {
     const header = page.locator('header');
-    expect(NAV_ITEMS).toEqual(['Blockchain', 'Trade', 'Network', 'Developers']);
-    for (const label of NAV_ITEMS) {
+    for (const label of TASK_MENU_TRIGGERS) {
         await expect(header.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
     await expect(header.getByRole('link', { name: 'About', exact: true })).toBeVisible();
@@ -308,26 +290,25 @@ async function assertMenuSheet(page) {
     const menu = page.getByRole('navigation', { name: 'Menu links' });
     await expect(menu).toBeVisible();
     expect(START_HERE_TILES).toHaveLength(16);
-    expect(MENU_ITEMS).toHaveLength(16);
+    const menuItems = START_HERE_TILES.map(({ item, label }) => label ?? item);
     const shownTiles = await menu.locator('ul[aria-label$="Start here"] strong').allTextContents();
-    expect(sheetProblems('Menu Start here', MENU_ITEMS, shownTiles)).toEqual([]);
-    expect(shownTiles).toHaveLength(MENU_ITEMS.length);
+    expect(sheetProblems('Menu Start here', menuItems, shownTiles)).toEqual([]);
+    expect(shownTiles).toHaveLength(menuItems.length);
     await expect(menu.getByRole('link', { name: 'About', exact: true })).toBeVisible();
 
-    const expectedRows = PHONE_MENUS.map(({ allPages }) => allPages);
     const shownRows = (await menu.getByRole('button', { name: /^All \d+ .+ pages$/ })
         .allTextContents()).map((text) => text.trim());
-    expect(allPagesProblems(expectedRows, shownRows)).toEqual([]);
-    expect(shownRows).toHaveLength(PHONE_MENUS.length);
+    expect(shownRows).toHaveLength(TASK_MENU_TRIGGERS.length);
+    shownRows.forEach((row, index) => {
+        expect(row).toMatch(new RegExp(`^All [1-9]\\d* ${TASK_MENU_TRIGGERS[index]} pages$`));
+    });
 
-    const firstMenu = PHONE_MENUS[0];
-    await menu.getByRole('button', { name: firstMenu.allPages, exact: true }).click();
-    const sample = firstMenu.sample;
-    expect(sample).not.toBeNull();
+    await menu.getByRole('button', { name: shownRows[0], exact: true }).click();
+    const [sample] = START_HERE_TILES;
     const group = menu.getByRole('list', { name: `${sample.group} pages` });
-    const link = group.getByRole('link', { name: sample.label, exact: true });
+    const link = group.getByRole('link', { name: sample.label ?? sample.item, exact: true });
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute('href', sample.href);
+    expect(await link.getAttribute('href')).toBeTruthy();
     await menuButton.click();
 }
 

@@ -9,12 +9,26 @@
 // contact legal@dankest.llc.
 
 import logo from '@xchain-wallet/core/branding/images/xchain-color-750.png';
+import { useState } from 'react';
+import { NETWORK_LABELS, NETWORKS } from '../api/networks.js';
 import { menuLinks } from './menuLinks.js';
-import { NetworkSwitch } from './NetworkSwitch.jsx';
+import { navIcon } from './navIcons.js';
+import { preferredCoin } from './preferences.js';
 import { Search } from './Search.jsx';
+import { SettingsMenu } from './SettingsMenu.jsx';
 import { TopMenu } from './TopMenu.jsx';
 import layoutStyles from './layout.module.css';
 import styles from './shell.module.css';
+
+function goTo(path) {
+    window.history.pushState(null, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
+function canonicalNetworkPath(path) {
+    const selected = NETWORKS.find((id) => `/${NETWORK_LABELS[id]}` === path);
+    return selected ? `/${selected}` : path;
+}
 
 export function Header({
     config = {},
@@ -26,8 +40,22 @@ export function Header({
     navigate,
     storage,
 }) {
-    const links = menuLinks({ legacyBase, coin, network });
+    const [menuOpen, setMenuOpen] = useState(false);
+    const links = menuLinks({
+        legacyBase,
+        coin,
+        network,
+        preferredCoin: preferredCoin(network, storage),
+    });
     const searchHidden = hideSearch ?? page === 'home';
+    const navigateTo = (path) => (navigate ?? goTo)(canonicalNetworkPath(path));
+
+    function changeMenuOpen(next) {
+        if (next) {
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        }
+        setMenuOpen(next);
+    }
 
     return (
         <header className={styles.header}>
@@ -40,23 +68,40 @@ export function Header({
                         const active = item.label.toLowerCase() === (
                             page === 'token' ? 'tokens' : page
                         );
+                        const Icon = navIcon(item.label);
                         return (
                             <a
                                 key={item.label}
                                 href={item.href}
                                 aria-current={active ? 'page' : undefined}
                             >
+                                <Icon aria-hidden="true" />
                                 {item.label}
                             </a>
                         );
                     })}
                 </nav>
-                <TopMenu links={links} />
-                {searchHidden ? <span className={styles.searchSpace} /> : (
-                    <Search network={network} navigate={navigate} />
-                )}
-                <NetworkSwitch network={network} navigate={navigate} storage={storage} />
-                <span className={styles.language} lang="en">EN</span>
+                <TopMenu
+                    links={links}
+                    menuOpen={menuOpen}
+                    onMenuOpenChange={changeMenuOpen}
+                />
+                <Search
+                    className={searchHidden ? styles.homeSearch : ''}
+                    network={network}
+                    navigate={navigate}
+                />
+                <div
+                    className={styles.settingsSlot}
+                    onClickCapture={() => setMenuOpen(false)}
+                >
+                    <SettingsMenu
+                        config={config}
+                        network={network}
+                        navigate={navigateTo}
+                        storage={storage}
+                    />
+                </div>
             </div>
         </header>
     );

@@ -73,7 +73,7 @@ export function resolveLocation({ pathname, search }, ctx) {
     if (
         network !== null
         && parts.length === 3
-        && ['token', 'address', 'tx'].includes(parts[1])
+        && ['token', 'address', 'tx', 'action'].includes(parts[1])
     ) {
         return {
             kind: 'page',

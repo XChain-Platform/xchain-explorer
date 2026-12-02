@@ -142,7 +142,7 @@ describe('top menu', () => {
         );
     });
 
-    it('toggles a phone dropdown with design nav, all Data groups, API and About', () => {
+    it('toggles and dismisses a phone dropdown with task menus and About', () => {
         stubPhone(true);
         render(
             <Header
@@ -161,15 +161,30 @@ describe('top menu', () => {
         expect(trigger.getAttribute('aria-expanded')).toBe('true');
         expect(dropdown.classList.contains(styles.phoneDropdown)).toBe(true);
         expect(screen.queryByRole('dialog')).toBeNull();
-        expect(dropdownQueries.getAllByRole('link')).toHaveLength(94);
-        expect(dropdownQueries.getAllByRole('heading', { level: 3 }).map(
+        expect(dropdownQueries.getAllByRole('link')).toHaveLength(17);
+        expect(dropdownQueries.getAllByRole('heading', { level: 2 }).map(
             (heading) => heading.textContent,
-        )).toEqual(DATA_MENU.groups.map((group) => group.label));
-        expect(dropdownQueries.getByRole('link', { name: 'API' })).toBeTruthy();
-        expect(dropdownQueries.getByRole('link', { name: 'About' })).toBeTruthy();
+        )).toEqual(TASK_MENUS.map((menu) => menu.label));
+        expect(dropdownQueries.getAllByRole('list', { name: /Start here$/ })
+            .flatMap((list) => within(list).getAllByRole('listitem'))).toHaveLength(16);
+        expect(dropdownQueries.getAllByRole('button', {
+            name: /^All \d+ .+ pages$/,
+        })).toHaveLength(4);
+        const about = dropdownQueries.getByRole('link', { name: 'About' });
+        expect(dropdown.lastElementChild.lastElementChild).toBe(about);
         expect(dropdown.style.getPropertyValue('--phone-menu-top')).toBe('64px');
 
         fireEvent.click(trigger);
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.queryByRole('navigation', { name: 'Menu links' })).toBeNull();
+
+        fireEvent.click(trigger);
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.queryByRole('navigation', { name: 'Menu links' })).toBeNull();
+
+        fireEvent.click(trigger);
+        fireEvent.pointerDown(document.body);
         expect(trigger.getAttribute('aria-expanded')).toBe('false');
         expect(screen.queryByRole('navigation', { name: 'Menu links' })).toBeNull();
 

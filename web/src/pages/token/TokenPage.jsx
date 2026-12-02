@@ -69,6 +69,14 @@ function iconUrl(client, coin, tick) {
     });
 }
 
+function tisIconUrl(tis) {
+    const images = Array.isArray(tis?.images) ? tis.images : [];
+    const icon = images.find((image) => (
+        image && /icon/i.test(`${image.name ?? ''} ${image.role ?? ''} ${image.type ?? ''}`)
+    )) ?? images[0];
+    return icon?.data || null;
+}
+
 async function readText(path) {
     const response = await globalThis.fetch(path, { signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error(`${path} returned ${response.status}`);
@@ -98,7 +106,7 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
                 network={data.network}
                 market={data.market}
                 tis={data.tis}
-                imageUrl={data.tis?.iconUrl || iconUrl(client, coin, tick)}
+                imageUrl={tisIconUrl(data.tis) || iconUrl(client, coin, tick)}
             />
             <div className={styles.tabs}>
                 <TokenDataTabs

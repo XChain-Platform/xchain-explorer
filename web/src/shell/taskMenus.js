@@ -52,7 +52,12 @@ export const TASK_MENUS = [
         featured: [
             { group: 'Validators & Consensus', item: 'Validators', note: 'Every validator' },
             { group: 'Staking', item: 'Stakes', note: 'Every stake' },
-            { group: 'Governance', item: 'Overview', note: 'Polls and proposals side by side' },
+            {
+                group: 'Governance',
+                item: 'Overview',
+                label: 'Governance',
+                note: 'Polls and proposals side by side',
+            },
             {
                 group: 'Validators & Consensus',
                 item: 'Validator Rewards',

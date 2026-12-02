@@ -16,17 +16,22 @@ import { describe, expect, it } from 'vitest';
 
 import { loadHome, newestAcross } from '../../src/pages/home/loadHome.js';
 
+const NOW = 1_800_000_000;
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
 const HISTORY = Object.freeze({
     TBTC: [
-        { action_index: '41', details: { amount: '1' }, timestamp: '900' },
-        { action_index: '588', details: { amount: '2' }, timestamp: '100' },
+        { action_index: '41', details: { amount: '1' }, timestamp: String(NOW - 2 * MINUTE) },
+        { action_index: '588', details: { amount: '2' }, timestamp: String(NOW - 2 * HOUR) },
     ],
     TDOGE: [
-        { action_index: '41', details: { amount: '3' }, timestamp: '800' },
-        { action_index: '6916', details: { amount: '4' }, timestamp: '300' },
+        { action_index: '41', details: { amount: '3' }, timestamp: String(NOW - 3 * MINUTE) },
+        { action_index: '6916', details: { amount: '4' }, timestamp: String(NOW - MINUTE) },
     ],
     TLTC: [
-        { action_index: '82', details: { amount: '5' }, timestamp: '200' },
+        { action_index: '82', details: { amount: '5' }, timestamp: String(NOW - 50 * DAY) },
     ],
 });
 
@@ -60,19 +65,21 @@ function client() {
 }
 
 describe('home action merge', () => {
-    it('ignores cross-chain indexes and timestamps while keeping equal-index senders', async () => {
+    it('sorts across chains by time while keeping equal-index senders chain-local', async () => {
         const result = await loadHome(client(), 'testnet');
         const merged = newestAcross(result.chains.map(({ coin, latest }) => ({
             coin,
             rows: latest,
         })));
 
-        expect(merged.slice(0, 3).map(({ coin, action_index }) => ({
+        expect(merged.map(({ coin, action_index }) => ({
             coin,
             action_index,
         }))).toEqual([
-            { coin: 'TBTC', action_index: '588' },
             { coin: 'TDOGE', action_index: '6916' },
+            { coin: 'TBTC', action_index: '41' },
+            { coin: 'TDOGE', action_index: '41' },
+            { coin: 'TBTC', action_index: '588' },
             { coin: 'TLTC', action_index: '82' },
         ]);
         expect(merged.filter(({ action_index }) => action_index === '41'))
@@ -80,5 +87,32 @@ describe('home action merge', () => {
                 expect.objectContaining({ coin: 'TBTC', source: 'sender-tbtc-41' }),
                 expect.objectContaining({ coin: 'TDOGE', source: 'sender-tdoge-41' }),
             ]);
+    });
+
+    it('breaks timestamp ties by chain and descending same-chain action index', () => {
+        const merged = newestAcross([
+            {
+                coin: 'TLTC',
+                rows: [{ action_index: '9', timestamp: '1000' }],
+            },
+            {
+                coin: 'TBTC',
+                rows: [
+                    { action_index: '10', timestamp: '1000' },
+                    { action_index: '12', timestamp: '1000' },
+                ],
+            },
+            {
+                coin: 'TDOGE',
+                rows: [{ action_index: '11', timestamp: '1000' }],
+            },
+        ]);
+
+        expect(merged.map(({ coin, action_index }) => `${coin}:${action_index}`)).toEqual([
+            'TBTC:12',
+            'TBTC:10',
+            'TDOGE:11',
+            'TLTC:9',
+        ]);
     });
 });

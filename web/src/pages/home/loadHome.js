@@ -13,7 +13,7 @@
  ********************************************************************/
 
 import { fanout } from '../../api/fanout.js';
-import { NETWORK_COINS, btcCoin } from '../../api/networks.js';
+import { CHAINS, NETWORK_COINS, baseOf, btcCoin } from '../../api/networks.js';
 import { getPreference } from '../../shell/preferences.js';
 
 const DEFAULT_ROW_LIMIT = 25;
@@ -148,11 +148,47 @@ function interleaveIndexed(chains, count, key) {
     return merged;
 }
 
+function mergeActions(chains, count) {
+    let order = 0;
+    const rows = chains.flatMap(({ coin, rows: chainRows }) => {
+        if (!Array.isArray(chainRows)) return [];
+
+        const chainOrder = CHAINS.indexOf(baseOf(coin));
+        return chainRows.map((row) => ({
+            chainOrder,
+            order: order++,
+            row: { ...row, coin },
+        }));
+    });
+
+    if (rows.every(({ row }) => !Number.isFinite(Number(row.timestamp)))) {
+        return interleaveIndexed(chains, count, 'action_index');
+    }
+
+    return rows
+        .sort((left, right) => {
+            const leftTimestamp = Number(left.row.timestamp);
+            const rightTimestamp = Number(right.row.timestamp);
+            const timestampOrder = (
+                (Number.isFinite(rightTimestamp) ? rightTimestamp : -Infinity)
+                - (Number.isFinite(leftTimestamp) ? leftTimestamp : -Infinity)
+            );
+            return timestampOrder
+                || left.chainOrder - right.chainOrder
+                || (left.row.coin === right.row.coin
+                    ? compareIndexDescending(left.row, right.row, 'action_index')
+                    : 0)
+                || left.order - right.order;
+        })
+        .slice(0, count)
+        .map(({ row }) => row);
+}
+
 export function newestAcross(chains, count) {
     const kind = rowKind(chains);
     const limit = count ?? (kind === 'generic' ? 8 : homeRowLimit());
     if (kind === 'block') return interleaveIndexed(chains, limit, 'block_index');
-    if (kind === 'action') return interleaveIndexed(chains, limit, 'action_index');
+    if (kind === 'action') return mergeActions(chains, limit);
 
     let order = 0;
     const rows = chains.flatMap(({ coin, rows: chainRows }) => {

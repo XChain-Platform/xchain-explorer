@@ -12,7 +12,7 @@ import { Settings as SettingsIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Select } from '@xchain-wallet/core/ui/Select.jsx';
 import { NETWORK_LABELS } from '../api/networks.js';
-import { loadTheme } from '../theme/loadTheme.js';
+import { applyColorPreference } from '../theme/loadTheme.js';
 import {
     getPreference,
     PREFERENCES,
@@ -44,21 +44,7 @@ function goTo(path) {
 }
 
 function applyTheme(value, config, storage) {
-    if (value === 'high-contrast') {
-        void loadTheme(config, { storage });
-        return;
-    }
-
-    const root = globalThis.document?.documentElement;
-    if (!root) return;
-
-    if (value === 'light' || value === 'dark') {
-        root.setAttribute('data-xc-theme', value);
-        return;
-    }
-
-    const dark = globalThis.window?.matchMedia?.('(prefers-color-scheme: dark)').matches;
-    root.setAttribute('data-xc-theme', dark ? 'dark' : 'light');
+    void applyColorPreference(value, config, { storage });
 }
 
 export function SettingsMenu({

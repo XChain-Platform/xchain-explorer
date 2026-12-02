@@ -34,22 +34,24 @@ function actionClient() {
         }),
         read: async (resource) => {
             if (resource === 'blocks') return { data: [] };
-            if (resource === 'actions') return { total: 1 };
-            if (resource === 'sends') {
+            if (resource === 'history') {
                 return {
                     data: [{
                         action: 'SEND',
                         action_index: 1,
-                        amount: 5,
-                        destination,
-                        source,
-                        tick: 'LONGTOKENNAME',
+                        details: {
+                            amount: 5,
+                            destination,
+                            tick: 'LONGTOKENNAME',
+                        },
                         timestamp: 1,
                         tx_hash: 'abc',
                     }],
                 };
             }
-            if (resource === 'mints' || resource === 'issues') return { data: [] };
+            if (resource === 'actions') {
+                return { total: 1, data: [{ action_index: 1, source }] };
+            }
             if (resource === 'token') return { market: {} };
             throw new Error(`Unexpected resource: ${resource}`);
         },
@@ -62,22 +64,23 @@ afterEach(() => {
 });
 
 describe('home action cells', () => {
-    it('keeps address ends visible and the amount on one line', async () => {
+    it('renders the semantic details on one ellipsized line with the full text in title', async () => {
         localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
         render(<HomePage network="testnet" client={actionClient()} legacyBase="/legacy" />);
 
-        const table = await screen.findByRole('table', { name: 'Latest Actions' });
-        const row = within(table).getAllByRole('row')[1];
-        const cells = within(row).getAllByRole('cell');
-        const addresses = within(cells[3]).getAllByRole('link');
+        const list = await screen.findByRole('list', { name: 'Latest Actions' });
+        const row = within(list).getByRole('listitem');
+        const detail = row.querySelector('[title]');
         const css = await readFile(join(testDir, '../../src/pages/home/home.module.css'), 'utf8');
 
-        addresses.forEach((link) => {
-            expect(link.textContent.replace('…', '').length).toBeGreaterThanOrEqual(8);
-            expect(link.classList.contains(styles.addressLink)).toBe(true);
-        });
-        expect(css).toMatch(/\.addressLink\s*{[^}]*min-width:\s*9ch;/s);
-        expect(cells[2].firstElementChild.classList.contains(styles.nowrap)).toBe(true);
-        expect(within(cells[2]).getByRole('link').title).toBe('LONGTOKENNAME');
+        expect(detail.title).toBe(`${source} sent 5 LONGTOKENNAME to ${destination}`);
+        expect(within(detail).getAllByRole('link').map((link) => link.getAttribute('href')))
+            .toEqual([
+                `/TBTC/address/${source}`,
+                '/TBTC/token/LONGTOKENNAME',
+                `/TBTC/address/${destination}`,
+            ]);
+        expect(detail.parentElement.classList.contains(styles.actionDetails)).toBe(true);
+        expect(css).toMatch(/\.actionDetails\s*>\s*:last-child\s*{[^}]*text-overflow:\s*ellipsis;/s);
     });
 });

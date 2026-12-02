@@ -4,20 +4,6 @@
     padding-block: var(--xc-space-4);
 }
 
-.searchSection {
-    margin-bottom: var(--xc-space-4);
-}
-
-.searchCard {
-    padding: var(--xc-space-2) var(--xc-space-4);
-}
-
-.homeSearch {
-    width: 100%;
-    min-height: var(--xc-control-h-lg);
-    font-size: var(--xc-text-lg);
-}
-
 .stats {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -43,7 +29,7 @@
 
 .lists {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
     gap: var(--xc-space-4);
     align-items: start;
 }
@@ -52,53 +38,90 @@
     min-width: 0;
 }
 
-.fixedLayout {
+.listHead {
+    display: flex;
     min-width: 0;
-    table-layout: fixed;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--xc-space-2);
+    margin-bottom: var(--xc-space-2);
 }
 
-.fixedLayout th,
-.fixedLayout td {
-    overflow: hidden;
-}
-
-.blockTable th:first-child,
-.blockTable td:first-child {
-    width: 32%;
-}
-
-.actionTable th:first-child,
-.actionTable td:first-child {
-    width: 22%;
-}
-
-.actionTable th:nth-child(2),
-.actionTable td:nth-child(2) {
-    width: 14%;
-}
-
-.actionTable th:nth-child(3),
-.actionTable td:nth-child(3) {
-    width: 16%;
-}
-
-.blockTable th:last-child,
-.blockTable td:last-child,
-.actionTable th:last-child,
-.actionTable td:last-child {
-    width: 6rem;
+.listTitle {
+    margin: 0;
+    color: var(--xc-text);
+    font-size: var(--xc-type-card-title-size);
+    font-weight: 700;
     white-space: nowrap;
 }
 
-.blockTable caption,
-.actionTable caption {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
+.latestRows {
+    min-width: 0;
+}
+
+.latestRow {
+    display: grid;
+    min-width: 0;
+    min-height: 36px;
+    align-items: center;
+    gap: var(--xc-space-2);
+    border-bottom: 1px solid color-mix(in srgb, var(--xc-border) 35%, transparent);
+}
+
+.latestRow:last-child {
+    border-bottom: 0;
+}
+
+.blockRow {
+    grid-template-columns: 7rem minmax(0, 1fr) 4.25rem;
+}
+
+.actionRow {
+    grid-template-columns: 6.5rem minmax(0, 1fr) 4.25rem;
+}
+
+.blockIdentity,
+.actionDetails {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--xc-space-2);
+}
+
+.blockIdentity {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.blockHolds,
+.actionDetails > :last-child {
+    min-width: 0;
     overflow: hidden;
-    clip: rect(0, 0, 0, 0);
     white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.blockHolds,
+.age {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+.age {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.actionBadge {
+    max-width: 100%;
+    justify-self: start;
+    overflow: hidden;
+}
+
+.actionBadge a {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .listCard a {
@@ -109,44 +132,6 @@
 .listCard a:hover,
 .listCard a:focus-visible {
     text-decoration: underline;
-}
-
-.amount {
-    display: flex;
-    min-width: 0;
-    font-variant-numeric: tabular-nums;
-}
-
-.amountToken {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.route {
-    display: flex;
-    flex-wrap: wrap;
-    width: 100%;
-    min-width: 0;
-    align-items: center;
-    gap: var(--xc-space-2);
-    white-space: nowrap;
-}
-
-.route > span {
-    color: var(--xc-text-muted);
-}
-
-.addressLink {
-    display: block;
-    min-width: 9ch;
-    flex: 1 1 9ch;
-    overflow: hidden;
-}
-
-.missingAddress {
-    min-width: 9ch;
-    flex: 1 1 9ch;
 }
 
 .nowrap {
@@ -175,18 +160,6 @@
         padding-block: var(--xc-space-3);
     }
 
-    .searchSection {
-        margin-bottom: var(--xc-space-3);
-    }
-
-    .searchCard {
-        padding: var(--xc-space-2) var(--xc-space-3);
-    }
-
-    .homeSearch {
-        font-size: var(--xc-text-md);
-    }
-
     .stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -199,23 +172,29 @@
         padding: var(--xc-space-2);
     }
 
-    .fixedLayout th,
-    .fixedLayout td {
-        padding-right: var(--xc-space-1);
-        padding-left: var(--xc-space-1);
+    .blockRow {
+        grid-template-columns: 6.5rem minmax(0, 1fr) 4rem;
     }
 
-    .route {
-        gap: var(--xc-space-1);
+    .actionRow {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "badge age"
+            "details details";
+        row-gap: 2px;
+        padding-block: var(--xc-space-1);
     }
 
-    .actionTable th:first-child,
-    .actionTable td:first-child {
-        width: 20%;
+    .actionBadge {
+        grid-area: badge;
     }
 
-    .actionTable th:last-child,
-    .actionTable td:last-child {
-        width: 4.5rem;
+    .actionDetails {
+        grid-area: details;
+        font-size: var(--xc-text-sm);
+    }
+
+    .actionRow .age {
+        grid-area: age;
     }
 }

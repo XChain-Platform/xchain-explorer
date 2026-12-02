@@ -53,6 +53,19 @@ function renderTabs(client) {
     );
 }
 
+function clipTabs(view, width = 700) {
+    const tabs = view.getAllByRole('tab');
+    const strip = tabs[0].parentElement.parentElement;
+    Object.defineProperty(strip, 'clientWidth', { configurable: true, value: width });
+    tabs.forEach((tab, index) => {
+        Object.defineProperties(tab, {
+            offsetLeft: { configurable: true, value: index * 100 },
+            offsetWidth: { configurable: true, value: 100 },
+        });
+    });
+    fireEvent(window, new Event('resize'));
+}
+
 afterEach(cleanup);
 
 describe('token data tabs', () => {
@@ -72,7 +85,7 @@ describe('token data tabs', () => {
 
     it('reads five counts on load and seventeen when More first opens', async () => {
         const client = pageClient();
-        renderTabs(client);
+        const view = renderTabs(client);
 
         await waitFor(() => expect(client.readCount).toHaveBeenCalledTimes(5));
         expect(client.readCount.mock.calls.map(([endpoint]) => endpoint)).toEqual([
@@ -83,7 +96,8 @@ describe('token data tabs', () => {
             'tokenIssues',
         ]);
 
-        fireEvent.click(screen.getByRole('tab', { name: /More/ }));
+        clipTabs(view);
+        fireEvent.click(screen.getByRole('button', { name: /More/ }));
         await waitFor(() => {
             expect(client.readCount).toHaveBeenCalledTimes(21);
             expect(client.read).toHaveBeenCalledTimes(1);
@@ -91,8 +105,8 @@ describe('token data tabs', () => {
         expect(within(screen.getByRole('menu', { name: 'More tabs' }))
             .getAllByRole('menuitem').map((item) => item.textContent)).toEqual(MORE);
 
-        fireEvent.click(screen.getByRole('tab', { name: /More/ }));
-        fireEvent.click(screen.getByRole('tab', { name: /More/ }));
+        fireEvent.click(screen.getByRole('button', { name: /More/ }));
+        fireEvent.click(screen.getByRole('button', { name: /More/ }));
         expect(client.readCount).toHaveBeenCalledTimes(21);
         expect(client.read).toHaveBeenCalledTimes(1);
     });

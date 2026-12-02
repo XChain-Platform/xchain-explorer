@@ -120,7 +120,6 @@ export function AddressView({ coin, address, data, client = apiClient }) {
                 id="address-tabs"
                 panelId="address-panel"
                 items={ALL_TABS}
-                visible={8}
                 value={selected}
                 onChange={setSelected}
                 counts={countState.counts}

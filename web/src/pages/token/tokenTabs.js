@@ -152,7 +152,6 @@ export function TokenDataTabs({
             id: 'token-tabs',
             panelId: 'token-panel',
             items: ALL_DATA_TABS,
-            visible: TOKEN_DATA_TABS.visible.length,
             value: selected,
             onChange: setSelected,
             counts: countState.counts,

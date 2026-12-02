@@ -8,11 +8,17 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { useState } from 'react';
+import {
+    createElement,
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 import { Tabs } from '@xchain-wallet/core/ui/Tabs.jsx';
 import styles from './parts.module.css';
-
-const MORE_ID = '__more__';
+import { hiddenTabIds } from './tabOverflow.js';
 
 function itemId(item) {
     return item.id ?? item.key;
@@ -28,11 +34,18 @@ function countFor(item, counts) {
     return Number.isFinite(Number(count)) ? Number(count) : null;
 }
 
+function ItemIcon({ icon }) {
+    return icon
+        ? createElement(icon, { size: 16, width: 16, height: 16, 'aria-hidden': true })
+        : null;
+}
+
 function tabItem(item, counts) {
     const dimmed = countFor(item, counts) === 0;
     return {
         id: itemId(item),
         controls: item.controls,
+        icon: <ItemIcon icon={item.icon} />,
         label: (
             <span className={dimmed ? styles.dimmed : undefined}>
                 {labelWithoutCount(item.label)}
@@ -54,6 +67,7 @@ function MoreMenu({ items, counts, onChoose }) {
                         key={itemId(item)}
                         onClick={() => onChoose(item)}
                     >
+                        <ItemIcon icon={item.icon} />
                         {labelWithoutCount(item.label)}
                     </button>
                 );
@@ -64,20 +78,53 @@ function MoreMenu({ items, counts, onChoose }) {
 
 export function TabBar(props) {
     const {
-        items, value, onChange = () => {}, visible = 7, counts = null,
+        items, value, onChange = () => {}, counts = null,
         moreOpen, defaultMoreOpen = false, onMoreOpen = null,
         onMoreOpenChange = null, id, panelId, className = '',
     } = props;
     const [internalOpen, setInternalOpen] = useState(defaultMoreOpen);
+    const [hiddenIds, setHiddenIds] = useState([]);
+    const stripRef = useRef(null);
     const open = moreOpen ?? internalOpen;
-    const shown = items.slice(0, visible);
-    const overflow = items.slice(visible);
-    const selectedInOverflow = overflow.some((item) => itemId(item) === value);
-    const tabs = shown.map((item) => tabItem(item, counts));
+    const hidden = new Set(hiddenIds);
+    const overflow = items.filter((item) => hidden.has(itemId(item)));
+    const tabs = items.map((item) => tabItem(item, counts));
 
-    if (overflow.length) {
-        tabs.push({ id: MORE_ID, label: <span>More <span aria-hidden="true">▾</span></span> });
-    }
+    const measureOverflow = useCallback(() => {
+        const strip = stripRef.current;
+        if (!strip) return;
+        const tabElements = [...strip.querySelectorAll('[role="tab"]')];
+        const nextHiddenIds = hiddenTabIds({
+            scrollLeft: strip.scrollLeft,
+            width: strip.clientWidth,
+            tabs: tabElements.map((tab, index) => ({
+                id: itemId(items[index]),
+                left: tab.offsetLeft,
+                width: tab.offsetWidth,
+            })),
+        });
+        setHiddenIds((current) => (
+            current.length === nextHiddenIds.length
+                && current.every((tabId, index) => tabId === nextHiddenIds[index])
+                ? current
+                : nextHiddenIds
+        ));
+    }, [items]);
+
+    useLayoutEffect(measureOverflow, [measureOverflow, overflow.length]);
+
+    useEffect(() => {
+        const strip = stripRef.current;
+        const resizeObserver = typeof ResizeObserver === 'undefined'
+            ? null
+            : new ResizeObserver(measureOverflow);
+        resizeObserver?.observe(strip);
+        window.addEventListener('resize', measureOverflow);
+        return () => {
+            resizeObserver?.disconnect();
+            window.removeEventListener('resize', measureOverflow);
+        };
+    }, [measureOverflow]);
 
     const setOpen = (nextOpen) => {
         if (moreOpen === undefined) setInternalOpen(nextOpen);
@@ -85,13 +132,20 @@ export function TabBar(props) {
         if (nextOpen) onMoreOpen?.();
     };
 
+    const scrollToTab = (nextValue) => {
+        const index = items.findIndex((item) => itemId(item) === nextValue);
+        const tab = stripRef.current?.querySelectorAll('[role="tab"]')[index];
+        tab?.scrollIntoView?.({
+            inline: 'nearest',
+            block: 'nearest',
+            behavior: 'smooth',
+        });
+    };
+
     const chooseTab = (nextValue) => {
-        if (nextValue === MORE_ID) {
-            setOpen(!open);
-            return;
-        }
         setOpen(false);
         onChange(nextValue);
+        scrollToTab(nextValue);
     };
 
     const chooseOverflow = (item) => {
@@ -99,18 +153,34 @@ export function TabBar(props) {
         item.onSelect?.(nextValue);
         onChange(nextValue);
         setOpen(false);
+        scrollToTab(nextValue);
     };
 
     return (
         <div className={`${styles.tabsWrap} ${className}`.trim()}>
-            <Tabs
-                items={tabs}
-                value={selectedInOverflow ? MORE_ID : value}
-                onChange={chooseTab}
-                id={id}
-                panelId={panelId}
-                className={styles.tabs}
-            />
+            <div className={styles.tabsBar}>
+                <div className={styles.tabStrip} ref={stripRef} onScroll={measureOverflow}>
+                    <Tabs
+                        items={tabs}
+                        value={value}
+                        onChange={chooseTab}
+                        id={id}
+                        panelId={panelId}
+                        className={styles.tabs}
+                    />
+                </div>
+                {overflow.length ? (
+                    <button
+                        type="button"
+                        className={styles.moreButton}
+                        aria-haspopup="menu"
+                        aria-expanded={open}
+                        onClick={() => setOpen(!open)}
+                    >
+                        More <span aria-hidden="true">▾</span>
+                    </button>
+                ) : null}
+            </div>
             {open && overflow.length
                 ? <MoreMenu items={overflow} counts={counts} onChoose={chooseOverflow} />
                 : null}

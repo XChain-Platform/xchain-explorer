@@ -11,6 +11,7 @@
 import { Settings as SettingsIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Select } from '@xchain-wallet/core/ui/Select.jsx';
+import { NETWORK_LABELS } from '../api/networks.js';
 import { loadTheme } from '../theme/loadTheme.js';
 import {
     getPreference,
@@ -79,6 +80,10 @@ export function SettingsMenu({
     }, [network, storage]);
 
     useEffect(() => {
+        setOpen(false);
+    }, [network]);
+
+    useEffect(() => {
         const openSettings = () => setOpen(true);
         window.addEventListener(OPEN_SETTINGS_EVENT, openSettings);
         return () => window.removeEventListener(OPEN_SETTINGS_EVENT, openSettings);
@@ -132,7 +137,7 @@ export function SettingsMenu({
         if (key === 'theme') applyTheme(value, config, storage);
         if (key === 'network') {
             setOpen(false);
-            navigate(`/${value}`);
+            navigate(`/${NETWORK_LABELS[value]}`);
         }
     }
 

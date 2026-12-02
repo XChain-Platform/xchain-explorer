@@ -61,7 +61,20 @@ describe('settings menu', () => {
         fireEvent.click(network);
         fireEvent.click(screen.getByRole('option', { name: 'Mainnet' }));
 
-        expect(navigate).toHaveBeenCalledWith('/mainnet');
+        expect(navigate).toHaveBeenCalledWith('/Mainnet');
+        expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull();
+    });
+
+    it('closes when the active network changes externally', () => {
+        const storage = memoryStorage();
+        const { rerender } = render(
+            <SettingsMenu network="mainnet" storage={storage} />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
+
+        rerender(<SettingsMenu network="testnet" storage={storage} />);
+
         expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull();
     });
 

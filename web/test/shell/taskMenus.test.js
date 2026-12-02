@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DATA_MENU } from '../../src/shell/dataMenu.js';
+import { menuLinks } from '../../src/shell/menuLinks.js';
 import { TASK_MENUS } from '../../src/shell/taskMenus.js';
 
 describe('TASK_MENUS', () => {
@@ -51,5 +52,21 @@ describe('TASK_MENUS', () => {
                 ).toBe(true);
             });
         });
+    });
+
+    it('labels the featured governance link without renaming its grouped item', () => {
+        const links = menuLinks({ legacyBase: 'https://explorer.xchain.io', network: 'mainnet' });
+        const networkMenu = links.menus.find(({ key }) => key === 'network');
+        const featuredGovernance = networkMenu.featured.find(
+            ({ href }) => href === 'https://explorer.xchain.io/BTC/governance',
+        );
+        const governanceGroup = networkMenu.columns
+            .flat()
+            .find(({ label }) => label === 'Governance');
+
+        expect(featuredGovernance.label).toBe('Governance');
+        expect(governanceGroup.items.find(({ href }) => (
+            href === 'https://explorer.xchain.io/BTC/governance'
+        )).label).toBe('Overview');
     });
 });

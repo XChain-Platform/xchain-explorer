@@ -63,7 +63,7 @@ function taskMenus({ base, coin, history, groups, api }) {
         const sourceGroup = sourceGroupByLabel.get(featured.group);
         const sourceItem = sourceGroup.items.find(({ label }) => label === featured.item);
         return Object.freeze({
-            label: sourceItem.label,
+            label: featured.label ?? sourceItem.label,
             href: legacyHref(base, coin, sourceItem.path),
             note: featured.note,
         });

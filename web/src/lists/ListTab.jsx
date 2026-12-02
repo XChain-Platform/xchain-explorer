@@ -29,7 +29,11 @@ function recordText(count) {
 }
 
 function pageResponse(response, knownCount) {
+    const meta = Array.isArray(response) || !response || typeof response !== 'object'
+        ? {}
+        : Object.fromEntries(Object.entries(response).filter(([key]) => key !== 'data'));
     return {
+        meta,
         rows: rowsFromResponse(response),
         total: knownCount ?? countFromResponse(response),
     };
@@ -140,7 +144,7 @@ export function ListTab({
                     <DataTable
                         columns={tableColumns}
                         rows={rows}
-                        context={{ coin: requestParams.COIN, legacyBase }}
+                        context={{ coin: requestParams.COIN, legacyBase, list: tab.key, meta: result.meta }}
                     />
                     {!unpaged ? <Pager state={pager} onPage={setPage} /> : null}
                 </>

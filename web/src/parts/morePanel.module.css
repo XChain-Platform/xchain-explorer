@@ -1,7 +1,7 @@
 .panel {
     position: absolute;
     z-index: 40;
-    top: calc(100% + var(--xc-space-2));
+    top: var(--xc-space-1);
     right: 0;
     width: min(42rem, calc(100vw - var(--xc-space-8)));
     max-height: calc(100vh - var(--xc-space-8));
@@ -118,11 +118,10 @@
     opacity: 0.55;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
     .panel {
-        right: auto;
-        left: 0;
-        width: calc(100vw - var(--xc-space-4));
+        right: calc(-1 * var(--xc-space-2));
+        width: calc(100vw - 2 * var(--xc-space-2));
         padding: var(--xc-space-3);
     }
 

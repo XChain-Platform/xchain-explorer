@@ -58,7 +58,7 @@ function stageCard(view) {
 function renderedKinds(stage) {
     return {
         html: within(stage).queryByRole('button', {
-            name: 'Load',
+            name: 'Load interactive content',
         }) !== null,
         video: stage.querySelector('video') !== null,
         audio: stage.querySelector('audio') !== null,
@@ -117,7 +117,7 @@ describe('Token Overview layout 23', () => {
         expect(view.container.querySelector('iframe')).toBeNull();
         expect(view.getByText('Runs in a locked-down frame')).toBeTruthy();
 
-        fireEvent.click(view.getByRole('button', { name: 'Load' }));
+        fireEvent.click(view.getByRole('button', { name: 'Load interactive content' }));
         const frame = view.getByTitle('Interactive content');
 
         expect(frame.getAttribute('sandbox')).toBe(FRAME_SANDBOX);
@@ -125,10 +125,10 @@ describe('Token Overview layout 23', () => {
         expect(frame.getAttribute('srcdoc')).toContain('<main data-game>Game</main>');
     });
 
-    it('gives the stage load button the accessible name Load', () => {
+    it('gives the stage load button the accessible name Load interactive content', () => {
         const view = render(<OverviewTab tis={fixtures.html} readText={readText} />);
 
-        expect(view.getByRole('button', { name: 'Load' })).toBeTruthy();
+        expect(view.getByRole('button', { name: 'Load interactive content' })).toBeTruthy();
     });
 
     it('renders a javascript Website as text without a link', () => {

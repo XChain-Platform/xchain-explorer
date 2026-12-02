@@ -19,9 +19,13 @@ export const NAV_ITEMS = Object.freeze([
     Object.freeze({ label: 'Validators', path: 'validators' }),
 ]);
 
-export function menuCoin({ coin, network }) {
+export function menuCoin({ coin, network, preferredCoin }) {
     if (isCoin(coin)) {
         return coin;
+    }
+
+    if (isCoin(preferredCoin) && networkOf(preferredCoin) === network) {
+        return preferredCoin;
     }
 
     return btcCoin(network);
@@ -31,8 +35,8 @@ function legacyHref(base, coin, path) {
     return `${base}/${coin}/${path}`;
 }
 
-export function menuLinks({ legacyBase, coin, network }) {
-    const selectedCoin = menuCoin({ coin, network });
+export function menuLinks({ legacyBase, coin, network, preferredCoin }) {
+    const selectedCoin = menuCoin({ coin, network, preferredCoin });
     if (selectedCoin === null) {
         return null;
     }

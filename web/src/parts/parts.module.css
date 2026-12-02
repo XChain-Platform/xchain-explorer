@@ -124,6 +124,11 @@
 
 .tabsWrap {
     position: relative;
+    z-index: 1;
+}
+
+.tabsWrap + .panel {
+    margin-top: -1px;
 }
 
 .tabsBar {

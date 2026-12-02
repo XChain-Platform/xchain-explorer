@@ -84,9 +84,19 @@ describe('folder tabs', () => {
 
     it('keeps all four content-card corners rounded', async () => {
         const css = await readFile(join(testDir, '../../src/parts/parts.module.css'), 'utf8');
-        const panelRule = css.match(/\.panel\s*\{[^}]+\}/)?.[0] ?? '';
+        const panelRule = css.match(/^\.panel\s*\{[^}]+\}/m)?.[0] ?? '';
 
         expect(panelRule).toMatch(/border-radius:\s*var\(--xc-card-radius\)/);
         expect(panelRule).not.toMatch(/border-radius:\s*0/);
+    });
+
+    it('joins the active tab to the content card without a border seam', async () => {
+        const css = await readFile(join(testDir, '../../src/parts/parts.module.css'), 'utf8');
+        const tabsWrapRule = css.match(/\.tabsWrap\s*\{[^}]+\}/)?.[0] ?? '';
+        const seamRule = css.match(/\.tabsWrap\s*\+\s*\.panel\s*\{[^}]+\}/)?.[0] ?? '';
+
+        expect(tabsWrapRule).toMatch(/position:\s*relative/);
+        expect(tabsWrapRule).toMatch(/z-index:\s*1/);
+        expect(seamRule).toMatch(/margin-top:\s*-1px/);
     });
 });

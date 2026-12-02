@@ -241,10 +241,9 @@
 
 .moreMenu {
     position: absolute;
-    z-index: 3;
-    top: calc(100% + var(--xc-space-1));
+    z-index: 40;
+    top: 100%;
     right: 0;
-    width: min(440px, 100%);
 }
 
 .panel {
@@ -359,17 +358,5 @@
 
     .panel {
         padding: var(--xc-space-2);
-    }
-
-    .moreMenu {
-        position: fixed;
-        z-index: 2;
-        top: auto;
-        right: var(--xc-space-2);
-        bottom: var(--xc-space-2);
-        left: var(--xc-space-2);
-        width: auto;
-        max-height: calc(100vh - var(--xc-space-4));
-        overflow-y: auto;
     }
 }

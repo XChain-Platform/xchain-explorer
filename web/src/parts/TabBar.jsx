@@ -76,6 +76,30 @@ function MoreMenu({ items, counts, onChoose }) {
     );
 }
 
+export function readStripGeometry(container, tabs) {
+    const stripBounds = container.getBoundingClientRect();
+    const tablist = tabs[0]?.closest('[role="tablist"]');
+    const tablistBounds = tablist?.getBoundingClientRect();
+    const tablistLeft = tablistBounds?.width
+        ? tablistBounds.left - stripBounds.left + container.scrollLeft
+        : tablist?.offsetLeft ?? 0;
+
+    return {
+        scrollLeft: container.scrollLeft,
+        viewportLeft: container.scrollLeft,
+        width: container.clientWidth,
+        tabs: tabs.map((tab) => {
+            const bounds = tab.getBoundingClientRect();
+            return {
+                left: bounds.width
+                    ? bounds.left - stripBounds.left + container.scrollLeft
+                    : tablistLeft + tab.offsetLeft,
+                width: bounds.width || tab.offsetWidth,
+            };
+        }),
+    };
+}
+
 export function TabBar(props) {
     const {
         items, value, onChange = () => {}, counts = null,
@@ -94,20 +118,13 @@ export function TabBar(props) {
         const strip = stripRef.current;
         if (!strip) return;
         const tabElements = [...strip.querySelectorAll('[role="tab"]')];
-        const stripBounds = strip.getBoundingClientRect();
+        const geometry = readStripGeometry(strip, tabElements);
         const nextHiddenIds = hiddenTabIds({
-            viewportLeft: stripBounds.left,
-            width: stripBounds.width || strip.clientWidth,
-            tabs: tabElements.map((tab, index) => {
-                const bounds = tab.getBoundingClientRect();
-                return {
-                    id: itemId(items[index]),
-                    left: bounds.width
-                        ? bounds.left
-                        : stripBounds.left + tab.offsetLeft - strip.scrollLeft,
-                    width: bounds.width || tab.offsetWidth,
-                };
-            }),
+            ...geometry,
+            tabs: geometry.tabs.map((tab, index) => ({
+                ...tab,
+                id: itemId(items[index]),
+            })),
         });
         setHiddenIds((current) => (
             current.length === nextHiddenIds.length
@@ -140,12 +157,29 @@ export function TabBar(props) {
 
     const scrollToTab = (nextValue) => {
         const index = items.findIndex((item) => itemId(item) === nextValue);
-        const tab = stripRef.current?.querySelectorAll('[role="tab"]')[index];
-        tab?.scrollIntoView?.({
-            inline: 'nearest',
-            block: 'nearest',
-            behavior: 'smooth',
-        });
+        const strip = stripRef.current;
+        const tabElements = [...(strip?.querySelectorAll('[role="tab"]') ?? [])];
+        const tab = tabElements[index];
+        if (!strip || !tab) return;
+
+        const geometry = readStripGeometry(strip, tabElements);
+        const selected = geometry.tabs[index];
+        const viewportRight = geometry.scrollLeft + geometry.width;
+        const left = selected.left < geometry.scrollLeft
+            ? selected.left
+            : Math.max(0, selected.left + selected.width - geometry.width);
+
+        if (selected.left < geometry.scrollLeft || selected.left + selected.width > viewportRight) {
+            if (typeof strip.scrollTo === 'function') {
+                strip.scrollTo({ left, behavior: 'smooth' });
+            } else {
+                tab.scrollIntoView?.({
+                    inline: 'nearest',
+                    block: 'nearest',
+                    behavior: 'smooth',
+                });
+            }
+        }
     };
 
     const chooseTab = (nextValue) => {

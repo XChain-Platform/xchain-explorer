@@ -12,7 +12,7 @@
  *
  **********************************************************************/
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@xchain-wallet/core/ui/Button.jsx';
 
 import { Card } from '../../parts/Card.jsx';
@@ -56,11 +56,25 @@ function SandboxedFrame({ source }) {
     );
 }
 
-function HtmlStage({ item, poster, isFilePath, readText }) {
-    const [loadState, setLoadState] = useState({ status: 'idle', source: null });
+function MediaOff({ poster, isFilePath }) {
     const posterUrl = safeUrl(poster?.data, isFilePath);
 
-    async function loadContent() {
+    return (
+        <div className={styles['p-stage-frame']}>
+            {posterUrl ? (
+                <img className={styles['p-stage-poster']} src={posterUrl} alt="" />
+            ) : null}
+            <p>Token media is off in Settings</p>
+        </div>
+    );
+}
+
+function HtmlStage({ item, poster, isFilePath, readText, media }) {
+    const [loadState, setLoadState] = useState({ status: 'idle', source: null });
+    const didAutoLoad = useRef(false);
+    const posterUrl = safeUrl(poster?.data, isFilePath);
+
+    const loadContent = useCallback(async () => {
         setLoadState({ status: 'loading', source: null });
         const value = item?.html ?? item?.data;
         const url = safeUrl(value, isFilePath);
@@ -88,13 +102,31 @@ function HtmlStage({ item, poster, isFilePath, readText }) {
             return;
         }
         setLoadState({ status: 'refused', source: null });
-    }
+    }, [isFilePath, item, readText]);
+
+    useEffect(() => {
+        if (media === 'always' && !didAutoLoad.current) {
+            didAutoLoad.current = true;
+            void loadContent();
+        }
+    }, [loadContent, media]);
+
+    if (media === 'never') return <MediaOff poster={poster} isFilePath={isFilePath} />;
 
     if (loadState.status === 'ready') {
         return <div className={styles['p-stage-frame']}><SandboxedFrame source={loadState.source} /></div>;
     }
     if (loadState.status === 'error') return <p>Interactive content could not be loaded</p>;
     if (loadState.status === 'refused') return <p>{itemLabel(item)}</p>;
+    if (media === 'always') {
+        return (
+            <div className={styles['p-stage-frame']}>
+                {posterUrl ? (
+                    <img className={styles['p-stage-poster']} src={posterUrl} alt="" />
+                ) : null}
+            </div>
+        );
+    }
 
     return (
         <div className={styles['p-stage-frame']}>
@@ -116,7 +148,11 @@ function HtmlStage({ item, poster, isFilePath, readText }) {
     );
 }
 
-function MediaStage({ kind, item, poster, isFilePath }) {
+function MediaStage({ kind, item, poster, isFilePath, media }) {
+    if (media === 'never' && (kind === 'video' || kind === 'audio')) {
+        return <MediaOff poster={poster} isFilePath={isFilePath} />;
+    }
+
     const source = safeUrl(item?.data, isFilePath);
     if (!source) return <p>{itemLabel(item)}</p>;
     const posterUrl = safeUrl(poster?.data, isFilePath);
@@ -143,9 +179,10 @@ function Thumbnails({ items, isFilePath }) {
     );
 }
 
-export function Stage({ tis, isFilePath, readText }) {
+export function Stage({ tis, isFilePath, readText, media }) {
     const stage = pickStage(tis);
     if (stage.kind === null) return null;
+    const mediaMode = media === 'always' || media === 'never' ? media : 'click';
     const isHtmlFile = stage.kind === 'html' && typeof stage.item?.html !== 'string';
     const title = isHtmlFile ? itemLabel(stage.item) || 'Published media' : 'Published media';
 
@@ -157,6 +194,7 @@ export function Stage({ tis, isFilePath, readText }) {
                     poster={stage.poster}
                     isFilePath={isFilePath}
                     readText={readText}
+                    media={mediaMode}
                 />
             ) : (
                 <div className={styles['p-stage-frame']}>
@@ -165,6 +203,7 @@ export function Stage({ tis, isFilePath, readText }) {
                         item={stage.item}
                         poster={stage.poster}
                         isFilePath={isFilePath}
+                        media={mediaMode}
                     />
                 </div>
             )}

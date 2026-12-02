@@ -12,9 +12,21 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@xchain-wallet/core/ui/tokens.css';
 import { App } from './App.jsx';
+import { loadConfig } from './appConfig.js';
+import { NETWORKS } from './api/networks.js';
+import { loadTheme } from './theme/loadTheme.js';
 
-createRoot(document.getElementById('root')).render(
-    <StrictMode>
-        <App />
-    </StrictMode>,
-);
+async function boot() {
+    const fetch = globalThis.fetch.bind(globalThis);
+    const { config, error } = await loadConfig(fetch, NETWORKS);
+    if (error) console.warn(`Explorer configuration: ${error}`);
+    await loadTheme(config, { fetch });
+
+    createRoot(document.getElementById('root')).render(
+        <StrictMode>
+            <App config={config} />
+        </StrictMode>,
+    );
+}
+
+void boot();

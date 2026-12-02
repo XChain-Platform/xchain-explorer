@@ -51,6 +51,9 @@ describe('readStripGeometry', () => {
         });
 
         expect(geometry).toMatchObject({ scrollLeft: 220, viewportLeft: 220, width: 140 });
+        expect(geometry.tabs).toHaveLength(definitions.length);
+        expect(geometry.tabs[0]).toEqual({ left: 0, width: 100 });
+        expect(geometry.tabs[2]).toEqual({ left: 220, width: 140 });
         expect(hidden).toEqual(['overview', 'history']);
         expect(hidden).not.toContain('subtokens');
     });

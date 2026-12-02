@@ -11,7 +11,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Card } from '../../src/parts/Card.jsx';
 import { ChainChip } from '../../src/parts/ChainChip.jsx';
@@ -47,21 +47,23 @@ describe('TabBar', () => {
             .toBeTruthy();
     });
 
-    it('opens More and lists every overflow tab without counts', () => {
+    it('opens More and lists every tab without counts', () => {
         const onChange = vi.fn();
         const view = render(
             <TabBar items={items} value="overview" onChange={onChange} visible={2} />,
         );
 
-        fireEvent.click(view.getByRole('tab', { name: /More/ }));
-        expect(view.getByRole('menu', { name: 'More tabs' })).toBeTruthy();
-        expect(view.getByRole('menuitem', { name: 'Fees' })).toBeTruthy();
-        expect(view.getByRole('menuitem', { name: 'Orders' })).toBeTruthy();
-        expect(view.getByRole('menu').textContent).not.toMatch(/\d/);
+        fireEvent.click(view.getByRole('button', { name: /More/ }));
+        const panel = view.getByRole('dialog', { name: 'All sections' });
+        expect(within(panel).getByRole('button', { name: 'Overview' })).toBeTruthy();
+        expect(within(panel).getByRole('button', { name: 'Empty' })).toBeTruthy();
+        expect(within(panel).getByRole('button', { name: 'Fees' })).toBeTruthy();
+        expect(within(panel).getByRole('button', { name: 'Orders' })).toBeTruthy();
+        expect(panel.textContent).not.toMatch(/\d/);
 
-        fireEvent.click(view.getByRole('menuitem', { name: 'Fees' }));
+        fireEvent.click(within(panel).getByRole('button', { name: 'Fees' }));
         expect(onChange).toHaveBeenCalledWith('fees');
-        expect(view.queryByRole('menu')).toBeNull();
+        expect(view.queryByRole('dialog')).toBeNull();
     });
 
     it('keeps the kit tab keyboard behavior', () => {

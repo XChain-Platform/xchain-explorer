@@ -44,7 +44,7 @@ describe('header settings design', () => {
         render(<Header network="testnet" />);
 
         const primary = screen.getByRole('navigation', { name: 'Primary navigation' });
-        ['Home', 'Tokens', 'Actions', 'Markets', 'Validators'].forEach((label) => {
+        ['Tokens', 'Actions', 'Markets', 'Validators'].forEach((label) => {
             expect(within(primary).getByRole('link', { name: label }).querySelector('svg'))
                 .toBeTruthy();
         });
@@ -83,7 +83,7 @@ describe('header settings design', () => {
             `.${styles.phoneNav} > a, .${styles.phoneMeta} > a`,
         )];
         expect(headerLinks.map((link) => link.textContent)).toEqual([
-            'Home', 'Tokens', 'Actions', 'Markets', 'Validators', 'API', 'About',
+            'Tokens', 'Actions', 'Markets', 'Validators', 'API', 'About',
         ]);
         headerLinks.forEach((link) => expect(link.querySelector('svg')).toBeTruthy());
         expect(within(dropdown).getByRole('heading', { name: 'Data' }).querySelector('svg'))

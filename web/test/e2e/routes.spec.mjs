@@ -26,7 +26,7 @@ import { normalizeColor } from './acceptanceChecks.mjs';
 const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
 const TRANSACTION = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9';
 const COINS = new Set(['BTC', 'DOGE', 'LTC', 'TBTC', 'TDOGE', 'TLTC', 'RBTC', 'RDOGE', 'RLTC']);
-const NAV_ITEMS = ['Home', 'Tokens', 'Actions', 'Markets', 'Validators'];
+const NAV_ITEMS = ['Tokens', 'Actions', 'Markets', 'Validators'];
 const dataMenuSource = await readFile(new URL('../../src/shell/dataMenu.js', import.meta.url), 'utf8');
 const DATA_ITEMS = [...dataMenuSource.matchAll(/\{\s*label: '([^']+)',\s*path:/g)]
     .map((match) => match[1]);

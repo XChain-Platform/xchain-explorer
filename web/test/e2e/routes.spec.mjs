@@ -19,7 +19,7 @@ import {
     layoutProblems,
     sheetProblems,
 } from './pageHealth.mjs';
-import { pageWaitMs, retryAfterMs } from './rateLimit.mjs';
+import { pageWaitMs, rateBudgetFailure, retryAfterMs } from './rateLimit.mjs';
 import { classifyRequest } from './requestMatch.mjs';
 import { normalizeColor } from './acceptanceChecks.mjs';
 import {
@@ -37,7 +37,7 @@ import {
 const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
 const TRANSACTION = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9';
 const COINS = new Set(['BTC', 'DOGE', 'LTC', 'TBTC', 'TDOGE', 'TLTC', 'RBTC', 'RDOGE', 'RLTC']);
-export const READY_TIMEOUT_MS = 30000;
+export const READY_TIMEOUT_MS = 90000;
 const endpoints = JSON.parse(await readFile(
     new URL('../../src/api/endpoints.json', import.meta.url),
     'utf8',
@@ -382,7 +382,16 @@ async function visitRoute(page, route, width, testInfo) {
     await waitForRateGate(page);
     await page.goto(route.path);
     const main = page.locator('main');
-    await expect(main).toContainText(route.ready, { timeout: READY_TIMEOUT_MS });
+    try {
+        await expect(main).toContainText(route.ready, { timeout: READY_TIMEOUT_MS });
+    } catch (error) {
+        const failure = rateBudgetFailure(
+            await main.textContent(),
+            `${route.name} at ${width}px`,
+        );
+        if (failure !== null) throw new Error(failure, { cause: error });
+        throw error;
+    }
     await assertRouteLabels(main, route.labelRules);
     if (route.mainSearch === false) {
         await expect(main.getByRole('searchbox')).toHaveCount(0);
@@ -400,6 +409,7 @@ test.describe('Explorer routes', () => {
     for (const width of [1280, 390]) {
         for (const route of ROUTES) {
             test(`${route.name} at ${width}px`, async ({ page }, testInfo) => {
+                testInfo.setTimeout(rateGateTimeout(testInfo.timeout, READY_TIMEOUT_MS));
                 await visitRoute(page, route, width, testInfo);
             });
         }

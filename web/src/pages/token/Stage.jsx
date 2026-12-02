@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@xchain-wallet/core/ui/Button.jsx';
 
 import { Card } from '../../parts/Card.jsx';
+import { usePreference } from '../../shell/preferences.js';
 import { safeUrl } from '../../tis/safeUrl.js';
 import {
     FRAME_SANDBOX,
@@ -64,7 +65,11 @@ function MediaOff({ poster, isFilePath }) {
             {posterUrl ? (
                 <img className={styles['p-stage-poster']} src={posterUrl} alt="" />
             ) : null}
-            <p>Token media is off in Settings</p>
+            <div className={styles['p-stage-action']}>
+                <p style={{ color: 'var(--xc-text-muted)' }}>
+                    Token media is off in Settings
+                </p>
+            </div>
         </div>
     );
 }
@@ -179,9 +184,11 @@ function Thumbnails({ items, isFilePath }) {
     );
 }
 
-export function Stage({ tis, isFilePath, readText, media }) {
+export function Stage({ tis, isFilePath, readText, media: mediaOverride }) {
+    const mediaPreference = usePreference('media');
     const stage = pickStage(tis);
     if (stage.kind === null) return null;
+    const media = mediaOverride ?? mediaPreference;
     const mediaMode = media === 'always' || media === 'never' ? media : 'click';
     const isHtmlFile = stage.kind === 'html' && typeof stage.item?.html !== 'string';
     const title = isHtmlFile ? itemLabel(stage.item) || 'Published media' : 'Published media';

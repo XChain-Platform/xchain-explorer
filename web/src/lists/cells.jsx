@@ -1,0 +1,151 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+import { ActionDetails } from '../actions/ActionDetails.jsx';
+import { actionDetails } from '../actions/details/index.js';
+import { ago, amt, date, int, short } from '../parts/format.js';
+
+const DASH = '–';
+
+function present(value) {
+    return value !== null && value !== undefined && value !== '';
+}
+
+function valueOrDash(value, format = String) {
+    return present(value) ? format(value) : DASH;
+}
+
+export function blockCell(label, key = 'block_index') {
+    return {
+        label,
+        key,
+        render(row, index, context = {}) {
+            const value = row[key];
+            if (!present(value)) return DASH;
+            const text = int(value);
+            if (!context.legacyBase) return text;
+            const coin = encodeURIComponent(context.coin ?? '');
+            const block = encodeURIComponent(value);
+            return <a href={`${context.legacyBase}/${coin}/block/${block}`}>{text}</a>;
+        },
+    };
+}
+
+export function timeCell(label, key = 'timestamp') {
+    return {
+        label,
+        key,
+        render(row) {
+            const value = row[key];
+            if (!present(value)) return DASH;
+            return <time title={date(value)}>{ago(value)}</time>;
+        },
+    };
+}
+
+export function actionCell(label, key = 'action') {
+    return {
+        label,
+        key,
+        render: (row) => valueOrDash(row[key]),
+    };
+}
+
+export function detailsCell(label) {
+    const key = 'details';
+    return {
+        label,
+        key,
+        render(row, index, context = {}) {
+            if (!present(row.action)) return DASH;
+            const coin = context.coin;
+            const info = { ...row, ...(row.details ?? {}) };
+            return (
+                <ActionDetails
+                    coin={coin}
+                    segments={actionDetails(row.action, info, coin)}
+                />
+            );
+        },
+    };
+}
+
+export function addressCell(label, key) {
+    return {
+        label,
+        key,
+        render(row, index, context = {}) {
+            const value = row[key];
+            if (!present(value)) return DASH;
+            return (
+                <a
+                    href={`/${encodeURIComponent(context.coin ?? '')}/address/${encodeURIComponent(value)}`}
+                    title={value}
+                >
+                    {short(value, 10, 8)}
+                </a>
+            );
+        },
+    };
+}
+
+export function tokenCell(label, key, fallbackKey) {
+    return {
+        label,
+        key,
+        render(row, index, context = {}) {
+            const tick = row[key];
+            if (!present(tick)) return valueOrDash(row[fallbackKey]);
+            return (
+                <a href={`/${encodeURIComponent(context.coin ?? '')}/token/${encodeURIComponent(tick)}`}>
+                    {tick}
+                </a>
+            );
+        },
+    };
+}
+
+export function amountCell(label, key) {
+    return {
+        label,
+        key,
+        render: (row) => valueOrDash(row[key], amt),
+    };
+}
+
+export function numberCell(label, key) {
+    return {
+        label,
+        key,
+        render: (row) => valueOrDash(row[key], int),
+    };
+}
+
+export function textCell(label, key) {
+    return {
+        label,
+        key,
+        render: (row) => valueOrDash(row[key]),
+    };
+}
+
+export function locksCell(label) {
+    const key = 'locks';
+    return {
+        label,
+        key,
+        render(row) {
+            const locks = Object.entries(row)
+                .filter(([name, value]) => name.startsWith('lock_') && (value === true || value === 1))
+                .map(([name]) => name.slice(5).replaceAll('_', ' '));
+            return locks.length > 0 ? locks.join(', ') : 'None';
+        },
+    };
+}

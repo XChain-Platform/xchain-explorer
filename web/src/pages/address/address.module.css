@@ -57,13 +57,45 @@
 
 .token {
     display: inline-flex;
+    max-width: 100%;
+    min-width: 0;
     align-items: center;
     gap: var(--xc-space-2);
     white-space: nowrap;
 }
 
-.balanceTable {
-    min-width: calc(var(--xc-space-8) * 16);
+.token > a {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fixedLayout {
+    min-width: 0;
+    table-layout: fixed;
+}
+
+.fixedLayout th,
+.fixedLayout td {
+    overflow: hidden;
+}
+
+.balanceTable th:nth-child(2),
+.balanceTable td:nth-child(2) {
+    width: 11rem;
+}
+
+.balanceTable th:nth-child(3),
+.balanceTable td:nth-child(3) {
+    width: 9rem;
+}
+
+.amount {
+    white-space: nowrap;
+}
+
+.phoneLine {
+    display: none;
 }
 
 @media (max-width: 720px) {
@@ -71,4 +103,26 @@
         padding: var(--xc-space-2);
     }
 
+    .balanceTable th,
+    .balanceTable td {
+        padding-right: var(--xc-space-1);
+        padding-left: var(--xc-space-1);
+    }
+
+    .balanceTable th:nth-child(2),
+    .balanceTable td:nth-child(2) {
+        width: 10rem;
+    }
+
+    .balanceTable th:nth-child(3),
+    .balanceTable td:nth-child(3) {
+        display: none;
+    }
+
+    .phoneLine {
+        display: block;
+        color: var(--xc-text-muted);
+        font-size: var(--xc-text-xs);
+        font-weight: 400;
+    }
 }

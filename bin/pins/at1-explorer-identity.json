@@ -7309,6 +7309,9 @@
         "cancel and edit parent joins SWAP_CANCEL_DETAIL keeps the child row when the parent is absent",
         "cancel and edit parent joins SWAP_EDIT_DETAIL keeps the child row when the parent is absent"
       ],
+      "7142841daeaf60ba": [
+        "connection pool setup failure logging logs a rejected checkpoint-schema setup once without consuming the caller rejection"
+      ],
       "71e51d6b88fd1922": [
         "ATTEST v5 batch head rendering keeps request and response legs unchanged",
         "ATTEST v5 batch head rendering labels v5 and v6 legs as batch legs carrying the batch key",
@@ -13656,6 +13659,7 @@
           "test/unit/db/action_detail/staking_sql.test.js": "b4c4ff6c38c9eebb",
           "test/unit/db/action_detail/swaps_sql.test.js": "f03ba5cec7f4f595",
           "test/unit/db/action_detail/xbridge_sql.test.js": "b9db13a34f23a092",
+          "test/unit/db/connection_pool_setup_log.test.js": "7142841daeaf60ba",
           "test/unit/db/contract_permissions_error.test.js": "5c020c0fd5865d97",
           "test/unit/db/core/db_action_queries.test.js": "1c5efd6c75b2046a",
           "test/unit/db/core/db_blocks_paging.test.js": "3c294c0defd84648",

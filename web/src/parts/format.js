@@ -10,6 +10,8 @@
 
 const DASH = '–';
 
+export const TIME_STYLES = Object.freeze(['relative', 'local', 'utc']);
+
 export function amt(v, maxFrac = 8) {
     if (v == null || v === '') return DASH;
     const [integer, fraction = ''] = String(v).split('.');
@@ -36,6 +38,18 @@ export function ago(ts, now = Math.floor(Date.now() / 1000)) {
 export function date(ts) {
     if (!ts) return DASH;
     return new Date(Number(ts) * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+}
+
+export function formatTime(ts, style, now = Math.floor(Date.now() / 1000)) {
+    if (!ts) return DASH;
+    if (style === 'local') {
+        const value = new Date(Number(ts) * 1000);
+        const pad = (part) => String(part).padStart(2, '0');
+        return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} `
+            + `${pad(value.getHours())}:${pad(value.getMinutes())}`;
+    }
+    if (style === 'utc') return date(ts);
+    return ago(ts, now);
 }
 
 export function short(v, head = 6, tail = 4) {

@@ -102,8 +102,11 @@ describe('token data tabs', () => {
         renderTabs(client);
 
         const history = screen.getByRole('tab', { name: 'History' });
-        const label = history.querySelectorAll('span')[1];
-        await waitFor(() => expect(label.className).not.toBe(''));
+        const holders = screen.getByRole('tab', { name: 'Holders' });
+        await waitFor(() => {
+            expect(history.querySelector('[class*="dimmed"]')).toBeTruthy();
+            expect(holders.querySelector('[class*="dimmed"]')).toBeNull();
+        });
         expect(history.textContent).toBe('History');
     });
 

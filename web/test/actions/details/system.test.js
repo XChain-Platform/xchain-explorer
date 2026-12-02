@@ -21,6 +21,18 @@ const MARKER_SOURCE = readFileSync(
     resolve(process.cwd(), 'src/content/js/xchain/action_markers.js'),
     'utf8',
 );
+const ACTION_MANIFEST = JSON.parse(readFileSync(
+    resolve(process.cwd(), 'test/fixtures/action-manifest.json'),
+    'utf8',
+));
+const SYSTEM_FIXTURE_SOURCE = readFileSync(
+    resolve(process.cwd(), 'test/unit/db/readers/actions/db_action_summary_batch_parity.test.js'),
+    'utf8',
+);
+const MARKER_FIXTURE_SOURCE = readFileSync(
+    resolve(process.cwd(), 'test/unit/action_detail/db_action_summary_markers.test.js'),
+    'utf8',
+);
 
 function escapeHtml(value) {
     if (value === null || value === undefined) return '';
@@ -79,44 +91,92 @@ function joined(segments) {
     }).join('');
 }
 
-const SYSTEM_ROWS = [
-    ['BET_EXPIRE', {
-        action: 'BET_EXPIRE',
-        action_index: 1196,
-        feed_action_index: 1193,
-        tick: 'XCHAIN',
-        refund_count: 3,
-        refund_amount: '400.00000003',
-    }],
-    ['ROLLCALL', {
-        action: 'ROLLCALL',
-        action_index: 9,
-        epoch_height: 4200,
-    }],
-    ['XBRIDGE', {
-        action: 'XBRIDGE',
-        action_index: 77,
-        tick: 'DANK',
-        dest_chain: 'DOGE',
-        dest_address: '<b>Ddest</b>',
-        bridge_kind: 'transfer',
-    }],
-    ['COINPAY_EXPIRE', {
-        action: 'COINPAY_EXPIRE',
-        action_index: 78,
-        obligation_action_index: 77,
-    }],
-];
+function balancedBlock(source, start, open, close) {
+    let depth = 0;
+    let quote = null;
+    let escaped = false;
+    for (let index = start; index < source.length; index += 1) {
+        const character = source[index];
+        if (quote) {
+            if (escaped) escaped = false;
+            else if (character === '\\') escaped = true;
+            else if (character === quote) quote = null;
+            continue;
+        }
+        if (character === '\'' || character === '"' || character === '`') {
+            quote = character;
+            continue;
+        }
+        if (character === open) depth += 1;
+        if (character === close && --depth === 0) return source.slice(start, index + 1);
+    }
+    throw new Error(`Unclosed fixture block after offset ${start}`);
+}
 
+function fixtureFunction(source, name) {
+    const start = source.indexOf(`function ${name}(`);
+    if (start < 0) throw new Error(`Missing fixture function ${name}`);
+    const bodyStart = source.indexOf('{', start);
+    const declaration = source.slice(start, bodyStart)
+        + balancedBlock(source, bodyStart, '{', '}');
+    return Function(`"use strict"; ${declaration}; return ${name};`)();
+}
+
+function fixtureCase(source, title) {
+    const start = source.indexOf(`it('${title}'`);
+    if (start < 0) throw new Error(`Missing fixture case ${title}`);
+    const end = source.indexOf('\n    it(', start + 1);
+    return source.slice(start, end < 0 ? source.length : end);
+}
+
+function fixtureObject(source, marker) {
+    const markerStart = source.indexOf(marker);
+    if (markerStart < 0) throw new Error(`Missing fixture marker ${marker}`);
+    const start = source.indexOf('{', markerStart);
+    const literal = balancedBlock(source, start, '{', '}');
+    return Function(`"use strict"; return (${literal});`)();
+}
+
+const summaryFixtureFor = fixtureFunction(SYSTEM_FIXTURE_SOURCE, 'fixtureFor');
+const SYSTEM_ROWS = [4, 5, 6, 7].map((actionIndex) => {
+    const info = summaryFixtureFor(actionIndex);
+    return [info.action, info];
+});
+
+function markerCountRow(title, collection) {
+    const source = fixtureCase(MARKER_FIXTURE_SOURCE, title);
+    const actionRow = fixtureObject(source, 'projectActionSummary(');
+    const countField = collection === 'actions' ? 'member_count' : 'leg_count';
+    return [actionRow.action, {
+        action: actionRow.action,
+        action_index: actionRow.action_index,
+        [countField]: actionRow[collection].length,
+    }];
+}
+
+const parentCase = fixtureCase(
+    MARKER_FIXTURE_SOURCE,
+    'a history row with a derived BATCH parent carries it inside details',
+);
+const parentRow = fixtureObject(parentCase, '[{ action_index: 42');
 const MARKER_ROWS = [
-    ['SEND', { action: 'SEND', action_index: 2059, leg_count: 4 }],
-    ['DESTROY', { action: 'DESTROY', action_index: 2062, leg_count: 2 }],
-    ['AIRDROP', { action: 'AIRDROP', action_index: 2070, leg_count: 3 }],
-    ['BATCH', { action: 'BATCH', action_index: 166, member_count: 3 }],
-    ['SEND', { action: 'SEND', action_index: 167, parent_batch_action_index: 166 }],
+    markerCountRow('a multi-send carries leg_count beside its leg-0 fields', 'sends'),
+    markerCountRow('a multi-destroy carries the declared total, including an invalid leg', 'destroys'),
+    markerCountRow('a multi-leg airdrop carries leg_count from airdrops[]', 'airdrops'),
+    markerCountRow('a BATCH parent carries member_count even though it projects no other field', 'actions'),
+    [parentRow.action, parentRow],
 ];
 
 describe('describeSystem legacy parity', () => {
+    it('loads every handled action from tracked fixtures and the conformance manifest', () => {
+        expect(SYSTEM_ROWS.map(([action]) => action)).toEqual([
+            'BET_EXPIRE', 'ROLLCALL', 'XBRIDGE', 'COINPAY_EXPIRE',
+        ]);
+        for (const [action] of [...SYSTEM_ROWS, ...MARKER_ROWS]) {
+            expect(ACTION_MANIFEST.actions[action]?.explorerRender).toBe(true);
+        }
+    });
+
     it.each(SYSTEM_ROWS)('matches the old %s summary text', (action, info) => {
         expect(joined(describeSystem(action, info, 'TDOGE'))).toBe(oldText(action, info));
     });
@@ -133,8 +193,7 @@ describe('describeSystem segments', () => {
             { amount: null, tick: 'DANK' },
             { text: ' ' },
             { text: 'to DOGE' },
-            { text: ' <b>Ddest</b>' },
-            { text: ' (transfer)' },
+            { text: ' addrD' },
         ]);
     });
 

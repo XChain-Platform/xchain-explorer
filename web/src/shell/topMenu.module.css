@@ -79,8 +79,7 @@
 }
 
 .columns h3,
-.dataHeading,
-.sheetHeader h2 {
+.dataHeading {
     margin: 0 0 var(--xc-space-2);
     color: var(--xc-text);
     font-size: var(--xc-text-sm);
@@ -138,53 +137,24 @@
     border: var(--xc-card-border);
 }
 
-.backdrop {
-    position: fixed;
-    z-index: 30;
-    inset: 0;
-    border: 0;
-    background: color-mix(in srgb, var(--xc-text) 42%, transparent);
-}
-
-.sheet {
+.phoneDropdown {
     position: fixed;
     z-index: 31;
+    top: var(--phone-menu-top, 0px);
     right: 0;
-    bottom: 0;
     left: 0;
-    max-height: 85vh;
+    max-height: calc(100vh - var(--phone-menu-top, 0px));
     overflow: auto;
-    padding: var(--xc-space-4);
-    border: var(--xc-card-border);
-    border-bottom: 0;
-    border-radius: var(--xc-card-radius) var(--xc-card-radius) 0 0;
-    background: var(--xc-card-bg);
-    box-shadow: var(--xc-shadow-bottom-sheet);
-}
-
-.sheetHeader {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--xc-space-4);
-}
-
-.sheetHeader h2 {
-    margin: 0;
-    font-size: var(--xc-text-lg);
-}
-
-.sheetHeader button {
-    border: 0;
-    background: transparent;
-    color: var(--xc-link);
-    font: inherit;
-    cursor: pointer;
-}
-
-.sheetBody {
     display: grid;
     gap: var(--xc-space-4);
+    padding: var(--xc-space-4);
+    border-top: var(--xc-card-border);
+    border-right: 0;
+    border-bottom: var(--xc-card-border);
+    border-left: 0;
+    border-radius: 0;
+    background: var(--xc-card-bg);
+    box-shadow: none;
 }
 
 .phoneNav,

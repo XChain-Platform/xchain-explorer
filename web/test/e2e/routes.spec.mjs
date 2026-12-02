@@ -229,13 +229,14 @@ async function assertMoreSheet(page) {
 }
 
 async function assertMenuSheet(page) {
-    await page.locator('header').getByRole('button', { name: 'Menu' }).click();
-    const sheet = page.getByRole('dialog', { name: 'Menu' });
-    await expect(sheet).toBeVisible();
-    const shown = await sheet.locator('a').allTextContents();
+    const menuButton = page.locator('header').getByRole('button', { name: 'Menu' });
+    await menuButton.click();
+    const menu = page.getByRole('navigation', { name: 'Menu links' });
+    await expect(menu).toBeVisible();
+    const shown = await menu.locator('a').allTextContents();
     expect(sheetProblems('Menu', MENU_ITEMS, shown)).toEqual([]);
     expect(shown).toHaveLength(MENU_ITEMS.length);
-    await sheet.getByRole('button', { name: 'Close' }).click();
+    await menuButton.click();
 }
 
 async function interact(page, route, width) {

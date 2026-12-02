@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { DATA_MENU } from './dataMenu.js';
 import styles from './topMenu.module.css';
 
@@ -102,63 +102,81 @@ function DesktopMenu({ links }) {
     );
 }
 
-function PhoneMenu({ links }) {
-    const [open, setOpen] = useState(false);
-    const sheetId = useId();
+function PhoneMenu({ links, menuOpen, onMenuOpenChange }) {
+    const [internalOpen, setInternalOpen] = useState(false);
+    const [panelTop, setPanelTop] = useState(0);
+    const triggerRef = useRef(null);
+    const menuId = useId();
+    const controlled = typeof menuOpen === 'boolean';
+    const open = controlled ? menuOpen : internalOpen;
+
+    useEffect(() => {
+        if (!open) return;
+        const trigger = triggerRef.current;
+        const anchor = trigger?.closest('header') || trigger;
+        setPanelTop(anchor?.getBoundingClientRect().bottom ?? 0);
+    }, [open]);
+
+    const setOpen = (next) => {
+        if (next) {
+            const trigger = triggerRef.current;
+            const anchor = trigger?.closest('header') || trigger;
+            setPanelTop(anchor?.getBoundingClientRect().bottom ?? 0);
+        }
+        if (!controlled) setInternalOpen(next);
+        onMenuOpenChange?.(next);
+    };
+
+    const closeFromLink = (event) => {
+        if (event.target.closest('a')) setOpen(false);
+    };
 
     return (
         <div className={styles.phoneMenu}>
             <button
+                ref={triggerRef}
                 type="button"
                 className={styles.phoneTrigger}
                 aria-expanded={open}
-                aria-controls={sheetId}
-                onClick={() => setOpen(true)}
+                aria-controls={menuId}
+                onClick={() => setOpen(!open)}
             >
                 Menu
             </button>
             {open && (
-                <>
-                    <button
-                        type="button"
-                        className={styles.backdrop}
-                        aria-label="Close menu"
-                        onClick={() => setOpen(false)}
-                    />
-                    <section
-                        id={sheetId}
-                        className={styles.sheet}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby={`${sheetId}-title`}
-                    >
-                        <div className={styles.sheetHeader}>
-                            <h2 id={`${sheetId}-title`}>Menu</h2>
-                            <button type="button" onClick={() => setOpen(false)}>Close</button>
-                        </div>
-                        <nav className={styles.sheetBody} aria-label="Menu links">
-                            <div className={styles.phoneNav}>
-                                {links.nav.map((item) => (
-                                    <a key={item.label} href={item.href}>{item.label}</a>
-                                ))}
-                            </div>
-                            <h2 className={styles.dataHeading}>Data</h2>
-                            <DataColumns links={links} idPrefix={sheetId} />
-                            <div className={styles.phoneMeta}>
-                                <a href={links.api.href}>{links.api.label}</a>
-                                <a href={links.about.href}>{links.about.label}</a>
-                            </div>
-                        </nav>
-                    </section>
-                </>
+                <nav
+                    id={menuId}
+                    className={styles.phoneDropdown}
+                    aria-label="Menu links"
+                    style={{ '--phone-menu-top': `${panelTop}px` }}
+                    onClick={closeFromLink}
+                >
+                    <div className={styles.phoneNav}>
+                        {links.nav.map((item) => (
+                            <a key={item.label} href={item.href}>{item.label}</a>
+                        ))}
+                    </div>
+                    <h2 className={styles.dataHeading}>Data</h2>
+                    <DataColumns links={links} idPrefix={menuId} />
+                    <div className={styles.phoneMeta}>
+                        <a href={links.api.href}>{links.api.label}</a>
+                        <a href={links.about.href}>{links.about.label}</a>
+                    </div>
+                </nav>
             )}
         </div>
     );
 }
 
-export function TopMenu({ links }) {
+export function TopMenu({ links, menuOpen, onMenuOpenChange }) {
     const phone = usePhoneLayout();
     if (!links) return null;
 
-    return phone ? <PhoneMenu links={links} /> : <DesktopMenu links={links} />;
+    return phone ? (
+        <PhoneMenu
+            links={links}
+            menuOpen={menuOpen}
+            onMenuOpenChange={onMenuOpenChange}
+        />
+    ) : <DesktopMenu links={links} />;
 }

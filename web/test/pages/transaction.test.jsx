@@ -11,6 +11,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApiClient } from '../../src/api/client.js';
+import addressStyles from '../../src/pages/address/address.module.css';
 import { loadTransaction } from '../../src/pages/tx/loadTransaction.js';
 import { TransactionPage } from '../../src/pages/tx/TransactionPage.jsx';
 import { confirmations, primaryAction } from '../../src/pages/tx/summary.js';
@@ -64,6 +65,12 @@ function sentenceData(action, fields) {
 afterEach(cleanup);
 
 describe('TransactionPage', () => {
+    it('uses the shared page container', () => {
+        render(<TransactionPage coin={COIN} data={fixtureData()} now={NOW} />);
+
+        expect(screen.getByRole('main').classList.contains(addressStyles.page)).toBe(true);
+    });
+
     it('renders every card in decoded transaction design 1', () => {
         render(<TransactionPage coin={COIN} data={fixtureData()} now={NOW} />);
 

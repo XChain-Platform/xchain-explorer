@@ -18,6 +18,7 @@ import { Panel } from '../parts/Panel.jsx';
 import { columnsFor } from './columns.js';
 import { listQuery, pagerState } from './listPaging.js';
 import { countFromResponse, rowsFromResponse } from './useTabCounts.js';
+import styles from './listTab.module.css';
 
 function tabParams(tab, params) {
     return typeof tab.params === 'function' ? tab.params(params) : { ...params, ...tab.params };
@@ -37,7 +38,7 @@ function pageResponse(response, knownCount) {
 function Pager({ state, onPage }) {
     if (state.pages <= 1) return null;
     return (
-        <nav aria-label="List pages">
+        <nav className={styles.pager} aria-label="List pages">
             <Button
                 variant="secondary"
                 size="sm"
@@ -74,6 +75,7 @@ export function ListTab({
     emptyBody = 'There are no records in this list.',
     id,
     labelledBy,
+    legacyBase = '',
 }) {
     const endpoint = tab.endpoint;
     const unpaged = tab.unpaged === true;
@@ -135,7 +137,11 @@ export function ListTab({
             ) : null}
             {!loading && !error && total > 0 && result ? (
                 <>
-                    <DataTable columns={tableColumns} rows={rows} />
+                    <DataTable
+                        columns={tableColumns}
+                        rows={rows}
+                        context={{ coin: requestParams.COIN, legacyBase }}
+                    />
                     {!unpaged ? <Pager state={pager} onPage={setPage} /> : null}
                 </>
             ) : null}

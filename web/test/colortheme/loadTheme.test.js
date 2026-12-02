@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -17,7 +18,7 @@ import {
   pickThemeSource,
 } from '../../src/theme/loadTheme.js';
 
-const midnightPath = new URL('../../../../xchain-wallet/themes/midnight.json', import.meta.url);
+const midnightPath = resolve(process.cwd(), '../xchain-wallet/themes/midnight.json');
 const midnight = JSON.parse(readFileSync(midnightPath, 'utf8'));
 
 function stubRoot() {

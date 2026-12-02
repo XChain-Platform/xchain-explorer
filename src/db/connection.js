@@ -128,7 +128,7 @@ function queryDeadlineMs(db, config, poolOverride){
 }
 
 // One pool setup pass; setupConnectionPools runs these one at a time.
-async function setupConnectionPoolsOnce(db){
+async function setupConnectionPoolsOnce(db, setup){
     let coinConfigs = await db.configInfo.getConfig()
     let oldPools = [db.pools, db.decoderPools];
     let next = Object.create(db);
@@ -141,12 +141,15 @@ async function setupConnectionPoolsOnce(db){
                 for(let net in info){
                     // Only a known network whose config names an indexer database
                     // can back a pool set.
-                    if(networks.includes(net) && !db.util.isNull(info[net].database) && !db.util.isNull(info[net].database.indexer))
+                    if(networks.includes(net) && !db.util.isNull(info[net].database) && !db.util.isNull(info[net].database.indexer)){
+                        setup.coin = (net === 'testnet' ? 'T' : net === 'regtest' ? 'R' : '') + coin;
                         setNetworkPools(next, mariadb, info, coin, net);
+                    }
                 }
             }
         }
 
+        setup.coin = Object.keys(next.pools).join(',') || setup.coin;
         next.assertCheckpointDbForServingCoins();
     } catch(e){
         await db.endPools([next.pools, next.decoderPools]);
@@ -163,8 +166,14 @@ class DatabaseConnection {
     // call queues behind the previous one so publication and draining stay in
     // generation order and no pool set is orphaned.
     setupConnectionPools(){
-        let run = (this._poolSetupTail || Promise.resolve()).then(() => setupConnectionPoolsOnce(this));
-        this._poolSetupTail = run.catch(() => {});
+        let setup = { coin: 'unknown' };
+        let run = (this._poolSetupTail || Promise.resolve()).then(() => setupConnectionPoolsOnce(this, setup));
+        this._poolSetupTail = run.catch((error) => {
+            log.error('POOL_SETUP_FAILED', {
+                coin: setup.coin,
+                reason: error && error.message ? error.message : String(error)
+            });
+        });
         return run;
     }
 

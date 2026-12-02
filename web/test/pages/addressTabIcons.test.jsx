@@ -13,6 +13,10 @@
  ********************************************************************/
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+    Activity, ArrowLeftRight, BookOpen, FileCode, FolderOpen, Landmark,
+    LayoutDashboard,
+} from 'lucide-react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AddressView } from '../../src/pages/address/AddressPage.jsx';
@@ -59,6 +63,22 @@ afterEach(cleanup);
 
 describe('address tab icons', () => {
     it('renders an svg icon for every tab and More item', () => {
+        const allTabs = [...ADDRESS_TABS.visible, ...ADDRESS_TABS.more];
+        const groupIcons = new Map(allTabs.map(({ group, groupIcon }) => [group, groupIcon]));
+        expect([...groupIcons]).toEqual([
+            ['overview', LayoutDashboard],
+            ['ledger', BookOpen],
+            ['contracts', FileCode],
+            ['activity', Activity],
+            ['trading', ArrowLeftRight],
+            ['content', FolderOpen],
+            ['staking-governance', Landmark],
+        ]);
+        expect(allTabs.every((tab) => Object.prototype.propertyIsEnumerable.call(
+            tab,
+            'groupIcon',
+        ))).toBe(true);
+
         renderAddress();
 
         const tabs = screen.getAllByRole('tab');

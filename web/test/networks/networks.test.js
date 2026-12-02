@@ -13,6 +13,8 @@
  *********************************************************************/
 
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -117,7 +119,10 @@ describe("network tables", () => {
   });
 
   it("contains no endpoint or asset path text", () => {
-    const source = readFileSync(new URL("../../src/api/networks.js", import.meta.url), "utf8");
+    const sourcePath = import.meta.url.startsWith("file:")
+      ? resolve(dirname(fileURLToPath(import.meta.url)), "../../src/api/networks.js")
+      : resolve(process.cwd(), "web/src/api/networks.js");
+    const source = readFileSync(sourcePath, "utf8");
 
     expect(source).not.toContain("/api/");
     expect(source).not.toContain("/icon/");

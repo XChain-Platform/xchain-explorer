@@ -73,11 +73,11 @@
 }
 
 .blockRow {
-    grid-template-columns: 7rem minmax(0, 1fr) 4.25rem;
+    grid-template-columns: 7rem minmax(0, 1fr) 5.5rem;
 }
 
 .actionRow {
-    grid-template-columns: 6.5rem minmax(0, 1fr) 4.25rem;
+    grid-template-columns: 6.5rem minmax(0, 1fr) 5.5rem;
 }
 
 .blockIdentity,
@@ -108,8 +108,11 @@
 }
 
 .age {
+    width: 5.5rem;
+    justify-self: end;
     text-align: right;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .actionBadge {
@@ -173,11 +176,11 @@
     }
 
     .blockRow {
-        grid-template-columns: 6.5rem minmax(0, 1fr) 4rem;
+        grid-template-columns: 6.5rem minmax(0, 1fr) 5.5rem;
     }
 
     .actionRow {
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) 5.5rem;
         grid-template-areas:
             "badge age"
             "details details";

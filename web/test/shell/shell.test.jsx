@@ -8,7 +8,9 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+    cleanup, fireEvent, render, screen, waitFor, within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Footer } from '../../src/shell/Footer.jsx';
 import { Header } from '../../src/shell/Header.jsx';
@@ -34,20 +36,21 @@ describe('explorer shell', () => {
                     coin="TDOGE"
                     navigate={vi.fn()}
                 />
-                <Footer network="testnet" />
+                <Footer network="testnet" legacyBase="https://legacy.example" />
             </>,
         );
 
         expect(screen.getByRole('link', { name: 'XChain Explorer' })).toBeTruthy();
         expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeTruthy();
-        expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
-            'XChain Explorer', 'Home', 'Tokens', 'Actions', 'Markets', 'Validators',
+        expect(within(screen.getByRole('navigation', { name: 'Primary navigation' }))
+            .getAllByRole('link').map((link) => link.textContent)).toEqual([
+            'Home', 'Tokens', 'Actions', 'Markets', 'Validators',
         ]);
         expect(screen.getByRole('searchbox')).toBeTruthy();
         expect(screen.getByRole('radiogroup', { name: 'Network' })).toBeTruthy();
         expect(screen.getByText('EN')).toBeTruthy();
         expect(screen.getByText(
-            'XChain Explorer. Bitcoin, Dogecoin and Litecoin on one Testnet view.',
+            '© 2025–2026 Dankest, LLC. All rights reserved. XChain is a trademark of Dankest, LLC.',
         )).toBeTruthy();
     });
 

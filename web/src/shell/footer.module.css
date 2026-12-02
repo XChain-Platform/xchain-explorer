@@ -1,0 +1,149 @@
+/*
+ * Copyright © 2025–2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC – https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ */
+
+.footer {
+    margin-top: var(--xc-space-6);
+    border-top: var(--xc-card-border);
+    background: var(--xc-surface);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+.container {
+    min-width: 0;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1.6fr repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    padding-top: 36px;
+    padding-bottom: 28px;
+}
+
+.brand,
+.column {
+    min-width: 0;
+}
+
+.brand img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 40px;
+    object-fit: contain;
+}
+
+.brand p {
+    max-width: 360px;
+    margin: 12px 0 14px;
+    line-height: 1.5;
+}
+
+.socials {
+    display: flex;
+    gap: 8px;
+}
+
+.socials a {
+    display: inline-grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: var(--xc-card-border);
+    border-radius: 9px;
+    color: var(--xc-text);
+}
+
+.socials svg {
+    width: 16px;
+    height: 16px;
+}
+
+.column h2 {
+    margin: 0 0 10px;
+    color: var(--xc-text);
+    font-size: var(--xc-text-sm);
+    font-weight: 700;
+}
+
+.links {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.links a {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 7px;
+    color: var(--xc-text-muted);
+    text-decoration: none;
+}
+
+.links a span {
+    overflow-wrap: anywhere;
+}
+
+.links svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--xc-brand-blue);
+}
+
+.bottomBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-top: 1px solid color-mix(in srgb, var(--xc-border) 60%, transparent);
+    font-size: var(--xc-text-xs);
+}
+
+.bottomBar button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--xc-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.bottomBar svg {
+    width: 16px;
+    height: 16px;
+}
+
+@media (max-width: 720px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+    }
+
+    .brand {
+        grid-column: 1 / -1;
+    }
+
+    .bottomBar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+}

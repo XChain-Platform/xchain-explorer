@@ -15,12 +15,24 @@
 import { fanout } from '../../api/fanout.js';
 import { NETWORK_COINS, btcCoin } from '../../api/networks.js';
 
-export async function loadHome(client, network) {
+export async function loadHome(client, network, coins) {
     if (!Object.hasOwn(NETWORK_COINS, network)) {
         throw new RangeError(`Invalid network: ${network}`);
     }
 
-    const chainsRead = fanout(NETWORK_COINS[network], async (coin) => {
+    const networkCoins = NETWORK_COINS[network];
+    let selectedCoins = networkCoins;
+    if (coins !== undefined) {
+        if (!Array.isArray(coins) || coins.length === 0) {
+            throw new RangeError(`Invalid coins for network: ${network}`);
+        }
+        if (coins.some((coin) => !networkCoins.includes(coin))) {
+            throw new RangeError(`Invalid coins for network: ${network}`);
+        }
+        selectedCoins = networkCoins.filter((coin) => coins.includes(coin));
+    }
+
+    const chainsRead = fanout(selectedCoins, async (coin) => {
         const params = { COIN: coin };
         const [networkBody, blocks, actions, sends, mints, issues] = await Promise.all([
             client.readNetwork(coin),
@@ -40,13 +52,16 @@ export async function loadHome(client, network) {
             )),
         };
     });
-    const xchainRead = client.read('token', {
-        COIN: btcCoin(network),
-        QUERY: 'XCHAIN',
-    }).then(
-        (body) => ({ ok: true, body }),
-        (error) => ({ ok: false, error })
-    );
+    const bitcoinCoin = btcCoin(network);
+    const xchainRead = selectedCoins.includes(bitcoinCoin)
+        ? client.read('token', {
+            COIN: bitcoinCoin,
+            QUERY: 'XCHAIN',
+        }).then(
+            (body) => ({ ok: true, body }),
+            (error) => ({ ok: false, error })
+        )
+        : Promise.resolve({ ok: false, skipped: true });
 
     const [chainReads, xchain] = await Promise.all([chainsRead, xchainRead]);
     const chains = chainReads.map(({ coin, ok, data, error }) => (

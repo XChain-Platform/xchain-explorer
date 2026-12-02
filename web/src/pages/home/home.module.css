@@ -8,7 +8,7 @@
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: var(--xc-space-2);
-    margin-bottom: var(--xc-space-4);
+    margin-bottom: var(--xc-space-2);
 }
 
 .stat {
@@ -30,7 +30,7 @@
 .lists {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
-    gap: var(--xc-space-4);
+    gap: var(--xc-space-2);
     align-items: start;
 }
 

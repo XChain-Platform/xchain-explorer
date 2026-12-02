@@ -14,7 +14,11 @@ import fs, { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { loadTheme, THEME_STORAGE_KEY } from '../../src/theme/loadTheme.js';
+import {
+  applyColorPreference,
+  loadTheme,
+  THEME_STORAGE_KEY,
+} from '../../src/theme/loadTheme.js';
 import { copyThemeFiles } from '../../vite.config.mjs';
 
 const webDir = path.resolve(process.cwd(), 'web');
@@ -56,6 +60,9 @@ function rootRecorder() {
     attributes: new Map(),
     properties,
     style: {
+      get length() { return properties.size; },
+      item(index) { return [...properties.keys()][index] ?? ''; },
+      removeProperty(name) { properties.delete(name); },
       setProperty(name, value) { properties.set(name, value); },
     },
     setAttribute(name, value) { this.attributes.set(name, value); },
@@ -188,6 +195,57 @@ describe('loadTheme', () => {
 
     expect(setup.root.properties.get('--xc-bg')).toBe('#F4F1FF');
     expect(setup.storage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('applies Light immediately and stops following a dark media query', async () => {
+    const media = mediaRecorder(true);
+    const setup = options({ matchMedia: media.matchMedia });
+    await loadTheme({ theme: { default: 'xchain' } }, setup);
+
+    const result = applyColorPreference('light', { theme: { default: 'xchain' } }, setup);
+
+    expect(result.applied).toBe(true);
+    expect(setup.root.properties.get('--xc-bg')).toBe(xchain.modes.light.tokens['--xc-bg']);
+    expect(setup.root.attributes.get('data-xc-theme')).toBe('light');
+    media.switchTo(false);
+    media.switchTo(true);
+    expect(setup.root.properties.get('--xc-bg')).toBe(xchain.modes.light.tokens['--xc-bg']);
+    expect(setup.root.attributes.get('data-xc-theme')).toBe('light');
+  });
+
+  it('uses light tokens at boot when Light is remembered under a dark media query', async () => {
+    const media = mediaRecorder(true);
+    const setup = options({
+      matchMedia: media.matchMedia,
+      storage: storageRecorder('light'),
+    });
+
+    await loadTheme({ theme: { default: 'xchain' } }, setup);
+
+    expect(setup.root.properties.get('--xc-bg')).toBe(xchain.modes.light.tokens['--xc-bg']);
+    expect(setup.root.attributes.get('data-xc-theme')).toBe('light');
+    media.switchTo(true);
+    expect(setup.root.attributes.get('data-xc-theme')).toBe('light');
+  });
+
+  it('removes palette-only tokens when moving from High contrast to Light', async () => {
+    const highContrast = structuredClone(midnight);
+    highContrast.modes.light.tokens['--xc-high-contrast-only'] = '#ffffff';
+    highContrast.modes.dark.tokens['--xc-high-contrast-only'] = '#000000';
+    const fetch = fetchThemes({
+      '/themes/high-contrast.json': highContrast,
+      '/themes/index.json': [...index, { id: 'high-contrast', name: 'High contrast' }],
+    });
+    const setup = options({ fetch, validate: () => ({ ok: true }) });
+    await loadTheme({ theme: { default: 'xchain' } }, setup);
+    await applyColorPreference('high-contrast', { theme: { default: 'xchain' } }, setup);
+    expect(setup.root.properties.has('--xc-high-contrast-only')).toBe(true);
+
+    const result = applyColorPreference('light', { theme: { default: 'xchain' } }, setup);
+
+    expect(result.applied).toBe(true);
+    expect(setup.root.properties.has('--xc-high-contrast-only')).toBe(false);
+    expect(setup.root.properties.get('--xc-bg')).toBe(xchain.modes.light.tokens['--xc-bg']);
   });
 });
 

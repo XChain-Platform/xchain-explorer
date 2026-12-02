@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from 'react';
 import { networkOf } from '../api/networks.js';
+import { ActionPage } from '../pages/action/ActionPage.jsx';
 import { AddressPage } from '../pages/address/AddressPage.jsx';
 import { HomePage } from '../pages/home/HomePage.jsx';
 import { TokenPage } from '../pages/token/TokenPage.jsx';
@@ -20,6 +21,7 @@ import { SearchResults } from './SearchResults.jsx';
 
 export const NETWORK_STORAGE_KEY = 'xchain-explorer-network';
 const DEFAULT_ROUTES = Object.freeze({
+    action: ActionPage,
     address: AddressPage,
     home: HomePage,
     search: SearchResults,

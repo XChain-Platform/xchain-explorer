@@ -22,6 +22,7 @@ function RouteView(props) {
 }
 
 const routes = {
+    action: RouteView,
     address: RouteView,
     home: RouteView,
     search: RouteView,
@@ -76,6 +77,7 @@ describe('Router', () => {
     });
 
     it.each([
+        ['action', '567'],
         ['token', 'VELVETDUCK'],
         ['address', 'tb1qexample'],
         ['tx', 'abc123'],

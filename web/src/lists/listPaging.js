@@ -12,6 +12,8 @@
  *
  *********************************************************************/
 
+import { getPreference } from '../shell/preferences.js';
+
 export const LIST_PAGE_SIZE = 25;
 export const LIST_PAGE_SIZES = Object.freeze([25, 50, 100]);
 export const LIST_ROW_CEILING = 100000;
@@ -36,7 +38,7 @@ function wholePage(value) {
     return Number.isFinite(number) && Number.isInteger(number) && number >= 1 ? number : 1;
 }
 
-export function listQuery(page, size) {
+export function listQuery(page, size = getPreference('rows')) {
     const normalizedSize = listPageSize(size);
     const normalized = Math.min(wholePage(page), maxListPage(normalizedSize));
 
@@ -45,7 +47,7 @@ export function listQuery(page, size) {
         : { limit: normalizedSize, page: normalized };
 }
 
-export function pageCount(total, size = LIST_PAGE_SIZE) {
+export function pageCount(total, size = getPreference('rows')) {
     const number = Number(total);
 
     if (!Number.isFinite(number) || number < 1) {
@@ -55,7 +57,7 @@ export function pageCount(total, size = LIST_PAGE_SIZE) {
     return Math.min(Math.ceil(number / size), maxListPage(size));
 }
 
-export function pagerState(total, page, size) {
+export function pagerState(total, page, size = getPreference('rows')) {
     const normalizedSize = listPageSize(size);
     const pages = pageCount(total, normalizedSize);
     const normalized = Math.min(wholePage(page), Math.max(pages, 1));

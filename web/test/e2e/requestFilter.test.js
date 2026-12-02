@@ -39,6 +39,7 @@ vi.mock('@playwright/test', () => ({
 }));
 
 const {
+  rateGateTimeout,
   sheetGroup,
   shouldCountConsoleMessage,
   shouldCountFailedRequest,
@@ -125,6 +126,18 @@ describe('console message filter', () => {
 
   it('ignores a message from an about:srcdoc frame', () => {
     expect(shouldCountConsoleMessage('about:srcdoc', page)).toBe(false);
+  });
+});
+
+describe('rate gate timeout', () => {
+  it('adds the wait and a 30 second margin to the running timeout', () => {
+    expect(rateGateTimeout(30000, 45000)).toBe(105000);
+  });
+
+  it('reports waits over the 120 second cap', () => {
+    expect(() => rateGateTimeout(30000, 200000)).toThrow(
+      'RateLimit-Reset wait of 200000 ms exceeds the 120000 ms cap',
+    );
   });
 });
 

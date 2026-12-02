@@ -39,6 +39,7 @@ vi.mock('@playwright/test', () => ({
 }));
 
 const {
+  READY_TIMEOUT_MS,
   rateGateTimeout,
   sheetGroup,
   shouldCountConsoleMessage,
@@ -61,6 +62,10 @@ function request(url, frame = mainFrame) {
 }
 
 describe('route expectation snapshots', () => {
+  it('allows slow live API reads to finish before checking route readiness', () => {
+    expect(READY_TIMEOUT_MS).toBeGreaterThanOrEqual(20000);
+  });
+
   it('matches the real token tabs and task menus', () => {
     const tokenTabs = [...TOKEN_TABS.visible, ...TOKEN_TABS.more]
       .map(({ label, group, groupLabel }) => ({ label, group, groupLabel }));

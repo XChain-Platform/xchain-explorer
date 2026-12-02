@@ -22,7 +22,6 @@ import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { StatCard } from '../../parts/StatCard.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, int, short } from '../../parts/format.js';
-import { Header } from '../../shell/Header.jsx';
 import { PageState } from '../../shell/PageState.jsx';
 import { Search } from '../../shell/Search.jsx';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
@@ -218,30 +217,22 @@ export function HomePage({
 
     const errors = state.result?.chains.filter((chain) => !chain.ok) || [];
     return (
-        <>
-            <Header
-                legacyBase={legacyBase}
-                network={network}
-                page="home"
-                navigate={navigate}
-            />
-            <main className={styles.main}>
-                <PageState
-                    loading={state.loading}
-                    error={state.error}
-                    errors={errors}
-                    onRetry={() => setRevision((value) => value + 1)}
-                >
-                    {state.result ? (
-                        <HomeContent
-                            network={network}
-                            result={state.result}
-                            legacyBase={legacyBase}
-                            navigate={navigate}
-                        />
-                    ) : null}
-                </PageState>
-            </main>
-        </>
+        <main className={styles.main}>
+            <PageState
+                loading={state.loading}
+                error={state.error}
+                errors={errors}
+                onRetry={() => setRevision((value) => value + 1)}
+            >
+                {state.result ? (
+                    <HomeContent
+                        network={network}
+                        result={state.result}
+                        legacyBase={legacyBase}
+                        navigate={navigate}
+                    />
+                ) : null}
+            </PageState>
+        </main>
     );
 }

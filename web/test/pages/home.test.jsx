@@ -15,7 +15,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApiClient } from '../../src/api/client.js';
 import { HomePage } from '../../src/pages/home/HomePage.jsx';
@@ -47,112 +47,6 @@ const actionOrder = [
     ['TDOGE', 'ISSUE', '– LOCKQA'],
     ['TDOGE', 'ISSUE', '– LOCKQA'],
 ];
-const expectedDataGroups = [
-    'Token Lifecycle',
-    'Smart Contracts',
-    'Oracles',
-    'Governance',
-    'Transfers',
-    'Network',
-    'Data & Communications',
-    'Cross-Chain',
-    'Trading',
-    'Staking',
-    'Validators & Consensus',
-    'Utility',
-    'Betting',
-];
-const expectedDataItems = [
-    ['History', 'history'],
-    ['Tokens', 'tokens'],
-    ['Collectibles', 'collectibles'],
-    ['Issues', 'issues'],
-    ['Mints', 'mints'],
-    ['Destroys', 'destroys'],
-    ['Callbacks', 'callbacks'],
-    ['Contracts', 'contracts'],
-    ['Deploy Chunks', 'deploy_chunks'],
-    ['Executions', 'executions'],
-    ['Deposits', 'deposits'],
-    ['Withdrawals', 'withdrawals'],
-    ['Prices', 'prices'],
-    ['Oracle Prices', 'oracle_prices'],
-    ['Price Rounds', 'price_snapshots'],
-    ['Attestations', 'attestations'],
-    ['Anchors', 'anchors'],
-    ['Overview', 'governance'],
-    ['Polls', 'polls'],
-    ['Ballots', 'votes'],
-    ['Vote Delegations', 'vote_delegations'],
-    ['Governance Proposals', 'governance_proposals'],
-    ['Governance Votes', 'governance_votes'],
-    ['Sends', 'sends'],
-    ['Sweeps', 'sweeps'],
-    ['Airdrops', 'airdrops'],
-    ['Dividends', 'dividends'],
-    ['P2P Peers', 'peers'],
-    ['Consensus State', 'consensus_state'],
-    ['Config Oracle', 'configs'],
-    ['Node Telemetry', 'telemetry_pings'],
-    ['Broadcasts', 'broadcasts'],
-    ['Messages', 'messages'],
-    ['Files', 'files'],
-    ['Cross-Chain Calls', 'xcalls'],
-    ['Cross-Chain Matches', 'cross_chain_matches'],
-    ['Cross-Chain Settlements', 'cross_chain_settlements'],
-    ['Markets', 'markets'],
-    ['Orders', 'orders'],
-    ['Order Matches', 'order_matches'],
-    ['Coinpay Obligations', 'coinpay_obligations'],
-    ['Coinpay Settlements', 'coinpays'],
-    ['Coinpay Expirations', 'coinpay_expires'],
-    ['Order Expirations', 'order_expires'],
-    ['Order Cancellations', 'order_cancels'],
-    ['Order Edits', 'order_edits'],
-    ['Swaps', 'swaps'],
-    ['Swap Matches', 'swap_matches'],
-    ['Swap Expirations', 'swap_expires'],
-    ['Swap Cancellations', 'swap_cancels'],
-    ['Swap Edits', 'swap_edits'],
-    ['Dispensers', 'dispensers'],
-    ['Dispenses', 'dispenses'],
-    ['Dispenser Expirations', 'dispenser_expires'],
-    ['Dispenser Closes', 'dispenser_closes'],
-    ['Dispenser Cancellations', 'dispenser_cancels'],
-    ['Dispenser Edits', 'dispenser_edits'],
-    ['Stakes', 'stakes'],
-    ['Unstakes', 'unstakes'],
-    ['Delegations', 'delegations'],
-    ['Contract Delegations', 'contract_delegations'],
-    ['Delegation Revocations', 'delegation_revocations'],
-    ['Reward Claims', 'collects'],
-    ['Contract Stakes', 'contract_stakes'],
-    ['Contract Unstakes', 'contract_unstakes'],
-    ['Validators', 'validators'],
-    ['Validator Capabilities', 'validator_capabilities'],
-    ['Capability Snapshots', 'capability_snapshots'],
-    ['State Checkpoints', 'checkpoints'],
-    ['Reorg History', 'reorgs'],
-    ['Validator Rewards', 'rewards'],
-    ['Full-Node Verifications', 'full_node_verifications'],
-    ['Slash Events', 'slash_events'],
-    ['Capability Slashes', 'capability_slash_events'],
-    ['Slash Proposals', 'slash_proposals'],
-    ['Attestation Validator Stats', 'attest_validator_stats'],
-    ['Blocks', 'blocks'],
-    ['Actions', 'actions'],
-    ['Mempool', 'mempool'],
-    ['Addresses', 'addresses'],
-    ['Lists', 'lists'],
-    ['Links', 'links'],
-    ['Batches', 'batches'],
-    ['Sleeps', 'sleeps'],
-    ['Fees', 'fees'],
-    ['Controller Bindings', 'controllers'],
-    ['Markets', 'bet_feeds'],
-    ['Bets', 'bets'],
-];
-
 function fixtureClient() {
     const counter = createFetchCounter((url) => {
         const fixture = fixtures.get(url);
@@ -176,7 +70,7 @@ function rowLinks(row) {
 afterEach(cleanup);
 
 describe('HomePage', () => {
-    it('renders the approved title, search, cards, lists, menu links, and exact fixture plan', async () => {
+    it('renders the approved title, search, cards, lists, and exact fixture plan without navigation', async () => {
         const { client, counter } = fixtureClient();
         render(
             <HomePage
@@ -193,35 +87,10 @@ describe('HomePage', () => {
         expect(screen.getByRole('searchbox', { name: 'Search the explorer' })).toBeTruthy();
         expect(counter.count()).toBe(19);
 
-        const navigation = screen.getByRole('navigation', { name: 'Primary navigation' });
-        expect(within(navigation).getAllByRole('link').map((link) => [
-            link.textContent,
-            link.getAttribute('href'),
-        ])).toEqual([
-            ['Home', '/testnet'],
-            ['Tokens', 'https://legacy.example/TBTC/tokens'],
-            ['Actions', 'https://legacy.example/TBTC/actions'],
-            ['Markets', 'https://legacy.example/TBTC/markets'],
-            ['Validators', 'https://legacy.example/TBTC/validators'],
-        ]);
-        const dataButton = screen.getByRole('button', { name: 'Data' });
-        fireEvent.click(dataButton);
-        const dataMenu = document.getElementById(dataButton.getAttribute('aria-controls'));
-        expect(within(dataMenu).getAllByRole('link').map((link) => [
-            link.textContent,
-            link.getAttribute('href'),
-        ])).toEqual(expectedDataItems.map(([label, path]) => [
-            label,
-            `https://legacy.example/TBTC/${path}`,
-        ]));
-        expect(expectedDataItems).toHaveLength(88);
-        expect(within(dataMenu).getAllByRole('heading', { level: 3 }).map(
-            (heading) => heading.textContent,
-        )).toEqual(expectedDataGroups);
-        expect(screen.getByRole('link', { name: 'API' }).getAttribute('href'))
-            .toBe('https://legacy.example/api');
-        expect(screen.getByRole('link', { name: 'About' }).getAttribute('href'))
-            .toBe('https://legacy.example/about');
+        expect(screen.queryByRole('navigation')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Data' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'API' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'About' })).toBeNull();
 
         const stats = screen.getByRole('region', { name: 'Network statistics' });
         expect([...stats.children].map((card) => card.textContent)).toEqual([

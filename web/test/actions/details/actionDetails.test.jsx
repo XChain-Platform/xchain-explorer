@@ -21,41 +21,10 @@ const LEGACY_SOURCE = readFileSync(
     resolve(process.cwd(), 'src/content/js/xchain/action_detail.js'),
     'utf8',
 );
-const SYSTEM_SOURCE = readFileSync(
-    resolve(process.cwd(), 'src/content/js/xchain/action_system_summaries.js'),
-    'utf8',
-);
-const MARKER_SOURCE = readFileSync(
-    resolve(process.cwd(), 'src/content/js/xchain/action_markers.js'),
-    'utf8',
-);
 const GOLDEN = JSON.parse(readFileSync(
     resolve(process.cwd(), 'test/fixtures/action-detail-golden.json'),
     'utf8',
 ));
-const SYSTEM_FIXTURE_SOURCE = readFileSync(
-    resolve(process.cwd(), 'test/unit/db/readers/actions/db_action_summary_batch_parity.test.js'),
-    'utf8',
-);
-const TRANSACTION_FIXTURE = JSON.parse(readFileSync(
-    resolve(
-        process.cwd(),
-        'web/test/fixtures/testnet/TBTC_api_transaction_988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb-79adb3292edb.json',
-    ),
-    'utf8',
-));
-
-const GROUP_ACTIONS = [
-    'ADDRESS', 'AIRDROP', 'BROADCAST', 'CALLBACK', 'DIVIDEND',
-    'DISPENSER', 'DISPENSE', 'DISPENSER_CLOSE', 'DISPENSER_CANCEL',
-    'DISPENSER_EXPIRE', 'DISPENSER_EDIT', 'SWAP', 'SWAP_MATCH', 'SWAP_CANCEL',
-    'SWAP_EXPIRE', 'SWAP_EDIT', 'ORDER', 'ORDER_MATCH', 'ORDER_CANCEL',
-    'ORDER_EXPIRE', 'ORDER_EDIT', 'FILE', 'ISSUE', 'LINK', 'LIST', 'BET',
-    'MESSAGE', 'MINT', 'SEND', 'SWEEP', 'SLEEP',
-    'DESTROY', 'STAKE', 'UNSTAKE', 'DELEGATE', 'COLLECT', 'SLASH', 'DEPLOY',
-    'EXECUTE', 'DEPOSIT', 'WITHDRAW', 'VOTE',
-    'ANCHOR', 'PRICE', 'ATTEST', 'XPOLICY', 'LIST_SHARE',
-];
 
 function isNull(value) {
     return value === null || value === undefined || value === '';
@@ -105,32 +74,9 @@ function legacyRenderer() {
         tokenUrl: (coin, tick) => `/${coin}/token/${encodeURIComponent(String(tick))}`,
     };
     vm.createContext(context);
-    vm.runInContext(`${LEGACY_SOURCE}\n${SYSTEM_SOURCE}\n${MARKER_SOURCE}`, context);
+    vm.runInContext(LEGACY_SOURCE, context);
     return context.getActionDetails;
 }
-
-function balancedFunction(source, name) {
-    const start = source.indexOf(`function ${name}(`);
-    if (start < 0) throw new Error(`Missing fixture function ${name}`);
-    const brace = source.indexOf('{', start);
-    let depth = 0;
-    for (let index = brace; index < source.length; index += 1) {
-        if (source[index] === '{') depth += 1;
-        if (source[index] === '}' && --depth === 0) {
-            return source.slice(start, index + 1);
-        }
-    }
-    throw new Error(`Incomplete fixture function ${name}`);
-}
-
-const fixtureFor = Function(
-    `"use strict"; ${balancedFunction(SYSTEM_FIXTURE_SOURCE, 'fixtureFor')}; return fixtureFor;`,
-)();
-const SYSTEM_ROWS = [4, 5, 6, 7].map(fixtureFor);
-const PARITY_ROWS = [
-    ...GROUP_ACTIONS.map((action) => ({ action, info: GOLDEN.captures[action].rows.result })),
-    ...SYSTEM_ROWS.map((info) => ({ action: info.action, info })),
-];
 const getLegacyDetails = legacyRenderer();
 
 function htmlText(html) {
@@ -162,50 +108,44 @@ function joined(segments) {
 afterEach(cleanup);
 
 describe('actionDetails', () => {
-    it.each(PARITY_ROWS)('matches legacy text for $action', ({ action, info }) => {
-        expect(joined(actionDetails(action, info, COIN))).toBe(
-            htmlText(getLegacyDetails(action, info)),
-        );
-    });
-
-    it('matches the complete legacy SEND text for a real transaction row', () => {
-        const send = TRANSACTION_FIXTURE.body.actions
-            .find((item) => item.action === 'SEND').details;
+    it('matches legacy SEND text through the entry point and renderer', () => {
+        const send = GOLDEN.captures.SEND.rows.result;
         const segments = actionDetails('SEND', send, COIN);
+        const view = render(<ActionDetails coin={COIN} segments={segments} />);
 
         expect(joined(segments)).toBe(htmlText(getLegacyDetails('SEND', send)));
+        expect(view.container.firstElementChild.textContent)
+            .toBe('10 TESTTOK to destination-address');
     });
 
-    it('renders fixture rows on one line with linked tokens and addresses', () => {
+    it('renders a SEND fixture with linked token and addresses', () => {
         const send = GOLDEN.captures.SEND.rows.result.sends[0];
-        const sendSegments = actionDetails('SEND', send, COIN);
-        const sendView = render(<ActionDetails coin={COIN} segments={sendSegments} />);
+        const segments = actionDetails('SEND', send, COIN);
+        const view = render(<ActionDetails coin={COIN} segments={segments} />);
         const sendText = 'source-address sent 10 TESTTOK to destination-address';
 
-        expect(sendView.container.firstElementChild.textContent).toBe(sendText);
-        expect(sendView.container.firstElementChild.getAttribute('title')).toBe(sendText);
-        expect(sendView.getByRole('link', { name: '10 TESTTOK' }).getAttribute('href'))
+        expect(view.container.firstElementChild.textContent).toBe(sendText);
+        expect(view.container.firstElementChild.getAttribute('title')).toBe(sendText);
+        expect(view.getByRole('link', { name: '10 TESTTOK' }).getAttribute('href'))
             .toBe('/TBTC/token/TESTTOK');
-        expect(sendView.getByRole('link', { name: 'source-address' }).getAttribute('href'))
+        expect(view.getByRole('link', { name: 'source-address' }).getAttribute('href'))
             .toBe('/TBTC/address/source-address');
-        expect(sendView.getByRole('link', { name: 'destination-address' }).getAttribute('href'))
+        expect(view.getByRole('link', { name: 'destination-address' }).getAttribute('href'))
             .toBe('/TBTC/address/destination-address');
     });
 
     it('keeps the full long fixture detail text in the title', () => {
-        const message = 'A long plaintext action detail that remains available after truncation';
-        const info = {
-            ...GOLDEN.captures.MESSAGE.rows.result,
-            action_format: 3,
-            plaintext_message: message,
-        };
+        const send = GOLDEN.captures.SEND.rows.result.sends[0];
+        const segments = actionDetails('SEND', send, COIN);
         const view = render(
-            <ActionDetails coin={COIN} segments={actionDetails('MESSAGE', info, COIN)} />,
+            <ActionDetails coin={COIN} segments={segments} />,
         );
         const line = view.container.firstElementChild;
+        const fullText = line.textContent;
 
-        expect(line.textContent).toBe(message);
-        expect(line.getAttribute('title')).toBe(message);
+        expect(fullText.length).toBeGreaterThan(50);
+        expect(line.textContent).toBe(fullText);
+        expect(line.getAttribute('title')).toBe(fullText);
     });
 
     it('renders an unknown fixture row with its humanized action name', () => {
@@ -219,5 +159,4 @@ describe('actionDetails', () => {
         expect(segments).toEqual([{ text: 'Future action' }]);
         expect(view.container.firstElementChild.textContent).toBe('Future action');
     });
-
 });

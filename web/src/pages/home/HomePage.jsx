@@ -13,6 +13,7 @@
  ********************************************************************/
 
 import { useEffect, useState } from 'react';
+import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { apiClient } from '../../api/client.js';
 import { btcCoin, NETWORK_LABELS } from '../../api/networks.js';
 import { Card } from '../../parts/Card.jsx';
@@ -21,7 +22,7 @@ import { DataTable } from '../../parts/DataTable.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { StatCard } from '../../parts/StatCard.jsx';
 import { Tag } from '../../parts/Tag.jsx';
-import { ago, amt, int, short } from '../../parts/format.js';
+import { ago, amt, int } from '../../parts/format.js';
 import { PageState } from '../../shell/PageState.jsx';
 import { Search } from '../../shell/Search.jsx';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
@@ -87,8 +88,12 @@ function Chain({ coin }) {
 
 function AddressLink({ coin, value }) {
     return value ? (
-        <a href={`/${coin}/address/${encodeURIComponent(value)}`} title={value}>
-            {short(value)}
+        <a
+            className={styles.addressLink}
+            href={`/${coin}/address/${encodeURIComponent(value)}`}
+            title={value}
+        >
+            <AddressText address={value} fit focusable={false} />
         </a>
     ) : amt(null);
 }
@@ -103,13 +108,17 @@ function BlockList({ rows, legacyBase, viewCoin }) {
                 </a>
             ),
         },
-        { key: 'age', label: 'Age', numeric: true, render: (row) => ago(row.timestamp) },
+        {
+            key: 'age', label: 'Age', numeric: true, render: (row) => (
+                <span className={styles.nowrap}>{ago(row.timestamp)}</span>
+            ),
+        },
     ];
     return (
         <Card title="Latest Blocks" className={styles.listCard}>
             <DataTable
                 caption="Latest Blocks"
-                className={styles.blockTable}
+                className={`${styles.fixedLayout} ${styles.blockTable}`}
                 columns={columns}
                 rows={rows}
                 rowKey={(row) => `${row.coin}:${row.block_index}`}
@@ -148,13 +157,17 @@ function ActionList({ rows, legacyBase, viewCoin }) {
             ),
         },
         { key: 'route', label: 'From / to', render: (row) => <Route row={row} /> },
-        { key: 'age', label: 'Age', numeric: true, render: (row) => ago(row.timestamp) },
+        {
+            key: 'age', label: 'Age', numeric: true, render: (row) => (
+                <span className={styles.nowrap}>{ago(row.timestamp)}</span>
+            ),
+        },
     ];
     return (
         <Card title="Latest Actions" className={styles.listCard}>
             <DataTable
                 caption="Latest Actions"
-                className={styles.actionTable}
+                className={`${styles.fixedLayout} ${styles.actionTable}`}
                 columns={columns}
                 rows={rows}
                 rowKey={(row) => `${row.coin}:${row.action_index}`}

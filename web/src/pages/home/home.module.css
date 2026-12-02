@@ -52,12 +52,42 @@
     min-width: 0;
 }
 
-.blockTable {
-    min-width: 24rem;
+.fixedLayout {
+    min-width: 0;
+    table-layout: fixed;
 }
 
-.actionTable {
-    min-width: 43rem;
+.fixedLayout th,
+.fixedLayout td {
+    overflow: hidden;
+}
+
+.blockTable th:first-child,
+.blockTable td:first-child {
+    width: 32%;
+}
+
+.actionTable th:first-child,
+.actionTable td:first-child {
+    width: 22%;
+}
+
+.actionTable th:nth-child(2),
+.actionTable td:nth-child(2) {
+    width: 16%;
+}
+
+.actionTable th:nth-child(3),
+.actionTable td:nth-child(3) {
+    width: 18%;
+}
+
+.blockTable th:last-child,
+.blockTable td:last-child,
+.actionTable th:last-child,
+.actionTable td:last-child {
+    width: 6rem;
+    white-space: nowrap;
 }
 
 .blockTable caption,
@@ -83,18 +113,30 @@
 
 .amount {
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .route {
-    display: inline-flex;
+    display: grid;
+    width: 100%;
+    min-width: 0;
     align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: var(--xc-space-2);
     white-space: nowrap;
 }
 
 .route > span {
     color: var(--xc-text-muted);
+}
+
+.addressLink {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.nowrap {
+    white-space: nowrap;
 }
 
 .viewAll {
@@ -141,5 +183,15 @@
 
     .listCard {
         padding: var(--xc-space-2);
+    }
+
+    .fixedLayout th,
+    .fixedLayout td {
+        padding-right: var(--xc-space-1);
+        padding-left: var(--xc-space-1);
+    }
+
+    .route {
+        gap: var(--xc-space-1);
     }
 }

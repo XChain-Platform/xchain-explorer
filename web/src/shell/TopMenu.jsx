@@ -150,12 +150,12 @@ function PhoneMenu({ links, menuOpen, onMenuOpenChange }) {
                 ref={triggerRef}
                 type="button"
                 className={styles.phoneTrigger}
+                aria-label="Menu"
                 aria-expanded={open}
                 aria-controls={menuId}
                 onClick={() => setOpen(!open)}
             >
                 <MenuIcon aria-hidden="true" />
-                Menu
             </button>
             {open && (
                 <nav

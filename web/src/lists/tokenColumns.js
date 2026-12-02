@@ -30,14 +30,10 @@ function cells(...definitions) {
     })))
 }
 
-function historyDetailsCell() {
-    const definition = detailsCell('Details')
+function withoutKey(definition) {
     return {
-        ...definition,
-        key: 'action_index',
-        render(row, rowIndex, context) {
-            return definition.render({ ...row }, rowIndex, context)
-        },
+        label: definition.label,
+        render: definition.render,
     }
 }
 
@@ -45,7 +41,7 @@ const TOKEN_HISTORY = cells(
     blockCell('Block'),
     timeCell('Time'),
     actionCell('Action'),
-    historyDetailsCell(),
+    withoutKey(detailsCell('Details')),
 )
 
 export const TOKEN_COLUMNS = Object.freeze({
@@ -53,8 +49,8 @@ export const TOKEN_COLUMNS = Object.freeze({
     holders: cells(
         addressCell('Address', 'address'),
         amountCell('Amount', 'amount'),
-        textCell('Percentage', 'amount'),
-        textCell('Estimated Value', 'address'),
+        withoutKey(textCell('Percentage')),
+        withoutKey(textCell('Estimated Value')),
     ),
     mints: cells(
         blockCell('Block'),

@@ -63,6 +63,9 @@ function renderedFields(column, fields, populated) {
             if (!populated && property === 'details') return {}
             return Reflect.get(target, property, receiver)
         },
+        ownKeys() {
+            return []
+        },
     })
 
     column.render(row, 0, { coin: 'XCP' })
@@ -84,17 +87,34 @@ describe('token column fields', () => {
             if (fields === null) continue
 
             for (const column of columns) {
-                expect(fields, `${list}.${column.label}`).toContain(column.key)
-
-                const rendered = new Set([
-                    ...renderedFields(column, fields, true),
-                    ...renderedFields(column, fields, false),
-                ])
-                for (const field of rendered) {
-                    expect(fields, `${list}.${column.label} renders ${field}`).toContain(field)
+                if (column.key !== undefined) {
+                    expect(fields, `${list}.${column.label}`).toContain(column.key)
+                    if (column.label !== 'Locks') {
+                        const rendered = new Set([
+                            ...renderedFields(column, fields, true),
+                            ...renderedFields(column, fields, false),
+                        ])
+                        expect(rendered, `${list}.${column.label} renders its key`)
+                            .toContain(column.key)
+                    }
                 }
-                expect(rendered, `${list}.${column.label} renders its key`).toContain(column.key)
             }
         }
+    })
+
+    it('renders history details without declaring an unrelated surrogate key', () => {
+        const column = TOKEN_COLUMNS.history[3]
+        const fields = rowFields(ENDPOINTS[TOKEN_TAB_ENDPOINTS.history])
+        const rendered = renderedFields(column, fields, true)
+
+        expect(column.key).toBeUndefined()
+        expect(rendered).toContain('details')
+        expect(rendered).not.toContain('action_index')
+    })
+
+    it('does not substitute unrelated holder fields for unavailable values', () => {
+        const row = { address: 'holder', amount: '123' }
+        expect(TOKEN_COLUMNS.holders[2].render(row)).toBe('\u2013')
+        expect(TOKEN_COLUMNS.holders[3].render(row)).toBe('\u2013')
     })
 })

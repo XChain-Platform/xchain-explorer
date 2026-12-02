@@ -12,12 +12,13 @@ import {
     createElement,
     useCallback,
     useEffect,
+    useId,
     useLayoutEffect,
     useRef,
     useState,
 } from 'react';
-import { Tabs } from '@xchain-wallet/core/ui/Tabs.jsx';
 import { MorePanel } from './MorePanel.jsx';
+import { useDragScroll } from './useDragScroll.js';
 import styles from './parts.module.css';
 
 function itemId(item) {
@@ -78,6 +79,18 @@ export function readStripGeometry(container, tabs) {
     };
 }
 
+export function isTabClear(strip, tab) {
+    const stripBounds = strip.getBoundingClientRect();
+    const tabBounds = tab.getBoundingClientRect();
+    const stripRight = stripBounds.right ?? stripBounds.left + stripBounds.width;
+    const tabRight = tabBounds.right ?? tabBounds.left + tabBounds.width;
+    const startInset = strip.dataset.overflowStart === 'true' ? 24 : 0;
+    const endInset = strip.dataset.overflowEnd === 'true' ? 24 : 0;
+
+    return tabBounds.left >= stripBounds.left + startInset
+        && tabRight <= stripRight - endInset;
+}
+
 export function TabBar(props) {
     const {
         items, value, onChange = () => {}, counts = null,
@@ -87,13 +100,18 @@ export function TabBar(props) {
     const [internalOpen, setInternalOpen] = useState(defaultMoreOpen);
     const [overflow, setOverflow] = useState({ start: false, end: false });
     const stripRef = useRef(null);
+    const localValueRef = useRef(null);
+    const generatedId = useId();
     const open = moreOpen ?? internalOpen;
+    const tabsId = id ?? generatedId;
     const tabs = items.map((item) => tabItem(item, counts));
     const panelItems = items.map((item) => ({
         ...item,
         id: itemId(item),
         label: labelWithoutCount(item.label),
     }));
+
+    useDragScroll(stripRef);
 
     const measureOverflow = useCallback(() => {
         const strip = stripRef.current;
@@ -149,21 +167,53 @@ export function TabBar(props) {
     }, [items]);
 
     useLayoutEffect(() => {
-        scrollToTab(value, 'auto');
-    }, [scrollToTab, value]);
+        if (localValueRef.current === value) {
+            localValueRef.current = null;
+            return;
+        }
 
-    const chooseTab = (nextValue) => {
+        localValueRef.current = null;
+        const index = items.findIndex((item) => itemId(item) === value);
+        const strip = stripRef.current;
+        const tab = strip?.querySelectorAll('[role="tab"]')[index];
+        if (strip && tab && !isTabClear(strip, tab)) scrollToTab(value, 'auto');
+    }, [items, scrollToTab, value]);
+
+    const chooseTab = (nextValue, tab) => {
         setOpen(false);
+        localValueRef.current = nextValue;
         onChange(nextValue);
-        scrollToTab(nextValue);
+        const strip = stripRef.current;
+        if (strip && tab && !isTabClear(strip, tab)) scrollToTab(nextValue);
     };
 
     const chooseFromMore = (item) => {
         const nextValue = itemId(item);
         item.onSelect?.(nextValue);
+        localValueRef.current = nextValue;
         onChange(nextValue);
         setOpen(false);
         scrollToTab(nextValue);
+    };
+
+    const onTabKeyDown = (event, index) => {
+        let nextIndex;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+            nextIndex = (index + 1) % tabs.length;
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+            nextIndex = (index - 1 + tabs.length) % tabs.length;
+        } else if (event.key === 'Home') {
+            nextIndex = 0;
+        } else if (event.key === 'End') {
+            nextIndex = tabs.length - 1;
+        } else {
+            return;
+        }
+
+        event.preventDefault();
+        const nextTab = event.currentTarget.parentElement.children[nextIndex];
+        chooseTab(tabs[nextIndex].id, nextTab);
+        nextTab.focus();
     };
 
     return (
@@ -176,14 +226,30 @@ export function TabBar(props) {
                     data-overflow-start={overflow.start}
                     data-overflow-end={overflow.end}
                 >
-                    <Tabs
-                        items={tabs}
-                        value={value}
-                        onChange={chooseTab}
-                        id={id}
-                        panelId={panelId}
-                        className={styles.tabs}
-                    />
+                    <div role="tablist" id={tabsId} className={styles.tabs}>
+                        {tabs.map((tab, index) => {
+                            const item = items[index];
+                            const selected = tab.id === value;
+                            const controls = tab.controls
+                                ?? (typeof panelId === 'function' ? panelId(item) : panelId);
+                            return (
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    id={`${tabsId}-tab-${tab.id}`}
+                                    aria-selected={selected}
+                                    aria-controls={controls}
+                                    tabIndex={selected ? 0 : -1}
+                                    key={tab.id}
+                                    onClick={(event) => chooseTab(tab.id, event.currentTarget)}
+                                    onKeyDown={(event) => onTabKeyDown(event, index)}
+                                >
+                                    <span aria-hidden="true">{tab.icon}</span>
+                                    <span>{tab.label}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
                 <button
                     type="button"

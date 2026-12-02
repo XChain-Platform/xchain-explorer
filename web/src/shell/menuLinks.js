@@ -12,7 +12,6 @@ import { btcCoin, isCoin, networkOf } from '../ap\x69/networks.js';
 import { DATA_MENU } from './dataMenu.js';
 
 export const NAV_ITEMS = Object.freeze([
-    Object.freeze({ label: 'Home', path: null }),
     Object.freeze({ label: 'Tokens', path: 'tokens' }),
     Object.freeze({ label: 'Actions', path: 'actions' }),
     Object.freeze({ label: 'Markets', path: 'markets' }),

@@ -18,7 +18,7 @@ const LEGACY_BASE = 'https://explorer.xchain.io';
 
 function legacyHrefs(links) {
     return [
-        ...links.nav.slice(1).map(({ href }) => href),
+        ...links.nav.map(({ href }) => href),
         links.history.href,
         ...links.groups.flatMap(({ items }) => items.map(({ href }) => href)),
     ];
@@ -39,7 +39,7 @@ describe('menu links', () => {
         const links = menuLinks({ legacyBase: LEGACY_BASE, network });
 
         expect(menuCoin({ network })).toBe(expectedCoin);
-        expect(links.nav[0].href).toBe(`/${network}`);
+        expect(links.home).toBe(`/${network}`);
         legacyHrefs(links).forEach((href) => {
             expect(href).toContain(`/${expectedCoin}/`);
         });
@@ -52,7 +52,7 @@ describe('menu links', () => {
         const links = menuLinks({ legacyBase: LEGACY_BASE, coin, network: 'mainnet' });
 
         expect(menuCoin({ coin, network: 'mainnet' })).toBe(coin);
-        expect(links.nav[0].href).toBe(`/${expectedNetwork}`);
+        expect(links.home).toBe(`/${expectedNetwork}`);
         legacyHrefs(links).forEach((href) => {
             expect(href).toContain(`/${coin}/`);
         });
@@ -66,7 +66,7 @@ describe('menu links', () => {
         });
 
         expect(menuCoin({ coin: 'XBTC', network: 'testnet' })).toBe('TBTC');
-        expect(links.nav[0].href).toBe('/testnet');
+        expect(links.home).toBe('/testnet');
         legacyHrefs(links).forEach((href) => {
             expect(href).toContain('/TBTC/');
         });
@@ -105,7 +105,6 @@ describe('menu links', () => {
         expect(Object.isFrozen(NAV_ITEMS)).toBe(true);
         expect(Object.isFrozen(links)).toBe(true);
         expect(NAV_ITEMS.map(({ label }) => label)).toEqual([
-            'Home',
             'Tokens',
             'Actions',
             'Markets',

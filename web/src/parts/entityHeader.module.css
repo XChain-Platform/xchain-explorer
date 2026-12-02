@@ -63,6 +63,7 @@
 
 .sheet > dl {
     padding: 0 var(--xc-space-3);
+    align-content: start;
 }
 
 .sheet > dl + dl {

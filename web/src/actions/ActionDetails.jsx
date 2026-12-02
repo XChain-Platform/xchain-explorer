@@ -10,7 +10,7 @@
 
 import { Fragment } from 'react';
 import { Tag } from '../parts/Tag.jsx';
-import { amt } from '../parts/format.js';
+import { amt, short } from '../parts/format.js';
 import styles from './actionDetails.module.css';
 
 function has(segment, key) {
@@ -59,7 +59,15 @@ function renderSegment(segment, coin, key, badgeGap) {
     }
     if (has(segment, 'address')) {
         const address = segmentText(segment);
-        return <a key={key} href={`/${coin}/address/${encodeURIComponent(address)}`}>{address}</a>;
+        return (
+            <a
+                key={key}
+                href={`/${coin}/address/${encodeURIComponent(address)}`}
+                title={address}
+            >
+                {short(address, 10, 8)}
+            </a>
+        );
     }
     if (has(segment, 'tx')) {
         const tx = segmentText(segment);

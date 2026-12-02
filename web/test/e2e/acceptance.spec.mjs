@@ -15,12 +15,9 @@
 import { test, expect } from '@playwright/test';
 import { dollarWithin, normalizeColor } from './acceptanceChecks.mjs';
 
-function firstRow(body) {
-    if (Array.isArray(body)) return body[0] ?? null;
-    return body?.data?.[0] ?? body?.tokens?.[0] ?? body?.results?.[0] ?? null;
-}
+export { dollarWithin };
 
-function tokenOwner(token) {
+export function tokenOwner(token) {
     return token?.owner ?? token?.info?.owner ?? token?.address ?? null;
 }
 
@@ -43,13 +40,13 @@ test.describe('Preview acceptance', () => {
     });
 
     test('Mainnet confirmed balance carries a dollar value', async ({ page, request }, testInfo) => {
-        const [tokensResponse, networkResponse] = await Promise.all([
-            request.get('/BTC/api/tokens?limit=1'),
+        const [tokenResponse, networkResponse] = await Promise.all([
+            request.get('/BTC/api/token/XCHAIN'),
             request.get('/BTC/api/network'),
         ]);
-        expect(tokensResponse.ok()).toBe(true);
+        expect(tokenResponse.ok()).toBe(true);
         expect(networkResponse.ok()).toBe(true);
-        const token = firstRow(await tokensResponse.json());
+        const token = await tokenResponse.json();
         const owner = tokenOwner(token);
         expect(owner).toBeTruthy();
         const network = await networkResponse.json();

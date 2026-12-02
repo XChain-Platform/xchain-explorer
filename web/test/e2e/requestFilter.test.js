@@ -45,6 +45,7 @@ const {
   shouldCountConsoleMessage,
   shouldCountFailedRequest,
 } = await import('./routes.spec.mjs');
+const { dollarWithin, tokenOwner } = await import('./acceptance.spec.mjs');
 
 const origin = 'https://explorer-beta.xchain.io';
 const mainFrame = {};
@@ -60,6 +61,24 @@ function request(url, frame = mainFrame) {
     url: () => url,
   };
 }
+
+describe('acceptance data helpers', () => {
+  it('reads the owner from a token detail payload', () => {
+    expect(tokenOwner({ owner: '1XChainOwner' })).toBe('1XChainOwner');
+  });
+
+  it('returns null for a token list row without an owner', () => {
+    expect(tokenOwner({ tick: 'ZZZZZZZZZZZZ', supply: '0' })).toBeNull();
+  });
+
+  it('accepts an exact zero dollar value for a zero balance', () => {
+    expect(dollarWithin('$0.00', 0, 59408).ok).toBe(true);
+  });
+
+  it('rejects a nonzero dollar value for a zero balance', () => {
+    expect(dollarWithin('$1.00', 0, 59408).ok).toBe(false);
+  });
+});
 
 describe('route expectation snapshots', () => {
   it('allows slow live API reads to finish before checking route readiness', () => {

@@ -207,7 +207,21 @@ function strictRequestProblems(attempts) {
 
 async function waitForRateGate(page) {
     const wait = Math.max(rateGate.resetUntil, rateGate.retryUntil) - Date.now();
-    if (wait > 0) await page.waitForTimeout(wait);
+    if (wait > 0) {
+        const testInfo = test.info();
+        testInfo.setTimeout(rateGateTimeout(testInfo.timeout, wait));
+        await page.waitForTimeout(wait);
+    }
+}
+
+export function rateGateTimeout(currentTimeout, waitMs) {
+    const maximumWait = 120000;
+    if (waitMs > maximumWait) {
+        throw new Error(
+            `RateLimit-Reset wait of ${waitMs} ms exceeds the ${maximumWait} ms cap`,
+        );
+    }
+    return currentTimeout + waitMs + 30000;
 }
 
 async function settle(page) {

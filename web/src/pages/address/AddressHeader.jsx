@@ -20,6 +20,7 @@ import { ChainChip } from '../../parts/ChainChip.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { ago, amt, int } from '../../parts/format.js';
+import entityStyles from '../../parts/entityHeader.module.css';
 import { NETWORK_LABELS, baseOf, networkOf } from '../../api/networks.js';
 import { addressSheet } from './addressSheet.js';
 import styles from './address.module.css';
@@ -110,12 +111,12 @@ export function AddressHeader({ coin, address, info, network, historyFirst = nul
     const sheet = addressSheet(info, historyFirst);
 
     return (
-        <Card className={styles.headerCard}>
-            <div className={styles.headerShell}>
-                <div className={styles.qrBox}><QrCode value={address} /></div>
-                <div className={styles.headerMain}>
-                    <HeaderLine title={address} sub="Address" className={styles.identity} />
-                    <div className={styles.sheet}>
+        <Card className={entityStyles.card}>
+            <div className={entityStyles.shell}>
+                <div className={entityStyles.art}><QrCode value={address} /></div>
+                <div className={entityStyles.main}>
+                    <HeaderLine title={address} sub="Address" className={entityStyles.identity} />
+                    <div className={entityStyles.sheet}>
                         <SheetRows rows={renderedRows(sheet.left, coin, network)} />
                         <SheetRows rows={renderedRows(sheet.right, coin, network)} />
                     </div>

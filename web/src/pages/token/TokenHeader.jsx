@@ -19,6 +19,7 @@ import { Card } from '../../parts/Card.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { amt } from '../../parts/format.js';
+import entityStyles from '../../parts/entityHeader.module.css';
 import { hasTrades, marketSide, padlock, tokenTitle } from './loadToken.js';
 import styles from './token.module.css';
 
@@ -123,18 +124,18 @@ export function TokenHeader({ token, network, market = null, tis = null, imageUr
     ];
 
     return (
-        <Card className={styles.headerCard}>
-            <div className={styles.tokenShell}>
-                <div className={styles.tokenArt}>
+        <Card className={entityStyles.card}>
+            <div className={entityStyles.shell}>
+                <div className={entityStyles.art}>
                     <AssetMark
                         chainId={descriptor.id}
                         tick={tick}
                         imageUrl={imageUrl || fallbackImage}
                     />
                 </div>
-                <div className={styles.tokenMain}>
-                    <HeaderLine title={title.title} sub={title.sub} className={styles.title} />
-                    <div className={styles.headerSheet}>
+                <div className={entityStyles.main}>
+                    <HeaderLine title={title.title} sub={title.sub} className={entityStyles.identity} />
+                    <div className={entityStyles.sheet}>
                         <SheetRows rows={leftRows} />
                         <SheetRows rows={MarketRows({ token, network, market })} />
                     </div>

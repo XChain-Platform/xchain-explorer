@@ -1,0 +1,265 @@
+/*********************************************************************
+ *
+ * Copyright © 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ *
+ ********************************************************************/
+
+import { readFile } from 'node:fs/promises';
+import { test, expect } from '@playwright/test';
+import {
+    consoleProblems,
+    layoutProblems,
+    sheetProblems,
+} from './pageHealth.mjs';
+import { pageWaitMs, retryAfterMs } from './rateLimit.mjs';
+import { classifyRequest } from './requestMatch.mjs';
+import { normalizeColor } from './acceptanceChecks.mjs';
+
+const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
+const TRANSACTION = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9';
+const COINS = new Set(['BTC', 'DOGE', 'LTC', 'TBTC', 'TDOGE', 'TLTC', 'RBTC', 'RDOGE', 'RLTC']);
+const NAV_ITEMS = ['Home', 'Tokens', 'Actions', 'Markets', 'Validators'];
+const TOKEN_MORE = [
+    'Fees', 'Orders', 'Bridge transfers', 'Markets', 'Airdrops', 'Callbacks',
+    'Destroys', 'Dispensers', 'Dispenses', 'Dividends', 'Files', 'Order matches',
+    'Swaps', 'Swap matches', 'Sleeps', 'Links', 'Prices', 'Subtokens',
+];
+const dataMenuSource = await readFile(new URL('../../src/shell/dataMenu.js', import.meta.url), 'utf8');
+const DATA_ITEMS = [...dataMenuSource.matchAll(/\{\s*label: '([^']+)',\s*path:/g)]
+    .map((match) => match[1]);
+const MENU_ITEMS = [...NAV_ITEMS, ...DATA_ITEMS, 'API', 'About'];
+const endpoints = JSON.parse(await readFile(
+    new URL('../../src/api/endpoints.json', import.meta.url),
+    'utf8',
+));
+const { exceptions: endpointExceptions, ...templates } = endpoints;
+const requestRules = {
+    templates,
+    exceptions: Object.values(endpointExceptions),
+    isCoin: (value) => COINS.has(value),
+};
+const rateGate = { resetUntil: 0, retryUntil: 0 };
+
+const ROUTES = [
+    {
+        name: 'Testnet home', path: '/testnet', ready: 'XChain Testnet Explorer',
+        labels: ['XCHAIN price', 'Actions', 'Tokens', 'Latest blocks', 'Fees', 'Latest Blocks', 'Latest Actions'],
+    },
+    {
+        name: 'search XCHAIN', path: '/testnet/search/XCHAIN', ready: 'Search results for',
+        labels: ['XCHAIN'],
+    },
+    {
+        name: 'VELVETDUCK token', path: '/TDOGE/token/VELVETDUCK', ready: 'VELVETDUCK',
+        interactive: true, mobileSheets: true,
+        labels: ['Blockchain', 'Current supply', 'Max supply', 'Owner', 'Market cap', 'Price', 'Floor', '24h volume'],
+    },
+    {
+        name: 'XCHAIN token', path: '/TBTC/token/XCHAIN', ready: 'XCHAIN',
+        labels: ['Blockchain', 'Current supply', 'Max supply', 'Owner', 'Market cap', 'Price', 'Floor', '24h volume'],
+    },
+    {
+        name: 'TBTC address', path: `/TBTC/address/${ADDRESS}`, ready: ADDRESS,
+        labels: ['Blockchain', 'Confirmed balance', 'Pending', 'Estimated value', 'Total received', 'Confirmed UTXOs', 'Address type', 'Last activity'],
+    },
+    {
+        name: 'TBTC transaction', path: `/TBTC/tx/${TRANSACTION}`, ready: 'Transaction',
+        labels: ['Overview', 'Technical data', 'Actions', 'Transaction hash', 'Status', 'Block', 'Time', 'Source'],
+    },
+];
+
+function requestKey(request) {
+    return JSON.stringify([request.method(), request.url(), request.postData()]);
+}
+
+function beginHealth(page) {
+    const state = { attempts: [], byRequest: new WeakMap(), messages: [], responses: [], requests: [] };
+    page.on('request', (request) => {
+        const attempt = { key: requestKey(request), url: request.url(), startedAt: Date.now() };
+        state.attempts.push(attempt);
+        state.byRequest.set(request, attempt);
+        state.requests.push(request.url());
+    });
+    page.on('requestfailed', (request) => {
+        const attempt = state.byRequest.get(request);
+        if (attempt) attempt.status = 0;
+        state.responses.push({ url: request.url(), status: 0 });
+    });
+    page.on('response', (response) => recordResponse(state, response));
+    page.on('console', (message) => {
+        const location = message.location();
+        const text = message.text();
+        state.messages.push({
+            type: message.type(),
+            text,
+            url: text.includes('status of 429')
+                ? state.last429Url || location.url
+                : location.url,
+        });
+    });
+    return state;
+}
+
+function recordResponse(state, response) {
+    const status = response.status();
+    const attempt = state.byRequest.get(response.request());
+    const headers = response.headers();
+    if (attempt) {
+        attempt.status = status;
+        attempt.responseAt = Date.now();
+        attempt.retryAfter = retryAfterMs(headers, attempt.responseAt);
+    }
+    state.responses.push({ url: response.url(), status });
+    const wait = pageWaitMs(headers);
+    if (wait > 0) rateGate.resetUntil = Math.max(rateGate.resetUntil, Date.now() + wait);
+    if (status === 429) {
+        const retry = retryAfterMs(headers);
+        if (retry !== null) rateGate.retryUntil = Math.max(rateGate.retryUntil, Date.now() + retry);
+        state.last429Url = response.url();
+    }
+}
+
+function retryFor(attempts, index) {
+    const failed = attempts[index];
+    if (failed.retryAfter === null || !Number.isFinite(failed.responseAt)) return null;
+    const earliest = failed.responseAt + failed.retryAfter;
+    return attempts.slice(index + 1).find((attempt) => (
+        attempt.key === failed.key
+        && attempt.startedAt >= earliest
+        && attempt.status >= 200
+        && attempt.status <= 399
+    ));
+}
+
+function strictRequestProblems(attempts) {
+    return attempts.flatMap((attempt, index) => {
+        if (attempt.status === 429 && retryFor(attempts, index)) return [];
+        if (!(typeof attempt.status === 'number' && attempt.status >= 100)) {
+            return [`failed ${attempt.url}`];
+        }
+        if (attempt.status >= 400) return [`${attempt.status} ${attempt.url}`];
+        return [];
+    });
+}
+
+async function waitForRateGate(page) {
+    const wait = Math.max(rateGate.resetUntil, rateGate.retryUntil) - Date.now();
+    if (wait > 0) await page.waitForTimeout(wait);
+}
+
+async function settle(page) {
+    await page.waitForLoadState('domcontentloaded');
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(250);
+}
+
+async function assertDesktopHeader(page) {
+    const header = page.locator('header');
+    await expect(header.getByRole('button', { name: 'Data' })).toBeVisible();
+    await expect(header.getByRole('link', { name: 'API', exact: true })).toBeVisible();
+    await expect(header.getByRole('link', { name: 'About', exact: true })).toBeVisible();
+}
+
+async function assertMoreSheet(page) {
+    await page.getByRole('tab', { name: /^More/ }).click();
+    const menu = page.getByRole('menu', { name: 'More tabs' });
+    await expect(menu).toBeVisible();
+    const shown = await menu.getByRole('menuitem').allTextContents();
+    expect(sheetProblems('More', TOKEN_MORE, shown)).toEqual([]);
+    expect(shown).toHaveLength(TOKEN_MORE.length);
+    await page.getByRole('tab', { name: /^More/ }).click();
+}
+
+async function assertMenuSheet(page) {
+    await page.locator('header').getByRole('button', { name: 'Menu' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Menu' });
+    await expect(sheet).toBeVisible();
+    const shown = await sheet.locator('a').allTextContents();
+    expect(sheetProblems('Menu', MENU_ITEMS, shown)).toEqual([]);
+    expect(shown).toHaveLength(MENU_ITEMS.length);
+    await sheet.getByRole('button', { name: 'Close' }).click();
+}
+
+async function interact(page, route, width) {
+    if (route.interactive) {
+        const load = page.getByRole('button', { name: 'Load interactive content' });
+        await expect(load).toBeVisible();
+        await load.click();
+        await expect(page.getByTitle('Interactive content')).toBeVisible();
+    }
+    if (width === 390 && route.mobileSheets) {
+        await assertMoreSheet(page);
+        await assertMenuSheet(page);
+    }
+}
+
+async function assertPageHealth(page, state, width) {
+    const dimensions = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+    }));
+    const tabLabels = await page.getByRole('tab').allTextContents();
+    const problems = [
+        ...strictRequestProblems(state.attempts),
+        ...consoleProblems(state.messages, state.responses),
+        ...layoutProblems({ width, ...dimensions, tabLabels }),
+    ];
+    const origin = new URL(page.url()).origin;
+    const unmatched = state.requests.filter((url) => (
+        classifyRequest(url, { origin, ...requestRules }).kind === 'unmatched'
+    ));
+    expect(problems, problems.join('\n')).toEqual([]);
+    expect(unmatched, `Requests outside endpoints.json:\n${unmatched.join('\n')}`).toEqual([]);
+}
+
+async function visitRoute(page, route, width, testInfo) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const health = beginHealth(page);
+    await waitForRateGate(page);
+    await page.goto(route.path);
+    const main = page.locator('main');
+    await expect(main).toContainText(route.ready);
+    for (const label of route.labels) await expect(main).toContainText(label);
+    if (width === 1280) await assertDesktopHeader(page);
+    await interact(page, route, width);
+    await settle(page);
+    await assertPageHealth(page, health, width);
+    const slug = route.name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    await page.screenshot({ path: testInfo.outputPath(`${slug}-${width}.png`), fullPage: true });
+}
+
+test.describe('Explorer routes', () => {
+    test.describe.configure({ mode: 'serial' });
+    for (const width of [1280, 390]) {
+        for (const route of ROUTES) {
+            test(`${route.name} at ${width}px`, async ({ page }, testInfo) => {
+                await visitRoute(page, route, width, testInfo);
+            });
+        }
+    }
+
+    test('midnight theme applies --xc-bg', async ({ page }, testInfo) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        const health = beginHealth(page);
+        await waitForRateGate(page);
+        await page.goto('/testnet?theme=midnight');
+        await expect(page.locator('html')).toHaveAttribute('data-xc-theme', /light|dark/);
+        const theme = await page.evaluate(() => fetch('/themes/midnight.json').then((response) => response.json()));
+        const result = await page.evaluate(() => ({
+            mode: document.documentElement.dataset.xcTheme,
+            color: getComputedStyle(document.documentElement).getPropertyValue('--xc-bg'),
+        }));
+        expect(normalizeColor(result.color)).toBe(normalizeColor(theme.modes[result.mode].tokens['--xc-bg']));
+        await settle(page);
+        await assertPageHealth(page, health, 1280);
+        await page.screenshot({ path: testInfo.outputPath('midnight-theme.png'), fullPage: true });
+    });
+});

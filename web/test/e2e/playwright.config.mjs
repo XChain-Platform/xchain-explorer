@@ -16,21 +16,31 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DEFAULT_BASE_URL = 'http://127.0.0.1:4173';
+const ROUTE_SPEC = /routes\.spec\.mjs$/;
+const ACCEPTANCE_SPEC = /acceptance\.spec\.mjs$/;
+const PREVIEW_COMMAND = [
+    'node web/tools/run.mjs build',
+    'node web/tools/run.mjs preview --host 127.0.0.1 --port 4173 --strictPort',
+].join(' && ');
+
+function externalBaseURL(env) {
+    if (typeof env.E2E_BASE !== 'string') return null;
+    return env.E2E_BASE.trim().replace(/\/+$/, '') || null;
+}
+
+function acceptanceRequested(argv) {
+    return argv.some((argument) => {
+        const value = String(argument).replaceAll('\\', '/');
+        return value === '--acceptance' || value.endsWith('/acceptance.spec.mjs');
+    });
+}
 
 export function e2eConfig({ env = {}, argv = [], configDir }) {
-    const hasExternalBase = typeof env.E2E_BASE === 'string'
-        && env.E2E_BASE.length > 0;
-    const baseURL = hasExternalBase
-        ? env.E2E_BASE.replace(/\/+$/, '')
-        : DEFAULT_BASE_URL;
-    const acceptance = argv.some((argument) => (
-        String(argument).endsWith('acceptance.spec.mjs')
-    ));
+    const externalBase = externalBaseURL(env);
+    const baseURL = externalBase ?? DEFAULT_BASE_URL;
     const config = {
         testDir: configDir,
-        testMatch: acceptance
-            ? /acceptance\.spec\.mjs$/
-            : /routes\.spec\.mjs$/,
+        testMatch: acceptanceRequested(argv) ? ACCEPTANCE_SPEC : ROUTE_SPEC,
         workers: 1,
         fullyParallel: false,
         outputDir: join(configDir, 'results'),
@@ -38,9 +48,9 @@ export function e2eConfig({ env = {}, argv = [], configDir }) {
         use: { baseURL },
     };
 
-    if (!hasExternalBase) {
+    if (!externalBase) {
         config.webServer = {
-            command: 'node web/tools/run.mjs build && node web/tools/run.mjs preview --host 127.0.0.1 --port 4173 --strictPort',
+            command: PREVIEW_COMMAND,
             cwd: resolve(configDir, '../../..'),
             url: `${DEFAULT_BASE_URL}/`,
             reuseExistingServer: false,

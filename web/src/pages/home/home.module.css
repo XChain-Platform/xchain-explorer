@@ -74,12 +74,12 @@
 
 .actionTable th:nth-child(2),
 .actionTable td:nth-child(2) {
-    width: 16%;
+    width: 14%;
 }
 
 .actionTable th:nth-child(3),
 .actionTable td:nth-child(3) {
-    width: 18%;
+    width: 16%;
 }
 
 .blockTable th:last-child,
@@ -112,16 +112,23 @@
 }
 
 .amount {
+    display: flex;
+    min-width: 0;
     font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
+}
+
+.amountToken {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .route {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
     width: 100%;
     min-width: 0;
     align-items: center;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: var(--xc-space-2);
     white-space: nowrap;
 }
@@ -131,8 +138,15 @@
 }
 
 .addressLink {
-    min-width: 0;
+    display: block;
+    min-width: 9ch;
+    flex: 1 1 9ch;
     overflow: hidden;
+}
+
+.missingAddress {
+    min-width: 9ch;
+    flex: 1 1 9ch;
 }
 
 .nowrap {
@@ -193,5 +207,15 @@
 
     .route {
         gap: var(--xc-space-1);
+    }
+
+    .actionTable th:first-child,
+    .actionTable td:first-child {
+        width: 20%;
+    }
+
+    .actionTable th:last-child,
+    .actionTable td:last-child {
+        width: 4.5rem;
     }
 }

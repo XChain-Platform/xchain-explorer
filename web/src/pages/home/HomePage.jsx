@@ -108,7 +108,7 @@ function AddressLink({ coin, value }) {
         >
             <AddressText address={value} fit focusable={false} />
         </a>
-    ) : amt(null);
+    ) : <span className={styles.missingAddress}>{amt(null)}</span>;
 }
 
 function BlockList({ rows, legacyBase, viewCoin }) {
@@ -163,9 +163,15 @@ function ActionList({ rows, legacyBase, viewCoin }) {
         },
         {
             key: 'amount', label: 'Amount', render: (row) => (
-                <span className={styles.amount}>
+                <span className={`${styles.amount} ${styles.nowrap}`}>
                     {amt(row.action === 'ISSUE' ? null : row.amount)}{' '}
-                    <a href={`/${row.coin}/token/${encodeURIComponent(row.tick)}`}>{row.tick}</a>
+                    <a
+                        className={styles.amountToken}
+                        href={`/${row.coin}/token/${encodeURIComponent(row.tick)}`}
+                        title={row.tick}
+                    >
+                        {row.tick}
+                    </a>
                 </span>
             ),
         },

@@ -8,28 +8,170 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { columns } from './columnLabels.js'
+import {
+    actionCell,
+    addressCell,
+    amountCell,
+    blockCell,
+    detailsCell,
+    locksCell,
+    textCell,
+    timeCell,
+    tokenCell,
+} from './cells.jsx'
 
-const TOKEN_HISTORY = columns('Block', 'Time', 'Action', 'Details')
+function cells(...definitions) {
+    return Object.freeze(definitions.map((definition, columnIndex) => Object.freeze({
+        ...definition,
+        render(row, rowIndex, context) {
+            if (Array.isArray(row)) return row[columnIndex]
+            return definition.render(row, rowIndex, context)
+        },
+    })))
+}
+
+function withoutKey(definition) {
+    return {
+        label: definition.label,
+        render: definition.render,
+    }
+}
+
+const TOKEN_HISTORY = cells(
+    blockCell('Block'),
+    timeCell('Time'),
+    actionCell('Action'),
+    withoutKey(detailsCell('Details')),
+)
 
 export const TOKEN_COLUMNS = Object.freeze({
     history: TOKEN_HISTORY,
-    holders: columns('Address', 'Amount', 'Percentage', 'Estimated Value'),
-    mints: columns('Block', 'Time', 'Source', 'Token', 'Amount'),
-    sends: columns('Block', 'Time', 'Source', 'Token', 'Amount', 'Destination'),
-    issues: columns('Block', 'Time', 'Source', 'Token', 'Max Supply', 'Max Mint', 'Locks'),
-    orders: columns('Block', 'Time', 'Source', 'Give Token', 'Give Amount', 'Get Token', 'Get Amount'),
-    markets: columns('Market', 'Last Price', 'Ask', 'Bid', '24h Volume', '24h Change'),
-    airdrops: columns('Block', 'Time', 'Source', 'Token', 'Amount', 'Memo'),
-    callbacks: columns('Block', 'Time', 'Source', 'Token', 'Callback Token', 'Quantity'),
-    destroys: columns('Block', 'Time', 'Source', 'Token', 'Quantity'),
-    dispensers: columns('Block', 'Time', 'Source', 'Dispensing', 'Cost'),
-    dispenses: columns('Block', 'Time', 'Destination', 'Dispensed', 'Paid'),
-    dividends: columns('Block', 'Time', 'Source', 'Token', 'Dividend Token', 'Amount Per Unit'),
-    files: columns('Block', 'Time', 'Source', 'Name', 'Type', 'Title'),
-    swaps: columns('Block', 'Time', 'Source', 'Give Token', 'Give Amount', 'Get Token', 'Get Amount'),
-    sleeps: columns('Block', 'Time', 'Source', 'Type', 'Token', 'Resume Block'),
-    subtokens: columns('Block', 'Time', 'Token', 'Total Supply', 'Max Supply', 'Max Mint', 'Locks'),
+    holders: cells(
+        addressCell('Address', 'address'),
+        amountCell('Amount', 'amount'),
+        withoutKey(textCell('Percentage')),
+        withoutKey(textCell('Estimated Value')),
+    ),
+    mints: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Source', 'source'),
+        tokenCell('Token', 'tick'),
+        amountCell('Amount', 'amount'),
+    ),
+    sends: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Source', 'source'),
+        tokenCell('Token', 'tick'),
+        amountCell('Amount', 'amount'),
+        addressCell('Destination', 'destination'),
+    ),
+    issues: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Source', 'source'),
+        tokenCell('Token', 'tick'),
+        amountCell('Max Supply', 'max_supply'),
+        amountCell('Max Mint', 'max_mint'),
+        { ...locksCell('Locks'), key: 'lock_max_supply' },
+    ),
+    orders: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Source', 'source'),
+        tokenCell('Give Token', 'give_tick', 'give_coin'),
+        amountCell('Give Amount', 'give_amount'),
+        tokenCell('Get Token', 'get_tick', 'get_coin'),
+        amountCell('Get Amount', 'get_amount'),
+    ),
+    markets: cells(
+        textCell('Market', 'tick1'),
+        textCell('Last Price', 'tick1_price'),
+        textCell('Ask', 'tick1_ask'),
+        textCell('Bid', 'tick1_bid'),
+        textCell('24h Volume', 'tick2_24hr_volume'),
+        textCell('24h Change', 'tick1_24hr_change'),
+    ),
+    airdrops: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Source', 'source'),
+        tokenCell('Token', 'tick'),
+        amountCell('Amount', 'amount'),
+        textCell('Memo', 'memo'),
+    ),
+    callbacks: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Source', 'source'),
+        tokenCell('Token', 'tick'),
+        tokenCell('Callback Token', 'callback_tick'),
+        amountCell('Quantity', 'callback_amount'),
+    ),
+    destroys: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Source', 'source'),
+        tokenCell('Token', 'tick'),
+        amountCell('Quantity', 'amount'),
+    ),
+    dispensers: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Source', 'source'),
+        amountCell('Dispensing', 'give_amount'),
+        amountCell('Cost', 'get_amount'),
+    ),
+    dispenses: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Destination', 'destination'),
+        amountCell('Dispensed', 'give_amount'),
+        amountCell('Paid', 'get_amount'),
+    ),
+    dividends: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Source', 'source'),
+        tokenCell('Token', 'tick'),
+        tokenCell('Dividend Token', 'dividend_tick'),
+        amountCell('Amount Per Unit', 'amount'),
+    ),
+    files: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Source', 'source'),
+        textCell('Name', 'name'),
+        textCell('Type', 'type'),
+        textCell('Title', 'title'),
+    ),
+    swaps: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Source', 'source'),
+        tokenCell('Give Token', 'give_tick', 'give_coin'),
+        amountCell('Give Amount', 'give_amount'),
+        tokenCell('Get Token', 'get_tick', 'get_coin'),
+        amountCell('Get Amount', 'get_amount'),
+    ),
+    sleeps: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        addressCell('Source', 'source'),
+        textCell('Type', 'type'),
+        tokenCell('Token', 'tick'),
+        textCell('Resume Block', 'resume_block'),
+    ),
+    subtokens: cells(
+        blockCell('Block'),
+        timeCell('Time'),
+        tokenCell('Token', 'tick'),
+        amountCell('Total Supply', 'supply'),
+        amountCell('Max Supply', 'max_supply'),
+        amountCell('Max Mint', 'max_mint'),
+        { ...locksCell('Locks'), key: 'lock_max_supply' },
+    ),
     fees: TOKEN_HISTORY,
     'bridge-transfers': TOKEN_HISTORY,
     order_matches: TOKEN_HISTORY,

@@ -65,10 +65,16 @@ function FooterColumn({ heading, links }) {
 export function Footer({ network, coin = null, legacyBase = '' }) {
     const menu = menuLinks({ legacyBase, coin, network });
     const explorerLinks = menu
-        ? [...menu.nav, menu.api, menu.about].map((link) => ({
-            ...link,
-            icon: navIcon(link.label),
-        }))
+        ? [
+            { label: 'Home', href: menu.home, icon: navIcon('Home') },
+            ...menu.nav
+                .filter(({ label }) => label !== 'Home')
+                .map((link) => ({ ...link, icon: navIcon(link.label) })),
+            ...[menu.api, menu.about].map((link) => ({
+                ...link,
+                icon: navIcon(link.label),
+            })),
+        ]
         : [];
     const base = legacyBase.replace(/\/$/, '');
     const legalLinks = [

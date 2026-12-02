@@ -8,8 +8,10 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { Menu as MenuIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { DATA_MENU } from './dataMenu.js';
+import { navIcon } from './navIcons.js';
 import styles from './topMenu.module.css';
 
 const PHONE_QUERY = '(max-width: 720px)';
@@ -81,6 +83,9 @@ function DataColumns({ links, idPrefix }) {
 function DesktopMenu({ links }) {
     const [open, setOpen] = useState(false);
     const menuId = useId();
+    const DataIcon = navIcon('Data');
+    const ApiIcon = navIcon('API');
+    const AboutIcon = navIcon('About');
 
     return (
         <div className={styles.desktopMenu}>
@@ -91,13 +96,20 @@ function DesktopMenu({ links }) {
                 aria-controls={menuId}
                 onClick={() => setOpen((shown) => !shown)}
             >
+                <DataIcon aria-hidden="true" />
                 Data
             </button>
             <div id={menuId} className={styles.megaMenu} hidden={!open}>
                 <DataColumns links={links} idPrefix={menuId} />
             </div>
-            <a className={styles.menuLink} href={links.api.href}>{links.api.label}</a>
-            <a className={styles.menuLink} href={links.about.href}>{links.about.label}</a>
+            <a className={styles.menuLink} href={links.api.href}>
+                <ApiIcon aria-hidden="true" />
+                {links.api.label}
+            </a>
+            <a className={styles.menuLink} href={links.about.href}>
+                <AboutIcon aria-hidden="true" />
+                {links.about.label}
+            </a>
         </div>
     );
 }
@@ -107,6 +119,7 @@ function PhoneMenu({ links, menuOpen, onMenuOpenChange }) {
     const [panelTop, setPanelTop] = useState(0);
     const triggerRef = useRef(null);
     const menuId = useId();
+    const DataIcon = navIcon('Data');
     const controlled = typeof menuOpen === 'boolean';
     const open = controlled ? menuOpen : internalOpen;
 
@@ -141,6 +154,7 @@ function PhoneMenu({ links, menuOpen, onMenuOpenChange }) {
                 aria-controls={menuId}
                 onClick={() => setOpen(!open)}
             >
+                <MenuIcon aria-hidden="true" />
                 Menu
             </button>
             {open && (
@@ -152,15 +166,31 @@ function PhoneMenu({ links, menuOpen, onMenuOpenChange }) {
                     onClick={closeFromLink}
                 >
                     <div className={styles.phoneNav}>
-                        {links.nav.map((item) => (
-                            <a key={item.label} href={item.href}>{item.label}</a>
-                        ))}
+                        {links.nav.map((item) => {
+                            const Icon = navIcon(item.label);
+                            return (
+                                <a key={item.label} href={item.href}>
+                                    <Icon aria-hidden="true" />
+                                    {item.label}
+                                </a>
+                            );
+                        })}
                     </div>
-                    <h2 className={styles.dataHeading}>Data</h2>
+                    <h2 className={styles.dataHeading}>
+                        <DataIcon aria-hidden="true" />
+                        Data
+                    </h2>
                     <DataColumns links={links} idPrefix={menuId} />
                     <div className={styles.phoneMeta}>
-                        <a href={links.api.href}>{links.api.label}</a>
-                        <a href={links.about.href}>{links.about.label}</a>
+                        {[links.api, links.about].map((item) => {
+                            const Icon = navIcon(item.label);
+                            return (
+                                <a key={item.label} href={item.href}>
+                                    <Icon aria-hidden="true" />
+                                    {item.label}
+                                </a>
+                            );
+                        })}
                     </div>
                 </nav>
             )}

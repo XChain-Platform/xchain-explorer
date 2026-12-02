@@ -14,7 +14,6 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Footer } from '../../src/shell/Footer.jsx';
 import { Header } from '../../src/shell/Header.jsx';
-import { NetworkSwitch } from '../../src/shell/NetworkSwitch.jsx';
 import { PageState } from '../../src/shell/PageState.jsx';
 import { Search } from '../../src/shell/Search.jsx';
 import { SearchResults } from '../../src/shell/SearchResults.jsx';
@@ -47,14 +46,15 @@ describe('explorer shell', () => {
             'Home', 'Tokens', 'Actions', 'Markets', 'Validators',
         ]);
         expect(screen.getByRole('searchbox')).toBeTruthy();
-        expect(screen.getByRole('radiogroup', { name: 'Network' })).toBeTruthy();
-        expect(screen.getByText('EN')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
+        expect(screen.queryByRole('radiogroup', { name: 'Network' })).toBeNull();
+        expect(screen.queryByText('EN')).toBeNull();
         expect(screen.getByText(
             '© 2025–2026 Dankest, LLC. All rights reserved. XChain is a trademark of Dankest, LLC.',
         )).toBeTruthy();
     });
 
-    it('remembers a network pick and goes to its unified home', () => {
+    it('remembers a network pick from settings and goes to its unified home', () => {
         const values = new Map();
         const storage = {
             getItem: (key) => values.get(key) ?? null,
@@ -62,14 +62,16 @@ describe('explorer shell', () => {
         };
         const navigate = vi.fn();
         render(
-            <NetworkSwitch
+            <Header
                 network="testnet"
                 storage={storage}
                 navigate={navigate}
             />,
         );
 
-        fireEvent.click(screen.getByRole('radio', { name: 'Regtest' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        fireEvent.click(screen.getByRole('combobox', { name: 'Network' }));
+        fireEvent.click(screen.getByRole('option', { name: 'Regtest' }));
         expect(values.get(NETWORK_STORAGE_KEY)).toBe('regtest');
         expect(navigate).toHaveBeenCalledWith('/regtest');
     });

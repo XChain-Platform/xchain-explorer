@@ -18,6 +18,9 @@
 
 .menuLink,
 .phoneTrigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--xc-space-2);
     border: 0;
     border-radius: var(--xc-radius-md);
     padding: 6px 10px;
@@ -27,6 +30,16 @@
     font-weight: 500;
     text-decoration: none;
     cursor: pointer;
+}
+
+.menuLink svg,
+.phoneTrigger svg,
+.phoneNav svg,
+.phoneMeta svg,
+.dataHeading svg {
+    width: 1em;
+    height: 1em;
+    flex: 0 0 auto;
 }
 
 .menuLink:hover,
@@ -166,6 +179,9 @@
 
 .phoneNav a,
 .phoneMeta a {
+    display: flex;
+    align-items: center;
+    gap: var(--xc-space-2);
     padding: var(--xc-space-2);
     border-radius: var(--xc-radius-md);
     background: var(--xc-bg-muted);
@@ -174,11 +190,19 @@
 }
 
 .dataHeading {
+    display: flex;
+    align-items: center;
+    gap: var(--xc-space-2);
     margin-bottom: calc(-1 * var(--xc-space-2));
     font-size: var(--xc-text-lg);
 }
 
 @media (max-width: 720px) {
+    .phoneMenu {
+        order: 4;
+        margin-left: 0;
+    }
+
     .columns {
         columns: 1;
     }

@@ -13,6 +13,7 @@ import {
   Clock3,
   Image,
   Languages,
+  Layers3,
   Network,
   Palette,
   Rows3,
@@ -22,7 +23,12 @@ import {
   PROTOCOL_FIAT_CODES,
   fiatCurrency,
 } from '@xchain-wallet/core/shared/utils/fiatCurrencies.js';
-import { NETWORK_LABELS, NETWORKS } from '../api/networks.js';
+import {
+  NETWORK_COINS,
+  NETWORK_LABELS,
+  NETWORKS,
+  baseOf,
+} from '../api/networks.js';
 import { THEME_STORAGE_KEY } from '../theme/loadTheme.js';
 import { readNetwork, writeNetwork } from './networkMemory.js';
 
@@ -42,6 +48,19 @@ export const PREFERENCES = Object.freeze([
     icon: Network,
     options: networkOptions,
     fallback: 'mainnet',
+  },
+  {
+    key: 'chain',
+    label: 'Chains',
+    line: 'Which coins the Explorer shows',
+    icon: Layers3,
+    options: [
+      option('all', 'All chains'),
+      option('BTC', 'Bitcoin'),
+      option('DOGE', 'Dogecoin'),
+      option('LTC', 'Litecoin'),
+    ],
+    fallback: 'all',
   },
   {
     key: 'theme',
@@ -149,6 +168,16 @@ export function getPreference(key, storage = defaultStorage()) {
   if (!preference) return undefined;
 
   return canonicalValue(preference, storedValue(preference, storage)) ?? preference.fallback;
+}
+
+export function chainCoins(network, storage = defaultStorage()) {
+  const coins = NETWORK_COINS[network] ?? [];
+  const chain = getPreference('chain', storage);
+  return chain === 'all' ? [...coins] : coins.filter((coin) => baseOf(coin) === chain);
+}
+
+export function preferredCoin(network, storage = defaultStorage()) {
+  return chainCoins(network, storage)[0];
 }
 
 function dispatchPreference(key, value) {

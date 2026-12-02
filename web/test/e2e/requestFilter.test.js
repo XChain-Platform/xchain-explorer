@@ -27,7 +27,10 @@ vi.mock('@playwright/test', () => ({
   test: { describe: Object.assign(vi.fn(), { configure: vi.fn() }) },
 }));
 
-const { shouldCountFailedRequest } = await import('./routes.spec.mjs');
+const {
+  shouldCountConsoleMessage,
+  shouldCountFailedRequest,
+} = await import('./routes.spec.mjs');
 
 const origin = 'https://explorer-beta.xchain.io';
 const mainFrame = {};
@@ -64,5 +67,26 @@ describe('failed request filter', () => {
       request(`${origin}/relay`, sandboxFrame),
       page,
     )).toBe(false);
+  });
+});
+
+describe('console message filter', () => {
+  it('counts a same-origin message', () => {
+    expect(shouldCountConsoleMessage(`${origin}/assets/app.js`, page)).toBe(true);
+  });
+
+  it('counts a message without a URL', () => {
+    expect(shouldCountConsoleMessage('', page)).toBe(true);
+  });
+
+  it('ignores a cdnjs message', () => {
+    expect(shouldCountConsoleMessage(
+      'https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js',
+      page,
+    )).toBe(false);
+  });
+
+  it('ignores a message from an about:srcdoc frame', () => {
+    expect(shouldCountConsoleMessage('about:srcdoc', page)).toBe(false);
   });
 });

@@ -13,7 +13,6 @@ import { fileCountLabel } from './publishedInfo.js';
 import { PublishedInfo } from './PublishedInfo.jsx';
 import { Stage } from './Stage.jsx';
 import styles from './overview.module.css';
-import stageStyles from './stage.module.css';
 
 export function OverviewTab({
     tis,
@@ -23,17 +22,13 @@ export function OverviewTab({
 }) {
     const files = fileCountLabel(tis);
 
-    function labelStageAction(node) {
-        node?.querySelector(`.${stageStyles['s-btn']}`)?.setAttribute('aria-label', 'Load');
-    }
-
     return (
         <Panel
             id={id}
             headLeft="Creator overview"
             headRight={`${files.count} ${files.unit}`}
         >
-            <div className={styles.overview} ref={labelStageAction}>
+            <div className={styles.overview}>
                 <Stage tis={tis} isFilePath={isFilePath} readText={readText} />
                 <PublishedInfo tis={tis} isFilePath={isFilePath} />
             </div>

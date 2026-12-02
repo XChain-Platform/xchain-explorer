@@ -12,6 +12,13 @@
  *
  *********************************************************************/
 
+import { Fragment, createElement, useMemo, useState } from 'react';
+
+import { ListTab } from '../../lists/ListTab.jsx';
+import { columnsFor } from '../../lists/columns.js';
+import { useTabCounts } from '../../lists/useTabCounts.js';
+import { TabBar } from '../../parts/TabBar.jsx';
+
 export const TOKEN_TABS = Object.freeze({
     visible: Object.freeze([
         { key: 'overview', label: 'Overview' },
@@ -69,3 +76,88 @@ export const TOKEN_TAB_ENDPOINTS = Object.freeze({
     prices: 'tokenPrices',
     subtokens: 'tokenSubtokens',
 });
+
+function dataTab(tab) {
+    const endpoint = TOKEN_TAB_ENDPOINTS[tab.key];
+    if (!endpoint) return tab;
+
+    return Object.freeze({
+        ...tab,
+        endpoint,
+        columns: columnsFor('token', tab.key),
+        unpaged: tab.key === 'bridge-transfers',
+    });
+}
+
+export const TOKEN_DATA_TABS = Object.freeze({
+    visible: Object.freeze(TOKEN_TABS.visible.map(dataTab)),
+    more: Object.freeze(TOKEN_TABS.more.map(dataTab)),
+});
+
+const ALL_DATA_TABS = Object.freeze([
+    ...TOKEN_DATA_TABS.visible,
+    ...TOKEN_DATA_TABS.more,
+]);
+
+function selectedPanel({ selected, overview, details, counts, responses, params, client }) {
+    if (selected === 'overview') return overview;
+    if (selected === 'details') return details;
+
+    const tab = ALL_DATA_TABS.find(({ key }) => key === selected);
+    if (!tab) return null;
+
+    return createElement(ListTab, {
+        id: 'token-panel',
+        labelledBy: 'token-tabs',
+        tab,
+        subject: 'token',
+        params,
+        count: counts[tab.key],
+        response: responses[tab.key] ?? null,
+        client,
+    });
+}
+
+export function TokenDataTabs({
+    coin,
+    tick,
+    markets = [],
+    client,
+    overview = null,
+    details = null,
+}) {
+    const [selected, setSelected] = useState('overview');
+    const params = useMemo(() => ({ COIN: coin, QUERY: tick, TICK: tick }), [coin, tick]);
+    const initialResponses = useMemo(() => ({ markets }), [markets]);
+    const countState = useTabCounts({
+        visible: TOKEN_DATA_TABS.visible,
+        more: TOKEN_DATA_TABS.more,
+        params,
+        subjectKey: `token:${coin}:${tick}`,
+        initialResponses,
+        client,
+    });
+    const panel = selectedPanel({
+        selected,
+        overview,
+        details,
+        counts: countState.counts,
+        responses: countState.responses,
+        params,
+        client,
+    });
+
+    return createElement(Fragment, null,
+        createElement(TabBar, {
+            id: 'token-tabs',
+            panelId: 'token-panel',
+            items: ALL_DATA_TABS,
+            visible: TOKEN_DATA_TABS.visible.length,
+            value: selected,
+            onChange: setSelected,
+            counts: countState.counts,
+            onMoreOpen: countState.onMoreOpen,
+        }),
+        panel,
+    );
+}

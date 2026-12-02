@@ -1,0 +1,142 @@
+/*
+ * Copyright © 2025–2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC – https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ */
+
+.menu {
+    position: relative;
+    flex: none;
+}
+
+.trigger {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: var(--xc-card-border);
+    border-radius: var(--xc-radius-md);
+    background: transparent;
+    color: var(--xc-text-muted);
+    cursor: pointer;
+}
+
+.trigger:hover,
+.trigger:focus-visible,
+.trigger[aria-expanded='true'] {
+    background: var(--xc-bg-muted);
+    color: var(--xc-text);
+}
+
+.trigger:focus-visible {
+    outline: 2px solid var(--xc-focus-ring);
+    outline-offset: 2px;
+}
+
+.trigger svg {
+    width: 20px;
+    height: 20px;
+}
+
+.panel {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + var(--xc-space-2));
+    right: 0;
+    width: 440px;
+    max-height: calc(100vh - 72px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    border: var(--xc-card-border);
+    border-radius: var(--xc-card-radius);
+    background: var(--xc-card-bg);
+    box-shadow: var(--xc-shadow-header-menu);
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) minmax(126px, 154px);
+    align-items: center;
+    gap: var(--xc-space-3);
+    min-height: 62px;
+    padding: var(--xc-space-2) var(--xc-space-3);
+    border-bottom: var(--xc-table-row-divider);
+}
+
+.row:last-child {
+    border-bottom: 0;
+}
+
+.iconTile {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-bg-muted);
+    color: var(--xc-accent-text);
+}
+
+.iconTile svg {
+    width: 18px;
+    height: 18px;
+}
+
+.copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.title {
+    color: var(--xc-text);
+    font-size: var(--xc-text-sm);
+    font-weight: 650;
+}
+
+.line {
+    overflow: hidden;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.control {
+    min-width: 0;
+}
+
+.select {
+    min-width: 0;
+}
+
+@media (max-width: 720px) {
+    .panel {
+        position: fixed;
+        top: var(--settings-panel-top);
+        right: 0;
+        left: 0;
+        width: 100vw;
+        max-height: calc(100vh - var(--settings-panel-top));
+        border-right: 0;
+        border-left: 0;
+        border-radius: 0;
+    }
+
+    .row {
+        grid-template-columns: 34px minmax(0, 1fr) minmax(112px, 138px);
+        gap: var(--xc-space-2);
+        padding-right: var(--xc-space-2);
+        padding-left: var(--xc-space-2);
+    }
+}

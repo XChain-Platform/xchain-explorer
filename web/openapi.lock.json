@@ -1,6 +1,7 @@
 {
   "templates": {
     "action": "/{COIN}/api/action/{QUERY}",
+    "actionProof": "/{COIN}/api/proof/action/{ACTION_INDEX}",
     "actions": "/{COIN}/api/actions",
     "address": "/{COIN}/api/address/{QUERY}",
     "addressAddresses": "/{COIN}/api/addresses/{QUERY}/{TYPE}",
@@ -109,6 +110,7 @@
     "/{COIN}/api/order_matches/{QUERY}/{TYPE}": "ad79533d8bacdc9e9dba89e7a45c15e5c82cbe1a5270fc7387369774f7d7c087",
     "/{COIN}/api/orders/{QUERY}/{TYPE}": "52102aae0fdb2a20a0c8428d7b951241a10af1b1ad1de3ffaba228a3cf43b3e0",
     "/{COIN}/api/prices/{QUERY}/{TYPE}": "3196c670b2e43b11bc0dcc69ec68fced6c1d99969e61dc51fc43f05e2cfe0af7",
+    "/{COIN}/api/proof/action/{ACTION_INDEX}": "2926c67fec9629c02deae206ada598d93411dc25f174396bfc71af3c92a7e1f6",
     "/{COIN}/api/rewards/{QUERY}/{TYPE}": "614ca58526d6bf9e3c7ff4a278e823deb4b2865c030a4a872f6fe6936b9a75b6",
     "/{COIN}/api/search/{QUERY}": "726fe4e7d0e878a94e50b652bdad5b2a3832c15221322be03a6a6cc0d9977ee4",
     "/{COIN}/api/search/{QUERY}/{TYPE}": "abacb7b5937a60b4fa9b301af8be1c053e66fae66dc782d1ce6c0ab7b49ec518",

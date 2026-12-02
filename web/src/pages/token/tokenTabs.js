@@ -13,41 +13,50 @@
  *********************************************************************/
 
 import { Fragment, createElement, useMemo, useState } from 'react';
+import {
+    Cable, ChartCandlestick, CircleGauge, CirclePlus, DollarSign, Droplets, Files,
+    Flame, Gift, Hammer, HandCoins, Handshake, History, Layers3, Link, List, Moon,
+    ReceiptText, Repeat2, Send, ShoppingCart, Store, Undo2, Users,
+} from 'lucide-react';
 
 import { ListTab } from '../../lists/ListTab.jsx';
 import { columnsFor } from '../../lists/columns.js';
 import { useTabCounts } from '../../lists/useTabCounts.js';
 import { TabBar } from '../../parts/TabBar.jsx';
 
+function tab(key, label, icon) {
+    return Object.freeze(Object.defineProperty({ key, label }, 'icon', { value: icon }));
+}
+
 export const TOKEN_TABS = Object.freeze({
     visible: Object.freeze([
-        { key: 'overview', label: 'Overview' },
-        { key: 'details', label: 'Details' },
-        { key: 'history', label: 'History' },
-        { key: 'holders', label: 'Holders' },
-        { key: 'mints', label: 'Mints' },
-        { key: 'sends', label: 'Sends' },
-        { key: 'issues', label: 'Issues' },
+        tab('overview', 'Overview', CircleGauge),
+        tab('details', 'Details', List),
+        tab('history', 'History', History),
+        tab('holders', 'Holders', Users),
+        tab('mints', 'Mints', Hammer),
+        tab('sends', 'Sends', Send),
+        tab('issues', 'Issues', CirclePlus),
     ]),
     more: Object.freeze([
-        { key: 'fees', label: 'Fees' },
-        { key: 'orders', label: 'Orders' },
-        { key: 'bridge-transfers', label: 'Bridge transfers' },
-        { key: 'markets', label: 'Markets' },
-        { key: 'airdrops', label: 'Airdrops' },
-        { key: 'callbacks', label: 'Callbacks' },
-        { key: 'destroys', label: 'Destroys' },
-        { key: 'dispensers', label: 'Dispensers' },
-        { key: 'dispenses', label: 'Dispenses' },
-        { key: 'dividends', label: 'Dividends' },
-        { key: 'files', label: 'Files' },
-        { key: 'order_matches', label: 'Order matches' },
-        { key: 'swaps', label: 'Swaps' },
-        { key: 'swap_matches', label: 'Swap matches' },
-        { key: 'sleeps', label: 'Sleeps' },
-        { key: 'links', label: 'Links' },
-        { key: 'prices', label: 'Prices' },
-        { key: 'subtokens', label: 'Subtokens' },
+        tab('fees', 'Fees', ReceiptText),
+        tab('orders', 'Orders', ShoppingCart),
+        tab('bridge-transfers', 'Bridge transfers', Cable),
+        tab('markets', 'Markets', ChartCandlestick),
+        tab('airdrops', 'Airdrops', Gift),
+        tab('callbacks', 'Callbacks', Undo2),
+        tab('destroys', 'Destroys', Flame),
+        tab('dispensers', 'Dispensers', Store),
+        tab('dispenses', 'Dispenses', Droplets),
+        tab('dividends', 'Dividends', HandCoins),
+        tab('files', 'Files', Files),
+        tab('order_matches', 'Order matches', Handshake),
+        tab('swaps', 'Swaps', Repeat2),
+        tab('swap_matches', 'Swap matches', Handshake),
+        tab('sleeps', 'Sleeps', Moon),
+        tab('links', 'Links', Link),
+        tab('prices', 'Prices', DollarSign),
+        tab('subtokens', 'Subtokens', Layers3),
     ]),
 });
 
@@ -83,6 +92,7 @@ function dataTab(tab) {
 
     return Object.freeze({
         ...tab,
+        icon: tab.icon,
         endpoint,
         columns: columnsFor('token', tab.key),
         unpaged: tab.key === 'bridge-transfers',

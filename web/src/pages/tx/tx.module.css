@@ -1,6 +1,6 @@
 .main {
     display: grid;
-    gap: var(--xc-space-4);
+    gap: var(--xc-space-2);
     width: 100%;
     min-width: 0;
 }
@@ -49,7 +49,7 @@
 .detailGrid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--xc-space-4);
+    gap: var(--xc-space-2);
 }
 
 .actionsTable {

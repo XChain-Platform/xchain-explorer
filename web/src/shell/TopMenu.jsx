@@ -12,6 +12,7 @@ import { Menu as MenuIcon, Star } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { DATA_MENU } from './dataMenu.js';
 import { navIcon } from './navIcons.js';
+import { PhoneTaskMenu } from './PhoneTaskMenu.jsx';
 import { TASK_MENUS } from './taskMenus.js';
 import styles from './topMenu.module.css';
 import { useDismiss } from './useDismiss.js';
@@ -41,47 +42,6 @@ function usePhoneLayout() {
     return phone;
 }
 
-function DataColumns({ links, idPrefix }) {
-    const HistoryIcon = DATA_MENU.history.icon;
-
-    return (
-        <div className={styles.dataContent}>
-            <a className={styles.history} href={links.history.href}>
-                <HistoryIcon aria-hidden="true" />
-                {links.history.label}
-            </a>
-            <div className={styles.columns}>
-                {links.groups.map((group, index) => {
-                    const headingId = `${idPrefix}-group-${index}`;
-                    const groupData = DATA_MENU.groups[index];
-                    const GroupIcon = groupData.icon;
-                    return (
-                        <section key={group.label} aria-labelledby={headingId}>
-                            <h3 id={headingId}>
-                                <GroupIcon aria-hidden="true" />
-                                {group.label}
-                            </h3>
-                            <ul>
-                                {group.items.map((item, itemIndex) => {
-                                    const ItemIcon = groupData.items[itemIndex].icon;
-                                    return (
-                                        <li key={`${item.label}-${item.href}`}>
-                                            <a href={item.href}>
-                                                <ItemIcon aria-hidden="true" />
-                                                {item.label}
-                                            </a>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </section>
-                    );
-                })}
-            </div>
-        </div>
-    );
-}
-
 function groupIcon(label) {
     if (label === DATA_MENU.history.label) return DATA_MENU.history.icon;
     if (label === 'API') return navIcon('API');
@@ -94,6 +54,35 @@ function itemIcon(groupLabel, itemLabel) {
     return DATA_MENU.groups
         .find((group) => group.label === groupLabel)
         .items.find((item) => item.label === itemLabel).icon;
+}
+
+function phoneTaskMenus(menus) {
+    return menus.map((menu) => {
+        const menuData = TASK_MENUS.find(({ key }) => key === menu.key);
+        return {
+            ...menu,
+            icon: menuData.icon,
+            pageCount: menu.columns.flat().reduce(
+                (total, group) => total + group.items.length,
+                0,
+            ),
+            featured: menu.featured.map((item, index) => ({
+                ...item,
+                icon: itemIcon(
+                    menuData.featured[index].group,
+                    menuData.featured[index].item,
+                ),
+            })),
+            columns: menu.columns.map((column) => column.map((group) => ({
+                ...group,
+                icon: groupIcon(group.label),
+                items: group.items.map((item) => ({
+                    ...item,
+                    icon: itemIcon(group.label, item.label),
+                })),
+            }))),
+        };
+    });
 }
 
 function TaskPanel({ menu, menuData, menuId }) {
@@ -220,9 +209,9 @@ function DesktopMenu({ links }) {
 function PhoneMenu({ links, menuOpen, onMenuOpenChange }) {
     const [internalOpen, setInternalOpen] = useState(false);
     const [panelTop, setPanelTop] = useState(0);
+    const menuRef = useRef(null);
     const triggerRef = useRef(null);
     const menuId = useId();
-    const DataIcon = navIcon('Data');
     const controlled = typeof menuOpen === 'boolean';
     const open = controlled ? menuOpen : internalOpen;
 
@@ -243,12 +232,14 @@ function PhoneMenu({ links, menuOpen, onMenuOpenChange }) {
         onMenuOpenChange?.(next);
     };
 
+    useDismiss(open, () => setOpen(false), [menuRef]);
+
     const closeFromLink = (event) => {
         if (event.target.closest('a')) setOpen(false);
     };
 
     return (
-        <div className={styles.phoneMenu}>
+        <div ref={menuRef} className={styles.phoneMenu}>
             <button
                 ref={triggerRef}
                 type="button"
@@ -268,33 +259,7 @@ function PhoneMenu({ links, menuOpen, onMenuOpenChange }) {
                     style={{ '--phone-menu-top': `${panelTop}px` }}
                     onClick={closeFromLink}
                 >
-                    <div className={styles.phoneNav}>
-                        {links.phoneNav.map((item) => {
-                            const Icon = navIcon(item.label);
-                            return (
-                                <a key={item.label} href={item.href}>
-                                    <Icon aria-hidden="true" />
-                                    {item.label}
-                                </a>
-                            );
-                        })}
-                    </div>
-                    <h2 className={styles.dataHeading}>
-                        <DataIcon aria-hidden="true" />
-                        Data
-                    </h2>
-                    <DataColumns links={links} idPrefix={menuId} />
-                    <div className={styles.phoneMeta}>
-                        {[links.api, links.about].map((item) => {
-                            const Icon = navIcon(item.label);
-                            return (
-                                <a key={item.label} href={item.href}>
-                                    <Icon aria-hidden="true" />
-                                    {item.label}
-                                </a>
-                            );
-                        })}
-                    </div>
+                    <PhoneTaskMenu menus={phoneTaskMenus(links.menus)} about={links.about} />
                 </nav>
             )}
         </div>

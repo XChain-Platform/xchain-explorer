@@ -43,7 +43,7 @@ describe('explorer shell', () => {
         expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeTruthy();
         expect(within(screen.getByRole('navigation', { name: 'Primary navigation' }))
             .getAllByRole('link').map((link) => link.textContent)).toEqual([
-            'Home', 'Tokens', 'Actions', 'Markets', 'Validators',
+            'Tokens', 'Actions', 'Markets', 'Validators',
         ]);
         expect(screen.getByRole('searchbox')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();

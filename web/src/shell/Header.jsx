@@ -13,6 +13,7 @@ import { menuLinks } from './menuLinks.js';
 import { NetworkSwitch } from './NetworkSwitch.jsx';
 import { Search } from './Search.jsx';
 import { TopMenu } from './TopMenu.jsx';
+import layoutStyles from './layout.module.css';
 import styles from './shell.module.css';
 
 export function Header({
@@ -30,10 +31,9 @@ export function Header({
 
     return (
         <header className={styles.header}>
-            <div className={styles.headerInner}>
+            <div className={`${layoutStyles.container} ${styles.headerInner}`}>
                 <a className={styles.brand} href={links?.nav[0].href || `/${network}`}>
-                    <img src={logo} alt="" width="28" height="28" />
-                    <span>XChain Explorer</span>
+                    <img src={logo} alt="XChain Explorer" className={styles.logo} />
                 </a>
                 <nav className={styles.navigation} aria-label="Primary navigation">
                     {(links?.nav || []).map((item) => {

@@ -77,7 +77,7 @@ describe('App routes', () => {
         const header = screen.getByRole('navigation', {
             name: 'Primary navigation',
         }).closest('header');
-        expect(within(header).getByText('XChain Explorer')).toBeTruthy();
+        expect(within(header).getByRole('img', { name: 'XChain Explorer' })).toBeTruthy();
         expect(screen.getByRole('contentinfo').textContent).toContain('XChain Explorer');
     });
 });

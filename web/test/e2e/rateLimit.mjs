@@ -36,6 +36,28 @@ export function headerValue(headers, name) {
   return null;
 }
 
+export function rateLimitNotice(text) {
+  if (typeof text !== 'string' || !text.includes('Rate limit reached')) {
+    return null;
+  }
+
+  const countdown = text.match(/Try again in (\d+) seconds?\b/);
+  if (countdown) return { secondsLeft: Number(countdown[1]) };
+  if (text.includes('You can try again now.')) return { secondsLeft: 0 };
+
+  return { secondsLeft: null };
+}
+
+export function rateBudgetFailure(mainText, label) {
+  const notice = rateLimitNotice(mainText);
+  if (notice == null) return null;
+
+  const message = `${label}: the run exhausted the API rate budget (an environment fault, not a page fault); main still showed "Rate limit reached" when the ready check timed out`;
+  return notice.secondsLeft > 0
+    ? `${message} with ${notice.secondsLeft} seconds left`
+    : message;
+}
+
 export function retryAfterMs(headers, now = Date.now()) {
   const value = headerValue(headers, 'Retry-After');
   if (value == null) return null;

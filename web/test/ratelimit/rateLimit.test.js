@@ -17,6 +17,8 @@ import { describe, expect, it } from 'vitest';
 import {
   headerValue,
   pageWaitMs,
+  rateBudgetFailure,
+  rateLimitNotice,
   retryAfterMs,
 } from '../e2e/rateLimit.mjs';
 
@@ -68,5 +70,49 @@ describe('rate-limit waits', () => {
 
   it('does not wait when the reset header is missing', () => {
     expect(pageWaitMs({ 'RateLimit-Remaining': '59' })).toBe(0);
+  });
+});
+
+describe('rate-limit notice', () => {
+  const countdownText = 'Rate limit reachedTry again in 46 seconds.';
+  const readyText = 'Rate limit reachedYou can try again now.';
+
+  it('reads the plural countdown from joined main text', () => {
+    expect(rateLimitNotice(countdownText)).toEqual({ secondsLeft: 46 });
+  });
+
+  it('reads a singular countdown after the title', () => {
+    expect(rateLimitNotice('Rate limit reachedTry again in 1 second.'))
+      .toEqual({ secondsLeft: 1 });
+  });
+
+  it('reads the ready state as zero seconds left', () => {
+    expect(rateLimitNotice(readyText)).toEqual({ secondsLeft: 0 });
+  });
+
+  it('keeps an unknown countdown when only the title is present', () => {
+    expect(rateLimitNotice('Rate limit reached'))
+      .toEqual({ secondsLeft: null });
+  });
+
+  it('ignores text without the rate-limit title', () => {
+    expect(rateLimitNotice('Normal page text')).toBeNull();
+    expect(rateLimitNotice('')).toBeNull();
+    expect(rateLimitNotice(undefined)).toBeNull();
+  });
+
+  it('returns no failure for normal page text', () => {
+    expect(rateBudgetFailure('Normal page text', 'TBTC transaction at 1280px'))
+      .toBeNull();
+  });
+
+  it('reports the label and countdown for an exhausted budget', () => {
+    expect(rateBudgetFailure(countdownText, 'TBTC transaction at 1280px'))
+      .toBe('TBTC transaction at 1280px: the run exhausted the API rate budget (an environment fault, not a page fault); main still showed "Rate limit reached" when the ready check timed out with 46 seconds left');
+  });
+
+  it('omits the countdown suffix when retry is ready', () => {
+    expect(rateBudgetFailure(readyText, 'TBTC transaction at 1280px'))
+      .toBe('TBTC transaction at 1280px: the run exhausted the API rate budget (an environment fault, not a page fault); main still showed "Rate limit reached" when the ready check timed out');
   });
 });

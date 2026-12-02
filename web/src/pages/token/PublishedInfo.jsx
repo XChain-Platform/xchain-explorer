@@ -14,15 +14,21 @@
 
 import { Card } from '../../parts/Card.jsx';
 import { Tag } from '../../parts/Tag.jsx';
+import { PublishedPlaceholder } from './EmptyOverview.jsx';
 import { publishedInfo } from './publishedInfo.js';
 import styles from './publishedInfo.module.css';
 
 export function PublishedInfo({ tis, isFilePath }) {
     const info = publishedInfo(tis, isFilePath);
+    const isEmpty = info.description === null
+        && info.website === null
+        && info.categories.length === 0
+        && info.files.length === 0;
 
     return (
         <Card title="Published information">
             <h3 className={styles['p-published-name']}>{info.name}</h3>
+            {isEmpty ? <PublishedPlaceholder /> : null}
             {info.description !== null
                 ? <p className={styles['p-description']}>{info.description}</p>
                 : null}

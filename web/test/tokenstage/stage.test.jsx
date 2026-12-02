@@ -54,9 +54,9 @@ describe('Stage media selection', () => {
             .toEqual([]);
     });
 
-    it('renders nothing when there is no stage media', () => {
+    it('shows the Token art placeholder when there is no stage media', () => {
         const view = render(<Stage tis={{ name: 'Empty' }} readText={unusedRead} />);
-        expect(view.container.childElementCount).toBe(0);
+        expect(view.getByRole('heading', { name: 'Token art' })).toBeTruthy();
     });
 
     it('renders safe thumbnails under the stage beside their labels', () => {

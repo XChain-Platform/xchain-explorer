@@ -12,9 +12,10 @@
  *
  ********************************************************************/
 
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { HomePage } from '../../src/pages/home/HomePage.jsx';
+import { short } from '../../src/parts/format.js';
 import { setPreference } from '../../src/shell/preferences.js';
 
 const source = 'tb1qsource000000000000000000000000000000000';
@@ -85,22 +86,24 @@ describe('home latest rows', () => {
         const detail = within(actions).getByTitle(
             `${source} sent 5 XCHAIN to ${destination}`,
         );
-        expect(detail.textContent).toBe(`${source} sent 5 XCHAIN to ${destination}`);
+        expect(detail.textContent).toBe(
+            `${short(source, 10, 8)} sent 5 XCHAIN to ${short(destination, 10, 8)}`,
+        );
     });
 
-    it('puts a current rows pill in each card head and opens settings', async () => {
+    it('does not put a rows pill in either card head', async () => {
         localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
         localStorage.setItem('xchain-explorer.pref.rows', '50');
-        const opened = vi.fn();
-        window.addEventListener('xchain-explorer:open-settings', opened);
         render(<HomePage network="testnet" client={latestClient()} legacyBase="/legacy" />);
 
-        const pills = await screen.findAllByRole('button', { name: 'Rows per page: 50' });
-        expect(pills).toHaveLength(2);
-        fireEvent.click(pills[0]);
-
-        window.removeEventListener('xchain-explorer:open-settings', opened);
-        expect(opened).toHaveBeenCalledOnce();
+        const blocksHead = await screen.findByRole('heading', { name: 'Latest Blocks' });
+        const actionsHead = await screen.findByRole('heading', { name: 'Latest Actions' });
+        expect(within(blocksHead.parentElement).queryByRole(
+            'button', { name: /^Rows per page/ },
+        )).toBeNull();
+        expect(within(actionsHead.parentElement).queryByRole(
+            'button', { name: /^Rows per page/ },
+        )).toBeNull();
     });
 
     it('reloads both latest lists when Rows per page changes', async () => {
@@ -108,19 +111,19 @@ describe('home latest rows', () => {
         const limits = [];
         render(<HomePage network="testnet" client={latestClient(limits)} legacyBase="/legacy" />);
 
-        await screen.findAllByRole('button', { name: 'Rows per page: 25' });
-        expect(limits).toEqual([
-            ['blocks', 25],
-            ['history', 25],
-            ['actions', 25],
-        ]);
+        await waitFor(() => {
+            expect(limits).toEqual([
+                ['blocks', 25],
+                ['history', 25],
+                ['actions', 25],
+            ]);
+        });
         limits.length = 0;
 
         act(() => {
             expect(setPreference('rows', 50)).toBe(true);
         });
 
-        await screen.findAllByRole('button', { name: 'Rows per page: 50' });
         await waitFor(() => {
             expect(limits).toEqual([
                 ['blocks', 50],

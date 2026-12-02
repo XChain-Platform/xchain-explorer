@@ -12,6 +12,7 @@ import { DEFAULT_CONFIG } from './appConfig.js';
 import { Footer } from './shell/Footer.jsx';
 import { Header } from './shell/Header.jsx';
 import { Router } from './shell/Router.jsx';
+import layoutStyles from './shell/layout.module.css';
 
 function AppLayout({ children, config, route, storage }) {
     const network = route.network ?? config.defaultNetwork;
@@ -24,7 +25,9 @@ function AppLayout({ children, config, route, storage }) {
                 page={route.page}
                 storage={storage}
             />
-            {children}
+            <div className={layoutStyles.container}>
+                {children}
+            </div>
             <Footer network={network} />
         </>
     );

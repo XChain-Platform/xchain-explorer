@@ -23,6 +23,7 @@ import { pageWaitMs, retryAfterMs } from './rateLimit.mjs';
 import { classifyRequest } from './requestMatch.mjs';
 import { normalizeColor } from './acceptanceChecks.mjs';
 import {
+    PHONE_MENU_ROWS,
     START_HERE_TILES,
     TASK_MENU_TRIGGERS,
     TOKEN_TAB_ITEMS,
@@ -298,17 +299,33 @@ async function assertMenuSheet(page) {
 
     const shownRows = (await menu.getByRole('button', { name: /^All \d+ .+ pages$/ })
         .allTextContents()).map((text) => text.trim());
-    expect(shownRows).toHaveLength(TASK_MENU_TRIGGERS.length);
-    shownRows.forEach((row, index) => {
-        expect(row).toMatch(new RegExp(`^All [1-9]\\d* ${TASK_MENU_TRIGGERS[index]} pages$`));
-    });
+    expect(shownRows).toEqual(PHONE_MENU_ROWS);
 
-    await menu.getByRole('button', { name: shownRows[0], exact: true }).click();
-    const [sample] = START_HERE_TILES;
-    const group = menu.getByRole('list', { name: `${sample.group} pages` });
-    const link = group.getByRole('link', { name: sample.label ?? sample.item, exact: true });
-    await expect(link).toBeVisible();
-    expect(await link.getAttribute('href')).toBeTruthy();
+    for (const [menuIndex, trigger] of TASK_MENU_TRIGGERS.entries()) {
+        const row = menu.getByRole('button', { name: PHONE_MENU_ROWS[menuIndex], exact: true });
+        const featured = menu.getByRole('list', {
+            name: `${trigger} Start here`,
+            exact: true,
+        });
+        const tiles = START_HERE_TILES.filter(({ menu: menuLabel }) => menuLabel === trigger);
+        const featuredLinks = featured.getByRole('link');
+        await expect(featuredLinks).toHaveCount(tiles.length);
+        await row.click();
+
+        for (const [tileIndex, tile] of tiles.entries()) {
+            const expectedHref = await featuredLinks.nth(tileIndex).getAttribute('href');
+            expect(expectedHref, `${trigger} ${tile.item} featured href`).not.toBeNull();
+            const group = menu.getByRole('list', {
+                name: `${tile.group} pages`,
+                exact: true,
+            });
+            const link = group.getByRole('link', { name: tile.item, exact: true });
+            await expect(link).toBeVisible();
+            await expect(link).toHaveAttribute('href', expectedHref);
+        }
+
+        await row.click();
+    }
     await menuButton.click();
 }
 

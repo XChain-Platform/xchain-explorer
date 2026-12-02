@@ -8,8 +8,9 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { ChevronDown, ChevronRight, Info, LayoutGrid } from 'lucide-react';
+import { ChevronDown, ChevronRight, LayoutGrid } from 'lucide-react';
 import { useId, useState } from 'react';
+import { navIcon } from './navIcons.js';
 import styles from './phoneTaskMenu.module.css';
 
 function MenuItems({ items, label }) {
@@ -101,7 +102,7 @@ function TaskMenuSection({ menu, expanded, onToggle, idPrefix }) {
 export function PhoneTaskMenu({ menus, about }) {
     const [openMenu, setOpenMenu] = useState(null);
     const idPrefix = useId();
-    const AboutIcon = about.icon || Info;
+    const AboutIcon = about.icon || navIcon('About');
 
     return (
         <div className={styles.menu}>

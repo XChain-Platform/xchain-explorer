@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe('desktop task menu', () => {
-    it('shows four icon triggers plus a plain About link', () => {
+    it('shows four icon triggers plus an icon About link', () => {
         renderDesktopMenu();
 
         TASK_MENUS.forEach(({ label }) => {
@@ -46,7 +46,7 @@ describe('desktop task menu', () => {
         });
         const about = screen.getByRole('link', { name: 'About' });
         expect(about.getAttribute('href')).toBe('https://legacy.example/about');
-        expect(about.querySelector('svg')).toBeNull();
+        expect(about.querySelector('svg')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'About' })).toBeNull();
     });
 

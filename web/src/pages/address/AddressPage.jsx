@@ -31,7 +31,7 @@ import { loadAddress } from './loadAddress.js';
 import styles from './address.module.css';
 
 function dataTab(tab) {
-    return Object.freeze({ ...tab, endpoint: addressEndpoint(tab.key) });
+    return Object.freeze({ ...tab, icon: tab.icon, endpoint: addressEndpoint(tab.key) });
 }
 
 const DATA_TABS = Object.freeze({

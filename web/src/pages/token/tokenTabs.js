@@ -14,8 +14,9 @@
 
 import { Fragment, createElement, useMemo, useState } from 'react';
 import {
-    Cable, ChartCandlestick, CircleGauge, CirclePlus, DollarSign, Droplets, Files,
-    Flame, Gift, Hammer, HandCoins, Handshake, History, Layers3, Link, List, Moon,
+    Activity, ArrowLeftRight, Cable, ChartCandlestick, ChartPie, CircleGauge,
+    CirclePlus, DollarSign, Droplets, Files, Flame, FolderOpen, Gift, Hammer,
+    HandCoins, Handshake, History, Layers3, LayoutDashboard, Link, List, Moon,
     ReceiptText, Repeat2, Send, ShoppingCart, Store, Undo2, Users,
 } from 'lucide-react';
 
@@ -24,39 +25,71 @@ import { columnsFor } from '../../lists/columns.js';
 import { useTabCounts } from '../../lists/useTabCounts.js';
 import { TabBar } from '../../parts/TabBar.jsx';
 
-function tab(key, label, icon) {
-    return Object.freeze(Object.defineProperty({ key, label }, 'icon', { value: icon }));
+const GROUPS = Object.freeze({
+    overview: Object.freeze({
+        group: 'overview',
+        groupLabel: 'Overview',
+        groupIcon: LayoutDashboard,
+    }),
+    activity: Object.freeze({
+        group: 'activity',
+        groupLabel: 'Activity',
+        groupIcon: Activity,
+    }),
+    trading: Object.freeze({
+        group: 'trading',
+        groupLabel: 'Trading',
+        groupIcon: ArrowLeftRight,
+    }),
+    holdersSupply: Object.freeze({
+        group: 'holders-supply',
+        groupLabel: 'Holders and supply',
+        groupIcon: ChartPie,
+    }),
+    content: Object.freeze({
+        group: 'content',
+        groupLabel: 'Content',
+        groupIcon: FolderOpen,
+    }),
+});
+
+function tab(key, label, icon, group) {
+    return Object.freeze(Object.defineProperty(
+        { key, label, ...group },
+        'icon',
+        { value: icon },
+    ));
 }
 
 export const TOKEN_TABS = Object.freeze({
     visible: Object.freeze([
-        tab('overview', 'Overview', CircleGauge),
-        tab('details', 'Details', List),
-        tab('history', 'History', History),
-        tab('holders', 'Holders', Users),
-        tab('mints', 'Mints', Hammer),
-        tab('sends', 'Sends', Send),
-        tab('issues', 'Issues', CirclePlus),
+        tab('overview', 'Overview', CircleGauge, GROUPS.overview),
+        tab('details', 'Details', List, GROUPS.overview),
+        tab('history', 'History', History, GROUPS.overview),
+        tab('holders', 'Holders', Users, GROUPS.holdersSupply),
+        tab('mints', 'Mints', Hammer, GROUPS.activity),
+        tab('sends', 'Sends', Send, GROUPS.activity),
+        tab('issues', 'Issues', CirclePlus, GROUPS.activity),
     ]),
     more: Object.freeze([
-        tab('fees', 'Fees', ReceiptText),
-        tab('orders', 'Orders', ShoppingCart),
-        tab('bridge-transfers', 'Bridge transfers', Cable),
-        tab('markets', 'Markets', ChartCandlestick),
-        tab('airdrops', 'Airdrops', Gift),
-        tab('callbacks', 'Callbacks', Undo2),
-        tab('destroys', 'Destroys', Flame),
-        tab('dispensers', 'Dispensers', Store),
-        tab('dispenses', 'Dispenses', Droplets),
-        tab('dividends', 'Dividends', HandCoins),
-        tab('files', 'Files', Files),
-        tab('order_matches', 'Order matches', Handshake),
-        tab('swaps', 'Swaps', Repeat2),
-        tab('swap_matches', 'Swap matches', Handshake),
-        tab('sleeps', 'Sleeps', Moon),
-        tab('links', 'Links', Link),
-        tab('prices', 'Prices', DollarSign),
-        tab('subtokens', 'Subtokens', Layers3),
+        tab('fees', 'Fees', ReceiptText, GROUPS.activity),
+        tab('orders', 'Orders', ShoppingCart, GROUPS.trading),
+        tab('bridge-transfers', 'Bridge transfers', Cable, GROUPS.activity),
+        tab('markets', 'Markets', ChartCandlestick, GROUPS.trading),
+        tab('airdrops', 'Airdrops', Gift, GROUPS.activity),
+        tab('callbacks', 'Callbacks', Undo2, GROUPS.activity),
+        tab('destroys', 'Destroys', Flame, GROUPS.activity),
+        tab('dispensers', 'Dispensers', Store, GROUPS.trading),
+        tab('dispenses', 'Dispenses', Droplets, GROUPS.trading),
+        tab('dividends', 'Dividends', HandCoins, GROUPS.holdersSupply),
+        tab('files', 'Files', Files, GROUPS.content),
+        tab('order_matches', 'Order matches', Handshake, GROUPS.trading),
+        tab('swaps', 'Swaps', Repeat2, GROUPS.trading),
+        tab('swap_matches', 'Swap matches', Handshake, GROUPS.trading),
+        tab('sleeps', 'Sleeps', Moon, GROUPS.activity),
+        tab('links', 'Links', Link, GROUPS.content),
+        tab('prices', 'Prices', DollarSign, GROUPS.trading),
+        tab('subtokens', 'Subtokens', Layers3, GROUPS.holdersSupply),
     ]),
 });
 

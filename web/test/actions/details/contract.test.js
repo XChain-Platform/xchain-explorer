@@ -19,40 +19,20 @@ const LEGACY_SOURCE = readFileSync(
     'utf8'
 );
 
-const REAL_ROWS = [
-    {
-        action: 'DESTROY', action_format: 1, action_index: 4242, source: 'addr-1',
-        tick: 'AAA', amount: '1.00000000', block_index: 100, timestamp: 1700000000,
-        tx_hash: 'hash', tx_index: 7, memo: 'first', status: 'valid',
-    },
-    { action: 'STAKE', action_index: 3, status: 'valid', amount: '5', target_contract_index: 77 },
-    { action: 'UNSTAKE', action_index: 800, amount: '500', cooldown_end_block: 1500, status: 'valid' },
-    {
-        action: 'DELEGATE', action_format: 0, action_index: 499, source: 'bc1qsource',
-        signing_pubkey: 'a'.repeat(64), target_contract_index: null, tick: null,
-        activation_block: 968000, deactivation_block: null, block_index: 968000,
-        timestamp: 1790000000, tx_hash: 'aa', tx_index: 87, status: 'valid',
-    },
-    { action: 'COLLECT', action_index: 100, tick: 'XCHAIN', amount: '25', status: 'valid' },
-    { action: 'SLASH', action_index: 901, amount: '1', capability: 'validator', status: 'valid' },
-    {
-        action: 'DEPLOY', action_format: 2, action_index: 300, code_hash: 'c48a',
-        cooldown_blocks: 10, status: 'valid',
-    },
-    {
-        action: 'EXECUTE', action_index: 100, method_name: 'transfer', gas_used: 1000,
-        contract_index: 5, status: 'valid',
-    },
-    {
-        action: 'DEPOSIT', action_index: 100, tick: 'XCHAIN', amount: '100',
-        contract_index: 5, status: 'valid',
-    },
-    {
-        action: 'WITHDRAW', action_index: 100, tick: 'XCHAIN', amount: '100',
-        contract_index: 5, status: 'valid',
-    },
-    { action: 'VOTE', action_index: 700, vote_kind: 'poll', status: 'valid' },
+const ACTION_DETAIL_GOLDEN = JSON.parse(readFileSync(
+    resolve(process.cwd(), 'test/fixtures/action-detail-golden.json'),
+    'utf8'
+));
+
+const CONTRACT_ACTIONS = [
+    'DESTROY', 'STAKE', 'UNSTAKE', 'DELEGATE', 'COLLECT', 'SLASH',
+    'DEPLOY', 'EXECUTE', 'DEPOSIT', 'WITHDRAW', 'VOTE',
 ];
+
+const FIXTURE_ROWS = CONTRACT_ACTIONS.map((action) => ({
+    action,
+    info: ACTION_DETAIL_GOLDEN.captures[action].rows.result,
+}));
 
 const BRANCH_ROWS = [
     { action: 'DESTROY', leg_count: 3, mixed_tokens: true, leg_total: null },
@@ -126,10 +106,10 @@ function joined(segments) {
     }).join('');
 }
 
-function expectParity(row) {
-    const segments = describeContract(row.action, row, 'BTC');
+function expectParity(action, info) {
+    const segments = describeContract(action, info, 'BTC');
     expect(segments).not.toBeNull();
-    expect(joined(segments)).toBe(htmlText(legacyDetails(row.action, row)));
+    expect(joined(segments)).toBe(htmlText(legacyDetails(action, info)));
     expect(segments.every((segment) => {
         const shape = Object.keys(segment).sort().join(',');
         return ['action_index', 'address', 'amount,tick', 'badge', 'text', 'tx'].includes(shape);
@@ -137,14 +117,14 @@ function expectParity(row) {
 }
 
 describe('describeContract legacy parity', () => {
-    for (const row of REAL_ROWS) {
-        it(`matches the real ${row.action} action row`, () => {
-            expectParity(row);
+    for (const { action, info } of FIXTURE_ROWS) {
+        it(`matches the captured ${action} action-detail row`, () => {
+            expectParity(action, info);
         });
     }
 
     it.each(BRANCH_ROWS)('matches the legacy branch for $action %#', (row) => {
-        expectParity(row);
+        expectParity(row.action, row);
     });
 
     it('uses semantic amount and action index segments', () => {

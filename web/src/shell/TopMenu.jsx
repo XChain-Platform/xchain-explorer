@@ -178,7 +178,6 @@ function DesktopMenu({ links }) {
     const [openKey, setOpenKey] = useState(null);
     const idPrefix = useId();
     const menuRef = useRef(null);
-    const AboutIcon = navIcon('About');
     const openIndex = TASK_MENUS.findIndex(({ key }) => key === openKey);
 
     useDismiss(openKey !== null, () => setOpenKey(null), [menuRef]);
@@ -205,7 +204,6 @@ function DesktopMenu({ links }) {
                 );
             })}
             <a className={styles.menuLink} href={links.about.href}>
-                <AboutIcon aria-hidden="true" />
                 {links.about.label}
             </a>
             {openIndex >= 0 && (

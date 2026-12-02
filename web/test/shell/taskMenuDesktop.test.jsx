@@ -46,6 +46,7 @@ describe('desktop task menu', () => {
         });
         const about = screen.getByRole('link', { name: 'About' });
         expect(about.getAttribute('href')).toBe('https://legacy.example/about');
+        expect(about.querySelector('svg')).toBeNull();
         expect(screen.queryByRole('button', { name: 'About' })).toBeNull();
     });
 

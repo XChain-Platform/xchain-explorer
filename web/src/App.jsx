@@ -17,7 +17,7 @@ import layoutStyles from './shell/layout.module.css';
 function AppLayout({ children, config, route, storage }) {
     const network = route.network ?? config.defaultNetwork;
     return (
-        <>
+        <div className={layoutStyles.shell}>
             <Header
                 config={config}
                 network={network}
@@ -25,11 +25,11 @@ function AppLayout({ children, config, route, storage }) {
                 page={route.page}
                 storage={storage}
             />
-            <div className={layoutStyles.container}>
+            <div className={`${layoutStyles.container} ${layoutStyles.content}`}>
                 {children}
             </div>
             <Footer network={network} />
-        </>
+        </div>
     );
 }
 

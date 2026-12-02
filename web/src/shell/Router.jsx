@@ -10,10 +10,22 @@
 
 import { useEffect, useState } from 'react';
 import { networkOf } from '../api/networks.js';
+import { AddressPage } from '../pages/address/AddressPage.jsx';
+import { HomePage } from '../pages/home/HomePage.jsx';
+import { TokenPage } from '../pages/token/TokenPage.jsx';
+import { TransactionPage } from '../pages/tx/TransactionPage.jsx';
 import { resolveLocation } from './legacy.js';
 import { NotFound } from './NotFound.jsx';
+import { SearchResults } from './SearchResults.jsx';
 
 export const NETWORK_STORAGE_KEY = 'xchain-explorer-network';
+const DEFAULT_ROUTES = Object.freeze({
+    address: AddressPage,
+    home: HomePage,
+    search: SearchResults,
+    token: TokenPage,
+    tx: TransactionPage,
+});
 
 function storedNetwork(storage) {
     try {
@@ -35,7 +47,10 @@ function currentRoute(location, config, storage) {
 
 export function Router({
     config,
-    routes = {},
+    client,
+    routes = DEFAULT_ROUTES,
+    pageProps = {},
+    layout = (page) => page,
     browser = window,
     storage = window.localStorage,
     replaceLocation = (href) => browser.location.replace(href),
@@ -58,9 +73,19 @@ export function Router({
         }
     }, [browser.history, replaceLocation, route.href, route.kind, route.to]);
 
-    if (route.kind === 'notfound') return <NotFound />;
+    if (route.kind === 'notfound') return layout(<NotFound />, route);
     if (route.kind !== 'page') return null;
 
     const Page = routes[route.page];
-    return Page ? <Page {...route} key={`${route.page}:${revision}`} /> : <NotFound />;
+    const page = Page ? (
+        <Page
+            {...pageProps}
+            config={config}
+            client={client}
+            legacyBase={config.legacyBase}
+            {...route}
+            key={`${route.page}:${revision}`}
+        />
+    ) : <NotFound />;
+    return layout(page, route);
 }

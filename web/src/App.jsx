@@ -8,10 +8,49 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-export function App() {
+import { DEFAULT_CONFIG } from './appConfig.js';
+import { Footer } from './shell/Footer.jsx';
+import { Header } from './shell/Header.jsx';
+import { Router } from './shell/Router.jsx';
+
+function AppLayout({ children, config, route, storage }) {
+    const network = route.network ?? config.defaultNetwork;
     return (
-        <main>
-            <h1>XChain Explorer</h1>
-        </main>
+        <>
+            <Header
+                config={config}
+                network={network}
+                coin={route.coin}
+                page={route.page}
+                storage={storage}
+            />
+            {children}
+            <Footer network={network} />
+        </>
+    );
+}
+
+export function App({
+    config = DEFAULT_CONFIG,
+    client,
+    browser = window,
+    storage = window.localStorage,
+    routes,
+    pageProps,
+}) {
+    return (
+        <Router
+            config={config}
+            client={client}
+            browser={browser}
+            storage={storage}
+            routes={routes}
+            pageProps={pageProps}
+            layout={(page, route) => (
+                <AppLayout config={config} route={route} storage={storage}>
+                    {page}
+                </AppLayout>
+            )}
+        />
     );
 }

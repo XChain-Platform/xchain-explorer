@@ -14,6 +14,8 @@
 
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
+import { TOKEN_TABS } from '../../src/pages/token/tokenTabs.js';
+import { menuLinks } from '../../src/shell/menuLinks.js';
 import {
     consoleProblems,
     layoutProblems,
@@ -22,15 +24,35 @@ import {
 import { pageWaitMs, retryAfterMs } from './rateLimit.mjs';
 import { classifyRequest } from './requestMatch.mjs';
 import { normalizeColor } from './acceptanceChecks.mjs';
+import { startHereTiles, taskMenuTriggers } from './menuExpectations.mjs';
+import {
+    moreSheetGroups,
+    moreSheetProblems,
+    sheetLabel,
+} from './moreSheetExpectations.mjs';
+import {
+    allPagesProblems,
+    phoneMenuExpectations,
+} from './phoneMenuExpectations.mjs';
 
 const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
 const TRANSACTION = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9';
 const COINS = new Set(['BTC', 'DOGE', 'LTC', 'TBTC', 'TDOGE', 'TLTC', 'RBTC', 'RDOGE', 'RLTC']);
-const NAV_ITEMS = ['Tokens', 'Actions', 'Markets', 'Validators'];
-const dataMenuSource = await readFile(new URL('../../src/shell/dataMenu.js', import.meta.url), 'utf8');
-const DATA_ITEMS = [...dataMenuSource.matchAll(/\{\s*label: '([^']+)',\s*path:/g)]
-    .map((match) => match[1]);
-const MENU_ITEMS = [...NAV_ITEMS, ...DATA_ITEMS, 'API', 'About'];
+const taskMenuSource = await readFile(
+    new URL('../../src/shell/taskMenus.js', import.meta.url),
+    'utf8',
+);
+const NAV_ITEMS = taskMenuTriggers(taskMenuSource);
+const START_HERE_TILES = startHereTiles(taskMenuSource);
+const resolvedMenuLinks = menuLinks({
+    legacyBase: 'https://explorer.xchain.io',
+    network: 'testnet',
+});
+const MENU_ITEMS = resolvedMenuLinks.menus.flatMap((menu) => (
+    menu.featured.map(({ label }) => label)
+));
+const PHONE_MENUS = phoneMenuExpectations(resolvedMenuLinks.menus);
+const TOKEN_TAB_ITEMS = [...TOKEN_TABS.visible, ...TOKEN_TABS.more];
 const endpoints = JSON.parse(await readFile(
     new URL('../../src/api/endpoints.json', import.meta.url),
     'utf8',
@@ -46,6 +68,7 @@ const rateGate = { resetUntil: 0, retryUntil: 0 };
 const ROUTES = [
     {
         name: 'Testnet home', path: '/testnet', ready: 'XChain Testnet Explorer',
+        mainSearch: false,
         labelRules: [
             {
                 selector: 'section[aria-label="Network statistics"] > section > div:first-child',
@@ -229,30 +252,54 @@ async function assertRouteLabels(main, rules) {
 
 async function assertDesktopHeader(page) {
     const header = page.locator('header');
-    await expect(header.getByRole('button', { name: 'Data' })).toBeVisible();
-    await expect(header.getByRole('link', { name: 'API', exact: true })).toBeVisible();
+    expect(NAV_ITEMS).toEqual(['Blockchain', 'Trade', 'Network', 'Developers']);
+    for (const label of NAV_ITEMS) {
+        await expect(header.getByRole('button', { name: label, exact: true })).toBeVisible();
+    }
     await expect(header.getByRole('link', { name: 'About', exact: true })).toBeVisible();
 }
 
+export function sheetGroup(label, items) {
+    return {
+        label: label.trim(),
+        items: items.map(sheetLabel),
+    };
+}
+
+async function shownMoreSheetGroups(dialog) {
+    const groups = await dialog.locator('section').all();
+    return Promise.all(groups.map(async (group) => sheetGroup(
+        await group.locator(':scope > div').first().textContent() || '',
+        await group.getByRole('button').allTextContents(),
+    )));
+}
+
 async function assertMoreSheet(page) {
-    const moreButton = page.getByRole('button', { name: /^More/ });
+    const moreButton = page.getByRole('button', { name: 'More', exact: true });
     await moreButton.click();
-    const menu = page.getByRole('menu', { name: 'More tabs' });
-    await expect(menu).toBeVisible();
-    const hidden = (await menu.getByRole('menuitem').allTextContents())
-        .map((label) => label.replace(/\s*\(?[\d,]+\)?\s*$/, '').trim());
-    const tablist = page.getByRole('tablist').first();
-    const tablistBox = await tablist.boundingBox();
-    expect(tablistBox).not.toBeNull();
-    const visible = await tablist.getByRole('tab').evaluateAll((tabs, bounds) => (
-        tabs.filter((tab) => {
-            const box = tab.getBoundingClientRect();
-            return box.left >= bounds.x && box.right <= bounds.x + bounds.width;
-        }).map((tab) => tab.textContent.trim())
-    ), tablistBox);
-    expect(hidden.length).toBeGreaterThan(0);
-    expect(hidden.filter((label) => visible.includes(label))).toEqual([]);
-    await moreButton.click();
+    const dialog = page.getByRole('dialog', { name: 'All sections' });
+    await expect(dialog).toBeVisible();
+    const expectedGroups = moreSheetGroups(TOKEN_TAB_ITEMS);
+    const shownGroups = await shownMoreSheetGroups(dialog);
+    const problems = moreSheetProblems(expectedGroups, shownGroups);
+    expect(problems, problems.join('\n')).toEqual([]);
+
+    const find = dialog.getByRole('searchbox', { name: 'Find a section' });
+    await expect(find).toBeFocused();
+    await find.fill('se');
+    const sends = dialog.getByRole('button', { name: /^Sends/ });
+    await expect(sends).toBeVisible();
+    const filteredGroups = await shownMoreSheetGroups(dialog);
+    const filteredProblems = moreSheetProblems(
+        moreSheetGroups(TOKEN_TAB_ITEMS, 'se'),
+        filteredGroups,
+    );
+    expect(filteredProblems, filteredProblems.join('\n')).toEqual([]);
+
+    await sends.click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('tab', { name: 'Sends', exact: true }))
+        .toHaveAttribute('aria-selected', 'true');
 }
 
 async function assertMenuSheet(page) {
@@ -260,9 +307,27 @@ async function assertMenuSheet(page) {
     await menuButton.click();
     const menu = page.getByRole('navigation', { name: 'Menu links' });
     await expect(menu).toBeVisible();
-    const shown = await menu.locator('a').allTextContents();
-    expect(sheetProblems('Menu', MENU_ITEMS, shown)).toEqual([]);
-    expect(shown).toHaveLength(MENU_ITEMS.length);
+    expect(START_HERE_TILES).toHaveLength(16);
+    expect(MENU_ITEMS).toHaveLength(16);
+    const shownTiles = await menu.locator('ul[aria-label$="Start here"] strong').allTextContents();
+    expect(sheetProblems('Menu Start here', MENU_ITEMS, shownTiles)).toEqual([]);
+    expect(shownTiles).toHaveLength(MENU_ITEMS.length);
+    await expect(menu.getByRole('link', { name: 'About', exact: true })).toBeVisible();
+
+    const expectedRows = PHONE_MENUS.map(({ allPages }) => allPages);
+    const shownRows = (await menu.getByRole('button', { name: /^All \d+ .+ pages$/ })
+        .allTextContents()).map((text) => text.trim());
+    expect(allPagesProblems(expectedRows, shownRows)).toEqual([]);
+    expect(shownRows).toHaveLength(PHONE_MENUS.length);
+
+    const firstMenu = PHONE_MENUS[0];
+    await menu.getByRole('button', { name: firstMenu.allPages, exact: true }).click();
+    const sample = firstMenu.sample;
+    expect(sample).not.toBeNull();
+    const group = menu.getByRole('list', { name: `${sample.group} pages` });
+    const link = group.getByRole('link', { name: sample.label, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', sample.href);
     await menuButton.click();
 }
 
@@ -306,6 +371,9 @@ async function visitRoute(page, route, width, testInfo) {
     const main = page.locator('main');
     await expect(main).toContainText(route.ready);
     await assertRouteLabels(main, route.labelRules);
+    if (route.mainSearch === false) {
+        await expect(main.getByRole('searchbox')).toHaveCount(0);
+    }
     if (width === 1280) await assertDesktopHeader(page);
     await interact(page, route, width);
     await settle(page);

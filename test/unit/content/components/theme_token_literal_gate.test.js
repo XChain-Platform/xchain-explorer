@@ -202,6 +202,25 @@ describe('token-literal classifier (function-wrapped values)', () => {
       file: 'xchain-charts.css', selector: '.xc-chart-tooltip',
       property: 'opacity', value: '0', line: 1,
     }), null);
+    assert.equal(classifyViolation(decl('opacity', '0')), 'opacity');
+  });
+
+  it('checks tokenized weight, stacking, opacity and motion families', () => {
+    assert.equal(classifyViolation(decl('font-weight', 'bold')), 'font-weight');
+    assert.equal(classifyViolation(decl('font-weight', '600')), 'font-weight');
+    assert.equal(classifyViolation(decl('z-index', '1040')), 'z-index');
+    assert.equal(classifyViolation(decl('opacity', '.5')), 'opacity');
+    assert.equal(classifyViolation(decl('transition', 'opacity .1s ease')), 'motion');
+    assert.equal(classifyViolation(decl('animation-duration', '200ms')), 'motion');
+  });
+
+  it('allows token and keyword forms in the added families', () => {
+    assert.equal(classifyViolation(decl('font-weight', 'var(--xc-a)')), null);
+    assert.equal(classifyViolation(decl('font-weight', 'inherit')), null);
+    assert.equal(classifyViolation(decl('z-index', 'auto')), null);
+    assert.equal(classifyViolation(
+      decl('transition', 'opacity var(--xc-a) cubic-bezier(0.4, 0, 0.2, 1)'),
+    ), null);
   });
 
   it('still exempts a bare 100% full-bleed width', () => {

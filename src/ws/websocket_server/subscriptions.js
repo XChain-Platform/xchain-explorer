@@ -32,6 +32,7 @@
 // Module-scope logger, not the server's own log() method (see websocket_server.js).
 const { getLogger } = require('../../observability');
 const log = getLogger();
+const { carriesActions } = require('../broadcaster/action_routes.js');
 
 // The client actions and the handler each one runs. A Map rather than an object
 // literal so an action named after an Object.prototype member ('constructor',
@@ -152,7 +153,7 @@ function requestSnapshots(server, client, result, prevKeys, msg) {
 // Freezes each newly live key's replay ceiling at the live detector's mark, so a replay
 // for that key never reads a row the live feed also sends it. A key the client already
 // held keeps its first ceiling; null means the coin was unseeded (catch_up.js resolves it).
-function freezeReplayCeilings(server, client, prevKeys, replaying) {
+function freezeReplayCeilings(server, client, prevKeys, replayCursor) {
     const detector = server.broadcaster && server.broadcaster.changeDetector;
     if (!detector || typeof detector.liveActionMark !== 'function') return;
     const mark = detector.liveActionMark(client.coin);
@@ -164,9 +165,16 @@ function freezeReplayCeilings(server, client, prevKeys, replaying) {
     for (const key of client.subscriptions) {
         if (prevKeys.has(key)) continue;
         client.replayCeilings.set(key, mark);
-        // A row in flight is at this ceiling, so its remaining lifecycle frames come from the replay.
-        if (midRow && replaying) server.broadcaster.markJoinedMidRow(client.coin, client.id, key);
+        // Suppress live frames only when replay includes the in-flight row.
+        if (midRow && replayCursor !== null)
+            server.broadcaster.markJoinedMidRow(client.coin, client.id, key, replayCursor);
     }
+}
+
+function parsedReplayCursor(value) {
+    let text = null;
+    try { text = String(value); } catch (_) { return null; }
+    return text !== null && /^[0-9]+$/.test(text) ? BigInt(text) : null;
 }
 
 class WebSocketSubscriptions {
@@ -265,15 +273,18 @@ class WebSocketSubscriptions {
         const prevKeys = new Set(client.subscriptions);
 
         const result = this.channelManager.subscribe(client, channels, params);
-        // Same turn as the subscribe above, with no await between: see freezeReplayCeilings.
-        freezeReplayCeilings(this, client, prevKeys,
-            params.since_action_index !== undefined && params.since_action_index !== null);
-
         if (!result.success) {
             const err = result.error;
             this.sendError(client, err.code, err.message, msg.id);
             return;
         }
+
+        const keys = result.subscribed.map(sub => this.channelManager.channelKeyForSub(client.coin, sub));
+        const hasCursor = params.since_action_index !== undefined && params.since_action_index !== null;
+        const replayCursor = hasCursor && carriesActions(client.coin, keys)
+            ? parsedReplayCursor(params.since_action_index) : null;
+        // Same turn as the subscribe above, with no await between: see freezeReplayCeilings.
+        freezeReplayCeilings(this, client, prevKeys, replayCursor);
 
         const ignoredFilters = ignoredFiltersFor(channels, params);
 
@@ -289,7 +300,6 @@ class WebSocketSubscriptions {
         // Handle catch-up requests
         if (params.since_action_index !== undefined && params.since_action_index !== null) {
             // The replay routes on the keys THIS subscribe resolved to, as the live feed does.
-            const keys = result.subscribed.map(sub => this.channelManager.channelKeyForSub(client.coin, sub));
             this.handleCatchUp(client, params.since_action_index, result.filter, msg.id, keys);
         }
     }

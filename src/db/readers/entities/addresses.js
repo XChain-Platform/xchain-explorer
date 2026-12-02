@@ -53,7 +53,8 @@ async function applyTrackerInfo(reader, config, data, info){
         data.balances = {
             confirmed: info.balances.confirmed,
             pending:   info.balances.pending,
-            received:  info.balances.received
+            received:  info.balances.received,
+            immature:  info.balances.immature ?? null
         };
         data.utxos = {
             confirmed: info.utxos.confirmed,
@@ -84,7 +85,7 @@ class EntityAddressReaders {
         let data = {
             address: address,
             type: null,
-            balances: { confirmed: null, pending: null, received: null },
+            balances: { confirmed: null, pending: null, received: null, immature: null },
             utxos: { confirmed: null, pending: null },
             estimated_value: { btc: null, usd: null },
             tracker_available: false
@@ -116,7 +117,7 @@ class EntityAddressReaders {
     // base URL is per coin (each tracker instance is single-coin): UTXO_TRACKER_URL_<CODE> (e.g.
     // UTXO_TRACKER_URL_BTC, UTXO_TRACKER_URL_TBTC), falling back to a generic UTXO_TRACKER_URL.
     // The tracker's GET /info/<address> response already matches the address-page shape
-    // (type + balances{confirmed,pending,received} + utxos{confirmed,pending}, full-precision
+    // (type + balances{confirmed,pending,received,immature} + utxos{confirmed,pending}, full-precision
     // decimal strings). Returns null when no tracker is configured for this coin or it is
     // unreachable, so getAddress can fall back to an honest "Unavailable" instead of fake values.
     // The read is charged to the end client (config.clientIp) against the explorer's

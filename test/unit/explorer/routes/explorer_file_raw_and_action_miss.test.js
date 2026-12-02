@@ -13,6 +13,7 @@
 const proxyquire = require('proxyquire');
 const sinon      = require('sinon');
 const zlib       = require('zlib');
+const crypto     = require('crypto');
 const { expect } = require('chai');
 const { createConfigInfoStub } = require('../../../fixtures/mock-config.js');
 const { mockRes }              = require('../../../fixtures/mock-query-args.js');
@@ -146,6 +147,75 @@ describe('XChainExplorer#processFileRawRequest plain filename', function () {
 
         expect(res._body.equals(original)).to.equal(true);
         expect(icon.equals(original)).to.equal(true);
+    });
+});
+
+function repeatedHashedPayload(blockCount, copies) {
+    const chunks = [];
+    for(let i = 0; i < blockCount; i++)
+        chunks.push(crypto.createHash('sha256').update(String(i)).digest());
+    const block = Buffer.concat(chunks);
+    return Buffer.concat(Array(copies).fill(block));
+}
+
+function actionFileDb(file) {
+    return {
+        pools: { RDOGE: {} },
+        getGatedFileRaw: sinon.stub().resolves([]),
+        getFileRaw: sinon.stub().resolves(file)
+    };
+}
+
+async function expectRejected(promise, message) {
+    let error = null;
+    try { await promise; } catch(caught) { error = caught; }
+    expect(error).to.be.an('error');
+    expect(error.message).to.include(message);
+}
+
+const COMPRESSED_FILE = 'FILE|0|icon.bin|application/octet-stream|B|memo|||||1';
+
+describe('icon action FILE byte cap', function () {
+    it('rejects inflated bytes above the configured icon cap', async function () {
+        const original = repeatedHashedPayload(512, 64);
+        const stored = zlib.deflateRawSync(original);
+        expect(stored.length).to.be.below(64 * 1024);
+        expect(stored.length * 150).to.be.above(64 * 1024);
+        const db = actionFileDb({ raw_data: stored, data: COMPRESSED_FILE });
+
+        await expectRejected(iconFetch.fetchActionFileBytes(
+            { explorer: { db }, cfg: { maxBytes: 64 * 1024 } },
+            { index: '10' }, { poolKey: 'RDOGE' }
+        ), 'RATIO_GUARD_TRIPPED');
+    });
+
+    it('rejects oversized stored bytes before trying to inflate them', async function () {
+        const db = actionFileDb({ raw_data: Buffer.alloc(65, 0xff), data: COMPRESSED_FILE });
+        await expectRejected(iconFetch.fetchActionFileBytes(
+            { explorer: { db }, cfg: { maxBytes: 64 } },
+            { index: '11' }, { poolKey: 'RDOGE' }
+        ), 'stored bytes exceed the 64-byte icon cap');
+    });
+
+    it('returns inflated bytes when both stored and served forms fit', async function () {
+        const original = repeatedHashedPayload(32, 2);
+        const db = actionFileDb({ raw_data: zlib.deflateRawSync(original), data: COMPRESSED_FILE });
+        const bytes = await iconFetch.fetchActionFileBytes(
+            { explorer: { db }, cfg: { maxBytes: 64 * 1024 } },
+            { index: '12' }, { poolKey: 'RDOGE' }
+        );
+        expect(bytes.equals(original)).to.equal(true);
+    });
+
+    it('uses the default cap when the downloader has no config', async function () {
+        const original = repeatedHashedPayload(512, 384);
+        const stored = zlib.deflateRawSync(original);
+        expect(stored.length).to.be.below(5 * 1024 * 1024);
+        expect(stored.length * 150).to.be.above(original.length);
+        const db = actionFileDb({ raw_data: stored, data: COMPRESSED_FILE });
+        await expectRejected(iconFetch.fetchActionFileBytes(
+            { explorer: { db } }, { index: '13' }, { poolKey: 'RDOGE' }
+        ), 'RATIO_GUARD_TRIPPED');
     });
 });
 

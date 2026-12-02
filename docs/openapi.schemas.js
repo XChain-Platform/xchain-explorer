@@ -318,8 +318,8 @@ const ADDRESS_INFO = {
     description: 'Address information (type, native-coin balances and UTXO counts from this coin\'s UTXO tracker, controller bindings). Tracker fields stay null when no tracker is configured or it is unreachable.',
     properties: {
         address: { type: 'string' },
-        balances: { type: 'object', description: 'Balances of COIN (BTC, LTC, DOGE, etc) as decimal strings',
-            properties: AMOUNTS_OR_NULL(['confirmed', 'pending', 'received'], NULLABLE_STRING) },
+        balances: { type: 'object', description: 'Balances of COIN as decimal strings. Confirmed includes immature coinbase outputs; immature is that unspendable portion and is null when the tracker does not report it.',
+            properties: AMOUNTS_OR_NULL(['confirmed', 'pending', 'received', 'immature'], NULLABLE_STRING) },
         controllers: { type: 'array', items: { type: 'object' }, description: 'Controller bindings still gating this address\'s native actions; empty when none' },
         estimated_value: { type: 'object', description: 'Estimated value of the confirmed balance in COIN and in USD',
             properties: AMOUNTS_OR_NULL(['btc', 'usd'], NULLABLE_STRING) },

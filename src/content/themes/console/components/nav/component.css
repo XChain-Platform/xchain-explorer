@@ -18,7 +18,7 @@
         position: fixed;
         top: 0;
         width: var(--xc-console-sidebar-width);
-        z-index: 1040;
+        z-index: var(--xc-console-nav-z-index);
     }
 
     body.xc-console-sidebar-collapsed > nav.navbar {

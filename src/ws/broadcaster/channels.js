@@ -109,9 +109,12 @@ class ChannelFanout {
 
     // Record a key that went live while a row is in flight (its replay ceiling is that
     // row), so the row's lifecycle frames reach it once, from the replay, never live too.
-    markJoinedMidRow(coin, clientId, channelKey) {
+    markJoinedMidRow(coin, clientId, channelKey, replayCursor) {
         const row = this._actionRows && this._actionRows.get(coin);
-        if (row && row.joined) row.joined.add(clientId + '|' + channelKey);
+        if (!row || !row.joined) return;
+        let rowIndex;
+        try { rowIndex = BigInt(row.action.action_index); } catch (_) { return; }
+        if (replayCursor < rowIndex) row.joined.add(clientId + '|' + channelKey);
     }
 
     pruneJoinedMidRow(coin, clientId, channelKey) {

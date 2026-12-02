@@ -41,6 +41,8 @@
  * request, every non-GET request, and every error. A 4xx or 5xx (429 and 503
  * included) is never cached by anyone, so a transient refusal cannot be
  * replayed by an edge after the cause has cleared.
+ * Set res.locals.cacheClass to noStore when a handler must lower the class for
+ * one successful response. Ignore other values so they cannot raise its class.
  *
  * A path inside the API namespaces that no table below names is noStore, so a
  * new route is cached only once someone classifies it. Paths outside them (the
@@ -178,6 +180,8 @@ function stampCacheHeaders(res, cls, status){
         res.setHeader('Cache-Control', CACHE_CLASSES.noStore);
         return;
     }
+    if(res.locals && res.locals.cacheClass === 'noStore')
+        cls = 'noStore';
     if(cls === null || status < 200)
         return;
     // A redirect inside the API is a routing answer, not the resource. A 304

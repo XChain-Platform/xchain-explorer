@@ -151,8 +151,9 @@ nothing for it to get wrong beyond the values themselves.
 
 Every visual decision the explorer's own stylesheets make (`css/xchain.css`,
 `css/xchain-charts.css`) and every stylesheet shipped by a component under
-`src/content/components/*/component.css` reads its colors, sizes, and
-spacing from a `--xc-*` custom property rather than a literal value. A skin
+`src/content/components/*/component.css` reads its colors, sizes, spacing,
+font weights, stacking order, opacity, and motion timing from a `--xc-*`
+custom property rather than a literal value. A skin
 changes what those properties resolve to; it never needs to touch a
 selector.
 

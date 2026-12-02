@@ -70,8 +70,8 @@ const actionIndexes = (client) => frames(client, 'NEW_ACTION').map(m => m.data.a
 
 async function settle() { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); }
 
-function subscribe(s, client, params) {
-    s.handleSubscribe(client, { action: 'subscribe', channels: ['actions'], params, id: 'r1' });
+function subscribe(s, client, params, channels = ['actions']) {
+    s.handleSubscribe(client, { action: 'subscribe', channels, params, id: 'r1' });
 }
 
 describe('catch-up replay stops at the live-start ceiling', function () {
@@ -119,6 +119,65 @@ describe('catch-up replay stops at the live-start ceiling', function () {
         await settle();
 
         expect(actionIndexes(client)).to.deep.equal(['1', '2', '3']);
+    });
+});
+
+describe('catch-up replay stops at the live-start ceiling', function () {
+    afterEach(() => sinon.restore());
+
+    function lifecycle(index) {
+        return { type: 'ATTESTATION_REQUEST', action: 'ATTEST', channel: 'attestation',
+            data: { action_index: index, source: 'X' } };
+    }
+
+    it('keeps entity-only lifecycle frames live when catch-up replays no actions', async function () {
+        const db = fakeDb([row(1)]);
+        const { s, client } = setup(db);
+        s.broadcaster.onActionRowStart('BTC', row(2));
+
+        subscribe(s, client, { since_action_index: '1' }, ['attestation']);
+        s.broadcaster.onLifecycleEvent('BTC', lifecycle(2));
+
+        expect(frames(client, 'ATTESTATION_REQUEST')).to.have.lengthOf(1);
+        expect(frames(client, 'CATCH_UP_COMPLETE')[0].data.events_replayed).to.equal(0);
+    });
+
+    it('keeps later row frames live when the cursor equals that row', async function () {
+        const db = fakeDb([row(2)]);
+        const { s, client } = setup(db);
+        s.broadcaster.onActionRowStart('BTC', row(2));
+
+        subscribe(s, client, { since_action_index: '2' });
+        s.broadcaster.onLifecycleEvent('BTC', lifecycle(2));
+        db.release();
+        await settle();
+
+        expect(frames(client, 'ATTESTATION_REQUEST')).to.have.lengthOf(1);
+    });
+
+    it('keeps later row frames live when the cursor is malformed', function () {
+        const db = fakeDb([row(2)]);
+        const { s, client } = setup(db);
+        s.broadcaster.onActionRowStart('BTC', row(2));
+
+        subscribe(s, client, { since_action_index: 'bad' });
+        s.broadcaster.onLifecycleEvent('BTC', lifecycle(2));
+
+        expect(frames(client, 'error')[0].data.code).to.equal('INVALID_PARAMS');
+        expect(frames(client, 'ATTESTATION_REQUEST')).to.have.lengthOf(1);
+    });
+
+    it('prunes the mid-row mark when catch-up is already in progress', function () {
+        const db = fakeDb([row(2)]);
+        const { s, client } = setup(db);
+        client.catchUpInProgress = true;
+        s.broadcaster.onActionRowStart('BTC', row(2));
+
+        subscribe(s, client, { since_action_index: '1' });
+        s.broadcaster.onLifecycleEvent('BTC', lifecycle(2));
+
+        expect(frames(client, 'error')[0].data.code).to.equal('CATCH_UP_IN_PROGRESS');
+        expect(frames(client, 'ATTESTATION_REQUEST')).to.have.lengthOf(1);
     });
 });
 

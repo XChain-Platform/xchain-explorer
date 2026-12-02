@@ -33,6 +33,9 @@ const multipartStream = require('./multipart_stream.js');
 // log line below reaches the shipper api.js installs, exactly as it did inline.
 const { getLogger } = require('../observability');
 const log = getLogger();
+const IMMUTABLE_STORED_FORM_ERRORS = new Set([
+    'RATIO_GUARD_TRIPPED', 'INVALID_DEFLATE_STREAM', 'EMPTY_STREAM'
+]);
 
 // The entry file's own `fs`, handed over at install time rather than required
 // here. Several suites build the explorer through proxyquire with `fs` replaced in
@@ -294,6 +297,11 @@ class FileRoutes {
         if(served.storedForm){
             // The bytes are NOT the original file. Say so explicitly rather than
             // silently handing over deflated garbage the client cannot read.
+            if(!IMMUTABLE_STORED_FORM_ERRORS.has(served.error)){
+                res.locals = res.locals || {};
+                res.locals.cacheClass = 'noStore';
+                res.set('Cache-Control', 'no-store');
+            }
             res.set('X-XChain-Stored-Form', 'compressed');
             res.set('X-XChain-Compression-Error', String(served.error || 'UNKNOWN'));
             res.set('Content-Type', 'application/octet-stream');

@@ -366,3 +366,22 @@ describe('catch-up replay with a failed bet parent read', function () {
         expect(frames(client, 'CATCH_UP_COMPLETE').map(m => m.id)).to.deep.equal(['r2']);
     });
 });
+
+describe('catch-up tip read failure', function () {
+    afterEach(() => sinon.restore());
+
+    it('returns retryable NOT_READY without replaying or completing', async function () {
+        const db = mkDb({ getMaxActionIndex: sinon.stub().rejects(new Error('db')) });
+        const { s } = setup(db);
+        const client = addClient(s, 1);
+
+        subscribe(s, client, ['actions'], { since_action_index: '0' }, 'r1');
+        await settle();
+
+        expect(frames(client, 'error').map(e => [e.id, e.data.code]))
+            .to.deep.equal([['r1', 'CATCH_UP_NOT_READY']]);
+        expect(db.getActionsSince.called).to.equal(false);
+        expect(frames(client, 'CATCH_UP_COMPLETE')).to.have.lengthOf(0);
+        expect(client.catchUpInProgress).to.equal(false);
+    });
+});

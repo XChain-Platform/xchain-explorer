@@ -24,10 +24,10 @@ const { classifyRequest, stampCacheHeaders, CACHE_CLASSES } =
     require('../../../../src/http/cache_control.js');
 const { srcText } = require('../../../helpers/source_text');
 
-function fakeRes(headers = {}) {
+function fakeRes(headers = {}, locals) {
     const store = Object.assign({}, headers);
     return {
-        store,
+        store, locals,
         setHeader(name, value) { store[name] = value; },
         vary(field) { store.Vary = store.Vary ? store.Vary + ', ' + field : field; }
     };
@@ -97,6 +97,18 @@ describe('cache control: status rules', function () {
 
     it('stamps no-store without Vary on a no-store success', () => {
         const res = fakeRes();
+        stampCacheHeaders(res, 'noStore', 200);
+        expect(res.store).to.deep.equal({ 'Cache-Control': 'no-store' });
+    });
+
+    it('allows a handler to lower one successful response to no-store', () => {
+        const res = fakeRes({}, { cacheClass: 'noStore' });
+        stampCacheHeaders(res, 'immutable', 200);
+        expect(res.store).to.deep.equal({ 'Cache-Control': 'no-store' });
+    });
+
+    it('ignores a handler override that would raise cacheability', () => {
+        const res = fakeRes({}, { cacheClass: 'immutable' });
         stampCacheHeaders(res, 'noStore', 200);
         expect(res.store).to.deep.equal({ 'Cache-Control': 'no-store' });
     });

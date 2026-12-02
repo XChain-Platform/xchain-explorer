@@ -22362,7 +22362,7 @@
           },
           "balances": {
             "type": "object",
-            "description": "Balances of COIN (BTC, LTC, DOGE, etc) as decimal strings",
+            "description": "Balances of COIN as decimal strings. Confirmed includes immature coinbase outputs; immature is that unspendable portion and is null when the tracker does not report it.",
             "properties": {
               "confirmed": {
                 "type": [
@@ -22377,6 +22377,12 @@
                 ]
               },
               "received": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "immature": {
                 "type": [
                   "string",
                   "null"

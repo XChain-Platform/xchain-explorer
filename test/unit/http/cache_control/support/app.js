@@ -29,12 +29,15 @@ const { mountBridgePanelRoutes } = require('../../../../../src/http/bridge_panel
 const { createConfigInfoStub }   = require('../../../../fixtures/mock-config.js');
 
 // What getData answers, per test.
-const state = { getDataResult: [[], null], getDataError: null };
+const state = { getDataResult: [[], null], getDataError: null, fileRaw: null };
 
 class MockDB {
     constructor() {}
     async init() {}
     getMaxMethodResults() { return 100; }
+    async getMultipartFileRaw() { return { kind: 'none' }; }
+    async getGatedFileRaw() { return []; }
+    async getFileRaw() { return state.fileRaw; }
     async getData() {
         if (state.getDataError) throw state.getDataError;
         return state.getDataResult;

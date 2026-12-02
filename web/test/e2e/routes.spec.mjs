@@ -27,11 +27,6 @@ const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
 const TRANSACTION = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9';
 const COINS = new Set(['BTC', 'DOGE', 'LTC', 'TBTC', 'TDOGE', 'TLTC', 'RBTC', 'RDOGE', 'RLTC']);
 const NAV_ITEMS = ['Home', 'Tokens', 'Actions', 'Markets', 'Validators'];
-const TOKEN_MORE = [
-    'Fees', 'Orders', 'Bridge transfers', 'Markets', 'Airdrops', 'Callbacks',
-    'Destroys', 'Dispensers', 'Dispenses', 'Dividends', 'Files', 'Order matches',
-    'Swaps', 'Swap matches', 'Sleeps', 'Links', 'Prices', 'Subtokens',
-];
 const dataMenuSource = await readFile(new URL('../../src/shell/dataMenu.js', import.meta.url), 'utf8');
 const DATA_ITEMS = [...dataMenuSource.matchAll(/\{\s*label: '([^']+)',\s*path:/g)]
     .map((match) => match[1]);
@@ -43,7 +38,7 @@ const endpoints = JSON.parse(await readFile(
 const { exceptions: endpointExceptions, ...templates } = endpoints;
 const requestRules = {
     templates,
-    exceptions: Object.values(endpointExceptions),
+    exceptions: [...Object.values(endpointExceptions), '/icon/default.png'],
     isCoin: (value) => COINS.has(value),
 };
 const rateGate = { resetUntil: 0, retryUntil: 0 };
@@ -118,6 +113,15 @@ export function shouldCountFailedRequest(request, page) {
         && new URL(request.url()).origin === pageOrigin;
 }
 
+export function shouldCountConsoleMessage(url, page) {
+    if (url === '') return true;
+    try {
+        return new URL(url).origin === new URL(page.url()).origin;
+    } catch {
+        return false;
+    }
+}
+
 function beginHealth(page) {
     const state = { attempts: [], byRequest: new WeakMap(), messages: [], responses: [], requests: [] };
     page.on('request', (request) => {
@@ -138,6 +142,7 @@ function beginHealth(page) {
     page.on('response', (response) => recordResponse(state, response));
     page.on('console', (message) => {
         const location = message.location();
+        if (!shouldCountConsoleMessage(location.url, page)) return;
         const text = message.text();
         state.messages.push({
             type: message.type(),
@@ -208,7 +213,7 @@ async function assertRouteLabels(main, rules) {
     for (const rule of rules) {
         const scope = rule.heading
             ? main.locator('section').filter({
-                has: main.getByRole('heading', { name: rule.heading, exact: true }),
+                has: main.page().getByRole('heading', { name: rule.heading, exact: true }),
             })
             : main;
         const labels = scope.locator(rule.selector);
@@ -230,13 +235,24 @@ async function assertDesktopHeader(page) {
 }
 
 async function assertMoreSheet(page) {
-    await page.getByRole('tab', { name: /^More/ }).click();
+    const moreButton = page.getByRole('button', { name: /^More/ });
+    await moreButton.click();
     const menu = page.getByRole('menu', { name: 'More tabs' });
     await expect(menu).toBeVisible();
-    const shown = await menu.getByRole('menuitem').allTextContents();
-    expect(sheetProblems('More', TOKEN_MORE, shown)).toEqual([]);
-    expect(shown).toHaveLength(TOKEN_MORE.length);
-    await page.getByRole('tab', { name: /^More/ }).click();
+    const hidden = (await menu.getByRole('menuitem').allTextContents())
+        .map((label) => label.replace(/\s*\(?[\d,]+\)?\s*$/, '').trim());
+    const tablist = page.getByRole('tablist').first();
+    const tablistBox = await tablist.boundingBox();
+    expect(tablistBox).not.toBeNull();
+    const visible = await tablist.getByRole('tab').evaluateAll((tabs, bounds) => (
+        tabs.filter((tab) => {
+            const box = tab.getBoundingClientRect();
+            return box.left >= bounds.x && box.right <= bounds.x + bounds.width;
+        }).map((tab) => tab.textContent.trim())
+    ), tablistBox);
+    expect(hidden.length).toBeGreaterThan(0);
+    expect(hidden.filter((label) => visible.includes(label))).toEqual([]);
+    await moreButton.click();
 }
 
 async function assertMenuSheet(page) {

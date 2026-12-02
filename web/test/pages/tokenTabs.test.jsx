@@ -160,9 +160,10 @@ describe('token data tabs', () => {
             expect(client.readCount).toHaveBeenCalledTimes(21);
             expect(client.read).toHaveBeenCalledTimes(1);
         });
-        expect(within(screen.getByRole('menu', { name: 'More tabs' }))
-            .getAllByRole('menuitem').map((item) => item.textContent))
-            .toEqual(MORE.map(({ label }) => label));
+        expect(within(screen.getByRole('dialog', { name: 'All sections' }))
+            .getAllByRole('button').map((button) => button.querySelectorAll('span')[1].textContent)
+            .sort())
+            .toEqual([...VISIBLE, ...MORE].map(({ label }) => label).sort());
 
         fireEvent.click(screen.getByRole('button', { name: /More/ }));
         fireEvent.click(screen.getByRole('button', { name: /More/ }));

@@ -28,6 +28,7 @@ vi.mock('@playwright/test', () => ({
 }));
 
 const {
+  sheetGroup,
   shouldCountConsoleMessage,
   shouldCountFailedRequest,
 } = await import('./routes.spec.mjs');
@@ -88,5 +89,21 @@ describe('console message filter', () => {
 
   it('ignores a message from an about:srcdoc frame', () => {
     expect(shouldCountConsoleMessage('about:srcdoc', page)).toBe(false);
+  });
+});
+
+describe('More sheet group normalization', () => {
+  it('trims the group label and removes counts from item labels', () => {
+    expect(sheetGroup(' Activity ', ['Sends (1,234)', 'Fees 0'])).toEqual({
+      label: 'Activity',
+      items: ['Sends', 'Fees'],
+    });
+  });
+
+  it('keeps item labels that have no trailing count', () => {
+    expect(sheetGroup('Overview', ['Overview', 'Details'])).toEqual({
+      label: 'Overview',
+      items: ['Overview', 'Details'],
+    });
   });
 });

@@ -1,0 +1,272 @@
+/*********************************************************************
+ *
+ * Copyright (c) 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ *
+ *********************************************************************/
+
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { App } from '../../src/App.jsx';
+import { createApiClient } from '../../src/api/client.js';
+import { createMetadataReader } from '../../src/tis/loadTis.js';
+import { scaleActions, scaleList } from '../fixtures/scale.js';
+import { createFetchCounter } from '../helpers/fetchCounter.js';
+import { checkPageLoad } from '../helpers/loadCheck.js';
+
+const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/testnet');
+const MANIFEST = JSON.parse(readFileSync(join(FIXTURE_DIR, 'manifest.json'), 'utf8'));
+const FIXTURES = new Map(MANIFEST.files.map((entry) => [
+    entry.url,
+    JSON.parse(readFileSync(join(FIXTURE_DIR, entry.file), 'utf8')),
+]));
+const CONFIG = Object.freeze({
+    defaultNetwork: 'testnet',
+    legacyBase: 'https://legacy.example',
+    theme: {},
+});
+const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
+const TRANSACTION = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9';
+const SEARCH_SUMMARIES = [
+    '/TBTC/api/search/XCHAIN',
+    '/TDOGE/api/search/XCHAIN',
+    '/TLTC/api/search/XCHAIN',
+];
+
+function nonZeroSearchTotals() {
+    return SEARCH_SUMMARIES.reduce((count, url) => {
+        const totals = FIXTURES.get(url)?.body?.totals ?? {};
+        return count + Object.values(totals)
+            .filter((total) => Number.isFinite(Number(total)) && Number(total) > 0)
+            .length;
+    }, 0);
+}
+
+const PAGE_PLANS = Object.freeze([
+    {
+        page: 'home',
+        path: '/testnet',
+        heading: 'XChain Testnet Explorer',
+        expected: 19,
+        sizes: [10, 50],
+    },
+    {
+        page: 'token VELVETDUCK',
+        path: '/TDOGE/token/VELVETDUCK',
+        heading: "OoakosiMo's Imaginary Secretary: Velvet Duck",
+        expected: 9,
+        sizes: [10, 50],
+    },
+    {
+        page: 'token XCHAIN',
+        path: '/TBTC/token/XCHAIN',
+        heading: 'XCHAIN',
+        expected: 8,
+        sizes: [10, 50],
+    },
+    {
+        page: 'address',
+        path: `/TBTC/address/${ADDRESS}`,
+        heading: ADDRESS,
+        expected: 10,
+        sizes: [10, 50],
+    },
+    {
+        page: 'transaction',
+        path: `/TBTC/tx/${TRANSACTION}`,
+        heading: /^Transaction/,
+        expected: 3,
+        sizes: [2, 20],
+    },
+    {
+        page: 'search XCHAIN',
+        path: '/testnet/search/XCHAIN',
+        heading: 'Search results for “XCHAIN”',
+        expected: SEARCH_SUMMARIES.length + nonZeroSearchTotals(),
+        sizes: [10, 50],
+    },
+]);
+
+function scaleFixtureBody(url, body, listRows, actionRows) {
+    if (url.includes(`/api/transaction/${TRANSACTION}/`)) {
+        return scaleActions(body, actionRows);
+    }
+    if (Array.isArray(body?.data) && body.data.length > 0) {
+        const scaled = scaleList(body, listRows);
+        const seed = [...url].reduce(
+            (hash, character) => (hash * 31 + character.charCodeAt(0)) % 1_000_000,
+            0,
+        );
+        return {
+            ...scaled,
+            data: scaled.data.map((row, index) => {
+                if (index < body.data.length) return row;
+                const next = { ...row };
+                for (const key of ['action_index', 'tx_index', 'block_index']) {
+                    if (Object.hasOwn(next, key)) next[key] = String(seed * 1000 + index);
+                }
+                return next;
+            }),
+        };
+    }
+    return structuredClone(body);
+}
+
+function fixtureAnswer(url, listRows, actionRows) {
+    const fixture = FIXTURES.get(url);
+    if (fixture) {
+        return {
+            status: fixture.status,
+            body: scaleFixtureBody(url, fixture.body, listRows, actionRows),
+        };
+    }
+
+    if (url.endsWith('?limit=1') || url.includes('/api/bridge-transfers/')) {
+        return { body: { data: [], total: 0 } };
+    }
+
+    if (url.endsWith('?limit=25')) {
+        const countFixture = FIXTURES.get(url.replace(/\?limit=25$/, '?limit=1'));
+        if (countFixture?.body?.data?.length) {
+            return {
+                body: scaleFixtureBody(url, countFixture.body, listRows, 2),
+            };
+        }
+    }
+
+    throw new Error(`Missing fixture for ${url}`);
+}
+
+function pageClient(listRows, actionRows) {
+    const counter = createFetchCounter((url) => fixtureAnswer(
+        url,
+        listRows,
+        actionRows,
+    ));
+    const client = createApiClient({ fetch: counter.fetch, sleep: async () => {} });
+    return {
+        client,
+        counter,
+        readMetadata: createMetadataReader({ client, fetch: counter.fetch }),
+    };
+}
+
+async function renderPlan(plan, size, interaction = null) {
+    cleanup();
+    window.localStorage.clear();
+    window.history.replaceState(null, '', plan.path);
+    const listRows = plan.page === 'transaction' ? 10 : size;
+    const actionRows = plan.page === 'transaction' ? size : 2;
+    const { client, counter, readMetadata } = pageClient(listRows, actionRows);
+
+    render(
+        <App
+            config={CONFIG}
+            client={client}
+            pageProps={{ readMetadata }}
+        />,
+    );
+
+    await screen.findByRole('heading', { level: 1, name: plan.heading });
+    await waitFor(() => expect(counter.count()).toBe(plan.expected));
+
+    const initialCount = counter.count();
+    if (interaction) {
+        interaction.open();
+        await waitFor(() => expect(counter.count()).toBe(initialCount + interaction.expected));
+    }
+
+    expect(counter.repeats()).toEqual([]);
+    const urls = counter.urls();
+    return {
+        all: urls,
+        interaction: urls.slice(initialCount),
+    };
+}
+
+afterEach(cleanup);
+
+describe('request budgets across rendered fixture sizes', () => {
+    it('derives seven search reads from three summaries and four non-zero totals', () => {
+        expect(SEARCH_SUMMARIES).toHaveLength(3);
+        expect(nonZeroSearchTotals()).toBe(4);
+        expect(PAGE_PLANS.find(({ page }) => page === 'search XCHAIN').expected).toBe(7);
+    });
+
+    it.each(PAGE_PLANS)('$page keeps its exact $expected-request plan', async (plan) => {
+        const [smallSize, largeSize] = plan.sizes;
+        const small = await renderPlan(plan, smallSize);
+        const large = await renderPlan(plan, largeSize);
+
+        expect(checkPageLoad({
+            page: plan.page,
+            expected: plan.expected,
+            small: small.all,
+            large: large.all,
+        })).toEqual([]);
+        expect(small.all).toEqual(large.all);
+    });
+});
+
+describe('request budgets for deferred tab reads', () => {
+    const morePlans = [
+        {
+            label: 'token More',
+            page: PAGE_PLANS[1],
+            expected: 17,
+        },
+        {
+            label: 'address More',
+            page: PAGE_PLANS[3],
+            expected: 25,
+        },
+    ];
+
+    it.each(morePlans)('$label opens with exactly $expected new reads', async (plan) => {
+        const interaction = {
+            expected: plan.expected,
+            open: () => fireEvent.click(screen.getByRole('tab', { name: /More/ })),
+        };
+        const small = await renderPlan(plan.page, 10, interaction);
+        const large = await renderPlan(plan.page, 50, interaction);
+
+        expect(checkPageLoad({
+            page: plan.label,
+            expected: plan.expected,
+            small: small.interaction,
+            large: large.interaction,
+        })).toEqual([]);
+        expect(small.interaction).toEqual(large.interaction);
+    });
+
+    it.each([
+        ['token', PAGE_PLANS[1]],
+        ['address', PAGE_PLANS[3]],
+    ])('%s History opens with one new read', async (label, plan) => {
+        const interaction = {
+            expected: 1,
+            open: () => fireEvent.click(screen.getByRole('tab', { name: 'History' })),
+        };
+        const small = await renderPlan(plan, 10, interaction);
+        const large = await renderPlan(plan, 50, interaction);
+
+        expect(checkPageLoad({
+            page: `${label} tab open`,
+            expected: 1,
+            small: small.interaction,
+            large: large.interaction,
+        })).toEqual([]);
+        expect(small.interaction).toEqual(large.interaction);
+    });
+});

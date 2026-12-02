@@ -78,7 +78,8 @@ describe('App routes', () => {
             name: 'Primary navigation',
         }).closest('header');
         expect(within(header).getByRole('img', { name: 'XChain Explorer' })).toBeTruthy();
-        expect(screen.getByText(
+        const footer = screen.getByRole('contentinfo');
+        expect(within(footer).getByText(
             '© 2025–2026 Dankest, LLC. All rights reserved. XChain is a trademark of Dankest, LLC.',
         )).toBeTruthy();
     });

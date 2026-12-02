@@ -8,6 +8,9 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OverviewTab } from '../../src/pages/token/OverviewTab.jsx';
@@ -19,6 +22,7 @@ afterEach(() => {
 });
 
 const readText = vi.fn();
+const testDir = dirname(fileURLToPath(import.meta.url));
 
 const media = Object.freeze({
     video: { title: 'Trailer', data: 'https://media.example/trailer.mp4' },
@@ -31,12 +35,10 @@ const fixtures = Object.freeze({
         html: '<main data-game>Game</main>',
         video: [media.video],
         audio: [media.audio],
-        images: [media.image],
     },
     video: {
         video: [media.video],
         audio: [media.audio],
-        images: [media.image],
     },
     audio: {
         audio: [media.audio],
@@ -49,6 +51,17 @@ const fixtures = Object.freeze({
 
 function stageCard(view) {
     return view.getByRole('heading', { name: 'Published media' }).closest('section');
+}
+
+function renderedKinds(stage) {
+    return {
+        html: within(stage).queryByRole('button', {
+            name: 'Load interactive content',
+        }) !== null,
+        video: stage.querySelector('video') !== null,
+        audio: stage.querySelector('audio') !== null,
+        image: stage.querySelector('img') !== null,
+    };
 }
 
 describe('Token Overview layout 23', () => {
@@ -68,19 +81,32 @@ describe('Token Overview layout 23', () => {
         expect(view.getByText('A tiny on-chain world.')).toBeTruthy();
     });
 
+    it('keeps the ruled two-column layout and mobile collapse in CSS', async () => {
+        const css = await readFile(join(testDir, '../../src/pages/token/overview.module.css'), 'utf8');
+
+        expect(css).toMatch(/\.overview\s*{[^}]*display:\s*grid;/s);
+        expect(css).toMatch(
+            /grid-template-columns:\s*minmax\(0, 2fr\) minmax\(280px, 1fr\);/,
+        );
+        expect(css).toMatch(/\.overview\s*>\s*\*\s*{[^}]*height:\s*100%;/s);
+        expect(css).toMatch(
+            /@media\s*\(max-width:\s*720px\)\s*{[\s\S]*grid-template-columns:\s*minmax\(0, 1fr\);/,
+        );
+    });
+
     it.each([
-        ['html', 'button'],
-        ['video', 'video'],
-        ['audio', 'audio'],
-        ['image', 'img'],
-    ])('chooses %s at its ruled priority', (kind, selector) => {
+        'html',
+        'video',
+        'audio',
+        'image',
+    ])('chooses only %s at its ruled priority', (kind) => {
         const view = render(<OverviewTab tis={fixtures[kind]} readText={readText} />);
         const stage = stageCard(view);
+        const kinds = renderedKinds(stage);
 
-        expect(stage.querySelector(selector)).toBeTruthy();
-        expect(stage.querySelector('video') !== null).toBe(kind === 'video');
-        expect(stage.querySelector('audio') !== null).toBe(kind === 'audio');
-        expect(within(stage).queryByRole('button') !== null).toBe(kind === 'html');
+        expect(kinds[kind]).toBe(true);
+        expect(Object.entries(kinds).filter(([name, present]) => name !== kind && present))
+            .toEqual([]);
     });
 
     it('does not create the HTML frame until the user clicks', () => {

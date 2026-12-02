@@ -28,7 +28,6 @@ import { chainCoins, usePreference } from '../../shell/preferences.js';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import { blockHoldsPhrase } from './blockHolds.js';
 import { loadHome, newestAcross } from './loadHome.js';
-import { RowsPill } from './RowsPill.jsx';
 import { statCards } from './statCards.js';
 import styles from './home.module.css';
 
@@ -101,12 +100,7 @@ function Chain({ coin }) {
 }
 
 function ListHead({ children }) {
-    return (
-        <div className={styles.listHead}>
-            <h2 className={styles.listTitle}>{children}</h2>
-            <RowsPill />
-        </div>
-    );
+    return <h2 className={styles.listTitle}>{children}</h2>;
 }
 
 function BlockList({ rows, legacyBase, viewCoin }) {

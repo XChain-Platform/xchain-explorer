@@ -12,10 +12,10 @@
  *
  ********************************************************************/
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { apiClient } from '../../api/client.js';
-import { btcCoin, NETWORK_LABELS } from '../../api/networks.js';
+import { baseOf, btcCoin, NETWORK_LABELS } from '../../api/networks.js';
 import { Card } from '../../parts/Card.jsx';
 import { ChainChip } from '../../parts/ChainChip.jsx';
 import { DataTable } from '../../parts/DataTable.jsx';
@@ -24,11 +24,24 @@ import { StatCard } from '../../parts/StatCard.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, int } from '../../parts/format.js';
 import { PageState } from '../../shell/PageState.jsx';
+import { chainCoins, usePreference } from '../../shell/preferences.js';
 import { Search } from '../../shell/Search.jsx';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import { loadHome, newestAcross } from './loadHome.js';
 import { statCards } from './statCards.js';
 import styles from './home.module.css';
+
+const CHAIN_NAMES = Object.freeze({ BTC: 'Bitcoin', DOGE: 'Dogecoin', LTC: 'Litecoin' });
+const OPEN_SETTINGS_EVENT = 'xchain-explorer:open-settings';
+const CHANGE_BUTTON_STYLE = Object.freeze({
+    appearance: 'none',
+    padding: 0,
+    border: 0,
+    background: 'none',
+    color: 'var(--xc-link)',
+    font: 'inherit',
+    textDecoration: 'underline',
+});
 
 function legacyHref(legacyBase, coin, path) {
     return `${legacyBase.replace(/\/$/, '')}/${coin}/${path}`;
@@ -179,6 +192,25 @@ function ActionList({ rows, legacyBase, viewCoin }) {
     );
 }
 
+function chainFilterLine(chains) {
+    if (chains.length !== 1) return null;
+    const name = CHAIN_NAMES[baseOf(chains[0].coin)];
+    if (!name) return null;
+
+    return (
+        <>
+            <span>{`Showing ${name} only.`}</span>{' '}
+            <button
+                type="button"
+                style={CHANGE_BUTTON_STYLE}
+                onClick={() => window.dispatchEvent(new Event(OPEN_SETTINGS_EVENT))}
+            >
+                Change
+            </button>
+        </>
+    );
+}
+
 function HomeContent({ network, result, legacyBase, navigate }) {
     const successful = result.chains.filter((chain) => chain.ok);
     const blocks = newestAcross(successful.map((chain) => ({
@@ -189,11 +221,14 @@ function HomeContent({ network, result, legacyBase, navigate }) {
         coin: chain.coin,
         rows: chain.latest,
     })));
-    const viewCoin = btcCoin(network);
+    const viewCoin = result.chains[0]?.coin ?? btcCoin(network);
 
     return (
         <>
-            <HeaderLine title={`XChain ${NETWORK_LABELS[network]} Explorer`} />
+            <HeaderLine
+                title={`XChain ${NETWORK_LABELS[network]} Explorer`}
+                sub={chainFilterLine(result.chains)}
+            />
             <section className={styles.searchSection} aria-label="Explorer search">
                 <Card className={styles.searchCard}>
                     <Search className={styles.homeSearch} network={network} navigate={navigate} />
@@ -215,18 +250,20 @@ export function HomePage({
     legacyBase = config.legacyBase || '',
     navigate,
 }) {
+    const chain = usePreference('chain');
+    const coins = useMemo(() => chainCoins(network), [chain, network]);
     const [revision, setRevision] = useState(0);
     const [state, setState] = useState({ loading: true, result: null, error: null });
 
     useEffect(() => {
         let active = true;
         setState({ loading: true, result: null, error: null });
-        loadHome(client, network).then(
+        loadHome(client, network, coins).then(
             (result) => { if (active) setState({ loading: false, result, error: null }); },
             (error) => { if (active) setState({ loading: false, result: null, error }); },
         );
         return () => { active = false; };
-    }, [client, network, revision]);
+    }, [client, coins, network, revision]);
 
     const errors = state.result?.chains.filter((chain) => !chain.ok) || [];
     return (

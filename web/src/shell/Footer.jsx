@@ -10,18 +10,23 @@
 
 import logo from '@xchain-wallet/core/branding/images/xchain-color-750.png';
 import {
-    BadgeCheck, BookOpen, ChevronUp, FileBadge, FileText, GitFork,
-    Lightbulb, LockKeyhole, Mail, Rocket, Scale, Send, Server, Wallet, X,
+    BadgeCheck, BookOpen, ChevronUp, FileBadge, FileText, Lightbulb,
+    LockKeyhole, Mail, Rocket, Scale, Server, Wallet,
 } from 'lucide-react';
+import { GitHubLogo, TelegramLogo, XLogo } from './brandIcons.jsx';
 import styles from './footer.module.css';
 import layoutStyles from './layout.module.css';
 import { menuLinks } from './menuLinks.js';
 import { navIcon } from './navIcons.js';
 
 const SOCIAL_LINKS = Object.freeze([
-    Object.freeze({ label: 'X', href: 'https://x.com/xchain_io', icon: X }),
-    Object.freeze({ label: 'Telegram', href: 'https://t.me/XChainPlatform', icon: Send }),
-    Object.freeze({ label: 'GitHub', href: 'https://github.com/XChain-Platform', icon: GitFork }),
+    Object.freeze({ label: 'X', href: 'https://x.com/xchain_io', icon: XLogo }),
+    Object.freeze({
+        label: 'Telegram', href: 'https://t.me/XChainPlatform', icon: TelegramLogo,
+    }),
+    Object.freeze({
+        label: 'GitHub', href: 'https://github.com/XChain-Platform', icon: GitHubLogo,
+    }),
 ]);
 
 const XCHAIN_LINKS = Object.freeze([
@@ -92,7 +97,7 @@ export function Footer({ network, coin = null, legacyBase = '' }) {
                                     aria-label={label}
                                     {...externalLinkProps(href)}
                                 >
-                                    <Icon aria-hidden="true" />
+                                    <Icon />
                                 </a>
                             ))}
                         </div>

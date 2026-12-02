@@ -14,6 +14,9 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Header } from '../../src/shell/Header.jsx';
 import { DATA_MENU, DATA_MENU_ITEM_COUNT } from '../../src/shell/dataMenu.js';
+import { menuLinks } from '../../src/shell/menuLinks.js';
+import { TopMenu } from '../../src/shell/TopMenu.jsx';
+import styles from '../../src/shell/topMenu.module.css';
 
 const templatePath = resolve(process.cwd(), 'src/content/components/nav/template.html');
 const template = readFileSync(templatePath, 'utf8');
@@ -132,7 +135,7 @@ describe('top menu', () => {
         );
     });
 
-    it('opens a phone sheet with design nav, all Data groups, API and About', () => {
+    it('toggles a phone dropdown with design nav, all Data groups, API and About', () => {
         stubPhone(true);
         render(
             <Header
@@ -141,16 +144,75 @@ describe('top menu', () => {
             />,
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
-        const sheet = screen.getByRole('dialog', { name: 'Menu' });
-        const sheetQueries = within(sheet);
+        const header = screen.getByRole('banner');
+        vi.spyOn(header, 'getBoundingClientRect').mockReturnValue({ bottom: 64 });
+        const trigger = screen.getByRole('button', { name: 'Menu' });
+        fireEvent.click(trigger);
+        const dropdown = screen.getByRole('navigation', { name: 'Menu links' });
+        const dropdownQueries = within(dropdown);
 
-        expect(sheetQueries.getByRole('navigation', { name: 'Menu links' })).toBeTruthy();
-        expect(sheetQueries.getAllByRole('link')).toHaveLength(95);
-        expect(sheetQueries.getAllByRole('heading', { level: 3 }).map(
+        expect(trigger.getAttribute('aria-expanded')).toBe('true');
+        expect(dropdown.classList.contains(styles.phoneDropdown)).toBe(true);
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(dropdownQueries.getAllByRole('link')).toHaveLength(95);
+        expect(dropdownQueries.getAllByRole('heading', { level: 3 }).map(
             (heading) => heading.textContent,
         )).toEqual(DATA_MENU.groups.map((group) => group.label));
-        expect(sheetQueries.getByRole('link', { name: 'API' })).toBeTruthy();
-        expect(sheetQueries.getByRole('link', { name: 'About' })).toBeTruthy();
+        expect(dropdownQueries.getByRole('link', { name: 'API' })).toBeTruthy();
+        expect(dropdownQueries.getByRole('link', { name: 'About' })).toBeTruthy();
+        expect(dropdown.style.getPropertyValue('--phone-menu-top')).toBe('64px');
+
+        fireEvent.click(trigger);
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.queryByRole('navigation', { name: 'Menu links' })).toBeNull();
+
+        fireEvent.click(trigger);
+        const firstLink = screen.getByRole('navigation', { name: 'Menu links' }).querySelector('a');
+        firstLink.addEventListener('click', (event) => event.preventDefault());
+        fireEvent.click(firstLink);
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.queryByRole('navigation', { name: 'Menu links' })).toBeNull();
+    });
+
+    it('reports controlled phone menu changes and waits for its prop', () => {
+        stubPhone(true);
+        const links = menuLinks({ legacyBase: 'https://legacy.example', network: 'testnet' });
+        const onMenuOpenChange = vi.fn();
+        const { rerender } = render(
+            <TopMenu
+                links={links}
+                menuOpen={false}
+                onMenuOpenChange={onMenuOpenChange}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
+        expect(onMenuOpenChange).toHaveBeenCalledTimes(1);
+        expect(onMenuOpenChange).toHaveBeenCalledWith(true);
+        expect(screen.queryByRole('navigation', { name: 'Menu links' })).toBeNull();
+
+        rerender(
+            <TopMenu
+                links={links}
+                menuOpen
+                onMenuOpenChange={onMenuOpenChange}
+            />,
+        );
+        expect(screen.getByRole('navigation', { name: 'Menu links' })).toBeTruthy();
+    });
+
+    it('uses a fixed full-width phone dropdown instead of sheet styling', () => {
+        const css = readFileSync(
+            resolve(process.cwd(), 'web/src/shell/topMenu.module.css'),
+            'utf8',
+        );
+        const phoneDropdown = css.match(/\.phoneDropdown\s*\{([^}]*)\}/)?.[1] || '';
+
+        expect(phoneDropdown).toMatch(/position:\s*fixed/);
+        expect(phoneDropdown).toMatch(/left:\s*0/);
+        expect(phoneDropdown).toMatch(/right:\s*0/);
+        expect(css).not.toMatch(/\.sheet\b/);
+        expect(css).not.toMatch(/\.backdrop\b/);
+        expect(css).not.toContain('bottom-sheet');
     });
 });

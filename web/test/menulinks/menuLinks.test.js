@@ -12,13 +12,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { DATA_MENU } from '../../src/shell/dataMenu.js';
-import { menuCoin, menuLinks, NAV_ITEMS } from '../../src/shell/menuLinks.js';
+import { menuCoin, menuLinks } from '../../src/shell/menuLinks.js';
+import { TASK_MENUS } from '../../src/shell/taskMenus.js';
 
 const LEGACY_BASE = 'https://explorer.xchain.io';
 
 function legacyHrefs(links) {
     return [
-        ...links.nav.map(({ href }) => href),
+        ...links.phoneNav.map(({ href }) => href),
         links.history.href,
         ...links.groups.flatMap(({ items }) => items.map(({ href }) => href)),
     ];
@@ -99,20 +100,45 @@ describe('menu links', () => {
         );
     });
 
-    it('keeps the design navigation labels in order', () => {
+    it('builds the four task menus in their ruled columns', () => {
         const links = menuLinks({ legacyBase: LEGACY_BASE, network: 'mainnet' });
 
-        expect(Object.isFrozen(NAV_ITEMS)).toBe(true);
         expect(Object.isFrozen(links)).toBe(true);
-        expect(NAV_ITEMS.map(({ label }) => label)).toEqual([
+        expect(Object.isFrozen(links.menus)).toBe(true);
+        expect(links.nav).toEqual([]);
+        expect(Object.isFrozen(links.nav)).toBe(true);
+        expect(links.menus.map(({ label }) => label)).toEqual(
+            TASK_MENUS.map(({ label }) => label),
+        );
+        expect(links.menus.map(({ columns }) => (
+            columns.map((column) => column.map(({ label }) => label))
+        ))).toEqual(TASK_MENUS.map(({ columns }) => columns));
+        expect(links.phoneNav.map(({ label }) => label)).toEqual([
             'Tokens',
             'Actions',
             'Markets',
             'Validators',
         ]);
-        expect(links.nav.map(({ label }) => label)).toEqual(
-            NAV_ITEMS.map(({ label }) => label),
-        );
+    });
+
+    it('builds featured and grouped task links with the selected coin', () => {
+        const links = menuLinks({
+            legacyBase: LEGACY_BASE,
+            network: 'testnet',
+            preferredCoin: 'TDOGE',
+        });
+        const taskLinks = links.menus.flatMap(({ featured, columns }) => [
+            ...featured,
+            ...columns.flatMap((column) => column.flatMap(({ items }) => items)),
+        ]);
+
+        taskLinks.forEach(({ label: itemLabel, href }) => {
+            if (itemLabel === 'API') {
+                expect(href).toBe(`${LEGACY_BASE}/api`);
+            } else {
+                expect(href).toMatch(/^https:\/\/explorer\.xchain\.io\/TDOGE\//);
+            }
+        });
     });
 
     it('links API and About at the legacy root', () => {

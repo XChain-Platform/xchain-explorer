@@ -8,6 +8,8 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { getPreference } from '../shell/preferences.js';
+
 const DASH = '–';
 
 export const TIME_STYLES = Object.freeze(['relative', 'local', 'utc']);
@@ -25,14 +27,18 @@ export function int(v) {
     return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
-export function ago(ts, now = Math.floor(Date.now() / 1000)) {
-    if (!ts) return DASH;
+function relativeTime(ts, now) {
     const seconds = now - Number(ts);
     if (seconds < 60) return 'just now';
     if (seconds < 90) return `${seconds}s ago`;
     if (seconds < 5400) return `${Math.round(seconds / 60)} min ago`;
     if (seconds < 129600) return `${Math.round(seconds / 3600)} h ago`;
     return `${Math.round(seconds / 86400)} days ago`;
+}
+
+export function ago(ts, now = Math.floor(Date.now() / 1000)) {
+    if (!ts) return DASH;
+    return formatTime(ts, getPreference('time'), now);
 }
 
 export function date(ts) {
@@ -49,7 +55,7 @@ export function formatTime(ts, style, now = Math.floor(Date.now() / 1000)) {
             + `${pad(value.getHours())}:${pad(value.getMinutes())}`;
     }
     if (style === 'utc') return date(ts);
-    return ago(ts, now);
+    return relativeTime(ts, now);
 }
 
 export function short(v, head = 6, tail = 4) {

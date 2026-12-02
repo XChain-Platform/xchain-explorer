@@ -35,10 +35,12 @@ const fixtures = Object.freeze({
         html: '<main data-game>Game</main>',
         video: [media.video],
         audio: [media.audio],
+        images: [media.image],
     },
     video: {
         video: [media.video],
         audio: [media.audio],
+        images: [media.image],
     },
     audio: {
         audio: [media.audio],
@@ -60,7 +62,7 @@ function renderedKinds(stage) {
         }) !== null,
         video: stage.querySelector('video') !== null,
         audio: stage.querySelector('audio') !== null,
-        image: stage.querySelector('img') !== null,
+        image: within(stage).queryByRole('img') !== null,
     };
 }
 

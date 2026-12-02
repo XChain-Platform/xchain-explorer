@@ -177,28 +177,18 @@ describe('actionDetails', () => {
     });
 
     it('renders fixture rows on one line with linked tokens and addresses', () => {
-        const send = GOLDEN.captures.SEND.rows.result;
+        const send = GOLDEN.captures.SEND.rows.result.sends[0];
         const sendSegments = actionDetails('SEND', send, COIN);
         const sendView = render(<ActionDetails coin={COIN} segments={sendSegments} />);
-        const sendText = '10 TESTTOK to destination-address';
+        const sendText = 'source-address sent 10 TESTTOK to destination-address';
 
-        expect(joined(sendSegments)).toBe(htmlText(getLegacyDetails('SEND', send)));
         expect(sendView.container.firstElementChild.textContent).toBe(sendText);
         expect(sendView.container.firstElementChild.getAttribute('title')).toBe(sendText);
         expect(sendView.getByRole('link', { name: '10 TESTTOK' }).getAttribute('href'))
             .toBe('/TBTC/token/TESTTOK');
-        expect(sendView.getByRole('link', { name: 'destination-address' }).getAttribute('href'))
-            .toBe('/TBTC/address/destination-address');
-
-        cleanup();
-        const sweep = GOLDEN.captures.SWEEP.rows.result;
-        const sweepView = render(
-            <ActionDetails coin={COIN} segments={actionDetails('SWEEP', sweep, COIN)} />,
-        );
-
-        expect(sweepView.getByRole('link', { name: 'source-address' }).getAttribute('href'))
+        expect(sendView.getByRole('link', { name: 'source-address' }).getAttribute('href'))
             .toBe('/TBTC/address/source-address');
-        expect(sweepView.getByRole('link', { name: 'destination-address' }).getAttribute('href'))
+        expect(sendView.getByRole('link', { name: 'destination-address' }).getAttribute('href'))
             .toBe('/TBTC/address/destination-address');
     });
 

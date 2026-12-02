@@ -59,6 +59,17 @@ function humanize(action) {
         .join(' ');
 }
 
+function withSendSource(action, info, segments) {
+    if (action !== 'SEND' || !present(info.source) || Array.isArray(info.sends)) {
+        return segments;
+    }
+    return [
+        { address: info.source },
+        { text: ' sent ' },
+        ...segments,
+    ];
+}
+
 /**
  * @typedef {{text: string} | {amount: unknown, tick: unknown} |
  *   {address: unknown} | {tx: unknown} | {action_index: unknown} |
@@ -88,6 +99,7 @@ export function actionDetails(action, info, coin) {
     const system = describeSystem(action, fields, coin);
     if (hasSystemSummary(action, fields) && system !== null) return system;
 
-    const base = segments ?? [{ text: humanize(action) }];
+    const described = segments ?? [{ text: humanize(action) }];
+    const base = withSendSource(action, fields, described);
     return system === null ? base : [...base, ...system];
 }

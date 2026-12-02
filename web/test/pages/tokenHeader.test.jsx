@@ -12,6 +12,7 @@ import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import marketFixture from '../fixtures/testnet/TDOGE_api_markets_VELVETDUCK-996efe6262f3.json';
 import networkFixture from '../fixtures/testnet/TDOGE_api_network-7c19858413bf.json';
+import tisFixture from '../fixtures/testnet/relay_url_https_3A_2F_2Fooakosimo.github.io_2Fvelvetduck-xchain-lab_2Fvelvetduck-fecdd57762e8.json';
 import tokenFixture from '../fixtures/testnet/TDOGE_api_token_VELVETDUCK-65cf8737504e.json';
 import { DetailsTab } from '../../src/pages/token/DetailsTab.jsx';
 import { TokenHeader } from '../../src/pages/token/TokenHeader.jsx';
@@ -55,6 +56,31 @@ describe('loadToken route reads', () => {
 });
 
 describe('TokenHeader layout 31', () => {
+    it('renders the VELVETDUCK TIS icon image in the header', async () => {
+        const client = {
+            read(name) {
+                if (name === 'token') return Promise.resolve(token);
+                if (name === 'tokenMarkets') return Promise.resolve(marketFixture.body);
+                throw new Error(`Unexpected read ${name}`);
+            },
+            readNetwork() {
+                return Promise.resolve(network);
+            },
+            url() {
+                return '/icon/TDOGE/VELVETDUCK.png';
+            },
+        };
+        const view = render(
+            <TokenPage coin="TDOGE" id="VELVETDUCK" client={client} tis={tisFixture.body} />,
+        );
+
+        await view.findByRole('heading', { level: 1, name: tisFixture.body.name });
+        const image = view.container.querySelector('[data-asset-mark] img:not([data-chain-overlay])');
+        expect(image?.getAttribute('src')).toBe(
+            'https://ooakosimo.github.io/velvetduck-xchain-lab/velvetduck_icon.jpg',
+        );
+    });
+
     it('renders the ruled labels in order without a header Decimals row or buttons', () => {
         const view = render(
             <TokenHeader

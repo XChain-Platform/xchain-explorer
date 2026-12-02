@@ -94,14 +94,20 @@ export function TabBar(props) {
         const strip = stripRef.current;
         if (!strip) return;
         const tabElements = [...strip.querySelectorAll('[role="tab"]')];
+        const stripBounds = strip.getBoundingClientRect();
         const nextHiddenIds = hiddenTabIds({
-            scrollLeft: strip.scrollLeft,
-            width: strip.clientWidth,
-            tabs: tabElements.map((tab, index) => ({
-                id: itemId(items[index]),
-                left: tab.offsetLeft,
-                width: tab.offsetWidth,
-            })),
+            viewportLeft: stripBounds.left,
+            width: stripBounds.width || strip.clientWidth,
+            tabs: tabElements.map((tab, index) => {
+                const bounds = tab.getBoundingClientRect();
+                return {
+                    id: itemId(items[index]),
+                    left: bounds.width
+                        ? bounds.left
+                        : stripBounds.left + tab.offsetLeft - strip.scrollLeft,
+                    width: bounds.width || tab.offsetWidth,
+                };
+            }),
         });
         setHiddenIds((current) => (
             current.length === nextHiddenIds.length

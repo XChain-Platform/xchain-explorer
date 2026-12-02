@@ -8,9 +8,8 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-export function hiddenTabIds({ scrollLeft, width, tabs }) {
-    const viewportLeft = scrollLeft;
-    const viewportRight = scrollLeft + width;
+export function hiddenTabIds({ scrollLeft = 0, viewportLeft = scrollLeft, width, tabs }) {
+    const viewportRight = viewportLeft + width;
 
     return tabs
         .filter((tab) => tab.left < viewportLeft || tab.left + tab.width > viewportRight)

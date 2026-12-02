@@ -51,28 +51,60 @@ const rateGate = { resetUntil: 0, retryUntil: 0 };
 const ROUTES = [
     {
         name: 'Testnet home', path: '/testnet', ready: 'XChain Testnet Explorer',
-        labels: ['XCHAIN price', 'Actions', 'Tokens', 'Latest blocks', 'Fees', 'Latest Blocks', 'Latest Actions'],
+        labelRules: [
+            {
+                selector: 'section[aria-label="Network statistics"] > section > div:first-child',
+                labels: ['XCHAIN price', 'Actions', 'Tokens', 'Latest blocks', 'Fees'],
+                exact: true,
+            },
+            {
+                selector: 'section[aria-label="Latest network activity"] h2',
+                labels: ['Latest Blocks', 'Latest Actions'],
+                exact: true,
+            },
+        ],
     },
     {
         name: 'search XCHAIN', path: '/testnet/search/XCHAIN', ready: 'Search results for',
-        labels: ['XCHAIN'],
+        labelRules: [{
+            selector: 'ul[aria-label="Search results"] strong',
+            labels: ['XCHAIN'],
+        }],
     },
     {
         name: 'VELVETDUCK token', path: '/TDOGE/token/VELVETDUCK', ready: 'VELVETDUCK',
         interactive: true, mobileSheets: true,
-        labels: ['Blockchain', 'Current supply', 'Max supply', 'Owner', 'Market cap', 'Price', 'Floor', '24h volume'],
+        labelRules: [{
+            selector: 'dt', exact: true,
+            labels: ['Blockchain', 'Current supply', 'Max supply', 'Owner', 'Market cap', 'Price', 'Floor', '24h volume'],
+        }],
     },
     {
         name: 'XCHAIN token', path: '/TBTC/token/XCHAIN', ready: 'XCHAIN',
-        labels: ['Blockchain', 'Current supply', 'Max supply', 'Owner', 'Market cap', 'Price', 'Floor', '24h volume'],
+        labelRules: [{
+            selector: 'dt', exact: true,
+            labels: ['Blockchain', 'Current supply', 'Max supply', 'Owner', 'Market cap', 'Price', 'Floor', '24h volume'],
+        }],
     },
     {
         name: 'TBTC address', path: `/TBTC/address/${ADDRESS}`, ready: ADDRESS,
-        labels: ['Blockchain', 'Confirmed balance', 'Pending', 'Estimated value', 'Total received', 'Confirmed UTXOs', 'Address type', 'Last activity'],
+        labelRules: [{
+            selector: 'dt', exact: true,
+            labels: ['Blockchain', 'Confirmed balance', 'Pending', 'Estimated value', 'Total received', 'Confirmed UTXOs', 'Address type', 'Last activity'],
+        }],
     },
     {
         name: 'TBTC transaction', path: `/TBTC/tx/${TRANSACTION}`, ready: 'Transaction',
-        labels: ['Overview', 'Technical data', 'Actions', 'Transaction hash', 'Status', 'Block', 'Time', 'Source'],
+        labelRules: [
+            {
+                selector: 'h2', exact: true,
+                labels: ['Overview', 'Technical data', 'Actions'],
+            },
+            {
+                heading: 'Overview', selector: 'dt',
+                labels: ['Transaction hash', 'Status', 'Block', 'Time', 'Source', 'Actions'],
+            },
+        ],
     },
 ];
 
@@ -161,6 +193,24 @@ async function settle(page) {
     await page.waitForTimeout(250);
 }
 
+async function assertRouteLabels(main, rules) {
+    for (const rule of rules) {
+        const scope = rule.heading
+            ? main.locator('section').filter({
+                has: main.getByRole('heading', { name: rule.heading, exact: true }),
+            })
+            : main;
+        const labels = scope.locator(rule.selector);
+        if (rule.exact) {
+            await expect(labels).toHaveText(rule.labels);
+            continue;
+        }
+        for (const [index, label] of rule.labels.entries()) {
+            await expect(labels.nth(index)).toHaveText(label);
+        }
+    }
+}
+
 async function assertDesktopHeader(page) {
     const header = page.locator('header');
     await expect(header.getByRole('button', { name: 'Data' })).toBeVisible();
@@ -227,7 +277,7 @@ async function visitRoute(page, route, width, testInfo) {
     await page.goto(route.path);
     const main = page.locator('main');
     await expect(main).toContainText(route.ready);
-    for (const label of route.labels) await expect(main).toContainText(label);
+    await assertRouteLabels(main, route.labelRules);
     if (width === 1280) await assertDesktopHeader(page);
     await interact(page, route, width);
     await settle(page);

@@ -134,12 +134,11 @@ describe('ANCHOR action detail: activation gates', function () {
         expect(r.sections).to.contain('3 chains');
     });
 
-    it('treats a v3 on mainnet as pre-fold while the fold gate is unarmed', function () {
+    it('treats a v3 on mainnet as folded after the gate arms at genesis', function () {
         const height = TABLES.activation.mainnet + 1;
         const r = render(bundleRow(3, height, ['BTC']), 'mainnet');
-        expect(r.version).to.equal(height >= TABLES.fold.mainnet
-            ? 'v3'
-            : 'v3 - v3 before fold activation');
+        expect(TABLES.fold.mainnet).to.equal(0);
+        expect(r.version).to.equal('v3');
     });
 
     it('[TRAP] labels stored version 0 under the unknown-version status as an unread version', function () {

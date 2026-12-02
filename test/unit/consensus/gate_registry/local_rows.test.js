@@ -23,13 +23,13 @@ const EXPECTED_ROWS = [
     {
         key: 'owner_withdraw_opt_in.OWNER_WITHDRAW_OPT_IN',
         unit: 'time',
-        value: { mainnet: UNARMED, testnet: 1790492400, regtest: 0 },
+        value: { mainnet: 0, testnet: 1790492400, regtest: 0 },
     },
     {
         key: 'dispenser_delay_protocol_time_activation.DISPENSER_DELAY_PROTOCOL_TIME_ACTIVATION',
         unit: 'height',
         value: {
-            mainnet: UNARMED,
+            mainnet: 0,
             'BTC:testnet': 156230,
             'LTC:testnet': 4912984,
             'DOGE:testnet': 67989993,

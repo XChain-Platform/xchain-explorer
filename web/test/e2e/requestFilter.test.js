@@ -1,0 +1,68 @@
+/*********************************************************************
+ *
+ * Copyright © 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ *
+ ********************************************************************/
+
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('node:fs/promises', () => {
+  const readFile = vi.fn(async (url) => (
+    String(url).endsWith('/endpoints.json')
+      ? JSON.stringify({ exceptions: {} })
+      : ''
+  ));
+  return { default: { readFile }, readFile };
+});
+vi.mock('@playwright/test', () => ({
+  expect: vi.fn(),
+  test: { describe: Object.assign(vi.fn(), { configure: vi.fn() }) },
+}));
+
+const { shouldCountFailedRequest } = await import('./routes.spec.mjs');
+
+const origin = 'https://explorer-beta.xchain.io';
+const mainFrame = {};
+const sandboxFrame = {};
+const page = {
+  mainFrame: () => mainFrame,
+  url: () => `${origin}/TDOGE/token/VELVETDUCK`,
+};
+
+function request(url, frame = mainFrame) {
+  return {
+    frame: () => frame,
+    url: () => url,
+  };
+}
+
+describe('failed request filter', () => {
+  it('counts a same-origin API failure from the main frame', () => {
+    expect(shouldCountFailedRequest(
+      request(`${origin}/TBTC/api/token/XCHAIN`),
+      page,
+    )).toBe(true);
+  });
+
+  it.each([
+    'https://ooakosimo.github.io/velvetduck-xchain-lab/velvetduck.png',
+    'https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js',
+  ])('ignores the cross-origin token failure %s', (url) => {
+    expect(shouldCountFailedRequest(request(url), page)).toBe(false);
+  });
+
+  it('ignores a same-origin failure from the sandboxed token frame', () => {
+    expect(shouldCountFailedRequest(
+      request(`${origin}/relay`, sandboxFrame),
+      page,
+    )).toBe(false);
+  });
+});

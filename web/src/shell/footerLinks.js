@@ -39,11 +39,13 @@ export function footerColumns({ legacyBase, coin, network }) {
     }
 
     const base = legacyBase.replace(/\/$/, '');
+    const phoneLinkByLabel = new Map(menu.phoneNav.map((link) => [link.label, link]));
     const explorerLinks = Object.freeze([
         footerLink('Home', menu.home, false),
-        ...menu.nav
-            .filter(({ label }) => label !== 'Home')
-            .map(({ label, href }) => footerLink(label, href, false)),
+        footerLink('Tokens', phoneLinkByLabel.get('Tokens').href, false),
+        footerLink('Actions', phoneLinkByLabel.get('Actions').href, false),
+        footerLink('Markets', phoneLinkByLabel.get('Markets').href, false),
+        footerLink('Validators', phoneLinkByLabel.get('Validators').href, false),
         footerLink(menu.api.label, menu.api.href, false),
         footerLink(menu.about.label, menu.about.href, false),
     ]);

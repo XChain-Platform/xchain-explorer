@@ -60,7 +60,7 @@ export function Header({
     return (
         <header className={styles.header}>
             <div className={`${layoutStyles.container} ${styles.headerInner}`}>
-                <a className={styles.brand} href={links?.nav[0].href || `/${network}`}>
+                <a className={styles.brand} href={links?.home || `/${network}`}>
                     <img src={logo} alt="XChain Explorer" className={styles.logo} />
                 </a>
                 <nav className={styles.navigation} aria-label="Primary navigation">

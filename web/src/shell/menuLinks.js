@@ -43,11 +43,12 @@ export function menuLinks({ legacyBase, coin, network, preferredCoin }) {
 
     const base = legacyBase.replace(/\/$/, '');
     const homeNetwork = isCoin(coin) ? networkOf(coin) : network;
+    const home = `/${homeNetwork}`;
     const nav = Object.freeze(
         NAV_ITEMS.map(({ label, path }) => Object.freeze({
             label,
             href: path === null
-                ? `/${homeNetwork}`
+                ? home
                 : legacyHref(base, selectedCoin, path),
         })),
     );
@@ -65,5 +66,5 @@ export function menuLinks({ legacyBase, coin, network, preferredCoin }) {
     const api = Object.freeze({ label: 'API', href: `${base}/api` });
     const about = Object.freeze({ label: 'About', href: `${base}/about` });
 
-    return Object.freeze({ nav, history, groups, api, about });
+    return Object.freeze({ home, nav, history, groups, api, about });
 }

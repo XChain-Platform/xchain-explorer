@@ -10,7 +10,9 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+    cleanup, fireEvent, render, screen, within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Footer } from '../../src/shell/Footer.jsx';
 
@@ -59,6 +61,11 @@ describe('footer', () => {
         expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
             'Explorer', 'XChain', 'Legal',
         ]);
+        const explorer = screen.getByRole('heading', { name: 'Explorer' }).closest('section');
+        expect(within(explorer).getAllByRole('link').map((link) => [
+            link.textContent,
+            link.getAttribute('href'),
+        ])).toEqual(EXPLORER_LINKS);
         [...EXPLORER_LINKS, ...XCHAIN_LINKS, ...LEGAL_LINKS, ...SOCIAL_LINKS].forEach(
             ([label, href]) => {
                 const link = screen.getByRole('link', { name: label });

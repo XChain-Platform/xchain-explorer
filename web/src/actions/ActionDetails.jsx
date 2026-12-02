@@ -8,6 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { Fragment } from 'react';
 import { Tag } from '../parts/Tag.jsx';
 import { amt } from '../parts/format.js';
 import styles from './actionDetails.module.css';
@@ -34,7 +35,18 @@ function segmentText(segment) {
     return '';
 }
 
-function renderSegment(segment, coin, key) {
+function needsBadgeGap(segments, index) {
+    if (index === 0 || !has(segments[index], 'badge')) return false;
+    return !/\s$/.test(segmentText(segments[index - 1]));
+}
+
+function detailText(segments) {
+    return segments.map((segment, index) => (
+        `${needsBadgeGap(segments, index) ? ' ' : ''}${segmentText(segment)}`
+    )).join('');
+}
+
+function renderSegment(segment, coin, key, badgeGap) {
     if (has(segment, 'text')) return segmentText(segment);
     if (has(segment, 'amount')) {
         const text = segmentText(segment);
@@ -57,17 +69,26 @@ function renderSegment(segment, coin, key) {
         const index = segmentText(segment);
         return <a key={key} href={`/${coin}/action/${encodeURIComponent(index)}`}>{index}</a>;
     }
-    if (has(segment, 'badge')) return <Tag key={key}>{segmentText(segment)}</Tag>;
+    if (has(segment, 'badge')) {
+        return (
+            <Fragment key={key}>
+                {badgeGap ? ' ' : null}
+                <Tag>{segmentText(segment)}</Tag>
+            </Fragment>
+        );
+    }
     return null;
 }
 
 export function ActionDetails({ segments, coin }) {
     if (!Array.isArray(segments)) return null;
 
-    const title = segments.map(segmentText).join('');
+    const title = detailText(segments);
     return (
         <span className={styles.line} title={title}>
-            {segments.map((segment, index) => renderSegment(segment, coin, index))}
+            {segments.map((segment, index) => (
+                renderSegment(segment, coin, index, needsBadgeGap(segments, index))
+            ))}
         </span>
     );
 }

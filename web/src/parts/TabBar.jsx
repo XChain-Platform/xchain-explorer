@@ -17,8 +17,8 @@ import {
     useState,
 } from 'react';
 import { Tabs } from '@xchain-wallet/core/ui/Tabs.jsx';
+import { MorePanel } from './MorePanel.jsx';
 import styles from './parts.module.css';
-import { hiddenTabIds } from './tabOverflow.js';
 
 function itemId(item) {
     return item.id ?? item.key;
@@ -54,28 +54,6 @@ function tabItem(item, counts) {
     };
 }
 
-function MoreMenu({ items, counts, onChoose }) {
-    return (
-        <div className={styles.moreMenu} role="menu" aria-label="More tabs">
-            {items.map((item) => {
-                const dimmed = countFor(item, counts) === 0;
-                return (
-                    <button
-                        type="button"
-                        role="menuitem"
-                        className={`${styles.moreItem} ${dimmed ? styles.dimmed : ''}`.trim()}
-                        key={itemId(item)}
-                        onClick={() => onChoose(item)}
-                    >
-                        <ItemIcon icon={item.icon} />
-                        {labelWithoutCount(item.label)}
-                    </button>
-                );
-            })}
-        </div>
-    );
-}
-
 export function readStripGeometry(container, tabs) {
     const stripBounds = container.getBoundingClientRect();
     const tablist = tabs[0]?.closest('[role="tablist"]');
@@ -107,34 +85,32 @@ export function TabBar(props) {
         onMoreOpenChange = null, id, panelId, className = '',
     } = props;
     const [internalOpen, setInternalOpen] = useState(defaultMoreOpen);
-    const [hiddenIds, setHiddenIds] = useState([]);
+    const [overflow, setOverflow] = useState({ start: false, end: false });
     const stripRef = useRef(null);
     const open = moreOpen ?? internalOpen;
-    const hidden = new Set(hiddenIds);
-    const overflow = items.filter((item) => hidden.has(itemId(item)));
     const tabs = items.map((item) => tabItem(item, counts));
+    const panelItems = items.map((item) => ({
+        ...item,
+        id: itemId(item),
+        label: labelWithoutCount(item.label),
+    }));
 
     const measureOverflow = useCallback(() => {
         const strip = stripRef.current;
         if (!strip) return;
         const tabElements = [...strip.querySelectorAll('[role="tab"]')];
         const geometry = readStripGeometry(strip, tabElements);
-        const nextHiddenIds = hiddenTabIds({
-            ...geometry,
-            tabs: geometry.tabs.map((tab, index) => ({
-                ...tab,
-                id: itemId(items[index]),
-            })),
-        });
-        setHiddenIds((current) => (
-            current.length === nextHiddenIds.length
-                && current.every((tabId, index) => tabId === nextHiddenIds[index])
-                ? current
-                : nextHiddenIds
+        const viewportRight = geometry.viewportLeft + geometry.width;
+        const next = {
+            start: geometry.tabs.some((tab) => tab.left < geometry.viewportLeft - 1),
+            end: geometry.tabs.some((tab) => tab.left + tab.width > viewportRight + 1),
+        };
+        setOverflow((current) => (
+            current.start === next.start && current.end === next.end ? current : next
         ));
-    }, [items]);
+    }, []);
 
-    useLayoutEffect(measureOverflow, [measureOverflow, overflow.length]);
+    useLayoutEffect(measureOverflow, [items, measureOverflow]);
 
     useEffect(() => {
         const strip = stripRef.current;
@@ -155,32 +131,26 @@ export function TabBar(props) {
         if (nextOpen) onMoreOpen?.();
     };
 
-    const scrollToTab = (nextValue) => {
+    const scrollToTab = useCallback((nextValue, behavior = 'smooth') => {
         const index = items.findIndex((item) => itemId(item) === nextValue);
         const strip = stripRef.current;
         const tabElements = [...(strip?.querySelectorAll('[role="tab"]') ?? [])];
         const tab = tabElements[index];
         if (!strip || !tab) return;
 
-        const geometry = readStripGeometry(strip, tabElements);
-        const selected = geometry.tabs[index];
-        const viewportRight = geometry.scrollLeft + geometry.width;
-        const left = selected.left < geometry.scrollLeft
-            ? selected.left
-            : Math.max(0, selected.left + selected.width - geometry.width);
-
-        if (selected.left < geometry.scrollLeft || selected.left + selected.width > viewportRight) {
-            if (typeof strip.scrollTo === 'function') {
-                strip.scrollTo({ left, behavior: 'smooth' });
-            } else {
-                tab.scrollIntoView?.({
-                    inline: 'nearest',
-                    block: 'nearest',
-                    behavior: 'smooth',
-                });
-            }
+        if (typeof tab.scrollIntoView === 'function') {
+            tab.scrollIntoView({ inline: 'center', block: 'nearest', behavior });
+        } else if (typeof strip.scrollTo === 'function') {
+            const geometry = readStripGeometry(strip, tabElements);
+            const selected = geometry.tabs[index];
+            const left = Math.max(0, selected.left - (geometry.width - selected.width) / 2);
+            strip.scrollTo({ left, behavior });
         }
-    };
+    }, [items]);
+
+    useLayoutEffect(() => {
+        scrollToTab(value, 'auto');
+    }, [scrollToTab, value]);
 
     const chooseTab = (nextValue) => {
         setOpen(false);
@@ -188,7 +158,7 @@ export function TabBar(props) {
         scrollToTab(nextValue);
     };
 
-    const chooseOverflow = (item) => {
+    const chooseFromMore = (item) => {
         const nextValue = itemId(item);
         item.onSelect?.(nextValue);
         onChange(nextValue);
@@ -199,7 +169,13 @@ export function TabBar(props) {
     return (
         <div className={`${styles.tabsWrap} ${className}`.trim()}>
             <div className={styles.tabsBar}>
-                <div className={styles.tabStrip} ref={stripRef} onScroll={measureOverflow}>
+                <div
+                    className={styles.tabStrip}
+                    ref={stripRef}
+                    onScroll={measureOverflow}
+                    data-overflow-start={overflow.start}
+                    data-overflow-end={overflow.end}
+                >
                     <Tabs
                         items={tabs}
                         value={value}
@@ -209,21 +185,27 @@ export function TabBar(props) {
                         className={styles.tabs}
                     />
                 </div>
-                {overflow.length ? (
-                    <button
-                        type="button"
-                        className={styles.moreButton}
-                        aria-haspopup="menu"
-                        aria-expanded={open}
-                        onClick={() => setOpen(!open)}
-                    >
-                        More <span aria-hidden="true">▾</span>
-                    </button>
-                ) : null}
+                <button
+                    type="button"
+                    className={styles.moreButton}
+                    aria-haspopup="dialog"
+                    aria-expanded={open}
+                    onClick={() => setOpen(!open)}
+                >
+                    More <span aria-hidden="true">▾</span>
+                </button>
             </div>
-            {open && overflow.length
-                ? <MoreMenu items={overflow} counts={counts} onChoose={chooseOverflow} />
-                : null}
+            {open ? (
+                <div className={styles.moreMenu}>
+                    <MorePanel
+                        items={panelItems}
+                        value={value}
+                        counts={counts}
+                        onChoose={chooseFromMore}
+                        onClose={() => setOpen(false)}
+                    />
+                </div>
+            ) : null}
         </div>
     );
 }

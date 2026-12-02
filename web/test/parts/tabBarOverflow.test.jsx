@@ -62,6 +62,22 @@ describe('hiddenTabIds', () => {
 });
 
 describe('TabBar overflow', () => {
+    it('marks each clipped edge for a fade without removing tabs', () => {
+        const items = tabs.map(({ id }) => ({ id, label: id }));
+        const view = render(<TabBar items={items} value="overview" />);
+        const strip = view.getAllByRole('tab')[0].parentElement.parentElement;
+
+        setGeometry(view, 150);
+        expect(view.getAllByRole('tab')).toHaveLength(items.length);
+        expect(strip.getAttribute('data-overflow-start')).toBe('false');
+        expect(strip.getAttribute('data-overflow-end')).toBe('true');
+
+        strip.scrollLeft = 80;
+        setGeometry(view, 160);
+        expect(strip.getAttribute('data-overflow-start')).toBe('true');
+        expect(strip.getAttribute('data-overflow-end')).toBe('false');
+    });
+
     it('selects and scrolls to a tab chosen from More', () => {
         const scrollIntoView = vi.fn();
         Object.defineProperty(Element.prototype, 'scrollIntoView', {
@@ -79,12 +95,12 @@ describe('TabBar overflow', () => {
         setGeometry(view, 150);
         const more = view.getByRole('button', { name: /More/ });
         fireEvent.click(more);
-        fireEvent.click(view.getByRole('menuitem', { name: 'Orders' }));
+        fireEvent.click(view.getByRole('button', { name: 'Orders' }));
 
         expect(view.getByRole('tab', { name: 'Orders' }).getAttribute('aria-selected')).toBe('true');
         expect(more.getAttribute('aria-selected')).toBeNull();
         expect(scrollIntoView).toHaveBeenCalledWith({
-            inline: 'nearest',
+            inline: 'center',
             block: 'nearest',
             behavior: 'smooth',
         });

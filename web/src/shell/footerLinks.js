@@ -1,0 +1,60 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+import { menuLinks } from './menuLinks.js';
+
+export const FOOTER_BLURB = 'An open source token platform for any blockchain. Live today on Bitcoin, Litecoin and Dogecoin, with no sidechains and native cross-chain swaps.';
+export const FOOTER_COPYRIGHT = '© 2025–2026 Dankest, LLC. All rights reserved. XChain is a trademark of Dankest, LLC.';
+
+function footerLink(label, href, external) {
+    return Object.freeze({ label, href, external });
+}
+
+export const SOCIAL_LINKS = Object.freeze([
+    footerLink('X', 'https://x.com/xchain_io', true),
+    footerLink('Telegram', 'https://t.me/XChainPlatform', true),
+    footerLink('GitHub', 'https://github.com/XChain-Platform', true),
+]);
+
+const XCHAIN_LINKS = Object.freeze([
+    footerLink('Open the wallet', 'https://wallet.xchain.io', true),
+    footerLink('Get started', 'https://xchain.io/get-started', true),
+    footerLink('How it works', 'https://xchain.io/learn/', true),
+    footerLink('Documentation', 'https://docs.xchain.io', true),
+    footerLink('White paper', 'https://docs.xchain.io/whitepaper', true),
+    footerLink('Run a node', 'https://xchain.io/run-a-node', true),
+]);
+
+export function footerColumns({ legacyBase, coin, network }) {
+    const menu = menuLinks({ legacyBase, coin, network });
+    if (menu === null) {
+        return null;
+    }
+
+    const base = legacyBase.replace(/\/$/, '');
+    const explorerLinks = Object.freeze([
+        ...menu.nav.map(({ label, href }) => footerLink(label, href, false)),
+        footerLink(menu.api.label, menu.api.href, false),
+        footerLink(menu.about.label, menu.about.href, false),
+    ]);
+    const legalLinks = Object.freeze([
+        footerLink('Terms of Use', `${base}/terms`, false),
+        footerLink('Privacy Policy', `${base}/privacy`, false),
+        footerLink('Licensing', 'https://docs.xchain.io/legal/', true),
+        footerLink('Trademark', 'https://docs.xchain.io/legal/trademark', true),
+        footerLink('Contact', 'https://xchain.io/contact/', true),
+    ]);
+
+    return Object.freeze([
+        Object.freeze({ heading: 'Explorer', links: explorerLinks }),
+        Object.freeze({ heading: 'XChain', links: XCHAIN_LINKS }),
+        Object.freeze({ heading: 'Legal', links: legalLinks }),
+    ]);
+}

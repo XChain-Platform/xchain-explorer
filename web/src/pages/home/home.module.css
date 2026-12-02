@@ -1,7 +1,7 @@
 .main {
     width: min(100%, 1440px);
     margin: 0 auto;
-    padding: var(--xc-space-4);
+    padding-block: var(--xc-space-4);
 }
 
 .searchSection {
@@ -172,7 +172,7 @@
 
 @media (max-width: 720px) {
     .main {
-        padding: var(--xc-space-3);
+        padding-block: var(--xc-space-3);
     }
 
     .searchSection {

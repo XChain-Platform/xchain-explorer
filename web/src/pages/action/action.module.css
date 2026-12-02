@@ -15,7 +15,7 @@
     width: 100%;
     min-width: 0;
     margin: 0 auto;
-    padding: var(--xc-space-4);
+    padding-block: var(--xc-space-4);
 }
 
 .art svg {
@@ -84,7 +84,7 @@
 
 @media (max-width: 720px) {
     .page {
-        padding: var(--xc-space-2);
+        padding-block: var(--xc-space-2);
     }
 
     .balanceTable {

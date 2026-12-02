@@ -8,6 +8,8 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { Fragment, createElement } from 'react'
+
 import {
     actionCell,
     addressCell,
@@ -19,6 +21,10 @@ import {
     timeCell,
     tokenCell,
 } from './cells.jsx'
+import { baseOf, coinsOfChain, networkOf } from '../api/networks.js'
+import { amt, short } from '../parts/format.js'
+
+const DASH = '–'
 
 function cells(...definitions) {
     return Object.freeze(definitions.map((definition, columnIndex) => Object.freeze({
@@ -37,11 +43,85 @@ function withoutKey(definition) {
     }
 }
 
+function listVariant(defaultDefinition, variants) {
+    return {
+        ...defaultDefinition,
+        render(row, rowIndex, context = {}) {
+            return (variants[context.list] ?? defaultDefinition).render(row, rowIndex, context)
+        },
+    }
+}
+
+function positiveNumber(value) {
+    const number = Number(value)
+    return Number.isFinite(number) && number > 0 ? number : null
+}
+
+function holderPercentage(row, rowIndex, context = {}) {
+    const supply = positiveNumber(context.meta?.supply)
+    const amount = Number(row.amount)
+    return supply !== null && Number.isFinite(amount)
+        ? `${amt(amount / supply * 100, 2)}%`
+        : DASH
+}
+
+function holderValue(row, rowIndex, context = {}) {
+    const price = positiveNumber(context.meta?.coin_price)
+    const amount = Number(row.amount)
+    return price !== null && Number.isFinite(amount)
+        ? `${amt(amount * price)} ${baseOf(context.coin)}`
+        : DASH
+}
+
+function bridgeAddress(value, chain, context) {
+    const coin = coinsOfChain(networkOf(context.coin), chain)[0]
+    return createElement(
+        'a',
+        { href: `/${encodeURIComponent(coin)}/address/${encodeURIComponent(value)}`, title: value },
+        short(value, 10, 8),
+    )
+}
+
+const BRIDGE_BLOCK = blockCell('Block', 'snapshot_block')
+const BRIDGE_TIME = timeCell('Time', 'effective_time')
+const BRIDGE_ACTION = {
+    label: 'Action',
+    key: 'status',
+    render(row) {
+        const status = row.status
+        return status ? `${status.charAt(0).toUpperCase()}${status.slice(1)}` : DASH
+    },
+}
+const BRIDGE_DETAILS = {
+    label: 'Details',
+    render(row, rowIndex, context = {}) {
+        return createElement(
+            Fragment,
+            null,
+            amt(row.amount),
+            ' ',
+            createElement(
+                'a',
+                { href: `/${encodeURIComponent(context.coin)}/token/${encodeURIComponent(row.tick)}` },
+                row.tick,
+            ),
+            ' from ',
+            row.src_chain,
+            ' ',
+            bridgeAddress(row.src_address, row.src_chain, context),
+            ' to ',
+            row.dest_chain,
+            ' ',
+            bridgeAddress(row.dest_address, row.dest_chain, context),
+        )
+    },
+}
+
 const TOKEN_HISTORY = cells(
-    blockCell('Block'),
-    timeCell('Time'),
-    actionCell('Action'),
-    withoutKey(detailsCell('Details')),
+    listVariant(blockCell('Block'), { 'bridge-transfers': BRIDGE_BLOCK }),
+    listVariant(timeCell('Time'), { 'bridge-transfers': BRIDGE_TIME }),
+    listVariant(actionCell('Action'), { 'bridge-transfers': BRIDGE_ACTION }),
+    withoutKey(listVariant(detailsCell('Details'), { 'bridge-transfers': BRIDGE_DETAILS })),
 )
 
 export const TOKEN_COLUMNS = Object.freeze({
@@ -49,8 +129,8 @@ export const TOKEN_COLUMNS = Object.freeze({
     holders: cells(
         addressCell('Address', 'address'),
         amountCell('Amount', 'amount'),
-        withoutKey(textCell('Percentage')),
-        withoutKey(textCell('Estimated Value')),
+        { label: 'Percentage', render: holderPercentage },
+        { label: 'Estimated Value', render: holderValue },
     ),
     mints: cells(
         blockCell('Block'),

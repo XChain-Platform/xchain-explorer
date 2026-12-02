@@ -99,12 +99,12 @@ describe('home latest data', () => {
             .every((url) => url.endsWith(`limit=${rows}`))).toBe(true);
     });
 
-    it('sorts actions by exact action index and attaches the sender', async () => {
+    it('interleaves actions by chain and attaches the sender', async () => {
         const { actions } = await run(25);
 
         expect(actions).toHaveLength(25);
         expect(actions.slice(0, 3).map(({ action_index }) => action_index))
-            .toEqual(['3000', '2999', '2998']);
+            .toEqual(['3000', '2000', '1000']);
         expect(actions[0]).toMatchObject({
             amount: '1',
             coin: 'TBTC',

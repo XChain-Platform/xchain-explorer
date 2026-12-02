@@ -25,10 +25,14 @@ function homeRowLimit() {
     return Math.min(MAX_ROW_LIMIT, Math.max(1, Math.trunc(preferred)));
 }
 
-function actionRows(history, actions) {
+function actionKey(coin, actionIndex) {
+    return `${coin}:${String(actionIndex)}`;
+}
+
+function actionRows(coin, history, actions) {
     const senders = new Map(
         (Array.isArray(actions.data) ? actions.data : [])
-            .map((action) => [String(action.action_index), action.source])
+            .map((action) => [actionKey(coin, action.action_index), action.source])
     );
 
     return (Array.isArray(history.data) ? history.data : []).map((row) => {
@@ -36,7 +40,7 @@ function actionRows(history, actions) {
         return {
             ...row,
             ...details,
-            source: senders.get(String(row.action_index)) ?? details.source,
+            source: senders.get(actionKey(coin, row.action_index)) ?? details.source,
         };
     });
 }
@@ -72,7 +76,7 @@ export async function loadHome(client, network, coins) {
             network: networkBody,
             actionsTotal: actions.total,
             blocks: Array.isArray(blocks.data) ? blocks.data : [],
-            latest: actionRows(history, actions),
+            latest: actionRows(coin, history, actions),
         };
     });
     const bitcoinCoin = btcCoin(network);
@@ -119,13 +123,13 @@ function rowKind(chains) {
     return 'generic';
 }
 
-function interleaveBlocks(chains, count) {
+function interleaveIndexed(chains, count, key) {
     const queues = chains.map(({ coin, rows }) => ({
         coin,
         rows: (Array.isArray(rows) ? rows : [])
             .map((row, order) => ({ order, row }))
             .sort((left, right) => (
-                compareIndexDescending(left.row, right.row, 'block_index')
+                compareIndexDescending(left.row, right.row, key)
                 || left.order - right.order
             )),
     }));
@@ -147,7 +151,8 @@ function interleaveBlocks(chains, count) {
 export function newestAcross(chains, count) {
     const kind = rowKind(chains);
     const limit = count ?? (kind === 'generic' ? 8 : homeRowLimit());
-    if (kind === 'block') return interleaveBlocks(chains, limit);
+    if (kind === 'block') return interleaveIndexed(chains, limit, 'block_index');
+    if (kind === 'action') return interleaveIndexed(chains, limit, 'action_index');
 
     let order = 0;
     const rows = chains.flatMap(({ coin, rows: chainRows }) => {
@@ -161,9 +166,7 @@ export function newestAcross(chains, count) {
 
     return rows
         .sort((left, right) => (
-            kind === 'action'
-                ? compareIndexDescending(left.row, right.row, 'action_index') || left.order - right.order
-                : Number(right.row.timestamp) - Number(left.row.timestamp) || left.order - right.order
+            Number(right.row.timestamp) - Number(left.row.timestamp) || left.order - right.order
         ))
         .slice(0, limit)
         .map(({ row }) => row);

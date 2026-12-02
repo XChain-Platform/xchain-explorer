@@ -52,7 +52,7 @@ const DELAY = 3600;
 // Chain tip used as "now" for every activation comparison
 const TIP   = 1700000000;
 
-function cfg(coin = 'BTC') {
+function cfg(coin = 'TBTC') {
     return makeConfig({ coin });
 }
 
@@ -272,7 +272,7 @@ describe('dispenser protocol-time support', () => {
         expect(gateRegistry.activeAt(key, 'testnet', 'BTC', 156230, null)).to.equal(true);
         expect(gateRegistry.activeAt(key, 'testnet', 'LTC', 4912984, null)).to.equal(true);
         expect(gateRegistry.activeAt(key, 'testnet', 'DOGE', 67989993, null)).to.equal(true);
-        expect(gateRegistry.activeAt(key, 'mainnet', 'BTC', 999999999, null)).to.equal(false);
+        expect(gateRegistry.activeAt(key, 'mainnet', 'BTC', 0, null)).to.equal(true);
         expect(gateRegistry.activeAt(key, 'regtest', 'BTC', 0, null)).to.equal(true);
     });
 

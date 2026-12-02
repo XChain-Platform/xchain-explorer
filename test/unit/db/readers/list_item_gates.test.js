@@ -39,9 +39,10 @@ describe('list_item_gates: any-coin address LIST items at the tip', function () 
         expect(listAnyCoinItemsAtTip(CONFIG, 'TBTC', btcTestnet)).to.equal(true);
     });
 
-    it('reads false on mainnet, where the row is unarmed', function () {
+    it('reads true on mainnet from genesis', function () {
         const tip = 900000;
-        expect(listAnyCoinItemsAtTip(CONFIG, 'BTC', tip)).to.equal(tip >= table.mainnet);
+        expect(table.mainnet).to.equal(0);
+        expect(listAnyCoinItemsAtTip(CONFIG, 'BTC', tip)).to.equal(true);
     });
 
     it('reads false for an unknown tip or a route code naming no configured coin', function () {
@@ -69,6 +70,6 @@ describe('list_item_gates: the flag in the /api/status report', function () {
     it('publishes list_any_coin_items per measured coin', async function () {
         const tip = 120;
         const [data] = await fakeDb(tip).getStatus({});
-        expect(data.list_any_coin_items).to.deep.equal({ RBTC: true, BTC: tip >= table.mainnet });
+        expect(data.list_any_coin_items).to.deep.equal({ RBTC: true, BTC: true });
     });
 });

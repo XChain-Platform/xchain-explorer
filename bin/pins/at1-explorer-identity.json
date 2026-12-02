@@ -7393,6 +7393,12 @@
         "Security: global in-flight concurrency cap resolveLimit honours an explicit value and treats <= 0 as disabled",
         "Security: global in-flight concurrency cap resolveLimit keeps the caller default when the env var is unset or unparseable"
       ],
+      "77569f9496c15d6d": [
+        "consensus gate registry anchor fold rows arms both regtest entries from the shared venue variable",
+        "consensus gate registry anchor fold rows carries both rows together or neither row",
+        "consensus gate registry anchor fold rows is active on mainnet and stays inactive below the bare testnet sentinel",
+        "consensus gate registry anchor fold rows ships both activation maps armed on mainnet and at the v0.21.3 testnet heights"
+      ],
       "77ad685baabcc53b": [
         "POST /{COIN}/api/history: base-unit effects names the unit and keeps a sub-unit fee exact instead of rounding it",
         "POST /{COIN}/api/history: base-unit effects sums net_base over every page back to credits minus debits x 10^decimals, per address and token",
@@ -9604,13 +9610,6 @@
         "Database#getContracts name lane without the meta_search FULLTEXT index keeps the MATCH, bound to the sanitized term, when the index exists",
         "Database#getContracts name lane without the meta_search FULLTEXT index probes the contracts table once per coin, not once per request"
       ],
-      "9c1eac0e493a87d8": [
-        "list_item_gates: any-coin address LIST items at the tip flips at the per-coin testnet height and not before",
-        "list_item_gates: any-coin address LIST items at the tip reads false for an unknown tip or a route code naming no configured coin",
-        "list_item_gates: any-coin address LIST items at the tip reads false on mainnet, where the row is unarmed",
-        "list_item_gates: any-coin address LIST items at the tip reads true on regtest from genesis",
-        "list_item_gates: the flag in the /api/status report publishes list_any_coin_items per measured coin"
-      ],
       "9c5dfd7e2915588a": [
         "@p0 @core Address API regression GET /RBTC/api/address/{addr}: returns address summary",
         "@p0 @core Balances API regression GET /RBTC/api/balances/{address}: returns all token balances",
@@ -10113,26 +10112,6 @@
         "Security: .npmrc hygiene does not disable integrity or signature checking",
         "Security: .npmrc hygiene does not point installs at an unencrypted registry"
       ],
-      "a2c823d5852437ae": [
-        "owner_withdraw: declaresOwnerWithdraw opts in only on the boolean true",
-        "owner_withdraw: declaresOwnerWithdraw reads null, garbled, array and scalar meta_json as not opted in",
-        "owner_withdraw: ownerWithdrawState allows a contract deployed before the activation, declared or not",
-        "owner_withdraw: ownerWithdrawState allows an opted-in contract deployed after the activation",
-        "owner_withdraw: ownerWithdrawState keeps every mainnet contract withdrawable while the row ships unarmed",
-        "owner_withdraw: ownerWithdrawState on regtest and unusable inputs applies the regtest override the way the indexer parses it",
-        "owner_withdraw: ownerWithdrawState on regtest and unusable inputs reads the driver BIGINT block_time",
-        "owner_withdraw: ownerWithdrawState on regtest and unusable inputs refuses an undeclared regtest contract from genesis by default",
-        "owner_withdraw: ownerWithdrawState on regtest and unusable inputs serves unknown (null) for an unresolved network or an unusable block time",
-        "owner_withdraw: ownerWithdrawState on regtest and unusable inputs still answers true for an opted-in contract when the network is unresolved",
-        "owner_withdraw: ownerWithdrawState refuses a post-activation contract whose meta_json is null or garbled",
-        "owner_withdraw: ownerWithdrawState refuses an undeclared contract deployed at or after the activation",
-        "owner_withdraw: the activation row answers no instant for a network the row does not carry",
-        "owner_withdraw: the activation row registers the indexer instants: mainnet unarmed, testnet at the cut, regtest genesis",
-        "owner_withdraw: the contract page cell labels the three answers without guessing an absent one",
-        "owner_withdraw: the contract responses attachOwnerWithdraw reads meta_json and the DEPLOY block time off the row",
-        "owner_withdraw: the contract responses resolveContractNetwork serves null when the route code resolves to nothing or throws",
-        "owner_withdraw: the contract responses the getContracts post-pass sets owner_withdraw on every row before meta_json is parsed away"
-      ],
       "a3d5244af17f4b8c": [
         "flattenHubConfig input ownership does not mutate the hub tree or coin map",
         "flattenHubConfig returns one entry per known coin and network with every service",
@@ -10347,19 +10326,6 @@
         "openapi row schemas match the reader select lists getSweeps selects exactly the Sweep properties",
         "openapi row schemas match the reader select lists getTokens selects exactly the TokenRow properties"
       ],
-      "ab42cd95056af625": [
-        "ANCHOR action detail: activation gates [TRAP] labels a v3 mined below the fold gate instead of counting a chain",
-        "ANCHOR action detail: activation gates [TRAP] labels stored version 0 under the unknown-version status as an unread version",
-        "ANCHOR action detail: activation gates has numeric activation heights to test against",
-        "ANCHOR action detail: activation gates hides positional payload fields for an unknown stored version",
-        "ANCHOR action detail: activation gates keeps a real v0 under another invalid status as a one-chain bundle",
-        "ANCHOR action detail: activation gates labels a v1 and a v0 below activation as legacy",
-        "ANCHOR action detail: activation gates lets the legacy label win over the pre-fold label for a v3 below activation",
-        "ANCHOR action detail: activation gates shows a v0 at activation as a bundle with its chain count",
-        "ANCHOR action detail: activation gates shows a v3 at the fold gate as a bundle with its chain count",
-        "ANCHOR action detail: activation gates treats a v3 on mainnet as pre-fold while the fold gate is unarmed",
-        "ANCHOR action detail: activation gates wires both activation tables and the shared traits script into action.html"
-      ],
       "ab861e0619b06ccc": [
         "theme parity probe declared-path keys is unchanged for a page whose declared-path keys do not collide",
         "theme parity probe declared-path keys keeps a single value for a computed-path key two sheets restate",
@@ -10439,6 +10405,26 @@
         "Platform switcher the vendored link list is byte-identical to the file the renderer reads",
         "Platform switcher the vendored link list omits the internal dashboard, and includes every live host",
         "Platform switcher the vendored link list points every entry at an https xchain.io origin"
+      ],
+      "ae778af9bb059cea": [
+        "owner_withdraw: declaresOwnerWithdraw opts in only on the boolean true",
+        "owner_withdraw: declaresOwnerWithdraw reads null, garbled, array and scalar meta_json as not opted in",
+        "owner_withdraw: ownerWithdrawState allows a contract deployed before the activation, declared or not",
+        "owner_withdraw: ownerWithdrawState allows an opted-in contract deployed after the activation",
+        "owner_withdraw: ownerWithdrawState on regtest and unusable inputs applies the regtest override the way the indexer parses it",
+        "owner_withdraw: ownerWithdrawState on regtest and unusable inputs reads the driver BIGINT block_time",
+        "owner_withdraw: ownerWithdrawState on regtest and unusable inputs refuses an undeclared regtest contract from genesis by default",
+        "owner_withdraw: ownerWithdrawState on regtest and unusable inputs serves unknown (null) for an unresolved network or an unusable block time",
+        "owner_withdraw: ownerWithdrawState on regtest and unusable inputs still answers true for an opted-in contract when the network is unresolved",
+        "owner_withdraw: ownerWithdrawState refuses a post-activation contract whose meta_json is null or garbled",
+        "owner_withdraw: ownerWithdrawState refuses an undeclared contract deployed at or after the activation",
+        "owner_withdraw: ownerWithdrawState requires mainnet contracts to declare owner withdrawal",
+        "owner_withdraw: the activation row answers no instant for a network the row does not carry",
+        "owner_withdraw: the activation row registers mainnet and regtest at genesis and testnet at the cut",
+        "owner_withdraw: the contract page cell labels the three answers without guessing an absent one",
+        "owner_withdraw: the contract responses attachOwnerWithdraw reads meta_json and the DEPLOY block time off the row",
+        "owner_withdraw: the contract responses resolveContractNetwork serves null when the route code resolves to nothing or throws",
+        "owner_withdraw: the contract responses the getContracts post-pass sets owner_withdraw on every row before meta_json is parsed away"
       ],
       "aeb3ed801c47f3bf": [
         "Database tip health replay finality clears the not-final verdict once the indexer reports replayed",
@@ -10892,12 +10878,6 @@
         "Betting oracle record rejected creates @regression keeps rejected creates out of total_feeds and reports them separately",
         "Betting oracle record rejected creates @regression reports a zero headline for an address whose creates were all rejected"
       ],
-      "c203dbd76d223930": [
-        "consensus gate registry anchor fold rows arms both regtest entries from the shared venue variable",
-        "consensus gate registry anchor fold rows carries both rows together or neither row",
-        "consensus gate registry anchor fold rows ships both activation maps inert on mainnet and armed at the v0.21.3 testnet heights",
-        "consensus gate registry anchor fold rows stays inactive below the sentinel on mainnet and testnet"
-      ],
       "c23f1c94403319c0": [
         "shared-list names does not hide another metadata query failure",
         "shared-list names ignores an invalid rename and reads a mirror name from its local list",
@@ -11325,6 +11305,13 @@
         "explorer FILE decompression unusable maxRatio keeps the streamed ratio guard on for a non-numeric string",
         "explorer FILE decompression unusable maxRatio keeps the streamed ratio guard on for an object",
         "explorer FILE decompression unusable maxRatio preserves a zero ratio as a strict caller limit"
+      ],
+      "cc7592398df7f9bd": [
+        "list_item_gates: any-coin address LIST items at the tip flips at the per-coin testnet height and not before",
+        "list_item_gates: any-coin address LIST items at the tip reads false for an unknown tip or a route code naming no configured coin",
+        "list_item_gates: any-coin address LIST items at the tip reads true on mainnet from genesis",
+        "list_item_gates: any-coin address LIST items at the tip reads true on regtest from genesis",
+        "list_item_gates: the flag in the /api/status report publishes list_any_coin_items per measured coin"
       ],
       "ccecc38acaf586ce": [
         "getStatus fences a coin measurement that outlives its deadline a measurement finishing after its deadline cannot rewrite the degraded report",
@@ -12949,6 +12936,19 @@
         "getActionSummaryData: batched fetch is byte-equal to the old per-row path preserves per-row info for duplicate action_index rows",
         "getActionSummaryData: batched fetch is byte-equal to the old per-row path produces identical enriched rows (status + details) across action types"
       ],
+      "f3e43cb8a903e357": [
+        "ANCHOR action detail: activation gates [TRAP] labels a v3 mined below the fold gate instead of counting a chain",
+        "ANCHOR action detail: activation gates [TRAP] labels stored version 0 under the unknown-version status as an unread version",
+        "ANCHOR action detail: activation gates has numeric activation heights to test against",
+        "ANCHOR action detail: activation gates hides positional payload fields for an unknown stored version",
+        "ANCHOR action detail: activation gates keeps a real v0 under another invalid status as a one-chain bundle",
+        "ANCHOR action detail: activation gates labels a v1 and a v0 below activation as legacy",
+        "ANCHOR action detail: activation gates lets the legacy label win over the pre-fold label for a v3 below activation",
+        "ANCHOR action detail: activation gates shows a v0 at activation as a bundle with its chain count",
+        "ANCHOR action detail: activation gates shows a v3 at the fold gate as a bundle with its chain count",
+        "ANCHOR action detail: activation gates treats a v3 on mainnet as folded after the gate arms at genesis",
+        "ANCHOR action detail: activation gates wires both activation tables and the shared traits script into action.html"
+      ],
       "f4226ac271a3338d": [
         "hub mirror transport rejects JSON HTTP failures accepts a result and rejects a 2xx body with no acknowledgement",
         "hub mirror transport rejects JSON HTTP failures classifies an envelope-less JSON 429 as rate limited",
@@ -13539,7 +13539,7 @@
           "test/unit/content/detail/address_and_validator/content_client_token_info.test/token_relay_url.test.js": "2c4c57c5ae22c91f",
           "test/unit/content/detail/address_and_validator/content_client_validator_detail.test.js": "81a740106ba2f03f",
           "test/unit/content/detail/anchor/archive_publish_electorate.test.js": "8372e81d200825cb",
-          "test/unit/content/detail/anchor/content_client_anchor_action_gate.test.js": "ab42cd95056af625",
+          "test/unit/content/detail/anchor/content_client_anchor_action_gate.test.js": "f3e43cb8a903e357",
           "test/unit/content/detail/anchor/content_client_anchor_detail.test.js": "414b6e6c883fcf8f",
           "test/unit/content/detail/anchor/content_client_anchor_detail.test/anchor_v3_verdicts.test.js": "dc03d25ec362b86d",
           "test/unit/content/detail/anchor/content_client_anchor_sections_row.test.js": "6ec62f07f4cf0059",
@@ -13624,7 +13624,7 @@
           "test/unit/content/viewer/viewer_page.test.js": "3dce72f0beb58f94",
           "test/unit/contract/abi_core.test.js": "1e1976bad11c17b0",
           "test/unit/contract/contract_introspect.test.js": "f282649ca3eea3ee",
-          "test/unit/contract/owner_withdraw.test.js": "a2c823d5852437ae",
+          "test/unit/contract/owner_withdraw.test.js": "ae778af9bb059cea",
           "test/unit/contract/owner_withdraw_protocol_time.test.js": "4ec961ce8bfc42b2",
           "test/unit/contract/sibling_gate_policy.test.js": "b7cd67cd8e0417f3",
           "test/unit/contract/vendor_vm_check_guard.test.js": "7304e1ed71fa88f6",
@@ -13735,7 +13735,7 @@
           "test/unit/db/readers/entities/file_part_block_counts.test.js": "c829b81a27c9c3ac",
           "test/unit/db/readers/files_multipart_part_detail.test.js": "8d398aa3ee7c05b6",
           "test/unit/db/readers/governance_parent_labels/db_governance_parent_labels.test.js": "c7f0e0c27e12078a",
-          "test/unit/db/readers/list_item_gates.test.js": "9c1eac0e493a87d8",
+          "test/unit/db/readers/list_item_gates.test.js": "cc7592398df7f9bd",
           "test/unit/db/readers/list_share/db_list_share_mirror.test.js": "0511b140e1bed140",
           "test/unit/db/readers/lists/db_union_list_membership.test.js": "23f79a1a896739ee",
           "test/unit/db/readers/markets/amounts_fixed_notation.test.js": "1c8fccee6defea87",
@@ -13919,7 +13919,7 @@
           "test/unit/mirror/validators_hub_registry.test.js": "6ba3113e0aba826f",
           "test/unit/precision/client_decimal_precision.test.js": "8741b491d3481283",
           "test/unit/precision/decimal_tails.test.js": "f827b9a4c38a0806",
-          "test/unit/protocol/anchor_fold_registry_rows.test.js": "c203dbd76d223930",
+          "test/unit/protocol/anchor_fold_registry_rows.test.js": "77569f9496c15d6d",
           "test/unit/protocol/consensus_primitive_conformance.test.js": "d08e49017df36523",
           "test/unit/protocol/protocol_constants.test.js": "56b1210bf8d08dd8",
           "test/unit/render/asset_version.test.js": "88587be102882ad9",

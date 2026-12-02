@@ -40,9 +40,9 @@ const UNDECLARED = JSON.stringify({ name: 'Pool', version: '1.0.0' });
 
 describe('owner_withdraw: the activation row', function(){
 
-    it('registers the indexer instants: mainnet unarmed, testnet at the cut, regtest genesis', function(){
+    it('registers mainnet and regtest at genesis and testnet at the cut', function(){
         expect(gateRegistry.get(OWNER_WITHDRAW_OPT_IN_KEY)).to.deep.equal({
-            mainnet: gateRegistry.UNARMED,
+            mainnet: 0,
             testnet: TESTNET_INSTANT,
             regtest: 0
         });
@@ -97,8 +97,9 @@ describe('owner_withdraw: ownerWithdrawState', function(){
         expect(ownerWithdrawState({ metaJson: JSON.stringify({ ownerWithdraw: 'true' }), blockTime: TESTNET_INSTANT + 1, network: 'testnet' })).to.equal(false);
     });
 
-    it('keeps every mainnet contract withdrawable while the row ships unarmed', function(){
-        expect(ownerWithdrawState({ metaJson: UNDECLARED, blockTime: 1900000000, network: 'mainnet' })).to.equal(true);
+    it('requires mainnet contracts to declare owner withdrawal', function(){
+        expect(ownerWithdrawState({ metaJson: UNDECLARED, blockTime: 1900000000, network: 'mainnet' })).to.equal(false);
+        expect(ownerWithdrawState({ metaJson: OPTED_IN, blockTime: 1900000000, network: 'mainnet' })).to.equal(true);
     });
 });
 

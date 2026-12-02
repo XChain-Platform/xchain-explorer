@@ -63,7 +63,7 @@ function request(url, frame = mainFrame) {
 
 describe('route expectation snapshots', () => {
   it('allows slow live API reads to finish before checking route readiness', () => {
-    expect(READY_TIMEOUT_MS).toBeGreaterThanOrEqual(20000);
+    expect(READY_TIMEOUT_MS).toBeGreaterThanOrEqual(60000);
   });
 
   it('matches the real token tabs and task menus', () => {

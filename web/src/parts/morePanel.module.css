@@ -35,14 +35,19 @@
 }
 
 .groups {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: var(--xc-space-5);
+    columns: 3 12rem;
+    column-gap: var(--xc-space-4);
     margin-top: var(--xc-space-4);
 }
 
 .group {
     min-width: 0;
+    margin-bottom: var(--xc-space-3);
+    break-inside: avoid;
+}
+
+.group:last-child {
+    margin-bottom: 0;
 }
 
 .groupLabel {
@@ -61,7 +66,7 @@
 
 .items {
     display: grid;
-    gap: var(--xc-space-1);
+    gap: 2px;
 }
 
 .item {
@@ -70,8 +75,8 @@
     align-items: center;
     gap: var(--xc-space-2);
     width: 100%;
-    min-height: 40px;
-    padding: var(--xc-space-2);
+    min-height: 36px;
+    padding: 6px var(--xc-space-2);
     border: 0;
     border-radius: var(--xc-radius-md);
     background: transparent;
@@ -126,6 +131,6 @@
     }
 
     .groups {
-        grid-template-columns: minmax(0, 1fr);
+        columns: 1;
     }
 }

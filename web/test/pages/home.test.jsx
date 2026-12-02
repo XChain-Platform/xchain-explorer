@@ -47,6 +47,18 @@ const actionOrder = [
     ['TDOGE', 'ISSUE', '– LOCKQA'],
     ['TDOGE', 'ISSUE', '– LOCKQA'],
 ];
+const coins = ['TBTC', 'TDOGE', 'TLTC'];
+const expectedHomeUrls = [
+    ...coins.flatMap((coin) => [
+        `/${coin}/api/network`,
+        `/${coin}/api/blocks?limit=8`,
+        `/${coin}/api/actions?limit=1`,
+        `/${coin}/api/sends?limit=8`,
+        `/${coin}/api/mints?limit=8`,
+        `/${coin}/api/issues?limit=8`,
+    ]),
+    '/TBTC/api/token/XCHAIN',
+];
 function fixtureClient() {
     const counter = createFetchCounter((url) => {
         const fixture = fixtures.get(url);
@@ -85,7 +97,7 @@ describe('HomePage', () => {
             name: 'XChain Testnet Explorer',
         })).toBeTruthy();
         expect(screen.getByRole('searchbox', { name: 'Search the explorer' })).toBeTruthy();
-        expect(counter.count()).toBe(19);
+        expect(counter.urls()).toEqual(expectedHomeUrls);
 
         expect(screen.queryByRole('navigation')).toBeNull();
         expect(screen.queryByRole('button', { name: 'Data' })).toBeNull();

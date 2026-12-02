@@ -1,0 +1,145 @@
+.main {
+    width: min(100%, 1440px);
+    margin: 0 auto;
+    padding: var(--xc-space-4);
+}
+
+.searchSection {
+    margin-bottom: var(--xc-space-4);
+}
+
+.searchCard {
+    padding: var(--xc-space-2) var(--xc-space-4);
+}
+
+.homeSearch {
+    width: 100%;
+    min-height: var(--xc-control-h-lg);
+    font-size: var(--xc-text-lg);
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--xc-space-2);
+    margin-bottom: var(--xc-space-4);
+}
+
+.stat {
+    padding: var(--xc-space-3);
+}
+
+.statSub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--xc-space-2);
+}
+
+.statSub > span + span::before {
+    margin-right: var(--xc-space-2);
+    color: var(--xc-text-muted);
+    content: "·";
+}
+
+.lists {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--xc-space-4);
+    align-items: start;
+}
+
+.listCard {
+    min-width: 0;
+}
+
+.blockTable {
+    min-width: 24rem;
+}
+
+.actionTable {
+    min-width: 43rem;
+}
+
+.blockTable caption,
+.actionTable caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+.listCard a {
+    color: var(--xc-link);
+    text-decoration: none;
+}
+
+.listCard a:hover,
+.listCard a:focus-visible {
+    text-decoration: underline;
+}
+
+.amount {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.route {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--xc-space-2);
+    white-space: nowrap;
+}
+
+.route > span {
+    color: var(--xc-text-muted);
+}
+
+.viewAll {
+    display: inline-flex;
+    margin-top: var(--xc-space-3);
+    font-size: var(--xc-text-sm);
+    font-weight: 600;
+}
+
+@media (max-width: 1000px) {
+    .stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .lists {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 720px) {
+    .main {
+        padding: var(--xc-space-3);
+    }
+
+    .searchSection {
+        margin-bottom: var(--xc-space-3);
+    }
+
+    .searchCard {
+        padding: var(--xc-space-2) var(--xc-space-3);
+    }
+
+    .homeSearch {
+        font-size: var(--xc-text-md);
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .stats > :last-child {
+        grid-column: 1 / -1;
+    }
+
+    .listCard {
+        padding: var(--xc-space-2);
+    }
+}

@@ -108,6 +108,7 @@ export function TabBar(props) {
     const panelItems = items.map((item) => ({
         ...item,
         id: itemId(item),
+        icon: item.icon,
         label: labelWithoutCount(item.label),
     }));
 

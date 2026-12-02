@@ -193,7 +193,10 @@
 
 .tabs:global([role='tablist']) > :global([role='tab']) {
     position: relative;
+    display: inline-flex;
+    align-items: center;
     flex: 0 0 auto;
+    gap: var(--xc-space-2);
     padding: 9px 12px;
     border: 1px solid transparent;
     border-bottom: 0;

@@ -29,6 +29,10 @@ const items = [
     { id: 'orders', label: 'Orders', group: 'activity', groupLabel: 'Activity' },
 ];
 
+function TestIcon(props) {
+    return <svg {...props} />;
+}
+
 function rect(left, right) {
     return { left, right, width: right - left, top: 0, bottom: 40, height: 40 };
 }
@@ -100,6 +104,32 @@ describe('folder tabs', () => {
 
         expect([...tablist.classList].some((name) => name.includes('segment'))).toBe(false);
         expect(source).not.toContain('core/ui/Tabs');
+    });
+
+    it('keeps non-enumerable item icons in the All sections panel', () => {
+        const iconItems = items.map((item) => {
+            const iconItem = { ...item };
+            Object.defineProperty(iconItem, 'icon', { value: TestIcon, enumerable: false });
+            return iconItem;
+        });
+        const view = render(<TabBar items={iconItems} value="overview" />);
+
+        fireEvent.click(view.getByRole('button', { name: /More/ }));
+        const buttons = within(view.getByRole('dialog', { name: 'All sections' }))
+            .getAllByRole('button');
+
+        buttons.forEach((button) => expect(button.querySelector('svg')).not.toBeNull());
+    });
+
+    it('spaces tab icons from their labels', async () => {
+        const css = await readFile(join(testDir, '../../src/parts/parts.module.css'), 'utf8');
+        const tabRule = css.match(
+            /\.tabs:global\(\[role='tablist'\]\)\s*>\s*:global\(\[role='tab'\]\)\s*\{[^}]+\}/,
+        )?.[0] ?? '';
+
+        expect(tabRule).toMatch(/display:\s*inline-flex/);
+        expect(tabRule).toMatch(/align-items:\s*center/);
+        expect(tabRule).toMatch(/gap:\s*var\(--xc-space-2\)/);
     });
 
     it('selects and focuses the next tab with ArrowRight', () => {

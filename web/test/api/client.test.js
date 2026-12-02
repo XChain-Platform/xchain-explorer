@@ -104,6 +104,7 @@ describe('API client', () => {
             addressAddresses: '/{COIN}/api/addresses/{QUERY}/address',
             transaction: '/{COIN}/api/transaction/{HASH}/tx_hash',
             action: '/{COIN}/api/action/{INDEX}',
+            actionProof: '/{COIN}/api/proof/action/{INDEX}',
             search: '/{COIN}/api/search/{QUERY}',
             typedSearch: '/{COIN}/api/search/{QUERY}/{TYPE}',
             fileRaw: '/{COIN}/api/file/{INDEX}/raw',

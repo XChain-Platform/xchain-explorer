@@ -14,7 +14,9 @@ import { PROTOCOL_FIAT_CODES } from '@xchain-wallet/core/shared/utils/fiatCurren
 import {
   PREFERENCES,
   PREFERENCES_EVENT,
+  chainCoins,
   getPreference,
+  preferredCoin,
   setPreference,
 } from '../../src/shell/preferences.js';
 import { NETWORK_STORAGE_KEY } from '../../src/shell/networkMemory.js';
@@ -40,6 +42,7 @@ describe('PREFERENCES', () => {
   it('keeps settings and their options in the operator order', () => {
     expect(PREFERENCES.map(({ key }) => key)).toEqual([
       'network',
+      'chain',
       'theme',
       'language',
       'fiat',
@@ -52,6 +55,17 @@ describe('PREFERENCES', () => {
       { value: 'testnet', label: 'Testnet' },
       { value: 'regtest', label: 'Regtest' },
     ]);
+    expect(preference('chain')).toMatchObject({
+      label: 'Chains',
+      line: 'Which coins the Explorer shows',
+      options: [
+        { value: 'all', label: 'All chains' },
+        { value: 'BTC', label: 'Bitcoin' },
+        { value: 'DOGE', label: 'Dogecoin' },
+        { value: 'LTC', label: 'Litecoin' },
+      ],
+      fallback: 'all',
+    });
     expect(preference('theme').options.map(({ value }) => value)).toEqual([
       'system', 'light', 'dark', 'high-contrast',
     ]);
@@ -68,9 +82,23 @@ describe('PREFERENCES', () => {
     ]);
     expect(preference('rows').options.map(({ value }) => value)).toEqual([25, 50, 100]);
     expect(PREFERENCES.map(({ fallback }) => fallback)).toEqual([
-      'mainnet', 'system', 'en', 'USD', 'relative', 'click', 25,
+      'mainnet', 'all', 'system', 'en', 'USD', 'relative', 'click', 25,
     ]);
     expect(PREFERENCES.every(({ icon }) => icon)).toBe(true);
+  });
+
+  it('filters network coins by the preferred chain', () => {
+    const dogecoin = memoryStorage({ 'xchain-explorer.pref.chain': 'DOGE' });
+
+    expect(chainCoins('testnet', dogecoin)).toEqual(['TDOGE']);
+    expect(preferredCoin('testnet', dogecoin)).toBe('TDOGE');
+  });
+
+  it('uses every network coin when no chain is stored', () => {
+    const storage = memoryStorage();
+
+    expect(chainCoins('testnet', storage)).toEqual(['TBTC', 'TDOGE', 'TLTC']);
+    expect(preferredCoin('testnet', storage)).toBe('TBTC');
   });
 
   it('falls back when a stored value is unknown', () => {
@@ -83,6 +111,7 @@ describe('PREFERENCES', () => {
     const storage = memoryStorage();
 
     expect(setPreference('network', 'testnet', storage)).toBe(true);
+    expect(setPreference('chain', 'LTC', storage)).toBe(true);
     expect(setPreference('theme', 'dark', storage)).toBe(true);
     expect(setPreference('language', 'ja', storage)).toBe(true);
     expect(setPreference('fiat', 'EUR', storage)).toBe(true);
@@ -92,6 +121,7 @@ describe('PREFERENCES', () => {
 
     expect(storage.setItem.mock.calls).toEqual([
       [NETWORK_STORAGE_KEY, 'testnet'],
+      ['xchain-explorer.pref.chain', 'LTC'],
       [THEME_STORAGE_KEY, 'dark'],
       ['xchain-explorer.pref.language', 'ja'],
       ['xchain-explorer.pref.fiat', 'EUR'],

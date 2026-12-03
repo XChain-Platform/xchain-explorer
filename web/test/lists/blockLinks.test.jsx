@@ -17,6 +17,13 @@ import { DataTable } from '../../src/parts/DataTable.jsx';
 afterEach(cleanup);
 
 describe('block links', () => {
+    it('always renders a block number as a link', () => {
+        const link = blockCell('Block').render({ block_index: 164394 });
+
+        expect(link.type).toBe('a');
+        expect(link.props.children).toBe('164,394');
+    });
+
     it('links a formatted block number without a legacy base', () => {
         render(
             <DataTable

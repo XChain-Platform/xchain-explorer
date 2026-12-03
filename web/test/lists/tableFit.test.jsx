@@ -13,7 +13,7 @@ import { resolve } from 'node:path';
 import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { addressCell, blockCell } from '../../src/lists/cells.jsx';
+import { actionCell, addressCell, blockCell } from '../../src/lists/cells.jsx';
 import { DataTable } from '../../src/parts/DataTable.jsx';
 
 afterEach(cleanup);
@@ -32,6 +32,13 @@ describe('data table fit', () => {
         expect(columns).toHaveLength(2);
         expect(columns[0].style.width).toBe('7rem');
         expect(columns[1].getAttribute('style')).toBeNull();
+    });
+
+    it('gives action columns room for the longest action name', () => {
+        const view = render(<DataTable columns={[actionCell('Action')]} rows={[]} />);
+
+        const column = view.getByRole('table').querySelector('colgroup col');
+        expect(column.style.width).toBe('13rem');
     });
 
     it('renders a fitted address inside its full-value link', () => {

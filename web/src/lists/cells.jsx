@@ -57,7 +57,7 @@ export function actionCell(label, key = 'action') {
     return {
         label,
         key,
-        width: '9rem',
+        width: '13rem',
         render: (row) => valueOrDash(row[key]),
     };
 }

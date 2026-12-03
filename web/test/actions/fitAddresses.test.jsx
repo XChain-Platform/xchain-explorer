@@ -10,7 +10,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { cleanup, render, within } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ActionDetails } from '../../src/actions/ActionDetails.jsx';
 import { actionDetails } from '../../src/actions/details/index.js';
@@ -33,9 +33,8 @@ function cut(value) {
 
 function expectLinkedAddressText(view, value) {
     const link = view.getByRole('link', { name: value });
-    const addressText = within(link).getByLabelText(value);
 
-    expect(addressText.textContent).toBe(cut(value));
+    expect(link.textContent).toBe(cut(value));
     expect(link.getAttribute('title')).toBe(value);
     return link;
 }
@@ -52,7 +51,7 @@ function expectBlockAddressLink(view, value) {
 afterEach(cleanup);
 
 describe('fitted explorer addresses and transaction hashes', () => {
-    it('renders a SEND destination with AddressText inside its full-value link', () => {
+    it('renders a fitted SEND destination with a full accessible name', () => {
         const segments = actionDetails('SEND', {
             amount: '5',
             destination: ADDRESS,
@@ -61,7 +60,8 @@ describe('fitted explorer addresses and transaction hashes', () => {
         }, COIN);
         const view = render(<ActionDetails coin={COIN} segments={segments} />);
 
-        expectLinkedAddressText(view, ADDRESS);
+        const link = expectLinkedAddressText(view, ADDRESS);
+        expect(link.getAttribute('aria-label')).toBe(ADDRESS);
     });
 
     it('renders the 34-character token owner with AddressText in a block room', () => {
@@ -75,7 +75,7 @@ describe('fitted explorer addresses and transaction hashes', () => {
         expect(addressText.parentElement.style.display).toBe('block');
     });
 
-    it('renders the action fixture transaction hash with AddressText and a full-value link', () => {
+    it('renders the action fixture transaction hash with a full-value link', () => {
         const action = structuredClone(actionRecord.body);
         const view = render(
             <ActionPage
@@ -90,7 +90,7 @@ describe('fitted explorer addresses and transaction hashes', () => {
         expectBlockAddressLink(view, action.source);
     });
 
-    it('renders the transaction fixture hash with AddressText and a full-value link', () => {
+    it('renders the transaction fixture hash with a full-value link', () => {
         const tx = structuredClone(transactionRecord.body);
         const primary = structuredClone(actionRecord.body);
         const network = structuredClone(networkRecord.body);

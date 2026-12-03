@@ -8,10 +8,10 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { Fragment } from 'react';
-import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
+import { Fragment, useMemo } from 'react';
 import { Tag } from '../parts/Tag.jsx';
 import { amt } from '../parts/format.js';
+import { useFitSentence } from './useFitSentence.js';
 import styles from './actionDetails.module.css';
 
 function has(segment, key) {
@@ -62,12 +62,13 @@ function renderSegment(segment, coin, key, badgeGap) {
         const address = segmentText(segment);
         return (
             <a
+                aria-label={address}
+                data-fit-address=""
                 key={key}
                 href={`/${coin}/address/${encodeURIComponent(address)}`}
                 title={address}
-                style={{ display: 'inline-flex', maxWidth: '100%', minWidth: 0 }}
             >
-                <AddressText address={address} />
+                {address}
             </a>
         );
     }
@@ -91,11 +92,17 @@ function renderSegment(segment, coin, key, badgeGap) {
 }
 
 export function ActionDetails({ segments, coin }) {
+    const safeSegments = Array.isArray(segments) ? segments : [];
+    const addresses = useMemo(() => (
+        safeSegments.filter((segment) => has(segment, 'address')).map(segmentText)
+    ), [segments]);
+    const sentenceRef = useFitSentence(addresses);
+
     if (!Array.isArray(segments)) return null;
 
     const title = detailText(segments);
     return (
-        <span className={styles.line} title={title}>
+        <span className={styles.line} ref={sentenceRef} title={title}>
             {segments.map((segment, index) => (
                 renderSegment(segment, coin, index, needsBadgeGap(segments, index))
             ))}

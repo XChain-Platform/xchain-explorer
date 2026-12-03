@@ -9,7 +9,7 @@
 // contact legal@dankest.llc.
 
 import {
-    cleanup, fireEvent, render, screen, waitFor, within,
+    act, cleanup, fireEvent, render, screen, waitFor, within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Footer } from '../../src/shell/Footer.jsx';
@@ -163,9 +163,16 @@ describe('search results', () => {
 });
 
 describe('page state', () => {
-    it('provides a skeleton and a 404 state', () => {
-        const { rerender } = render(<PageState loading />);
-        expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
+    it('provides a loader and a 404 state', async () => {
+        vi.useFakeTimers();
+        const { container, rerender } = render(<PageState loading />);
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(250);
+        });
+
+        expect(screen.getByRole('progressbar')).toBeTruthy();
+        expect(container.querySelector('img[src*="xchain-boot-logo"]')).toBeTruthy();
 
         rerender(<PageState notFound />);
         expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();

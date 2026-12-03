@@ -15,11 +15,17 @@
 import { fanout } from '../../api/fanout.js';
 import { CHAINS, NETWORK_COINS, baseOf, btcCoin } from '../../api/networks.js';
 import { getPreference } from '../../shell/preferences.js';
+import {
+    actionWindowPlan,
+    advanceActionOffsets,
+    blockPagePlan,
+    windowPlan,
+} from './homePaging.js';
 
 const DEFAULT_ROW_LIMIT = 25;
 const MAX_ROW_LIMIT = 100;
 
-function homeRowLimit() {
+export function homeRowLimit() {
     const preferred = Number(getPreference('rows'));
     if (!Number.isFinite(preferred)) return DEFAULT_ROW_LIMIT;
     return Math.min(MAX_ROW_LIMIT, Math.max(1, Math.trunc(preferred)));
@@ -75,6 +81,7 @@ export async function loadHome(client, network, coins) {
         return {
             network: networkBody,
             actionsTotal: actions.total,
+            blocksTotal: blocks.total,
             blocks: Array.isArray(blocks.data) ? blocks.data : [],
             latest: actionRows(coin, history, actions),
         };
@@ -206,6 +213,93 @@ export function newestAcross(chains, count) {
         ))
         .slice(0, limit)
         .map(({ row }) => row);
+}
+
+function pageQuery(page, size) {
+    return page === 1 ? { limit: size } : { limit: size, page };
+}
+
+async function readWindow(client, resource, coin, offset, size, total) {
+    const plan = windowPlan(offset, size, total);
+    if (plan.count === 0) return [];
+    const bodies = await Promise.all(plan.pages.map((page) => (
+        client.read(resource, { COIN: coin }, { query: pageQuery(page, size) })
+    )));
+    return bodies
+        .flatMap((body) => (Array.isArray(body.data) ? body.data : []))
+        .slice(plan.sliceStart, plan.sliceStart + plan.count);
+}
+
+export async function loadHomeBlocksPage(client, chains, page, size = homeRowLimit()) {
+    const totals = chains.map(({ blocksTotal, blocks }) => (
+        Number.isFinite(Number(blocksTotal)) ? blocksTotal : blocks.length
+    ));
+    const plan = blockPagePlan(totals, page, size);
+    const windows = await Promise.all(chains.map(async ({ coin }, index) => {
+        const rows = await readWindow(
+            client,
+            'blocks',
+            coin,
+            plan.offsets[index],
+            size,
+            totals[index],
+        );
+        return rows
+            .map((row, order) => ({ order, row }))
+            .sort((left, right) => (
+                compareIndexDescending(left.row, right.row, 'block_index')
+                || left.order - right.order
+            ))
+            .map(({ row }) => row);
+    }));
+    const used = chains.map(() => 0);
+    const rows = plan.sequence.flatMap((chainIndex) => {
+        const row = windows[chainIndex][used[chainIndex]];
+        used[chainIndex] += 1;
+        return row === undefined ? [] : [{ ...row, coin: chains[chainIndex].coin }];
+    });
+    return { ...plan, rows };
+}
+
+async function readActionWindow(client, coin, start, end, size) {
+    const [history, actions] = await Promise.all([
+        readWindow(client, 'history', coin, start, size, end),
+        readWindow(client, 'actions', coin, start, size, end),
+    ]);
+    return actionRows(coin, { data: history }, { data: actions });
+}
+
+export async function loadHomeActionsPage(
+    client,
+    chains,
+    direction,
+    offsets,
+    currentRows,
+    size = homeRowLimit(),
+) {
+    const totals = chains.map(({ actionsTotal, latest }) => (
+        Number.isFinite(Number(actionsTotal)) ? actionsTotal : latest.length
+    ));
+    const pageOffsets = direction === 'next'
+        ? advanceActionOffsets(chains.map(({ coin }) => coin), offsets, currentRows)
+        : offsets;
+    const plan = actionWindowPlan(totals, size, direction, pageOffsets);
+    const windows = await Promise.all(chains.map(({ coin }, index) => (
+        readActionWindow(client, coin, plan.starts[index], plan.ends[index], size)
+    )));
+    const candidates = newestAcross(chains.map(({ coin }, index) => ({
+        coin,
+        rows: windows[index],
+    })), windows.reduce((sum, rows) => sum + rows.length, 0));
+    const rows = plan.keep === 'oldest'
+        ? candidates.slice(-plan.count)
+        : candidates.slice(0, plan.count);
+    const selectedCounts = new Map(chains.map(({ coin }) => [coin, 0]));
+    rows.forEach(({ coin }) => selectedCounts.set(coin, selectedCounts.get(coin) + 1));
+    const nextOffsets = plan.keep === 'oldest'
+        ? plan.ends.map((end, index) => end - selectedCounts.get(chains[index].coin))
+        : plan.starts;
+    return { offsets: nextOffsets, rows };
 }
 
 export function sumTotals(values) {

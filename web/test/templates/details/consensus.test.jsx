@@ -170,6 +170,57 @@ describe('consensus detail configs', () => {
         );
     });
 
+    it('renders ISO checkpoint creation times in the header and table', async () => {
+        const pageConfig = configs.find(({ type }) => type === 'checkpoint');
+        const createdAt = '2026-12-03T12:59:06.000Z';
+        const detail = schemaFixture('checkpoint', {
+            block_index: 164616,
+            chain: 'BTC',
+            checkpoint_seq: 82,
+            created_at: createdAt,
+            network: 'testnet',
+            snapshot_block: 164600,
+            state_root: 'state-root-164616',
+        });
+        const list = schemaFixture('checkpoints', {
+            data: [{
+                block_index: 164616,
+                checkpoint_seq: 82,
+                created_at: createdAt,
+                signer_count: 3,
+                snapshot_block: 164600,
+                state_root: 'state-root-164616',
+            }],
+            total: 1,
+        });
+        const client = {
+            read: vi.fn((endpoint) => Promise.resolve(
+                endpoint === 'checkpoint' ? detail : list
+            )),
+        };
+
+        render(
+            <DetailPage
+                client={client}
+                coin="TBTC"
+                pageConfig={pageConfig}
+                query="164616"
+                type="checkpoint"
+            />,
+        );
+
+        expect(await screen.findByRole('heading', {
+            name: 'Checkpoint at Block 164,616',
+        })).toBeTruthy();
+        expect(screen.getByText('2026-12-03 12:59 UTC')).toBeTruthy();
+        const table = await screen.findByRole('table');
+        expect(within(table).getByTitle('2026-12-03 12:59 UTC')).toBeTruthy();
+        expect(pageConfig.header({
+            block_index: 164616,
+            created_at: 'not-a-date',
+        }).left).toContainEqual({ label: 'Created', value: '–' });
+    });
+
     it('keeps checkpoint verification on demand', async () => {
         const client = {
             read: vi.fn().mockResolvedValue({ verified: true }),

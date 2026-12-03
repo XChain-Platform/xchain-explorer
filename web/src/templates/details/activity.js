@@ -226,7 +226,7 @@ export const configs = Object.freeze([
         type: 'execution',
         endpoint: 'execution',
         params: (query) => ({ QUERY: query }),
-        header: executionHeader,
+        header: (data) => executionHeader(data.data?.[0] ?? {}),
         tabs: Object.freeze([
             Object.freeze({
                 key: 'executions',

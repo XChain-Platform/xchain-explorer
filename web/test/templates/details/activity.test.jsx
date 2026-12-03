@@ -166,7 +166,8 @@ describe('activity detail configs', () => {
 
     it.each(configs)('renders $type against its endpoint schemas', async (pageConfig) => {
         const testCase = cases[pageConfig.type];
-        const detail = schemaFixture(pageConfig.endpoint, testCase.detail);
+        const detailRow = schemaFixture(pageConfig.endpoint, testCase.detail);
+        const detail = pageConfig.type === 'execution' ? { data: [detailRow] } : detailRow;
         const tab = pageConfig.tabs[0];
         const tabResponse = schemaFixture(tab.endpoint, { total: 1, data: [testCase.tabRow] });
         const client = {
@@ -203,5 +204,45 @@ describe('activity detail configs', () => {
             { COIN: 'TBTC', QUERY: '73' },
             { query: { limit: 25 } },
         );
+    });
+
+    it('renders an execution header from the first response row', async () => {
+        const pageConfig = configs.find((config) => config.type === 'execution');
+        const execution = {
+            action_index: '566',
+            contract_index: '12',
+            caller: 'tb1qexecutioncaller',
+            method_name: 'mint',
+            input_params: '[]',
+            gas_used: '450',
+            gas_limit: '1000',
+            emitted_count: 1,
+            status: 'valid',
+            error_message: null,
+        };
+        const client = {
+            read: vi.fn((endpoint) => Promise.resolve(
+                endpoint === 'execution'
+                    ? { data: [execution] }
+                    : schemaFixture('executions', { total: 0, data: [] })
+            )),
+        };
+
+        render(
+            <DetailPage
+                coin="TBTC"
+                network="testnet"
+                type="execution"
+                query="566"
+                client={client}
+                pageConfig={pageConfig}
+            />,
+        );
+
+        expect(await screen.findByRole('heading', { name: 'Execution 566' })).toBeTruthy();
+        expect(screen.getByText('mint')).toBeTruthy();
+        expect(screen.getByText('tb1qexecutioncaller')).toBeTruthy();
+        expect(screen.getByText('12')).toBeTruthy();
+        expect(screen.getByText('450 / 1,000')).toBeTruthy();
     });
 });

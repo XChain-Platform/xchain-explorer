@@ -30,6 +30,7 @@ const baseContext = {
     defaultNetwork: 'testnet',
     coinNetwork: (code) => COIN_NETWORKS[code] ?? null,
     listConfig: (path) => (['sends', 'cross_chain_matches'].includes(path) ? { path } : null),
+    detailConfig: (type) => (['block', 'market'].includes(type) ? { type } : null),
 };
 
 function resolve(pathname, options = {}) {
@@ -156,6 +157,46 @@ describe('resolveLocation', () => {
         expect(resolve('/TBTC/not_registered')).toEqual({
             kind: 'legacy',
             href: 'https://explorer.xchain.io/TBTC/not_registered',
+        });
+    });
+
+    it('resolves a registered detail page', () => {
+        expect(resolve('/TBTC/block/163736')).toEqual({
+            kind: 'page',
+            page: 'detail',
+            coin: 'TBTC',
+            network: 'testnet',
+            type: 'block',
+            query: '163736',
+        });
+    });
+
+    it('joins both market route segments for the detail query', () => {
+        expect(resolve('/TBTC/market/XCHAIN/BTC')).toEqual({
+            kind: 'page',
+            page: 'detail',
+            coin: 'TBTC',
+            network: 'testnet',
+            type: 'market',
+            query: 'XCHAIN/BTC',
+        });
+    });
+
+    it('loads the production block config without an injected registry', () => {
+        expect(resolve('/TBTC/block/163736', { ctx: { detailConfig: undefined } })).toEqual({
+            kind: 'page',
+            page: 'detail',
+            coin: 'TBTC',
+            network: 'testnet',
+            type: 'block',
+            query: '163736',
+        });
+    });
+
+    it('leaves an unregistered detail page on the old Explorer', () => {
+        expect(resolve('/TBTC/oracle/XCHAIN')).toEqual({
+            kind: 'legacy',
+            href: 'https://explorer.xchain.io/TBTC/oracle/XCHAIN',
         });
     });
 

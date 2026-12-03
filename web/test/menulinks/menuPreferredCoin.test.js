@@ -16,7 +16,7 @@ const LEGACY_BASE = 'https://old.example';
 
 function legacyHrefs(links) {
     return [
-        ...links.nav.slice(1).map(({ href }) => href),
+        ...links.phoneNav.map(({ href }) => href),
         links.history.href,
         ...links.groups.flatMap(({ items }) => items.map(({ href }) => href)),
     ];
@@ -30,8 +30,8 @@ describe('preferred menu coin', () => {
             preferredCoin: 'TDOGE',
         });
 
-        expect(links.nav[0].href).toBe('/testnet');
-        expect(links.nav.find(({ label }) => label === 'Tokens').href).toBe(
+        expect(links.home).toBe('/testnet');
+        expect(links.phoneNav.find(({ label }) => label === 'Tokens').href).toBe(
             'https://old.example/TDOGE/tokens',
         );
         expect(links.history.href).toBe('https://old.example/TDOGE/history');

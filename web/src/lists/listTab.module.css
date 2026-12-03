@@ -74,7 +74,6 @@
     border-radius: var(--xc-radius-md);
     background: transparent;
     box-shadow: none;
-    color: var(--xc-accent-text);
 }
 
 .pageButton svg {

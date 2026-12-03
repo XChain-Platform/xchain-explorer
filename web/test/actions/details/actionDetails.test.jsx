@@ -159,12 +159,25 @@ describe('actionDetails', () => {
 
         expect(view.container.firstElementChild.textContent).toBe(sendText);
         expect(view.container.firstElementChild.getAttribute('title')).toBe(sendText);
-        expect(view.getByRole('link', { name: '10 TESTTOK' }).getAttribute('href'))
-            .toBe('/TBTC/token/TESTTOK');
+        const tokenLink = view.getByRole('link', { name: 'TESTTOK' });
+        const amount = tokenLink.previousSibling;
+        expect(tokenLink.getAttribute('href')).toBe('/TBTC/token/TESTTOK');
+        expect(tokenLink.textContent).toBe('TESTTOK');
+        expect(amount.textContent).toBe('10 ');
+        expect(amount.parentElement.closest('a')).toBeNull();
         expect(view.getByRole('link', { name: 'source-address' }).getAttribute('href'))
             .toBe('/TBTC/address/source-address');
         expect(view.getByRole('link', { name: 'destination-address' }).getAttribute('href'))
             .toBe('/TBTC/address/destination-address');
+    });
+
+    it('links a contract id address segment to its contract page', () => {
+        const view = render(
+            <ActionDetails coin={COIN} segments={[{ address: 'C:BTC:563' }]} />,
+        );
+
+        expect(view.getByRole('link', { name: 'C:BTC:563' }).getAttribute('href'))
+            .toBe('/TBTC/contract/563');
     });
 
     it('keeps the full long fixture detail text in the title', () => {

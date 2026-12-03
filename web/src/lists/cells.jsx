@@ -9,14 +9,14 @@
 // contact legal@dankest.llc.
 
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
-import { ChevronRight } from 'lucide-react';
-
 import { ActionDetails } from '../actions/ActionDetails.jsx';
 import { TokenIcon } from '../actions/TokenIcon.jsx';
 import { actionDetails } from '../actions/details/index.js';
 import { useFitSentence } from '../actions/useFitSentence.js';
 import { ago, amt, date, int } from '../parts/format.js';
 import partStyles from '../parts/parts.module.css';
+import { addressHref, contractHref } from './addressHref.js';
+import cellStyles from './cells.module.css';
 
 const DASH = '–';
 
@@ -105,14 +105,27 @@ export function addressCell(label, key) {
             if (!present(value)) return DASH;
             return (
                 <a
-                    href={`/${encodeURIComponent(context.coin ?? '')}/address/${encodeURIComponent(value)}`}
+                    href={addressHref(value, context.coin ?? '')}
                     title={value}
                 >
                     <span style={{ display: 'block', minWidth: 0 }}>
-                        <AddressText address={value} />
+                        <AddressText address={value} className={cellStyles.linkedAddress} />
                     </span>
                 </a>
             );
+        },
+    };
+}
+
+export function contractCell(label, key) {
+    return {
+        label,
+        key,
+        width: '8rem',
+        render(row, index, { coin } = {}) {
+            const value = row[key];
+            if (!present(value)) return DASH;
+            return <a href={contractHref(value, coin ?? '')}>{int(value)}</a>;
         },
     };
 }
@@ -171,22 +184,22 @@ export function viewCell() {
             if (present(row.action_index)) {
                 return (
                     <a
-                        className={partStyles.headerAction}
+                        className={partStyles.viewButton}
                         href={`/${coin}/action/${encodeURIComponent(row.action_index)}`}
                         aria-label={`View action ${row.action_index}`}
                     >
-                        View <ChevronRight aria-hidden="true" size={16} />
+                        View
                     </a>
                 );
             }
             if (present(row.tx_hash)) {
                 return (
                     <a
-                        className={partStyles.headerAction}
+                        className={partStyles.viewButton}
                         href={`/${coin}/tx/${encodeURIComponent(row.tx_hash)}`}
                         aria-label="View transaction"
                     >
-                        View <ChevronRight aria-hidden="true" size={16} />
+                        View
                     </a>
                 );
             }

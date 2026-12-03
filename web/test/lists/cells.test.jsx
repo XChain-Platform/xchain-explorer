@@ -16,6 +16,7 @@ import {
     addressCell,
     amountCell,
     blockCell,
+    contractCell,
     detailsCell,
     locksCell,
     numberCell,
@@ -23,6 +24,7 @@ import {
     timeCell,
     tokenCell,
 } from '../../src/lists/cells.jsx';
+import cellStyles from '../../src/lists/cells.module.css';
 import { DataTable } from '../../src/parts/DataTable.jsx';
 
 afterEach(cleanup);
@@ -76,6 +78,7 @@ describe('list cells', () => {
         expect(addressLink.getAttribute('href')).toBe(`/TBTC/address/${address}`);
         expect(addressLink.textContent).toBe('tb1qab…345678');
         expect(addressLink.getAttribute('title')).toBe(address);
+        expect(addressLink.querySelector(`.${cellStyles.linkedAddress}`)).not.toBeNull();
 
         expect(within(cells[5]).getByRole('link', { name: 'XCHAIN' }).getAttribute('href'))
             .toBe('/TBTC/token/XCHAIN');
@@ -83,6 +86,33 @@ describe('list cells', () => {
         expect(cells[7].textContent).toBe('1,234');
         expect(cells[8].textContent).toBe('–');
         expect(cells[9].textContent).toBe('max supply');
+    });
+
+    it('links a contract caller to the contract chain on the current network', () => {
+        render(
+            <DataTable
+                context={context}
+                columns={[addressCell('Caller', 'caller')]}
+                rows={[{ caller: 'C:BTC:49' }]}
+            />,
+        );
+
+        const link = screen.getByRole('link', { name: 'C:BTC:49' });
+        expect(link.getAttribute('href')).toBe('/TBTC/contract/49');
+        expect(link.textContent).toBe('C:BTC:49');
+    });
+
+    it('links a formatted contract index to its contract page', () => {
+        render(
+            <DataTable
+                context={context}
+                columns={[contractCell('Contract', 'contract_index')]}
+                rows={[{ contract_index: 563 }]}
+            />,
+        );
+
+        const link = screen.getByRole('link', { name: '563' });
+        expect(link.getAttribute('href')).toBe('/TBTC/contract/563');
     });
 
     it('uses plain fallback token text and dashes for empty values', () => {
@@ -96,6 +126,7 @@ describe('list cells', () => {
                     actionCell('Action'),
                     amountCell('Amount', 'amount'),
                     numberCell('Count', 'count'),
+                    contractCell('Contract', 'contract_index'),
                     textCell('Text', 'text'),
                     addressCell('Address', 'address'),
                 ]}

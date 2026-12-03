@@ -8,14 +8,39 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import buttonStyles from '@xchain-wallet/core/ui/Button.module.css';
 
 import { ListTab } from '../../src/lists/ListTab.jsx';
 
 afterEach(cleanup);
 
+const stylesheet = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '../../src/lists/listTab.module.css'),
+    'utf8',
+).replace(/\/\*[\s\S]*?\*\//g, '');
+
+function declarationsFor(selector) {
+    return [...stylesheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .find(([, candidate]) => candidate.trim() === selector)?.[2] ?? '';
+}
+
 describe('ListTab pager', () => {
+    it('styles pager controls as bare 22px chevrons', () => {
+        const button = declarationsFor('.pageButton');
+        const icon = declarationsFor('.pageButton svg');
+
+        expect(button).toMatch(/border:\s*0\s*;/);
+        expect(button).toMatch(/--xc-button-hover-border:\s*transparent\s*;/);
+        expect(button).toMatch(/--xc-icon-size:\s*22px\s*;/);
+        expect(icon).toMatch(/width:\s*22px\s*;/);
+        expect(icon).toMatch(/height:\s*22px\s*;/);
+    });
+
     it('renders paired icon pagers and reaches both ends', async () => {
         const client = {
             read: vi.fn((_endpoint, _params, options) => Promise.resolve({
@@ -48,6 +73,8 @@ describe('ListTab pager', () => {
             .flatMap((navigation) => [...navigation.querySelectorAll('button')]);
         expect(pagerButtons).toHaveLength(8);
         pagerButtons.forEach((button) => {
+            expect(button.classList.contains(buttonStyles.secondary)).toBe(true);
+            expect(button.classList.contains(buttonStyles.ghost)).toBe(false);
             expect(button.querySelector('svg')).toBeTruthy();
             expect(button.textContent).toBe('');
         });

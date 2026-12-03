@@ -11,17 +11,30 @@
 import {
   BadgeDollarSign,
   Clock3,
+  Contrast,
+  Eye,
+  EyeOff,
+  FlaskConical,
+  Globe,
+  Globe2,
+  History,
   Image,
   Languages,
   Layers3,
+  Monitor,
+  Moon,
+  MousePointerClick,
   Network,
   Palette,
   Rows3,
+  Sun,
+  Wrench,
 } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import {
   PROTOCOL_FIAT_CODES,
   fiatCurrency,
+  fiatCurrencySymbol,
 } from '@xchain-wallet/core/shared/utils/fiatCurrencies.js';
 import {
   NETWORK_COINS,
@@ -34,10 +47,17 @@ import { readNetwork, writeNetwork } from './networkMemory.js';
 
 export const PREFERENCES_EVENT = 'xchain-explorer:preferences';
 
-const option = (value, label) => ({ value, label });
-const networkOptions = NETWORKS.map((value) => option(value, NETWORK_LABELS[value]));
+const option = (value, label, icon) => Object.defineProperty(
+  { value, label },
+  'icon',
+  { value: icon },
+);
+const networkIcons = { mainnet: Globe, testnet: FlaskConical, regtest: Wrench };
+const networkOptions = NETWORKS.map((value) => (
+  option(value, NETWORK_LABELS[value], networkIcons[value])
+));
 const fiatOptions = PROTOCOL_FIAT_CODES.map((value) => (
-  option(value, fiatCurrency(value)?.name ?? value)
+  option(value, fiatCurrency(value)?.name ?? value, fiatCurrencySymbol(value))
 ));
 
 export const PREFERENCES = Object.freeze([
@@ -55,10 +75,10 @@ export const PREFERENCES = Object.freeze([
     line: 'Which coins the Explorer shows',
     icon: Layers3,
     options: [
-      option('all', 'All chains'),
-      option('BTC', 'Bitcoin'),
-      option('DOGE', 'Dogecoin'),
-      option('LTC', 'Litecoin'),
+      option('all', 'All chains', Layers3),
+      option('BTC', 'Bitcoin', 'BTC'),
+      option('DOGE', 'Dogecoin', 'DOGE'),
+      option('LTC', 'Litecoin', 'LTC'),
     ],
     fallback: 'all',
   },
@@ -68,10 +88,10 @@ export const PREFERENCES = Object.freeze([
     line: 'Choose how the explorer looks.',
     icon: Palette,
     options: [
-      option('system', 'System'),
-      option('light', 'Light'),
-      option('dark', 'Dark'),
-      option('high-contrast', 'High contrast'),
+      option('system', 'System', Monitor),
+      option('light', 'Light', Sun),
+      option('dark', 'Dark', Moon),
+      option('high-contrast', 'High contrast', Contrast),
     ],
     fallback: 'system',
   },
@@ -81,14 +101,14 @@ export const PREFERENCES = Object.freeze([
     line: 'Choose your display language.',
     icon: Languages,
     options: [
-      option('en', 'English'),
-      option('zh-CN', '简体中文'),
-      option('es', 'Español'),
-      option('ja', '日本語'),
-      option('ko', '한국어'),
-      option('pt-BR', 'Português (Brasil)'),
-      option('ru', 'Русский'),
-      option('ar', 'العربية'),
+      option('en', 'English', 'EN'),
+      option('zh-CN', '简体中文', 'ZH'),
+      option('es', 'Español', 'ES'),
+      option('ja', '日本語', 'JA'),
+      option('ko', '한국어', 'KO'),
+      option('pt-BR', 'Português (Brasil)', 'PT'),
+      option('ru', 'Русский', 'RU'),
+      option('ar', 'العربية', 'AR'),
     ],
     fallback: 'en',
   },
@@ -106,9 +126,9 @@ export const PREFERENCES = Object.freeze([
     line: 'Choose how times are shown.',
     icon: Clock3,
     options: [
-      option('relative', 'Relative, local time'),
-      option('local', 'Exact, local time'),
-      option('utc', 'Exact, UTC'),
+      option('relative', 'Relative, local time', History),
+      option('local', 'Exact, local time', Clock3),
+      option('utc', 'Exact, UTC', Globe2),
     ],
     fallback: 'relative',
   },
@@ -118,9 +138,9 @@ export const PREFERENCES = Object.freeze([
     line: 'Control when token media loads.',
     icon: Image,
     options: [
-      option('click', 'Click to load'),
-      option('always', 'Always'),
-      option('never', 'Never'),
+      option('click', 'Click to load', MousePointerClick),
+      option('always', 'Always', Eye),
+      option('never', 'Never', EyeOff),
     ],
     fallback: 'click',
   },
@@ -129,7 +149,11 @@ export const PREFERENCES = Object.freeze([
     label: 'Rows per page',
     line: 'Choose how many rows appear per page.',
     icon: Rows3,
-    options: [option(25, '25'), option(50, '50'), option(100, '100')],
+    options: [
+      option(25, '25', Rows3),
+      option(50, '50', Rows3),
+      option(100, '100', Rows3),
+    ],
     fallback: 25,
   },
 ]);

@@ -48,6 +48,29 @@
     white-space: nowrap;
 }
 
+.viewButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-card-bg);
+    color: var(--xc-accent-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.viewButton:hover,
+.viewButton:focus-visible {
+    background: var(--xc-bg-muted);
+    border-color: var(--xc-text-muted);
+}
+
 .card {
     min-width: 0;
     padding: var(--xc-space-4);

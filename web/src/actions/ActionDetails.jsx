@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { Fragment } from 'react';
+import { addressHref } from '../lists/addressHref.js';
 import { Tag } from '../parts/Tag.jsx';
 import { amt } from '../parts/format.js';
 import { TokenIcon } from './TokenIcon.jsx';
@@ -55,11 +56,13 @@ function renderSegment(segment, coin, key, badgeGap) {
         if (segment.tick == null || segment.tick === '') return text;
         const amount = amountText(segment.amount, null);
         return (
-            <a key={key} href={`/${coin}/token/${encodeURIComponent(segment.tick)}`}>
+            <Fragment key={key}>
                 {amount === '' ? null : `${amount} `}
-                <TokenIcon coin={coin} tick={segment.tick} />
-                {segment.tick}
-            </a>
+                <a href={`/${coin}/token/${encodeURIComponent(segment.tick)}`}>
+                    <TokenIcon coin={coin} tick={segment.tick} />
+                    {segment.tick}
+                </a>
+            </Fragment>
         );
     }
     if (has(segment, 'address')) {
@@ -69,7 +72,7 @@ function renderSegment(segment, coin, key, badgeGap) {
                 aria-label={address}
                 data-fit-address=""
                 key={key}
-                href={`/${segment.coin ?? coin}/address/${encodeURIComponent(address)}`}
+                href={addressHref(address, segment.coin ?? coin)}
                 title={address}
             >
                 {address}

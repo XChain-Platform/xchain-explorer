@@ -94,7 +94,7 @@ function TaskPanel({ menu, menuData, menuId, position }) {
                 '--task-menu-columns': menu.columns.length,
                 '--task-menu-left': `${position.left}px`,
                 '--task-menu-top': `${position.top}px`,
-                '--task-menu-width': `${270 + menu.columns.length * 268}px`,
+                '--task-menu-width': `${268 + menu.columns.length * 256}px`,
             }}
         >
             <section className={styles.startHere} aria-labelledby={`${menuId}-start`}>
@@ -186,7 +186,7 @@ function DesktopMenu({ links }) {
             const rect = button.getBoundingClientRect();
             const width = Math.min(
                 window.innerWidth - 32,
-                270 + links.menus[openIndex].columns.length * 268,
+                268 + links.menus[openIndex].columns.length * 256,
             );
             const maxLeft = window.innerWidth - 16 - width;
             setPanelPosition({

@@ -59,6 +59,14 @@
     min-width: 0;
 }
 
+.latestRows[aria-busy='true'] {
+    opacity: 0.6;
+}
+
+.listCard > [role='alert'] {
+    margin-block: var(--xc-space-2);
+}
+
 .latestRow {
     display: grid;
     min-width: 0;
@@ -77,7 +85,7 @@
 }
 
 .actionRow {
-    grid-template-columns: 6.5rem minmax(0, 1fr) 5.5rem;
+    grid-template-columns: 6.5rem minmax(0, 1fr) 5.5rem auto;
 }
 
 .blockIdentity,
@@ -180,10 +188,10 @@
     }
 
     .actionRow {
-        grid-template-columns: minmax(0, 1fr) 5.5rem;
+        grid-template-columns: minmax(0, 1fr) 5.5rem auto;
         grid-template-areas:
-            "badge age"
-            "details details";
+            "badge age view"
+            "details details details";
         row-gap: 2px;
         padding-block: var(--xc-space-1);
     }
@@ -199,5 +207,9 @@
 
     .actionRow .age {
         grid-area: age;
+    }
+
+    .actionRow > :last-child {
+        grid-area: view;
     }
 }

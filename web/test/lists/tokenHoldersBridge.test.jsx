@@ -96,8 +96,9 @@ describe('token holder and bridge list values', () => {
 
         expect(await screen.findByText('Finalized')).toBeTruthy()
         expect(screen.getByText('164,330')).toBeTruthy()
-        expect(screen.getByRole('link', { name: '12.5 XCHAIN' }).getAttribute('href'))
-            .toBe('/TBTC/token/XCHAIN')
+        const tokenLink = screen.getByRole('link', { name: 'XCHAIN' })
+        expect(tokenLink.getAttribute('href')).toBe('/TBTC/token/XCHAIN')
+        expect(tokenLink.previousSibling.textContent).toBe('12.5 ')
         expect(screen.getByRole('link', { name: srcAddress }).textContent)
             .toBe(srcAddress)
         expect(screen.getByRole('link', { name: srcAddress }).getAttribute('href'))

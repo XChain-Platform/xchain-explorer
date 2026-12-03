@@ -10,9 +10,11 @@
 
 import { Settings as SettingsIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { Select } from '@xchain-wallet/core/ui/Select.jsx';
 import { NETWORK_LABELS } from '../api/networks.js';
 import { applyColorPreference } from '../theme/loadTheme.js';
+import { chainDescriptor } from './SearchResults.jsx';
 import {
     getPreference,
     PREFERENCES,
@@ -45,6 +47,37 @@ function goTo(path) {
 
 function applyTheme(value, config, storage) {
     void applyColorPreference(value, config, { storage });
+}
+
+function OptionIcon({ preferenceKey, icon }) {
+    if (typeof icon === 'string' && preferenceKey === 'chain') {
+        return (
+            <span className={styles.optionChainBadge} aria-hidden="true">
+                <ChainBadge descriptor={chainDescriptor(icon)} size="sm" />
+            </span>
+        );
+    }
+    if (typeof icon === 'string') {
+        return (
+            <span
+                className={styles.optionTextTile}
+                data-settings-option-tile=""
+                aria-hidden="true"
+            >
+                {icon}
+            </span>
+        );
+    }
+
+    const Icon = icon;
+    return Icon ? <Icon aria-hidden="true" width="16" height="16" /> : null;
+}
+
+function selectOptions(preference) {
+    return preference.options.map((entry) => ({
+        ...entry,
+        icon: <OptionIcon preferenceKey={preference.key} icon={entry.icon} />,
+    }));
 }
 
 export function SettingsMenu({
@@ -168,7 +201,7 @@ export function SettingsMenu({
                                         aria-label={preference.label}
                                         className={styles.select}
                                         size="sm"
-                                        options={preference.options}
+                                        options={selectOptions(preference)}
                                         value={values[preference.key]}
                                         onChange={(event) => (
                                             changePreference(preference.key, event.target.value)

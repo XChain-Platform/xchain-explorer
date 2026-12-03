@@ -165,6 +165,8 @@ export function ListPage({
     const rows = mappedRows.slice(0, rowsPerPage);
     const columns = tableColumns(pageConfig.columns);
     if (hasTemplateViewColumn(pageConfig.path)) columns.push(viewCell());
+    const tableContext = { coin, list: path, meta: result?.meta };
+    Object.defineProperty(tableContext, 'network', { value: network });
     const selectBottomPage = (nextPage) => {
         panelTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
         setPage(nextPage);
@@ -198,7 +200,7 @@ export function ListPage({
                                 <DataTable
                                     columns={columns}
                                     rows={rows}
-                                    context={{ coin, list: path, meta: result.meta }}
+                                    context={tableContext}
                                 />
                             </div>
                             <PagingBar state={pager} total={total} onPage={selectBottomPage} />

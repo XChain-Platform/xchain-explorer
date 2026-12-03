@@ -2986,6 +2986,13 @@
         "Security: a batch read stops when its client goes away starts no read after the client closes during the first read",
         "Security: a batch read stops when its client goes away stops the fan-out mid-batch: only reads already running finish"
       ],
+      "0c7a9fa2eb524fae": [
+        "list_item_gates: any-coin address LIST items at the tip flips at the per-coin testnet height and not before",
+        "list_item_gates: any-coin address LIST items at the tip flips on mainnet at the per-coin height and not before",
+        "list_item_gates: any-coin address LIST items at the tip reads false for an unknown tip or a route code naming no configured coin",
+        "list_item_gates: any-coin address LIST items at the tip reads true on regtest from genesis",
+        "list_item_gates: the flag in the /api/status report publishes list_any_coin_items per measured coin"
+      ],
       "0cf00288b7efda19": [
         "SM-06: Connection pool initializes RBTC pool entry has a non-null pool property",
         "SM-06: Connection pool initializes RBTC pool entry has config with correct database name",
@@ -11587,13 +11594,6 @@
         "explorer FILE decompression unusable maxRatio keeps the streamed ratio guard on for an object",
         "explorer FILE decompression unusable maxRatio preserves a zero ratio as a strict caller limit"
       ],
-      "cc7592398df7f9bd": [
-        "list_item_gates: any-coin address LIST items at the tip flips at the per-coin testnet height and not before",
-        "list_item_gates: any-coin address LIST items at the tip reads false for an unknown tip or a route code naming no configured coin",
-        "list_item_gates: any-coin address LIST items at the tip reads true on mainnet from genesis",
-        "list_item_gates: any-coin address LIST items at the tip reads true on regtest from genesis",
-        "list_item_gates: the flag in the /api/status report publishes list_any_coin_items per measured coin"
-      ],
       "ccecc38acaf586ce": [
         "getStatus fences a coin measurement that outlives its deadline a measurement finishing after its deadline cannot rewrite the degraded report",
         "getStatus isolates a stalled coin from a healthy one answers within the deadline, keeps the healthy coin and nulls the stalled one",
@@ -13810,7 +13810,7 @@
           "test/unit/db/readers/entities/transaction_network_fee.test.js": "5c86024844078216",
           "test/unit/db/readers/files_multipart_part_detail.test.js": "8d398aa3ee7c05b6",
           "test/unit/db/readers/governance_parent_labels/db_governance_parent_labels.test.js": "c7f0e0c27e12078a",
-          "test/unit/db/readers/list_item_gates.test.js": "cc7592398df7f9bd",
+          "test/unit/db/readers/list_item_gates.test.js": "0c7a9fa2eb524fae",
           "test/unit/db/readers/list_share/db_list_share_mirror.test.js": "0511b140e1bed140",
           "test/unit/db/readers/lists/db_union_list_membership.test.js": "23f79a1a896739ee",
           "test/unit/db/readers/markets/amounts_fixed_notation.test.js": "1c8fccee6defea87",

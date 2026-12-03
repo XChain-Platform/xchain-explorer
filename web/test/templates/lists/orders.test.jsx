@@ -67,8 +67,10 @@ describe('Orders list configs', () => {
 
         expect(screen.getByRole('heading', { name: pageConfig.title })).toBeTruthy();
         expect(await screen.findByRole('table')).toBeTruthy();
+        const expectedLabels = pageConfig.columns.map(({ label }) => label);
+        if (pageConfig.path !== 'markets') expectedLabels.push('View');
         expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(
-            pageConfig.columns.map(({ label }) => label),
+            expectedLabels,
         );
         expect(client.read).toHaveBeenCalledWith(
             pageConfig.endpoint,
@@ -77,7 +79,7 @@ describe('Orders list configs', () => {
         );
     });
 
-    it('links market pairs to their detail page', async () => {
+    it('shows market pairs in Market columns linked to their detail page', async () => {
         renderPage('markets', {
             id: 1,
             tick1: 'XCHAIN',
@@ -90,10 +92,33 @@ describe('Orders list configs', () => {
         });
 
         await screen.findByRole('table');
-        expect(screen.getByRole('link', { name: 'XCHAIN / BTC' }).getAttribute('href')).toBe(
-            '/TBTC/market/XCHAIN/BTC',
-        );
+        expect(screen.getAllByRole('columnheader', { name: 'Market' })).toHaveLength(2);
+        const marketLinks = screen.getAllByRole('link', { name: 'XCHAIN/BTC' });
+        expect(marketLinks).toHaveLength(2);
+        for (const link of marketLinks) {
+            expect(link.getAttribute('href')).toBe('/TBTC/market/XCHAIN/BTC');
+        }
     });
+
+    it.each(configs.filter(({ path }) => path !== 'markets'))(
+        'renders exactly one View column for $path',
+        async (pageConfig) => {
+            const client = { read: vi.fn().mockResolvedValue(schemaFixture(pageConfig.endpoint)) };
+
+            render(
+                <ListPage
+                    coin="TBTC"
+                    network="testnet"
+                    path={pageConfig.path}
+                    client={client}
+                    pageConfig={pageConfig}
+                />,
+            );
+
+            await screen.findByRole('table');
+            expect(screen.getAllByRole('columnheader', { name: 'View' })).toHaveLength(1);
+        },
+    );
 
     it('renders native and ownership order legs without bogus token links', async () => {
         renderPage('orders', {

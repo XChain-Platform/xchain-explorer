@@ -69,8 +69,9 @@
 }
 
 .search {
-    flex: 1;
-    min-width: 180px;
+    flex: 0 1 300px;
+    min-width: 200px;
+    margin-left: auto;
     display: flex;
     align-items: center;
     gap: var(--xc-space-2);
@@ -96,13 +97,20 @@
 }
 
 .search button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 0;
     padding: 0;
     background: transparent;
-    color: var(--xc-accent-text);
-    font: inherit;
-    font-weight: 600;
+    color: var(--xc-text-muted);
     cursor: pointer;
+}
+
+.search button:hover,
+.search button:focus-visible {
+    color: var(--xc-accent-text);
 }
 
 .searchIcon {
@@ -118,6 +126,10 @@
 .settingsSlot {
     margin-left: auto;
     flex: none;
+}
+
+.search + .settingsSlot {
+    margin-left: calc(var(--xc-space-2) - var(--xc-space-4));
 }
 
 .main {
@@ -313,6 +325,10 @@
 
     .settingsSlot {
         order: 3;
+        margin-left: 0;
+    }
+
+    .search + .settingsSlot {
         margin-left: 0;
     }
 }

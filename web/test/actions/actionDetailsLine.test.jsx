@@ -37,8 +37,9 @@ describe('ActionDetails', () => {
         const line = view.container.firstElementChild;
         const text = 'Sent 1,000.5 XCHAIN from tb1qsource to tb1qdest';
 
-        expect(view.getByRole('link', { name: '1,000.5 XCHAIN' }).getAttribute('href'))
-            .toBe('/TBTC/token/XCHAIN');
+        const tokenLink = view.getByRole('link', { name: 'XCHAIN' });
+        expect(tokenLink.getAttribute('href')).toBe('/TBTC/token/XCHAIN');
+        expect(tokenLink.previousSibling.textContent).toBe('1,000.5 ');
         expect(view.getByRole('link', { name: 'tb1qsource' }).getAttribute('href'))
             .toBe('/TBTC/address/tb1qsource');
         expect(view.getByRole('link', { name: 'tb1qdest' }).getAttribute('href'))

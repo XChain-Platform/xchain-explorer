@@ -74,6 +74,8 @@ describe('ensureWalletKit', () => {
             kitDir: join(explorerRoot, 'web/.wallet-kit', pin),
             walletDir,
             pin,
+            webDir: join(explorerRoot, 'web'),
+            explorerDir: explorerRoot,
         });
     });
 

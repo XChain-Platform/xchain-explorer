@@ -39,6 +39,11 @@ function resolve(pathname, options = {}) {
 }
 
 describe('resolveLocation', () => {
+    it('resolves the live style guide', () => {
+        expect(resolve('/styleguide')).toEqual({ kind: 'page', page: 'styleguide' });
+        expect(resolve('/styleguide/')).toEqual({ kind: 'page', page: 'styleguide' });
+    });
+
     it('redirects root to a remembered supported network', () => {
         expect(resolve('/')).toEqual({ kind: 'redirect', to: '/mainnet' });
     });

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Late style survey fixture</title>
+</head>
+<body>
+    <main></main>
+    <script>
+        setTimeout(() => {
+            const card = document.createElement('div');
+            card.className = '_card_x';
+            card.style.borderRadius = '12px';
+            card.style.padding = '16px';
+            card.textContent = 'Late card';
+            document.querySelector('main').append(card);
+        }, 300);
+    </script>
+</body>
+</html>

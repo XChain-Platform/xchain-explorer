@@ -137,13 +137,13 @@ describe('AddressPage', () => {
             'addressEscrows',
         ]);
 
-        fireEvent.click(screen.getByRole('tab', { name: /More/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'More' }));
         await waitFor(() => expect(client.readCount).toHaveBeenCalledTimes(32));
-        expect(within(screen.getByRole('menu', { name: 'More tabs' }))
-            .getByRole('menuitem', { name: 'Addresses' })).toBeTruthy();
+        expect(within(screen.getByRole('dialog', { name: 'All sections' }))
+            .getByRole('button', { name: /Addresses/ })).toBeTruthy();
 
-        fireEvent.click(screen.getByRole('tab', { name: /More/ }));
-        fireEvent.click(screen.getByRole('tab', { name: /More/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'More' }));
+        fireEvent.click(screen.getByRole('button', { name: 'More' }));
         expect(client.readCount).toHaveBeenCalledTimes(32);
     });
 

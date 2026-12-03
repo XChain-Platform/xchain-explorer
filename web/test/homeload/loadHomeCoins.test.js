@@ -46,9 +46,12 @@ describe('loadHome selected coins', () => {
     it('reads only TDOGE and skips the XCHAIN token', async () => {
         const { counter, result } = await run(['TDOGE']);
 
-        expect(counter.count()).toBe(6);
-        expect(counter.urls().every((url) => url.startsWith('/TDOGE/'))).toBe(true);
-        expect(counter.urls().some((url) => url.includes('/api/token/'))).toBe(false);
+        expect(counter.urls()).toEqual([
+            '/TDOGE/api/network',
+            '/TDOGE/api/blocks?limit=25',
+            '/TDOGE/api/history?limit=25',
+            '/TDOGE/api/actions?limit=25',
+        ]);
         expect(result.chains.map(({ coin }) => coin)).toEqual(['TDOGE']);
         expect(result.xchain).toEqual({ ok: false, skipped: true });
     });
@@ -57,9 +60,17 @@ describe('loadHome selected coins', () => {
         const { counter, result } = await run(['TLTC', 'TBTC']);
 
         expect(result.chains.map(({ coin }) => coin)).toEqual(['TBTC', 'TLTC']);
-        expect(counter.count()).toBe(13);
-        expect(counter.urls().some((url) => url.startsWith('/TDOGE/'))).toBe(false);
-        expect(counter.urls()).toContain('/TBTC/api/token/XCHAIN');
+        expect(counter.urls()).toEqual([
+            '/TBTC/api/network',
+            '/TBTC/api/blocks?limit=25',
+            '/TBTC/api/history?limit=25',
+            '/TBTC/api/actions?limit=25',
+            '/TLTC/api/network',
+            '/TLTC/api/blocks?limit=25',
+            '/TLTC/api/history?limit=25',
+            '/TLTC/api/actions?limit=25',
+            '/TBTC/api/token/XCHAIN',
+        ]);
         expect(statCards(result)[1].sub).toBe('Across BTC and LTC');
     });
 

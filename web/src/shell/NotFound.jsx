@@ -9,14 +9,24 @@
 // contact legal@dankest.llc.
 
 import { HeaderLine } from '../parts/HeaderLine.jsx';
+import partStyles from '../parts/parts.module.css';
 
-export function NotFound() {
+export function NotFound({ network, doc = globalThis.document }) {
+    const focusSearch = (event) => {
+        event.preventDefault();
+        doc.querySelector('form[role="search"] input[type="search"]')?.focus();
+    };
+
     return (
         <main>
             <HeaderLine title="Page not found" />
-            <p>404</p>
-            <p>The requested network, coin, or page does not exist.</p>
-            <a href="/">Return to XChain Explorer</a>
+            <p>This page does not exist on the XChain Explorer.</p>
+            <a className={partStyles.viewButton} href={network ? `/${network}` : '/'}>
+                Go to the home page
+            </a>
+            <a className={partStyles.viewButton} href="#search" onClick={focusSearch}>
+                Search the explorer
+            </a>
         </main>
     );
 }

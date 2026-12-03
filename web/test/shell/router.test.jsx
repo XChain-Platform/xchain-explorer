@@ -149,7 +149,7 @@ describe('Router', () => {
         open('/XBTC/token/UNKNOWN');
         expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
         expect(
-            screen.getByRole('link', { name: 'Return to XChain Explorer' }).getAttribute('href'),
+            screen.getByRole('link', { name: 'Go to the home page' }).getAttribute('href'),
         ).toBe('/');
     });
 

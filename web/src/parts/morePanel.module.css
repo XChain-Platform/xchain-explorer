@@ -42,7 +42,10 @@
 
 .group {
     min-width: 0;
+    padding: 12px 8px;
     margin-bottom: var(--xc-space-3);
+    border-radius: var(--xc-radius-lg);
+    background: var(--xc-bg-muted);
     break-inside: avoid;
 }
 
@@ -54,10 +57,12 @@
     display: flex;
     align-items: center;
     gap: var(--xc-space-2);
-    margin-bottom: var(--xc-space-2);
+    padding: 0 var(--xc-space-2) var(--xc-space-2);
     color: var(--xc-text-muted);
     font-size: var(--xc-text-xs);
     font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 .groupLabel > svg {
@@ -82,14 +87,19 @@
     background: transparent;
     color: var(--xc-text);
     font: inherit;
+    font-size: var(--xc-text-md);
     text-align: left;
     cursor: pointer;
 }
 
 .item:hover,
-.item:focus-visible,
+.item:focus-visible {
+    background: var(--xc-surface);
+}
+
 .current {
-    background: var(--xc-bg-muted);
+    background: var(--xc-surface);
+    color: var(--xc-link);
 }
 
 .item:focus-visible {
@@ -107,8 +117,8 @@
 .itemLabel {
     min-width: 0;
     overflow: hidden;
-    font-size: var(--xc-text-sm);
-    font-weight: 600;
+    font-size: inherit;
+    font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
 }

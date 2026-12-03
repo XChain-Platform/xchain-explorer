@@ -6484,6 +6484,10 @@
         "XCALL detail render: the recorded result reaches the page renders a linked expiry as v2 with its call id and request action",
         "XCALL detail render: the recorded result reaches the page shows the recorded result for an expired request, which never executes on the far chain"
       ],
+      "5c86024844078216": [
+        "Database#getTransaction network fee returns null when the indexed miner fee is null",
+        "Database#getTransaction network fee returns the miner fee in satoshis without adding a query"
+      ],
       "5e1c022af4360e26": [
         "Broadcaster NEW_ACTION destination fan-out (M1.4) carries destinations on the GLOBAL actions channel too (I-43 does not apply here)",
         "Broadcaster NEW_ACTION destination fan-out (M1.4) delivers a MULTI-OUTPUT send to EVERY destination channel",
@@ -13446,8 +13450,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 570,
-        "titleCount": 8778,
+        "fileCount": 571,
+        "titleCount": 8780,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13755,6 +13759,7 @@
           "test/unit/db/readers/entities/blocks_file_part_counts.test.js": "e15db38a5cbd7726",
           "test/unit/db/readers/entities/compactable_address_id_case.test.js": "2188448afc7121ea",
           "test/unit/db/readers/entities/file_part_block_counts.test.js": "c829b81a27c9c3ac",
+          "test/unit/db/readers/entities/transaction_network_fee.test.js": "5c86024844078216",
           "test/unit/db/readers/files_multipart_part_detail.test.js": "8d398aa3ee7c05b6",
           "test/unit/db/readers/governance_parent_labels/db_governance_parent_labels.test.js": "c7f0e0c27e12078a",
           "test/unit/db/readers/list_item_gates.test.js": "cc7592398df7f9bd",

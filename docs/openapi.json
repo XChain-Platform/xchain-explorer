@@ -23677,6 +23677,13 @@
             "type": "string",
             "pattern": "^[0-9]+$"
           },
+          "network_fee": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Miner fee paid by the transaction, in satoshis"
+          },
           "runtime": {
             "type": "string",
             "description": "Amount of time to execute and return the data"

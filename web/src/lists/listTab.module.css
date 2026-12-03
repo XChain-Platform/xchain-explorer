@@ -63,6 +63,7 @@
 
 .pageButton {
     --xc-button-height: 32px;
+    --xc-button-hover-border: transparent;
     --xc-icon-size: 22px;
     width: 32px;
     min-width: 32px;
@@ -71,6 +72,7 @@
     flex-shrink: 0;
     padding: 0;
     border: 0;
+    border-color: transparent;
     border-radius: var(--xc-radius-md);
     background: transparent;
     box-shadow: none;

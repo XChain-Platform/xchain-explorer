@@ -58,6 +58,14 @@ describe('ListTab pager', () => {
         expect(icon).toMatch(/height:\s*22px\s*;/);
     });
 
+    it('formats large page numbers with thousands separators', () => {
+        const state = { page: 1200, pages: 21325, hasPrev: true, hasNext: true };
+
+        render(<PagingBar state={state} total={0} onPage={() => {}} />);
+
+        expect(screen.getByText('Page 1,200 of 21,325')).toBeTruthy();
+    });
+
     it('renders paired icon pagers and reaches both ends', async () => {
         const client = {
             read: vi.fn((_endpoint, _params, options) => Promise.resolve({

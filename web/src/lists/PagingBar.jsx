@@ -26,7 +26,7 @@ function resultText(count) {
 function PageButton({ label, disabled, icon, onClick }) {
     return (
         <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             className={styles.pageButton}
             icon={icon}

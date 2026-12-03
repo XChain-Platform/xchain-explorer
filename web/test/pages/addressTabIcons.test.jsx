@@ -90,9 +90,9 @@ describe('address tab icons', () => {
         clipAfterVisibleTabs(tabs);
         fireEvent.click(screen.getByRole('button', { name: /More/ }));
 
-        const moreItems = within(screen.getByRole('menu', { name: 'More tabs' }))
-            .getAllByRole('menuitem');
-        expect(moreItems).toHaveLength(ADDRESS_TABS.more.length);
+        const moreItems = within(screen.getByRole('dialog', { name: 'All sections' }))
+            .getAllByRole('button');
+        expect(moreItems).toHaveLength(allTabs.length);
         for (const item of moreItems) {
             expect(item.querySelector('svg'), item.textContent).not.toBeNull();
         }

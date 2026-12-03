@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
 import { Card } from '../parts/Card.jsx';
 import { DataTable } from '../parts/DataTable.jsx';
+import { HeaderLine } from '../parts/HeaderLine.jsx';
 import { Panel } from '../parts/Panel.jsx';
 import { TabBar } from '../parts/TabBar.jsx';
 import { Tag } from '../parts/Tag.jsx';
@@ -190,12 +191,12 @@ export function StyleGuidePage({ config }) {
     const themeStyles = useThemeStyles(config);
     return (
         <main style={pageStyle}>
-            <header>
-                <h1 style={{ marginBottom: 'var(--xc-space-2)' }}>XChain Explorer style guide</h1>
+            <div>
+                <HeaderLine title="Style guide" sub="XChain Explorer" />
                 <p style={{ margin: 0, color: 'var(--xc-text-muted)' }}>
                     Live examples of every measured Explorer rule in light and dark themes.
                 </p>
-            </header>
+            </div>
             {explorerRules.rules.map((rule) => (
                 <Rule key={rule.id} rule={rule} themeStyles={themeStyles} />
             ))}

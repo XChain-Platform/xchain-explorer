@@ -154,12 +154,6 @@
     font-size: var(--xc-text-xs);
 }
 
-.pageTitle {
-    margin: 0 0 var(--xc-space-4);
-    color: var(--xc-text);
-    font-size: var(--xc-text-2xl);
-}
-
 .results,
 .chainErrors {
     margin: 0;

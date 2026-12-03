@@ -14,6 +14,7 @@ import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 import { apiClient } from '../api/client.js';
 import { fanout } from '../api/fanout.js';
 import { btcCoin, NETWORK_COINS, networkOf } from '../api/networks.js';
+import { HeaderLine } from '../parts/HeaderLine.jsx';
 import { PageState } from './PageState.jsx';
 import {
     matchingPages, searchMatches, singleMatch, typedSearchReads,
@@ -138,7 +139,7 @@ export function SearchResults({
                 error={state.error}
                 errors={state.errors}
             >
-                <h1 className={styles.pageTitle}>Search results for “{query}”</h1>
+                <HeaderLine title={`Search results for “${query}”`} />
                 {pages.length > 0 && (
                     <section aria-labelledby="page-results-heading">
                         <h2 id="page-results-heading">Pages</h2>

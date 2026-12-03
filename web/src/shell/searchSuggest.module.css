@@ -1,0 +1,101 @@
+/*
+ * Copyright © 2025–2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC – https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ */
+
+.panel {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + var(--xc-space-2));
+    right: 0;
+    width: 420px;
+    max-height: calc(100vh - 72px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    border: var(--xc-card-border);
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-card-bg);
+    box-shadow: var(--xc-shadow-header-menu);
+}
+
+.heading {
+    padding: var(--xc-space-2) var(--xc-space-3) var(--xc-space-1);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--xc-space-2);
+    min-height: 42px;
+    padding: var(--xc-space-2) var(--xc-space-3);
+    color: var(--xc-text);
+    text-decoration: none;
+}
+
+.row:hover,
+.row[data-selected] {
+    background: var(--xc-bg-muted);
+}
+
+.icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--xc-text-muted);
+}
+
+.icon svg,
+.icon img {
+    width: 18px;
+    height: 18px;
+}
+
+.icon svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.copy {
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--xc-space-2);
+}
+
+.copy strong,
+.copy span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.copy strong {
+    font-size: var(--xc-text-sm);
+}
+
+.copy span {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}
+
+@media (max-width: 1199px) {
+    .panel {
+        width: 100%;
+    }
+}

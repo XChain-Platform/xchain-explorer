@@ -11,9 +11,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
-    cleanup, fireEvent, render, screen, within,
+    cleanup, render, screen, within,
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { Footer } from '../../src/shell/Footer.jsx';
 
 const EXPLORER_LINKS = [
@@ -51,7 +51,6 @@ const SOCIAL_LINKS = [
 
 afterEach(() => {
     cleanup();
-    vi.restoreAllMocks();
 });
 
 describe('footer', () => {
@@ -79,8 +78,7 @@ describe('footer', () => {
         );
     });
 
-    it('renders the brand, copyright, and working Back to top control', () => {
-        const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    it('renders the brand and footer copy', () => {
         render(<Footer network="testnet" />);
 
         expect(screen.getByRole('img', { name: 'XChain Explorer' })).toBeTruthy();
@@ -89,11 +87,41 @@ describe('footer', () => {
             + 'Litecoin and Dogecoin, with no sidechains and native cross-chain swaps.',
         )).toBeTruthy();
         expect(screen.getByText(
-            '© 2025–2026 Dankest, LLC. All rights reserved. XChain is a trademark of Dankest, LLC.',
+            '© 2025–2026 Dankest, LLC.',
         )).toBeTruthy();
+    });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Back to top' }));
-        expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    it('does not render a Back to top button', () => {
+        render(<Footer network="testnet" />);
+
+        expect(screen.queryByRole('button', { name: 'Back to top' })).toBeNull();
+    });
+
+    it('links the trademark copy and Dankest mark to its owner', () => {
+        render(<Footer network="testnet" />);
+
+        const link = screen.getByRole('link', {
+            name: 'XChain is a trademark of Dankest, LLC',
+        });
+
+        expect(link.getAttribute('href')).toBe('https://dankest.llc');
+        expect(link.getAttribute('target')).toBe('_blank');
+        expect(link.getAttribute('rel')).toBe('noopener');
+        expect(link.textContent).toBe('XChain is a trademark of Dankest, LLC');
+        expect(link.querySelector('strong')?.textContent).toBe('Dankest, LLC');
+        expect(link.querySelector('img')).toMatchObject({
+            alt: '',
+            width: 18,
+            height: 18,
+        });
+        expect(link.querySelector('img')?.getAttribute('src')).toBe('/images/dankest-mark.png');
+    });
+
+    it('renders the exact copyright at the right', () => {
+        render(<Footer network="testnet" />);
+
+        expect(screen.getByText('© 2025–2026 Dankest, LLC.').textContent)
+            .toBe('© 2025–2026 Dankest, LLC.');
     });
 
     it('pins the ruled desktop and phone layouts', () => {

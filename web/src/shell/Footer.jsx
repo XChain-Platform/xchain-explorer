@@ -10,13 +10,13 @@
 
 import logo from '@xchain-wallet/core/branding/images/xchain-color-750.png';
 import {
-    BadgeCheck, BookOpen, ChevronUp, FileBadge, FileText, Lightbulb,
+    BadgeCheck, BookOpen, FileBadge, FileText, Lightbulb,
     LockKeyhole, Mail, Rocket, Scale, Server, Wallet,
 } from 'lucide-react';
 import { GitHubLogo, TelegramLogo, XLogo } from './brandIcons.jsx';
 import styles from './footer.module.css';
 import {
-    FOOTER_BLURB, FOOTER_COPYRIGHT, footerColumns, SOCIAL_LINKS,
+    FOOTER_BLURB, FOOTER_COPYRIGHT, FOOTER_TRADEMARK, footerColumns, SOCIAL_LINKS,
 } from './footerLinks.js';
 import layoutStyles from './layout.module.css';
 import { navIcon } from './navIcons.js';
@@ -99,14 +99,20 @@ export function Footer({ network, coin = null }) {
                     ))}
                 </div>
                 <div className={styles.bottomBar}>
-                    <span>{FOOTER_COPYRIGHT}</span>
-                    <button
-                        type="button"
-                        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    <a
+                        href={FOOTER_TRADEMARK.href}
+                        {...externalLinkProps(FOOTER_TRADEMARK.href)}
                     >
-                        <ChevronUp aria-hidden="true" />
-                        Back to top
-                    </button>
+                        <span>{FOOTER_TRADEMARK.text} </span>
+                        <img
+                            src={FOOTER_TRADEMARK.mark}
+                            alt=""
+                            width="18"
+                            height="18"
+                        />
+                        <strong>{FOOTER_TRADEMARK.owner}</strong>
+                    </a>
+                    <span>{FOOTER_COPYRIGHT}</span>
                 </div>
             </div>
         </footer>

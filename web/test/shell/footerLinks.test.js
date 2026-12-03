@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import {
     FOOTER_BLURB,
     FOOTER_COPYRIGHT,
+    FOOTER_TRADEMARK,
     footerColumns,
     SOCIAL_LINKS,
 } from '../../src/shell/footerLinks.js';
@@ -88,14 +89,21 @@ describe('footer links', () => {
             'An open source token platform for any blockchain. Live today on Bitcoin, Litecoin and Dogecoin, with no sidechains and native cross-chain swaps.',
         );
         expect(FOOTER_COPYRIGHT).toBe(
-            '© 2025–2026 Dankest, LLC. All rights reserved. XChain is a trademark of Dankest, LLC.',
+            '© 2025–2026 Dankest, LLC.',
         );
+        expect(FOOTER_TRADEMARK).toEqual({
+            text: 'XChain is a trademark of',
+            owner: 'Dankest, LLC',
+            href: 'https://dankest.llc',
+            mark: '/images/dankest-mark.png',
+        });
     });
 
     it('freezes exported and returned data', () => {
         const columns = footerColumns({ legacyBase: LEGACY_BASE, network: 'testnet' });
 
         expect(Object.isFrozen(SOCIAL_LINKS)).toBe(true);
+        expect(Object.isFrozen(FOOTER_TRADEMARK)).toBe(true);
         SOCIAL_LINKS.forEach((link) => expect(Object.isFrozen(link)).toBe(true));
         expect(Object.isFrozen(columns)).toBe(true);
         columns.forEach((column) => {

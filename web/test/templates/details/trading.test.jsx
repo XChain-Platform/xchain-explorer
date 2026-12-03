@@ -120,6 +120,31 @@ describe('trading detail configs', () => {
         ]);
         expect(configs[0].params('XCHAIN/BTC')).toEqual({ TICK1: 'XCHAIN', TICK2: 'BTC' });
         expect(configs[1].endpoint).toBe('action');
+        expect(configs[1].params('39')).toEqual({ INDEX: '39' });
+    });
+
+    it('loads a dispenser action with its index path parameter', async () => {
+        const pageConfig = configs.find((config) => config.type === 'dispenser');
+        const client = {
+            read: vi.fn((endpoint) => Promise.resolve(
+                endpoint === pageConfig.endpoint
+                    ? schemaFixture(pageConfig.endpoint, cases.dispenser.header)
+                    : schemaFixture(pageConfig.tabs[0].endpoint, { total: 0, data: [] })
+            )),
+        };
+
+        render(
+            <DetailPage
+                coin="TBTC"
+                type="dispenser"
+                query="39"
+                client={client}
+                pageConfig={pageConfig}
+            />,
+        );
+
+        expect(await screen.findByRole('heading', { name: 'Dispenser #42' })).toBeTruthy();
+        expect(client.read).toHaveBeenCalledWith('action', { COIN: 'TBTC', INDEX: '39' });
     });
 
     it.each(configs)('renders $type header and first tab against its schemas', async (pageConfig) => {

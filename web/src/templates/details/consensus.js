@@ -28,6 +28,23 @@ function value(value, format = String) {
     return value === null || value === undefined || value === '' ? DASH : format(value);
 }
 
+function checkpointTimestamp(createdAt) {
+    const seconds = Number(createdAt);
+    if (createdAt !== null && createdAt !== undefined && createdAt !== ''
+        && Number.isFinite(seconds)) {
+        return Math.floor(seconds);
+    }
+    const milliseconds = Date.parse(createdAt);
+    return Number.isNaN(milliseconds) ? null : Math.floor(milliseconds / 1000);
+}
+
+function checkpointRows(rows) {
+    return rows.map((row) => ({
+        ...row,
+        created_at: checkpointTimestamp(row.created_at),
+    }));
+}
+
 function routeCoin() {
     if (typeof window === 'undefined') return null;
     const encoded = window.location.pathname.split('/').filter(Boolean)[0];
@@ -135,7 +152,7 @@ function checkpointHeader(checkpoint) {
             { label: 'Block', value: value(blockIndex, int) },
             { label: 'Checkpoint Seq', value: value(checkpoint.checkpoint_seq, int) },
             { label: 'Snapshot Block', value: value(checkpoint.snapshot_block, int) },
-            { label: 'Created', value: value(checkpoint.created_at, date) },
+            { label: 'Created', value: value(checkpointTimestamp(checkpoint.created_at), date) },
         ],
         right: [
             { label: 'State Root', value: value(checkpoint.state_root) },
@@ -226,6 +243,7 @@ const configsList = [
             label: 'Checkpoints',
             icon: CheckCircle2,
             endpoint: 'checkpoints',
+            mapRows: checkpointRows,
             columns: columns(
                 blockCell('Block'),
                 timeCell('Time', 'created_at'),

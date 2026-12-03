@@ -12,6 +12,7 @@ import {
 import {
     addressCell,
     blockCell,
+    contractCell,
     numberCell,
     textCell,
     timeCell,
@@ -22,7 +23,7 @@ const columns = (...definitions) => Object.freeze(definitions.map(Object.freeze)
 const block = Object.freeze(blockCell('Block'));
 const time = Object.freeze(timeCell('Time'));
 const source = Object.freeze(addressCell('Source', 'source'));
-const contract = Object.freeze(numberCell('Contract', 'contract_index'));
+const contract = Object.freeze(contractCell('Contract', 'contract_index'));
 
 export const configs = Object.freeze([
     Object.freeze({

@@ -14,6 +14,7 @@ import {
     addressCell,
     amountCell,
     blockCell,
+    contractCell,
     numberCell,
     textCell,
     timeCell,
@@ -91,13 +92,13 @@ export const configs = Object.freeze([
         columns: columns(
             BLOCK(),
             TIME(),
-            column(numberCell('Source Contract', 'contract_index'), 'contract_index', {
+            column(contractCell('Source Contract', 'contract_index'), 'contract_index', {
                 format: 'int',
                 link: 'contract',
                 numeric: true,
             }),
             column(textCell('Target Chain', 'target_chain'), 'target_chain'),
-            column(numberCell('Target Contract', 'target_contract_index'), 'target_contract_index', {
+            column(contractCell('Target Contract', 'target_contract_index'), 'target_contract_index', {
                 format: 'int',
                 numeric: true,
             }),

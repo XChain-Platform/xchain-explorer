@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 import { StatusMessage } from '@xchain-wallet/core/ui/StatusMessage.jsx';
 import bootLogo from '@xchain-wallet/core/branding/images/xchain-boot-logo-228.png';
+import { HeaderLine } from '../parts/HeaderLine.jsx';
 import styles from './shell.module.css';
 
 function errorStatus(value) {
@@ -115,11 +116,15 @@ export function PageState({
     if (loading) return <LoadingState rows={skeletonRows} />;
     if (missing) {
         return (
-            <EmptyState
-                title="Page not found"
-                body="The requested record does not exist on this chain."
-                titleAs="h1"
-            />
+            <>
+                <HeaderLine title="Page not found" />
+                <EmptyState
+                    title="The requested record does not exist on this chain."
+                    titleAs="p"
+                    actionLabel={onRetry ? 'Try again' : undefined}
+                    onAction={onRetry}
+                />
+            </>
         );
     }
     if (rateLimitSeconds !== null || limited) {
@@ -132,11 +137,14 @@ export function PageState({
     }
     if (error) {
         return (
-            <StatusMessage variant="error" title="Could not load this page" action={
-                onRetry ? { label: 'Try again', onAction: onRetry } : undefined
-            }>
-                {error.message || 'The explorer request failed.'}
-            </StatusMessage>
+            <>
+                <HeaderLine title="Could not load this page" />
+                <StatusMessage variant="error" action={
+                    onRetry ? { label: 'Try again', onAction: onRetry } : undefined
+                }>
+                    {error.message || 'The explorer request failed.'}
+                </StatusMessage>
+            </>
         );
     }
 

@@ -8,11 +8,13 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { HeaderLine } from '../parts/HeaderLine.jsx';
+
 export function NotFound() {
     return (
-        <main aria-labelledby="not-found-title">
+        <main>
+            <HeaderLine title="Page not found" />
             <p>404</p>
-            <h1 id="not-found-title">Page not found</h1>
             <p>The requested network, coin, or page does not exist.</p>
             <a href="/">Return to XChain Explorer</a>
         </main>

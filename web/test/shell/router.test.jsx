@@ -86,14 +86,18 @@ describe('Router', () => {
     );
 
     it.each([
-        ['about', 'link', 'XChain Platform'],
-        ['privacy', 'heading', 'Privacy Policy'],
-        ['terms', 'heading', 'Terms of Use'],
-    ])('renders the %s static page content', (staticPath, role, name) => {
+        [
+            'about',
+            'p',
+            /is an open source token platform for any blockchain/,
+        ],
+        ['privacy', 'h2', 'Privacy Policy'],
+        ['terms', 'h2', 'Terms of Use'],
+    ])('renders the %s static page content', (staticPath, selector, text) => {
         window.history.replaceState(null, '', `/${staticPath}`);
         render(<Router config={config} />);
 
-        expect(screen.getByRole(role, { name })).toBeTruthy();
+        expect(screen.getByText(text, { selector })).toBeTruthy();
     });
 
     it.each([

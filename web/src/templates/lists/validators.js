@@ -17,6 +17,7 @@ import {
 
 import { apiClient } from '../../api/client.js';
 import {
+    actionCell,
     addressCell,
     amountCell,
     blockCell,
@@ -54,6 +55,40 @@ const number = (label, field) => column(
 );
 const text = (label, field, options = {}) => column(textCell(label, field), field, options);
 const token = (label, field) => column(tokenCell(label, field), field, { link: 'token' });
+
+function millisecondsTime(label, field) {
+    const definition = timeCell(label, field);
+    return column({
+        ...definition,
+        render(row, index, context) {
+            const value = row[field];
+            const seconds = value === null || value === undefined || value === ''
+                ? value
+                : Math.floor(Number(value) / 1000);
+            return definition.render({ ...row, [field]: seconds }, index, context);
+        },
+    }, field, { format: 'ago' });
+}
+
+function actionView(field) {
+    const definition = actionCell('View', field);
+    return column({
+        ...definition,
+        render(row, index, context = {}) {
+            const value = definition.render(row, index, context);
+            if (value === '–') return value;
+            return createElement(
+                'a',
+                {
+                    'aria-label': `View action ${value}`,
+                    className: partStyles.headerAction,
+                    href: `/${encodeURIComponent(context.coin ?? '')}/action/${encodeURIComponent(value)}`,
+                },
+                'View',
+            );
+        },
+    }, field, { link: 'action' });
+}
 
 function routeCoin() {
     if (typeof window === 'undefined') return null;
@@ -218,11 +253,7 @@ const configsList = [
         icon: GitBranch,
         title: 'Reorg History',
         columns: [
-            Object.freeze({
-                label: 'Time',
-                field: (row) => Math.floor(Number(row.reorg_timestamp) / 1000),
-                format: 'ago',
-            }),
+            millisecondsTime('Time', 'reorg_timestamp'),
             block('Height', 'reorg_height'),
             text('Reorg ID', 'reorg_id', { format: 'short' }),
             text('Affected Chains', 'affected_chains'),
@@ -260,12 +291,7 @@ const configsList = [
                 label: 'Result',
                 field: (row) => Number(row.passed) === 1 ? 'Pass' : 'Fail',
             }),
-            Object.freeze({
-                label: 'View',
-                field: 'action_index',
-                format: () => 'View',
-                link: 'action',
-            }),
+            actionView('action_index'),
         ],
     },
     {
@@ -281,12 +307,7 @@ const configsList = [
             token('Token', 'tick'),
             amount('Amount', 'amount'),
             address('Destination', 'destination'),
-            Object.freeze({
-                label: 'View',
-                field: 'execution_index',
-                format: () => 'View',
-                link: 'action',
-            }),
+            actionView('execution_index'),
         ],
     },
     {
@@ -301,12 +322,7 @@ const configsList = [
             text('Capability', 'capability'),
             amount('Amount', 'amount'),
             address('Submitter', 'submitter'),
-            Object.freeze({
-                label: 'View',
-                field: 'slash_action_index',
-                format: () => 'View',
-                link: 'action',
-            }),
+            actionView('slash_action_index'),
         ],
     },
     {

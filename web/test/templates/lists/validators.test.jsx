@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ListPage } from '../../../src/templates/ListPage.jsx';
+import { actionCell, timeCell } from '../../../src/lists/cells.jsx';
 import { listConfig } from '../../../src/templates/listRegistry.js';
 import {
     ValidatorSetProof,
@@ -94,6 +95,38 @@ describe('validator and consensus list configs', () => {
             ['slash_proposals', ['Time', 'Validator', 'Offense', 'Round', 'Evidence Hash', 'Status']],
             ['attest_validator_stats', ['Validator', 'Provider', 'Fulfilled', 'Missed', 'Slashed', 'Quality Score', 'Last Block']],
         ]);
+    });
+
+    it('uses shared time and action cells for adapted validator fields', () => {
+        const reorgs = configs.find(({ path }) => path === 'reorgs');
+        const reorgTime = reorgs.columns.find(({ label }) => label === 'Time');
+        const seconds = 1_767_225_600;
+
+        expect(reorgTime.key).toBe('reorg_timestamp');
+        expect(reorgTime.render({ reorg_timestamp: seconds * 1000 }, 0, {})).toEqual(
+            timeCell('Time', 'reorg_timestamp').render({ reorg_timestamp: seconds }, 0, {}),
+        );
+
+        for (const [path, field] of [
+            ['full_node_verifications', 'action_index'],
+            ['slash_events', 'execution_index'],
+            ['capability_slash_events', 'slash_action_index'],
+        ]) {
+            const config = configs.find((candidate) => candidate.path === path);
+            const view = config.columns.find(({ label }) => label === 'View');
+            const rendered = view.render({ [field]: '42' }, 0, { coin: 'TBTC' });
+
+            expect(view).toMatchObject({ key: field, width: actionCell('View', field).width });
+            expect(rendered.type).toBe('a');
+            expect(rendered.props).toMatchObject({
+                'aria-label': 'View action 42',
+                href: '/TBTC/action/42',
+                children: 'View',
+            });
+            expect(view.render({ [field]: null }, 0, { coin: 'TBTC' })).toBe(
+                actionCell('View', field).render({ [field]: null }, 0, { coin: 'TBTC' }),
+            );
+        }
     });
 
     it('renders the proof request in the BTC validators ListPage header', () => {

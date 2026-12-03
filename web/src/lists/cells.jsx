@@ -12,9 +12,19 @@ import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 
 import { ActionDetails } from '../actions/ActionDetails.jsx';
 import { actionDetails } from '../actions/details/index.js';
+import { useFitSentence } from '../actions/useFitSentence.js';
 import { ago, amt, date, int } from '../parts/format.js';
 
 const DASH = '–';
+
+function tableCell(sentence) {
+    return sentence.closest('td') ?? sentence;
+}
+
+function FittedDetails({ coin, segments }) {
+    const sentenceRef = useFitSentence({ getCell: tableCell });
+    return <ActionDetails coin={coin} segments={segments} sentenceRef={sentenceRef} />;
+}
 
 function present(value) {
     return value !== null && value !== undefined && value !== '';
@@ -73,7 +83,7 @@ export function detailsCell(label) {
             const coin = context.coin;
             const info = { ...row, ...(row.details ?? {}) };
             return (
-                <ActionDetails
+                <FittedDetails
                     coin={coin}
                     segments={actionDetails(row.action, info, coin)}
                 />

@@ -17,6 +17,7 @@ import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
 import { actionListPath } from '../../actions/actionListPath.js';
 import { actionDetails } from '../../actions/details/index.js';
+import { useFitSentence } from '../../actions/useFitSentence.js';
 import { apiClient } from '../../api/client.js';
 import { baseOf, btcCoin, NETWORK_LABELS } from '../../api/networks.js';
 import { Card } from '../../parts/Card.jsx';
@@ -152,6 +153,19 @@ function BlockList({ rows, legacyBase, viewCoin }) {
     );
 }
 
+function LatestActionDetails({ row }) {
+    const sentenceRef = useFitSentence();
+    return (
+        <span className={styles.actionDetails} ref={sentenceRef}>
+            <ActionDetails
+                coin={row.coin}
+                fitManaged
+                segments={actionDetails(row.action, row, row.coin)}
+            />
+        </span>
+    );
+}
+
 function ActionList({ rows, legacyBase, viewCoin }) {
     return (
         <Card className={styles.listCard}>
@@ -164,12 +178,7 @@ function ActionList({ rows, legacyBase, viewCoin }) {
                         key={`${row.coin}:${row.action_index}`}
                     >
                         <ActionBadge action={row.action} coin={row.coin} />
-                        <span className={styles.actionDetails}>
-                            <ActionDetails
-                                coin={row.coin}
-                                segments={actionDetails(row.action, row, row.coin)}
-                            />
-                        </span>
+                        <LatestActionDetails row={row} />
                         <span className={`${styles.age} ${styles.nowrap}`}>
                             {ago(row.timestamp)}
                         </span>

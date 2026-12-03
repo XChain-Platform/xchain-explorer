@@ -9,9 +9,9 @@
 // contact legal@dankest.llc.
 
 import { Fragment } from 'react';
-import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { Tag } from '../parts/Tag.jsx';
 import { amt } from '../parts/format.js';
+import { useFitSentence } from './useFitSentence.js';
 import styles from './actionDetails.module.css';
 
 function has(segment, key) {
@@ -62,12 +62,13 @@ function renderSegment(segment, coin, key, badgeGap) {
         const address = segmentText(segment);
         return (
             <a
+                aria-label={address}
+                data-fit-address=""
                 key={key}
                 href={`/${coin}/address/${encodeURIComponent(address)}`}
                 title={address}
-                style={{ display: 'inline-flex', maxWidth: '100%', minWidth: 0 }}
             >
-                <AddressText address={address} />
+                {address}
             </a>
         );
     }
@@ -90,12 +91,19 @@ function renderSegment(segment, coin, key, badgeGap) {
     return null;
 }
 
-export function ActionDetails({ segments, coin }) {
+export function ActionDetails({ segments, coin, fitManaged = false, sentenceRef = null }) {
+    const ownSentenceRef = useFitSentence({ disabled: fitManaged || sentenceRef !== null });
+
     if (!Array.isArray(segments)) return null;
 
     const title = detailText(segments);
     return (
-        <span className={styles.line} title={title}>
+        <span
+            className={styles.line}
+            data-fit-sentence=""
+            ref={sentenceRef ?? ownSentenceRef}
+            title={title}
+        >
             {segments.map((segment, index) => (
                 renderSegment(segment, coin, index, needsBadgeGap(segments, index))
             ))}

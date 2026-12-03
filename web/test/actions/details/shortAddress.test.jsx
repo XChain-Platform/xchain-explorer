@@ -29,6 +29,7 @@ describe('ActionDetails short addresses', () => {
         const link = view.getByRole('link', { name: ADDRESS });
 
         expect(link.textContent).toBe('tb1qn0…ahml8c');
+        expect(link.getAttribute('aria-label')).toBe(ADDRESS);
         expect(link.getAttribute('title')).toBe(ADDRESS);
         expect(link.getAttribute('href')).toBe(`/TBTC/address/${ADDRESS}`);
     });

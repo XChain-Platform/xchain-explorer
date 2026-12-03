@@ -195,6 +195,6 @@ describe('token data tabs', () => {
             { COIN: 'TDOGE', QUERY: 'VELVETDUCK', TICK: 'VELVETDUCK' },
             { query: { limit: 25 } },
         ));
-        expect(screen.getByText('2 records')).toBeTruthy();
+        expect(screen.getAllByText('2 results')).toHaveLength(2);
     });
 });

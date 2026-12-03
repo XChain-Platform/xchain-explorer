@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ActionDetails } from '../../../src/actions/ActionDetails.jsx';
 import { actionDetails } from '../../../src/actions/details/index.js';
 
@@ -25,6 +25,8 @@ const GOLDEN = JSON.parse(readFileSync(
     resolve(process.cwd(), 'test/fixtures/action-detail-golden.json'),
     'utf8',
 ));
+let clientWidthDescriptor;
+let scrollWidthDescriptor;
 
 function isNull(value) {
     return value === null || value === undefined || value === '';
@@ -105,7 +107,38 @@ function joined(segments) {
     }).join('');
 }
 
-afterEach(cleanup);
+beforeEach(() => {
+    clientWidthDescriptor = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        'clientWidth',
+    );
+    scrollWidthDescriptor = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        'scrollWidth',
+    );
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get: () => 1000,
+    });
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
+        configurable: true,
+        get: () => 100,
+    });
+});
+
+afterEach(() => {
+    cleanup();
+    if (clientWidthDescriptor) {
+        Object.defineProperty(HTMLElement.prototype, 'clientWidth', clientWidthDescriptor);
+    } else {
+        delete HTMLElement.prototype.clientWidth;
+    }
+    if (scrollWidthDescriptor) {
+        Object.defineProperty(HTMLElement.prototype, 'scrollWidth', scrollWidthDescriptor);
+    } else {
+        delete HTMLElement.prototype.scrollWidth;
+    }
+});
 
 describe('actionDetails', () => {
     it('matches legacy SEND text through the entry point and renderer', () => {

@@ -17,6 +17,7 @@ import {
     useRef,
     useState,
 } from 'react';
+import { LayoutGrid } from 'lucide-react';
 import { MorePanel } from './MorePanel.jsx';
 import { useDragScroll } from './useDragScroll.js';
 import styles from './parts.module.css';
@@ -258,11 +259,13 @@ export function TabBar(props) {
                 <button
                     type="button"
                     className={styles.moreButton}
+                    aria-label="More"
                     aria-haspopup="dialog"
                     aria-expanded={open}
+                    title="More tabs"
                     onClick={() => setOpen(!open)}
                 >
-                    More <span aria-hidden="true">▾</span>
+                    <LayoutGrid size={18} aria-hidden="true" />
                 </button>
             </div>
             {open ? (

@@ -10,15 +10,28 @@
 
 import { ADDRESS_COLUMNS } from './addressColumns.js'
 import { TOKEN_COLUMNS } from './tokenColumns.js'
+import { viewCell } from './viewCell.jsx'
+import { VIEW_LISTS, hasViewColumn } from './viewLists.js'
 
-export { ADDRESS_COLUMNS, TOKEN_COLUMNS }
+export { ADDRESS_COLUMNS, TOKEN_COLUMNS, VIEW_LISTS }
+
+const REGISTRIES = {
+    token: TOKEN_COLUMNS,
+    address: ADDRESS_COLUMNS,
+}
+
+const COLUMNS_WITH_VIEW = Object.fromEntries(
+    Object.entries(REGISTRIES).map(([subject, registry]) => [
+        subject,
+        Object.fromEntries(Object.keys(registry)
+            .filter((list) => hasViewColumn(subject, list))
+            .map((list) => [list, [...registry[list], viewCell()]])),
+    ]),
+)
 
 export function columnsFor(subject, list) {
-    const registry = subject === 'token'
-        ? TOKEN_COLUMNS
-        : subject === 'address'
-            ? ADDRESS_COLUMNS
-            : null
+    const registry = Object.hasOwn(REGISTRIES, subject) ? REGISTRIES[subject] : null
 
-    return registry && Object.hasOwn(registry, list) ? registry[list] : null
+    if (!registry || !Object.hasOwn(registry, list)) return null
+    return COLUMNS_WITH_VIEW[subject][list] ?? registry[list]
 }

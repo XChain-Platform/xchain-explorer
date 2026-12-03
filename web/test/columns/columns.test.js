@@ -143,7 +143,8 @@ describe('column registry', () => {
     })
 
     it('looks up known lists and rejects unknown subjects and keys', () => {
-        expect(columnsFor('token', 'history')).toBe(TOKEN_COLUMNS.history)
+        expect(columnsFor('token', 'history').slice(0, -1)).toEqual(TOKEN_COLUMNS.history)
+        expect(columnsFor('token', 'history').at(-1).key).toBe('view')
         expect(columnsFor('address', 'balances')).toBe(ADDRESS_COLUMNS.balances)
         expect(columnsFor('token', 'unknown')).toBeNull()
         expect(columnsFor('address', 'unknown')).toBeNull()

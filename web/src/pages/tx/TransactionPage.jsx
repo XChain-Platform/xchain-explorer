@@ -15,6 +15,8 @@ import { ActionDetails } from '../../actions/ActionDetails.jsx';
 import { actionDetails } from '../../actions/details/index.js';
 import { apiClient } from '../../api/client.js';
 import { baseOf } from '../../api/networks.js';
+import { addressHref } from '../../lists/addressHref.js';
+import cellStyles from '../../lists/cells.module.css';
 import { listPageSize, pagerState } from '../../lists/listPaging.js';
 import { PagingBar } from '../../lists/PagingBar.jsx';
 import listStyles from '../../lists/listTab.module.css';
@@ -57,11 +59,11 @@ function AddressLink({ coin, value }) {
     return (
         <a
             className={styles.address}
-            href={`/${coin}/address/${encodeURIComponent(value)}`}
+            href={addressHref(String(value), coin)}
             title={String(value)}
             style={{ display: 'block', minWidth: 0 }}
         >
-            <AddressText address={String(value)} />
+            <AddressText address={String(value)} className={cellStyles.linkedAddress} />
         </a>
     );
 }

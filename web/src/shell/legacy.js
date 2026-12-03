@@ -8,6 +8,8 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { listConfig } from '../templates/listRegistry.js';
+
 const NETWORKS = new Set(['mainnet', 'testnet', 'regtest']);
 const STATIC_PAGES = new Set(['about', 'api', 'privacy', 'terms']);
 
@@ -87,6 +89,17 @@ export function resolveLocation({ pathname, search }, ctx) {
 
     if (network !== null && parts.length === 3 && parts[1] === 'transaction') {
         return { kind: 'redirect', to: `/${coin}/tx/${parts[2]}` };
+    }
+
+    const registeredList = ctx.listConfig ?? listConfig;
+    if (network !== null && parts.length === 2 && registeredList(parts[1])) {
+        return {
+            kind: 'page',
+            page: 'list',
+            coin,
+            network,
+            path: parts[1],
+        };
     }
 
     if (

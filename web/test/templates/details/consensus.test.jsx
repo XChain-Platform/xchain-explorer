@@ -36,6 +36,7 @@ const cases = [
             version: 7,
         },
         rowValue: 'BTC',
+        viewAction: '1401',
     },
     {
         type: 'attestation',
@@ -57,6 +58,7 @@ const cases = [
             version: 1,
         },
         rowValue: 'request-27',
+        viewAction: '1402',
     },
     {
         type: 'checkpoint',
@@ -144,6 +146,12 @@ describe('consensus detail configs', () => {
         const table = await screen.findByRole('table');
         expect(within(table).getByText(testCase.rowValue)).toBeTruthy();
         expect(within(table).getAllByRole('row')).toHaveLength(2);
+        if (testCase.viewAction) {
+            expect(within(table).getByRole('columnheader', { name: 'View' })).toBeTruthy();
+            expect(within(table).getByRole('link', {
+                name: `View action ${testCase.viewAction}`,
+            }).getAttribute('href')).toBe(`/TBTC/action/${testCase.viewAction}`);
+        }
         expect(client.read).toHaveBeenCalledWith(
             pageConfig.endpoint,
             { COIN: 'TBTC', QUERY: 'detail-key' },

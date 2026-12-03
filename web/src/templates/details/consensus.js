@@ -16,6 +16,7 @@ import {
     numberCell,
     textCell,
     timeCell,
+    viewCell,
 } from '../../lists/cells.jsx';
 import { amt, date, int } from '../../parts/format.js';
 
@@ -187,6 +188,7 @@ const configsList = [
                 numberCell('Checkpoint Seq', 'checkpoint_seq'),
                 blockCell('Snapshot Block', 'snapshot_block'),
                 numberCell('Matches', 'match_count'),
+                viewCell(),
             ),
         }],
     },
@@ -210,6 +212,7 @@ const configsList = [
                 textCell('Request ID', 'request_id'),
                 textCell('Recorded State', 'response_status'),
                 textCell('Status', 'status'),
+                viewCell(),
             ),
         }],
     },

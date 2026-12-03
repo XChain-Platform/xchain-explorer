@@ -24,6 +24,7 @@ import {
     customContentHeightToApply,
     heightFromMessage,
 } from '../../tis/sandboxDoc.js';
+import { StagePlaceholder } from './EmptyOverview.jsx';
 import { pickStage } from './stagePick.js';
 import styles from './stage.module.css';
 
@@ -187,7 +188,7 @@ function Thumbnails({ items, isFilePath }) {
 export function Stage({ tis, isFilePath, readText, media: mediaOverride }) {
     const mediaPreference = usePreference('media');
     const stage = pickStage(tis);
-    if (stage.kind === null) return null;
+    if (stage.kind === null && stage.poster === null) return <StagePlaceholder />;
     const media = mediaOverride ?? mediaPreference;
     const mediaMode = media === 'always' || media === 'never' ? media : 'click';
     const isHtmlFile = stage.kind === 'html' && typeof stage.item?.html !== 'string';

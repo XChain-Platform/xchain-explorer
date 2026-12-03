@@ -42,7 +42,6 @@ export function feeKind(key) {
 export function overviewRows(tx, primary = {}) {
   const actions = tx?.actions ?? [];
   const rows = [
-    { label: 'Transaction hash', kind: 'hash', value: tx?.tx_hash },
     { label: 'Status', kind: 'status', value: primary.status },
     { label: 'Block', kind: 'int', value: tx?.block_index },
     { label: 'Time', kind: 'time', value: tx?.timestamp },
@@ -52,10 +51,13 @@ export function overviewRows(tx, primary = {}) {
 
   if (primary.fee && primary.fee.amount != null) {
     rows.push({
-      label: 'Fee',
+      label: 'Protocol fee',
       kind: 'fee',
       value: { amount: primary.fee.amount, tick: primary.fee.tick },
     });
+  }
+  if (typeof tx?.network_fee === 'number' && Number.isFinite(tx.network_fee)) {
+    rows.push({ label: 'Network fee', kind: 'networkFee', value: tx.network_fee });
   }
   if (primary.gas_used != null) {
     rows.push({
@@ -93,13 +95,19 @@ export function technicalRows(tx, primary = {}) {
 export function actionRows(tx, primary = {}) {
   const emissions = primary.emissions ?? [];
 
-  return sortedActions(tx).map(action => ({
-    index: action.action_index,
-    action: action.action,
-    status: action.status,
-    details: action.details ?? null,
-    emittedBy: emissions.some(emission => (
-      String(emission.action_index) === String(action.action_index)
-    )) ? primary.action_index : null,
-  }));
+  return sortedActions(tx).map(action => {
+    const isPrimary = String(action.action_index) === String(primary.action_index);
+    return {
+      index: action.action_index,
+      action: action.action,
+      status: action.status,
+      details: action.details ?? null,
+      info: isPrimary
+        ? { ...(action.details ?? {}), ...primary }
+        : { ...(action.details ?? {}) },
+      emittedBy: emissions.some(emission => (
+        String(emission.action_index) === String(action.action_index)
+      )) ? primary.action_index : null,
+    };
+  });
 }

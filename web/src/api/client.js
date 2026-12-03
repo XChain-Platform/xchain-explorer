@@ -63,15 +63,21 @@ function retryDelay(response) {
     return Math.min(10, Number.isFinite(seconds) ? Math.max(0, seconds) : 1) * 1000;
 }
 
-async function request(context, target) {
-    let response = await context.fetch(target, {
-        signal: AbortSignal.timeout(context.timeoutMs),
-    });
+function requestOptions(context, method, body) {
+    const options = { signal: AbortSignal.timeout(context.timeoutMs) };
+    if (method !== 'GET' || body !== undefined) options.method = method;
+    if (body !== undefined) {
+        options.body = JSON.stringify(body);
+        options.headers = { 'Content-Type': 'application/json' };
+    }
+    return options;
+}
+
+async function request(context, target, method, body) {
+    let response = await context.fetch(target, requestOptions(context, method, body));
     if (response.status === 429 || response.status >= 500) {
         await context.sleep(retryDelay(response));
-        response = await context.fetch(target, {
-            signal: AbortSignal.timeout(context.timeoutMs),
-        });
+        response = await context.fetch(target, requestOptions(context, method, body));
     }
     if (!response.ok) {
         throw await errorFor(response);
@@ -79,28 +85,35 @@ async function request(context, target) {
     return response.json();
 }
 
-async function read(context, name, params, { query, cacheMs = 0 } = {}) {
+async function read(context, name, params, {
+    query,
+    cacheMs = 0,
+    method = 'GET',
+    body,
+} = {}) {
     const target = buildUrl(context, name, params, query);
-    const cached = context.cache.get(target);
+    const normalizedMethod = String(method).toUpperCase();
+    const requestKey = `${normalizedMethod}:${target}:${body === undefined ? '' : JSON.stringify(body)}`;
+    const cached = context.cache.get(requestKey);
     if (cached && context.now() < cached.expiresAt) {
         return cached.body;
     }
     if (cached) {
-        context.cache.delete(target);
+        context.cache.delete(requestKey);
     }
 
-    let pending = context.inFlight.get(target);
+    let pending = context.inFlight.get(requestKey);
     if (!pending) {
-        pending = request(context, target);
-        context.inFlight.set(target, pending);
-        pending.finally(() => context.inFlight.delete(target)).catch(() => {});
+        pending = request(context, target, normalizedMethod, body);
+        context.inFlight.set(requestKey, pending);
+        pending.finally(() => context.inFlight.delete(requestKey)).catch(() => {});
     }
 
-    const body = await pending;
+    const responseBody = await pending;
     if (cacheMs > 0) {
-        context.cache.set(target, { body, expiresAt: context.now() + cacheMs });
+        context.cache.set(requestKey, { body: responseBody, expiresAt: context.now() + cacheMs });
     }
-    return body;
+    return responseBody;
 }
 
 export function createClient({

@@ -50,6 +50,57 @@ describe('settings menu', () => {
         expect(screen.queryByRole('heading', { name: 'Settings' })).toBeNull();
     });
 
+    it('shows an icon before every option label in every dropdown', () => {
+        render(<SettingsMenu storage={memoryStorage()} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+
+        PREFERENCES.forEach((preference) => {
+            const control = screen.getByRole('combobox', { name: preference.label });
+            fireEvent.click(control);
+            const options = within(
+                screen.getByRole('listbox', { name: preference.label }),
+            ).getAllByRole('option');
+
+            expect(options).toHaveLength(preference.options.length);
+            options.forEach((entry, index) => {
+                const iconSlot = entry.firstElementChild;
+                expect(iconSlot?.getAttribute('aria-hidden')).toBe('true');
+                expect(iconSlot?.nextElementSibling?.textContent).toBe(
+                    preference.options[index].label,
+                );
+                expect(
+                    iconSlot?.querySelector('svg, img, [data-settings-option-tile]'),
+                ).toBeTruthy();
+            });
+            fireEvent.click(control);
+        });
+    });
+
+    it('shows the narrow dollar symbol beside US Dollar', () => {
+        render(<SettingsMenu storage={memoryStorage()} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        fireEvent.click(screen.getByRole('combobox', { name: 'Preferred fiat' }));
+
+        const dollars = screen.getByRole('option', { name: 'US Dollar' });
+        expect(dollars.firstElementChild?.textContent).toBe('$');
+        expect(dollars.firstElementChild?.nextElementSibling?.textContent).toBe('US Dollar');
+    });
+
+    it('shows all three networks with icons', () => {
+        render(<SettingsMenu storage={memoryStorage()} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        fireEvent.click(screen.getByRole('combobox', { name: 'Network' }));
+
+        const options = within(screen.getByRole('listbox', { name: 'Network' }))
+            .getAllByRole('option');
+        expect(options.map((entry) => entry.textContent)).toEqual([
+            'Mainnet', 'Testnet', 'Regtest',
+        ]);
+        expect(options.every((entry) => (
+            entry.firstElementChild?.querySelectorAll('svg').length === 1
+        ))).toBe(true);
+    });
+
     it('uses a dropdown for network, remembers the choice and navigates home', () => {
         const storage = memoryStorage();
         const navigate = vi.fn();

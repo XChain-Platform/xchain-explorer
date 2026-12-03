@@ -47,11 +47,20 @@
 }
 
 .navigation a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--xc-space-2);
     padding: 6px 10px;
     border-radius: var(--xc-radius-md);
     color: var(--xc-text-muted);
     font-weight: 500;
     text-decoration: none;
+}
+
+.navigation svg {
+    width: 1em;
+    height: 1em;
+    flex: 0 0 auto;
 }
 
 .navigation a[aria-current='page'] {
@@ -67,7 +76,7 @@
     gap: var(--xc-space-2);
     padding: 7px 14px;
     border: var(--xc-card-border);
-    border-radius: var(--xc-radius-pill);
+    border-radius: var(--xc-radius-md);
     background: var(--xc-surface);
     color: var(--xc-text-muted);
 }
@@ -106,17 +115,13 @@
     stroke-linecap: round;
 }
 
-.searchSpace {
-    flex: 1;
-}
-
-.networkSwitch {
+.settingsSlot {
+    margin-left: auto;
     flex: none;
 }
 
-.language {
-    color: var(--xc-text-muted);
-    font-size: var(--xc-text-sm);
+.search + .settingsSlot {
+    margin-left: calc(var(--xc-space-2) - var(--xc-space-4));
 }
 
 .main {
@@ -199,13 +204,61 @@
     font-size: var(--xc-text-xs);
 }
 
-.loadingState {
-    display: grid;
-    gap: var(--xc-space-4);
-    padding: var(--xc-space-4);
-    border: var(--xc-card-border);
-    border-radius: var(--xc-card-radius);
-    background: var(--xc-card-bg);
+.bootLoader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+}
+
+.boot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.bootLogo {
+    display: block;
+    width: 152px;
+    height: 94px;
+    object-fit: contain;
+    animation: bootFade 0.8s ease-out both;
+}
+
+.bootBar {
+    position: relative;
+    overflow: hidden;
+    inline-size: 152px;
+    block-size: var(--xc-space-1);
+    margin-block-start: var(--xc-space-4);
+    border-radius: var(--xc-space-1);
+    background: var(--xc-border);
+}
+
+.bootBarFill {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 40%;
+    border-radius: var(--xc-space-1);
+    background: var(--xc-brand-blue);
+    animation: bootSlide 1.2s ease-in-out infinite;
+}
+
+@keyframes bootSlide {
+    from { inset-inline-start: -40%; }
+    to { inset-inline-start: 100%; }
+}
+
+@keyframes bootFade {
+    from { opacity: 0.1; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bootLogo { animation: none; }
+    .bootBarFill { animation: none; inline-size: 100%; }
 }
 
 .visuallyHidden {
@@ -220,33 +273,59 @@
     border: 0;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1199px) {
     .headerInner {
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         gap: var(--xc-space-2);
         padding-top: var(--xc-space-2);
         padding-bottom: var(--xc-space-2);
     }
 
-    .navigation,
-    .language {
+    .navigation {
         display: none;
     }
 
-    .search,
-    .searchSpace {
+    .brand {
+        margin-right: auto;
+    }
+
+    .search {
+        position: relative;
+        order: 2;
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        flex: 0 0 38px;
+        justify-content: center;
+        padding: 0;
+        border-radius: var(--xc-radius-md);
+    }
+
+    .search input {
+        display: none;
+    }
+
+    .search button {
+        position: absolute;
+        inset: 0;
+        font-size: 0;
+    }
+
+    .searchIcon {
+        pointer-events: none;
+    }
+
+    .settingsSlot {
         order: 3;
-        flex-basis: 100%;
+        margin-left: 0;
     }
 
-    .searchSpace {
-        display: none;
+    .search + .settingsSlot {
+        margin-left: 0;
     }
+}
 
-    .networkSwitch {
-        margin-left: auto;
-    }
-
+@media (max-width: 720px) {
     .main {
         padding: var(--xc-space-2);
     }

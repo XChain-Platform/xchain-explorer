@@ -12,12 +12,16 @@
  *
  ********************************************************************/
 
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HomePage } from '../../src/pages/home/HomePage.jsx';
 import styles from '../../src/pages/home/home.module.css';
 
 const now = Math.floor(Date.now() / 1000);
+const testDir = dirname(fileURLToPath(import.meta.url));
 
 function tableClient() {
     return {
@@ -29,24 +33,32 @@ function tableClient() {
         }),
         read: async (resource) => {
             if (resource === 'blocks') {
-                return { data: [{ block_index: 1, timestamp: now }] };
+                return { data: [{ actions: {}, block_index: 1, timestamp: now }] };
             }
-            if (resource === 'actions') return { total: 1 };
-            if (resource === 'sends') {
+            if (resource === 'history') {
                 return {
                     data: [{
                         action: 'SEND',
                         action_index: 1,
-                        amount: 1,
-                        destination: 'tb1qdestination0000000000000000000000000000000',
-                        source: 'tb1qsource000000000000000000000000000000000',
-                        tick: 'XCHAIN',
+                        details: {
+                            amount: 1,
+                            destination: 'tb1qdestination0000000000000000000000000000000',
+                            tick: 'XCHAIN',
+                        },
                         timestamp: now,
                         tx_hash: 'abc',
                     }],
                 };
             }
-            if (resource === 'mints' || resource === 'issues') return { data: [] };
+            if (resource === 'actions') {
+                return {
+                    total: 1,
+                    data: [{
+                        action_index: 1,
+                        source: 'tb1qsource000000000000000000000000000000000',
+                    }],
+                };
+            }
             if (resource === 'token') return { market: {} };
             throw new Error(`Unexpected resource: ${resource}`);
         },
@@ -55,23 +67,24 @@ function tableClient() {
 
 afterEach(cleanup);
 
-describe('home table sizing', () => {
-    it('uses fixed table layout and keeps every Age cell on one line', async () => {
+describe('home latest row sizing', () => {
+    it('uses compact grid rows, keeps ages on one line, and gives phone actions two lines', async () => {
         render(<HomePage network="testnet" client={tableClient()} legacyBase="/legacy" />);
 
-        const actions = await screen.findByRole('table', { name: 'Latest Actions' });
-        expect(actions.classList.contains(styles.fixedLayout)).toBe(true);
+        const actions = await screen.findByRole('list', { name: 'Latest Actions' });
+        const css = await readFile(join(testDir, '../../src/pages/home/home.module.css'), 'utf8');
 
-        const tables = [
-            screen.getByRole('table', { name: 'Latest Blocks' }),
+        const lists = [
+            screen.getByRole('list', { name: 'Latest Blocks' }),
             actions,
         ];
-        tables.forEach((table) => {
-            const rows = within(table).getAllByRole('row');
-            rows.slice(1).forEach((row) => {
-                const ageCell = row.querySelector(':scope > :last-child');
-                expect(ageCell.firstElementChild.classList.contains(styles.nowrap)).toBe(true);
+        lists.forEach((list) => {
+            within(list).getAllByRole('listitem').forEach((row) => {
+                expect(row.classList.contains(styles.latestRow)).toBe(true);
+                expect(row.lastElementChild.classList.contains(styles.nowrap)).toBe(true);
             });
         });
+        expect(css).toMatch(/\.actionRow\s*{[^}]*grid-template-areas:[^}]*"badge age"[^}]*"details details";/s);
+        expect(css).toMatch(/\.blockRow\s*{[^}]*grid-template-columns:[^}]*minmax\(0, 1fr\)/s);
     });
 });

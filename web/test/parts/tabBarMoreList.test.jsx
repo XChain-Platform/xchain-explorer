@@ -8,28 +8,47 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import { hiddenTabIds } from '../../src/parts/tabOverflow.js';
+import { TabBar } from '../../src/parts/TabBar.jsx';
+
+afterEach(cleanup);
 
 describe('TabBar More list', () => {
-    it('does not include the last tab when the strip is scrolled to its end', () => {
-        const tabs = [
-            { id: 'overview', left: -80, width: 80 },
-            { id: 'history', left: 0, width: 100 },
-            { id: 'subtokens', left: 100, width: 140 },
+    it('lists every tab by group even when the strip has room', () => {
+        const items = [
+            { id: 'overview', label: 'Overview', group: 'summary', groupLabel: 'Summary' },
+            { id: 'history', label: 'History', group: 'activity', groupLabel: 'Activity' },
+            { id: 'subtokens', label: 'Subtokens', group: 'assets', groupLabel: 'Assets' },
         ];
+        const view = render(<TabBar items={items} value="overview" />);
 
-        expect(hiddenTabIds({ viewportLeft: 0, width: 240, tabs })).toEqual(['overview']);
+        fireEvent.click(view.getByRole('button', { name: /More/ }));
+        const panel = view.getByRole('dialog', { name: 'All sections' });
+
+        expect(within(panel).getByText('Summary')).toBeTruthy();
+        expect(within(panel).getByText('Activity')).toBeTruthy();
+        expect(within(panel).getByText('Assets')).toBeTruthy();
+        expect(within(panel).getByRole('button', { name: 'Overview' })).toBeTruthy();
+        expect(within(panel).getByRole('button', { name: 'History' })).toBeTruthy();
+        expect(within(panel).getByRole('button', { name: 'Subtokens' })).toBeTruthy();
     });
 
-    it('excludes the pinned More button width from the visible strip', () => {
-        const tabs = [
-            { id: 'overview', left: 0, width: 120 },
-            { id: 'history', left: 120, width: 120 },
-            { id: 'subtokens', left: 240, width: 60 },
+    it('keeps every tab in the strip while the More panel is filtered', () => {
+        const items = [
+            { id: 'overview', label: 'Overview' },
+            { id: 'history', label: 'History' },
+            { id: 'subtokens', label: 'Subtokens' },
         ];
+        const view = render(<TabBar items={items} value="overview" defaultMoreOpen />);
 
-        expect(hiddenTabIds({ viewportLeft: 0, width: 240, tabs })).toEqual(['subtokens']);
+        fireEvent.change(view.getByRole('searchbox', { name: 'Find a section' }), {
+            target: { value: 'hist' },
+        });
+
+        expect(view.getAllByRole('tab')).toHaveLength(items.length);
+        expect(view.getByRole('button', { name: 'History' })).toBeTruthy();
+        expect(view.queryByRole('button', { name: 'Subtokens' })).toBeNull();
     });
 });

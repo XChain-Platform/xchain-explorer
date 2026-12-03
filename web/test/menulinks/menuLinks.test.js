@@ -12,13 +12,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { DATA_MENU } from '../../src/shell/dataMenu.js';
-import { menuCoin, menuLinks, NAV_ITEMS } from '../../src/shell/menuLinks.js';
+import { menuCoin, menuLinks } from '../../src/shell/menuLinks.js';
+import { TASK_MENUS } from '../../src/shell/taskMenus.js';
 
 const LEGACY_BASE = 'https://explorer.xchain.io';
 
-function legacyHrefs(links) {
+function internalHrefs(links) {
     return [
-        ...links.nav.slice(1).map(({ href }) => href),
+        ...links.phoneNav.map(({ href }) => href),
         links.history.href,
         ...links.groups.flatMap(({ items }) => items.map(({ href }) => href)),
     ];
@@ -39,9 +40,9 @@ describe('menu links', () => {
         const links = menuLinks({ legacyBase: LEGACY_BASE, network });
 
         expect(menuCoin({ network })).toBe(expectedCoin);
-        expect(links.nav[0].href).toBe(`/${network}`);
-        legacyHrefs(links).forEach((href) => {
-            expect(href).toContain(`/${expectedCoin}/`);
+        expect(links.home).toBe(`/${network}`);
+        internalHrefs(links).forEach((href) => {
+            expect(href).toMatch(new RegExp(`^/${expectedCoin}/`));
         });
     });
 
@@ -52,9 +53,9 @@ describe('menu links', () => {
         const links = menuLinks({ legacyBase: LEGACY_BASE, coin, network: 'mainnet' });
 
         expect(menuCoin({ coin, network: 'mainnet' })).toBe(coin);
-        expect(links.nav[0].href).toBe(`/${expectedNetwork}`);
-        legacyHrefs(links).forEach((href) => {
-            expect(href).toContain(`/${coin}/`);
+        expect(links.home).toBe(`/${expectedNetwork}`);
+        internalHrefs(links).forEach((href) => {
+            expect(href).toMatch(new RegExp(`^/${coin}/`));
         });
     });
 
@@ -66,9 +67,9 @@ describe('menu links', () => {
         });
 
         expect(menuCoin({ coin: 'XBTC', network: 'testnet' })).toBe('TBTC');
-        expect(links.nav[0].href).toBe('/testnet');
-        legacyHrefs(links).forEach((href) => {
-            expect(href).toContain('/TBTC/');
+        expect(links.home).toBe('/testnet');
+        internalHrefs(links).forEach((href) => {
+            expect(href).toMatch(/^\/TBTC\//);
         });
     });
 
@@ -77,7 +78,7 @@ describe('menu links', () => {
         expect(menuLinks({ legacyBase: LEGACY_BASE, network: 'unknown' })).toBeNull();
     });
 
-    it('normalizes one trailing slash from the legacy base', () => {
+    it('does not depend on the legacy base', () => {
         const withoutSlash = menuLinks({ legacyBase: LEGACY_BASE, network: 'mainnet' });
         const withSlash = menuLinks({ legacyBase: `${LEGACY_BASE}/`, network: 'mainnet' });
 
@@ -99,30 +100,54 @@ describe('menu links', () => {
         );
     });
 
-    it('keeps the design navigation labels in order', () => {
+    it('builds the four task menus in their ruled columns', () => {
         const links = menuLinks({ legacyBase: LEGACY_BASE, network: 'mainnet' });
 
-        expect(Object.isFrozen(NAV_ITEMS)).toBe(true);
         expect(Object.isFrozen(links)).toBe(true);
-        expect(NAV_ITEMS.map(({ label }) => label)).toEqual([
-            'Home',
+        expect(Object.isFrozen(links.menus)).toBe(true);
+        expect(links.nav).toEqual([]);
+        expect(Object.isFrozen(links.nav)).toBe(true);
+        expect(links.menus.map(({ label }) => label)).toEqual(
+            TASK_MENUS.map(({ label }) => label),
+        );
+        expect(links.menus.map(({ columns }) => (
+            columns.map((column) => column.map(({ label }) => label))
+        ))).toEqual(TASK_MENUS.map(({ columns }) => columns));
+        expect(links.phoneNav.map(({ label }) => label)).toEqual([
             'Tokens',
             'Actions',
             'Markets',
             'Validators',
         ]);
-        expect(links.nav.map(({ label }) => label)).toEqual(
-            NAV_ITEMS.map(({ label }) => label),
-        );
     });
 
-    it('links API and About at the legacy root', () => {
+    it('builds featured and grouped task links with the selected coin', () => {
+        const links = menuLinks({
+            legacyBase: LEGACY_BASE,
+            network: 'testnet',
+            preferredCoin: 'TDOGE',
+        });
+        const taskLinks = links.menus.flatMap(({ featured, columns }) => [
+            ...featured,
+            ...columns.flatMap((column) => column.flatMap(({ items }) => items)),
+        ]);
+
+        taskLinks.forEach(({ label: itemLabel, href }) => {
+            if (itemLabel === 'API') {
+                expect(href).toBe('/api');
+            } else {
+                expect(href).toMatch(/^\/TDOGE\//);
+            }
+        });
+    });
+
+    it('links API and About at the new-site root', () => {
         const links = menuLinks({ legacyBase: LEGACY_BASE, network: 'mainnet' });
 
-        expect(links.api).toEqual({ label: 'API', href: 'https://explorer.xchain.io/api' });
+        expect(links.api).toEqual({ label: 'API', href: '/api' });
         expect(links.about).toEqual({
             label: 'About',
-            href: 'https://explorer.xchain.io/about',
+            href: '/about',
         });
     });
 

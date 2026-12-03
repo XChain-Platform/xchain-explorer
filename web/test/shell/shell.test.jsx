@@ -9,12 +9,11 @@
 // contact legal@dankest.llc.
 
 import {
-    cleanup, fireEvent, render, screen, waitFor, within,
+    act, cleanup, fireEvent, render, screen, waitFor, within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Footer } from '../../src/shell/Footer.jsx';
 import { Header } from '../../src/shell/Header.jsx';
-import { NetworkSwitch } from '../../src/shell/NetworkSwitch.jsx';
 import { PageState } from '../../src/shell/PageState.jsx';
 import { Search } from '../../src/shell/Search.jsx';
 import { SearchResults } from '../../src/shell/SearchResults.jsx';
@@ -40,21 +39,25 @@ describe('explorer shell', () => {
             </>,
         );
 
-        expect(screen.getByRole('link', { name: 'XChain Explorer' })).toBeTruthy();
-        expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeTruthy();
-        expect(within(screen.getByRole('navigation', { name: 'Primary navigation' }))
-            .getAllByRole('link').map((link) => link.textContent)).toEqual([
-            'Home', 'Tokens', 'Actions', 'Markets', 'Validators',
-        ]);
-        expect(screen.getByRole('searchbox')).toBeTruthy();
-        expect(screen.getByRole('radiogroup', { name: 'Network' })).toBeTruthy();
-        expect(screen.getByText('EN')).toBeTruthy();
+        const header = within(screen.getByRole('banner'));
+        expect(header.getByRole('link', { name: 'XChain Explorer' })).toBeTruthy();
+        const primary = screen.getByRole('navigation', { name: 'Primary navigation' });
+        expect(within(primary).queryAllByRole('link')).toHaveLength(0);
+        ['Blockchain', 'Trade', 'Network', 'Developers'].forEach((label) => {
+            expect(header.getByRole('button', { name: label }).querySelector('svg'))
+                .toBeTruthy();
+        });
+        expect(header.getByRole('link', { name: 'About' }).querySelector('svg')).toBeTruthy();
+        expect(header.getByRole('searchbox')).toBeTruthy();
+        expect(header.getByRole('button', { name: 'Settings' })).toBeTruthy();
+        expect(screen.queryByRole('radiogroup', { name: 'Network' })).toBeNull();
+        expect(screen.queryByText('EN')).toBeNull();
         expect(screen.getByText(
             '© 2025–2026 Dankest, LLC. All rights reserved. XChain is a trademark of Dankest, LLC.',
         )).toBeTruthy();
     });
 
-    it('remembers a network pick and goes to its unified home', () => {
+    it('remembers a network pick from settings and goes to its unified home', () => {
         const values = new Map();
         const storage = {
             getItem: (key) => values.get(key) ?? null,
@@ -62,14 +65,16 @@ describe('explorer shell', () => {
         };
         const navigate = vi.fn();
         render(
-            <NetworkSwitch
+            <Header
                 network="testnet"
                 storage={storage}
                 navigate={navigate}
             />,
         );
 
-        fireEvent.click(screen.getByRole('radio', { name: 'Regtest' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        fireEvent.click(screen.getByRole('combobox', { name: 'Network' }));
+        fireEvent.click(screen.getByRole('option', { name: 'Regtest' }));
         expect(values.get(NETWORK_STORAGE_KEY)).toBe('regtest');
         expect(navigate).toHaveBeenCalledWith('/regtest');
     });
@@ -158,9 +163,16 @@ describe('search results', () => {
 });
 
 describe('page state', () => {
-    it('provides a skeleton and a 404 state', () => {
-        const { rerender } = render(<PageState loading />);
-        expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
+    it('provides a loader and a 404 state', async () => {
+        vi.useFakeTimers();
+        const { container, rerender } = render(<PageState loading />);
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(250);
+        });
+
+        expect(screen.getByRole('progressbar')).toBeTruthy();
+        expect(container.querySelector('img[src*="xchain-boot-logo"]')).toBeTruthy();
 
         rerender(<PageState notFound />);
         expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();

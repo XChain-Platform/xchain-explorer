@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Header } from '../../src/shell/Header.jsx';
 import { DATA_MENU, DATA_MENU_ITEM_COUNT } from '../../src/shell/dataMenu.js';
 import { menuLinks } from '../../src/shell/menuLinks.js';
+import { TASK_MENUS } from '../../src/shell/taskMenus.js';
 import { TopMenu } from '../../src/shell/TopMenu.jsx';
 import styles from '../../src/shell/topMenu.module.css';
 
@@ -55,7 +56,7 @@ function legacyDataMenu() {
 function stubPhone(matches) {
     window.matchMedia = vi.fn(() => ({
         matches,
-        media: '(max-width: 720px)',
+        media: '(max-width: 1199px)',
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
     }));
@@ -85,7 +86,7 @@ describe('top menu', () => {
         expect(DATA_MENU_ITEM_COUNT).toBe(88);
     });
 
-    it('mounts Data, API and About after the design navigation', () => {
+    it('mounts the four task triggers and About after an empty primary navigation', () => {
         stubPhone(false);
         render(
             <Header
@@ -97,17 +98,21 @@ describe('top menu', () => {
         );
 
         const primary = screen.getByRole('navigation', { name: 'Primary navigation' });
-        const data = screen.getByRole('button', { name: 'Data' });
-        expect(primary.compareDocumentPosition(data) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'API' }).getAttribute('href')).toBe(
-            'https://legacy.example/api',
-        );
+        const blockchain = screen.getByRole('button', { name: 'Blockchain' });
+        expect(within(primary).queryAllByRole('link')).toHaveLength(0);
+        expect(primary.compareDocumentPosition(blockchain)
+            & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(TASK_MENUS.map(({ label: menuLabel }) => (
+            screen.getByRole('button', { name: menuLabel }).textContent
+        ))).toEqual(['Blockchain', 'Trade', 'Network', 'Developers']);
+        expect(screen.queryByRole('button', { name: 'Data' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'API' })).toBeNull();
         expect(screen.getByRole('link', { name: 'About' }).getAttribute('href')).toBe(
             'https://legacy.example/about',
         );
     });
 
-    it('uses the detail coin and the home network BTC coin in legacy links', () => {
+    it('uses the detail coin and the home network BTC coin in task links', () => {
         stubPhone(false);
         const { unmount } = render(
             <Header
@@ -116,26 +121,28 @@ describe('top menu', () => {
                 coin="TDOGE"
             />,
         );
-        fireEvent.click(screen.getByRole('button', { name: 'Data' }));
-        const menuId = screen.getByRole('button', { name: 'Data' }).getAttribute('aria-controls');
-        const dataLinks = within(document.getElementById(menuId)).getAllByRole('link');
-        expect(screen.getByRole('link', { name: 'History' }).getAttribute('href')).toBe(
+        fireEvent.click(screen.getByRole('button', { name: 'Blockchain' }));
+        const menuId = screen.getByRole('button', { name: 'Blockchain' })
+            .getAttribute('aria-controls');
+        const panel = within(document.getElementById(menuId));
+        expect(panel.getByRole('link', { name: 'History' }).getAttribute('href')).toBe(
             'https://legacy.example/TDOGE/history',
         );
-        expect(dataLinks).toHaveLength(88);
-        dataLinks.forEach((link) => expect(link.querySelector('svg'), link.textContent).toBeTruthy());
+        panel.getAllByRole('link').forEach((link) => {
+            expect(link.querySelector('svg'), link.textContent).toBeTruthy();
+        });
 
         unmount();
         render(
             <Header config={{ legacyBase: 'https://legacy.example' }} network="regtest" />,
         );
-        fireEvent.click(screen.getByRole('button', { name: 'Data' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Blockchain' }));
         expect(screen.getByRole('link', { name: 'History' }).getAttribute('href')).toBe(
             'https://legacy.example/RBTC/history',
         );
     });
 
-    it('toggles a phone dropdown with design nav, all Data groups, API and About', () => {
+    it('toggles and dismisses a phone dropdown with task menus and About', () => {
         stubPhone(true);
         render(
             <Header
@@ -154,15 +161,30 @@ describe('top menu', () => {
         expect(trigger.getAttribute('aria-expanded')).toBe('true');
         expect(dropdown.classList.contains(styles.phoneDropdown)).toBe(true);
         expect(screen.queryByRole('dialog')).toBeNull();
-        expect(dropdownQueries.getAllByRole('link')).toHaveLength(95);
-        expect(dropdownQueries.getAllByRole('heading', { level: 3 }).map(
+        expect(dropdownQueries.getAllByRole('link')).toHaveLength(17);
+        expect(dropdownQueries.getAllByRole('heading', { level: 2 }).map(
             (heading) => heading.textContent,
-        )).toEqual(DATA_MENU.groups.map((group) => group.label));
-        expect(dropdownQueries.getByRole('link', { name: 'API' })).toBeTruthy();
-        expect(dropdownQueries.getByRole('link', { name: 'About' })).toBeTruthy();
+        )).toEqual(TASK_MENUS.map((menu) => menu.label));
+        expect(dropdownQueries.getAllByRole('list', { name: /Start here$/ })
+            .flatMap((list) => within(list).getAllByRole('listitem'))).toHaveLength(16);
+        expect(dropdownQueries.getAllByRole('button', {
+            name: /^All \d+ .+ pages$/,
+        })).toHaveLength(4);
+        const about = dropdownQueries.getByRole('link', { name: 'About' });
+        expect(dropdown.lastElementChild.lastElementChild).toBe(about);
         expect(dropdown.style.getPropertyValue('--phone-menu-top')).toBe('64px');
 
         fireEvent.click(trigger);
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.queryByRole('navigation', { name: 'Menu links' })).toBeNull();
+
+        fireEvent.click(trigger);
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.queryByRole('navigation', { name: 'Menu links' })).toBeNull();
+
+        fireEvent.click(trigger);
+        fireEvent.pointerDown(document.body);
         expect(trigger.getAttribute('aria-expanded')).toBe('false');
         expect(screen.queryByRole('navigation', { name: 'Menu links' })).toBeNull();
 

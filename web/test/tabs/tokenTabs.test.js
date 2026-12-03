@@ -14,7 +14,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { TOKEN_TABS } from '../../src/pages/token/tokenTabs.js';
+import { TOKEN_TAB_GROUPS, TOKEN_TABS } from '../../src/pages/token/tokenTabs.js';
 
 const EXPECTED_VISIBLE = [
     { key: 'overview', label: 'Overview' },
@@ -73,13 +73,25 @@ const TOKEN_LIST_KEYS = [
     'subtokens',
 ];
 
+const TOKEN_TAB_GROUP_NAMES = new Set(TOKEN_TAB_GROUPS.map(({ group }) => group));
+
+function keyAndLabel({ key, label }) {
+    return { key, label };
+}
+
 describe('TOKEN_TABS', () => {
     it('keeps the ruled visible and More tab order and labels', () => {
-        expect(TOKEN_TABS.visible).toEqual(EXPECTED_VISIBLE);
-        expect(TOKEN_TABS.more).toEqual(EXPECTED_MORE);
+        expect(TOKEN_TABS.visible.map(keyAndLabel)).toEqual(EXPECTED_VISIBLE);
+        expect(TOKEN_TABS.more.map(keyAndLabel)).toEqual(EXPECTED_MORE);
         expect(TOKEN_TABS.visible).toHaveLength(7);
         expect(TOKEN_TABS.more).toHaveLength(18);
         expect(TOKEN_TABS.visible[0].key).toBe('overview');
+    });
+
+    it('assigns every tab to a declared group', () => {
+        const tabs = [...TOKEN_TABS.visible, ...TOKEN_TABS.more];
+
+        expect(tabs.every(({ group }) => TOKEN_TAB_GROUP_NAMES.has(group))).toBe(true);
     });
 
     it('uses unique keys and labels without digits', () => {

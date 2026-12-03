@@ -29,6 +29,8 @@ const baseContext = {
     rememberedNetwork: 'mainnet',
     defaultNetwork: 'testnet',
     coinNetwork: (code) => COIN_NETWORKS[code] ?? null,
+    listConfig: (path) => (['sends', 'cross_chain_matches'].includes(path) ? { path } : null),
+    detailConfig: (type) => (['block', 'market'].includes(type) ? { type } : null),
 };
 
 function resolve(pathname, options = {}) {
@@ -39,6 +41,27 @@ function resolve(pathname, options = {}) {
 }
 
 describe('resolveLocation', () => {
+    it('resolves the live style guide', () => {
+        expect(resolve('/styleguide')).toEqual({ kind: 'page', page: 'styleguide' });
+        expect(resolve('/styleguide/')).toEqual({ kind: 'page', page: 'styleguide' });
+    });
+
+    it.each(['about', 'api', 'privacy', 'terms'])(
+        'resolves the top-level %s page',
+        (staticPath) => {
+            expect(resolve(`/${staticPath}`)).toEqual({
+                kind: 'page',
+                page: 'static',
+                staticPath,
+            });
+            expect(resolve(`/${staticPath}/`)).toEqual({
+                kind: 'page',
+                page: 'static',
+                staticPath,
+            });
+        },
+    );
+
     it('redirects root to a remembered supported network', () => {
         expect(resolve('/')).toEqual({ kind: 'redirect', to: '/mainnet' });
     });
@@ -47,6 +70,22 @@ describe('resolveLocation', () => {
         expect(resolve('/', { ctx: { rememberedNetwork: 'devnet' } })).toEqual({
             kind: 'redirect',
             to: '/testnet',
+        });
+    });
+
+    it('redirects legacy search entry points to the remembered network', () => {
+        expect(resolve('/search')).toEqual({ kind: 'redirect', to: '/mainnet' });
+        expect(resolve('/search', { search: '?q=XCHAIN' })).toEqual({
+            kind: 'redirect',
+            to: '/mainnet/search/XCHAIN',
+        });
+    });
+
+    it('redirects coin search entry points to the coin network', () => {
+        expect(resolve('/TBTC/search')).toEqual({ kind: 'redirect', to: '/testnet' });
+        expect(resolve('/TBTC/search', { search: '?q=XCHAIN' })).toEqual({
+            kind: 'redirect',
+            to: '/testnet/search/XCHAIN',
         });
     });
 
@@ -93,10 +132,87 @@ describe('resolveLocation', () => {
         expect(resolve('/RDOGE')).toEqual({ kind: 'redirect', to: '/regtest' });
     });
 
+    it('resolves the coin Terms page', () => {
+        expect(resolve('/TBTC/terms')).toEqual({
+            kind: 'page',
+            page: 'static',
+            staticPath: 'terms',
+            coin: 'TBTC',
+            network: 'testnet',
+        });
+    });
+
     it('maps the old transaction route', () => {
         expect(resolve('/TBTC/transaction/abc')).toEqual({
             kind: 'redirect',
             to: '/TBTC/tx/abc',
+        });
+    });
+
+    it.each(['sends', 'cross_chain_matches'])('resolves the registered %s list', (path) => {
+        expect(resolve(`/TBTC/${path}`)).toEqual({
+            kind: 'page',
+            page: 'list',
+            coin: 'TBTC',
+            network: 'testnet',
+            path,
+        });
+    });
+
+    it('resolves the production History list without an injected registry', () => {
+        expect(resolve('/TBTC/history', { ctx: { listConfig: undefined } })).toEqual({
+            kind: 'page',
+            page: 'list',
+            coin: 'TBTC',
+            network: 'testnet',
+            path: 'history',
+        });
+    });
+
+    it('leaves an unregistered list on the old Explorer', () => {
+        expect(resolve('/TBTC/not_registered')).toEqual({
+            kind: 'legacy',
+            href: 'https://explorer.xchain.io/TBTC/not_registered',
+        });
+    });
+
+    it('resolves a registered detail page', () => {
+        expect(resolve('/TBTC/block/163736')).toEqual({
+            kind: 'page',
+            page: 'detail',
+            coin: 'TBTC',
+            network: 'testnet',
+            type: 'block',
+            query: '163736',
+        });
+    });
+
+    it('joins both market route segments for the detail query', () => {
+        expect(resolve('/TBTC/market/XCHAIN/BTC')).toEqual({
+            kind: 'page',
+            page: 'detail',
+            coin: 'TBTC',
+            network: 'testnet',
+            type: 'market',
+            query: 'XCHAIN/BTC',
+        });
+    });
+
+    it('loads the production block config without an injected registry', () => {
+        expect(resolve('/TBTC/block/163736', { ctx: { detailConfig: undefined } })).toEqual({
+            kind: 'page',
+            page: 'detail',
+            coin: 'TBTC',
+            network: 'testnet',
+            type: 'block',
+            query: '163736',
+        });
+    });
+
+    it('leaves an unregistered detail page on the old Explorer', () => {
+        expect(resolve('/TBTC/oracle/XCHAIN')).toEqual({
+            kind: 'legacy',
+            href: 'https://explorer.xchain.io/TBTC/oracle/XCHAIN',
         });
     });
 
@@ -111,21 +227,11 @@ describe('resolveLocation', () => {
         });
     });
 
-    it.each(['/about', '/api', '/privacy', '/terms'])('replaces the legacy %s page', (pathname) => {
-        expect(resolve(pathname)).toEqual({
-            kind: 'legacy',
-            href: `https://explorer.xchain.io${pathname}`,
-        });
+    it('does not replace a coin page when the legacy origin is current', () => {
+        expect(resolve('/TBTC/assets', {
+            ctx: { origin: 'https://explorer.xchain.io' },
+        })).toEqual({ kind: 'notfound' });
     });
-
-    it.each(['/TBTC/assets', '/about'])(
-        'does not replace %s when the legacy origin is current',
-        (pathname) => {
-            expect(resolve(pathname, {
-                ctx: { origin: 'https://explorer.xchain.io' },
-            })).toEqual({ kind: 'notfound' });
-        },
-    );
 
     it('returns not-found for anything else', () => {
         expect(resolve('/somewhere')).toEqual({ kind: 'notfound' });

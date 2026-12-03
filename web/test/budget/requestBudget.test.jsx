@@ -20,6 +20,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { App } from '../../src/App.jsx';
 import { createApiClient } from '../../src/api/client.js';
+import {
+    loadHomeActionsPage,
+    loadHomeBlocksPage,
+} from '../../src/pages/home/loadHome.js';
 import { createMetadataReader } from '../../src/tis/loadTis.js';
 import { scaleActions, scaleList } from '../fixtures/scale.js';
 import { createFetchCounter } from '../helpers/fetchCounter.js';
@@ -58,7 +62,7 @@ const PAGE_PLANS = Object.freeze([
         page: 'home',
         path: '/testnet',
         heading: 'XChain Testnet Explorer',
-        expected: 19,
+        expected: 13,
         sizes: [10, 50],
     },
     {
@@ -236,7 +240,7 @@ describe('request budgets for deferred tab reads', () => {
     it.each(morePlans)('$label opens with exactly $expected new reads', async (plan) => {
         const interaction = {
             expected: plan.expected,
-            open: () => fireEvent.click(screen.getByRole('tab', { name: /More/ })),
+            open: () => fireEvent.click(screen.getByRole('button', { name: 'More' })),
         };
         const small = await renderPlan(plan.page, 10, interaction);
         const large = await renderPlan(plan.page, 50, interaction);
@@ -268,5 +272,78 @@ describe('request budgets for deferred tab reads', () => {
             large: large.interaction,
         })).toEqual([]);
         expect(small.interaction).toEqual(large.interaction);
+    });
+});
+
+describe('request budgets for home paging', () => {
+    const coins = ['TBTC', 'TDOGE', 'TLTC'];
+    const chains = coins.map((coin) => ({ coin, actionsTotal: 2000, latest: [] }));
+    const blockChains = coins.map((coin) => ({ coin, blocksTotal: 2000, blocks: [] }));
+    const currentRows = coins.flatMap((coin, index) => (
+        Array.from({ length: index === 0 ? 9 : 8 }, () => ({ coin }))
+    ));
+
+    function countedClient() {
+        const reads = [];
+        return {
+            reads,
+            client: {
+                read: async (resource, params, { query }) => {
+                    reads.push({ coin: params.COIN, page: query.page ?? 1, resource });
+                    const start = ((query.page ?? 1) - 1) * query.limit;
+                    const data = Array.from({ length: query.limit }, (_, index) => {
+                        const actionIndex = `${params.COIN}-${start + index}`;
+                        if (resource === 'actions') {
+                            return { action_index: actionIndex, source: `source-${actionIndex}` };
+                        }
+                        if (resource === 'blocks') {
+                            return { block_index: String(10_000 - start - index) };
+                        }
+                        return {
+                            action: 'SEND',
+                            action_index: actionIndex,
+                            details: {},
+                            timestamp: String(10_000 - start - index),
+                        };
+                    });
+                    return { data, total: 2000 };
+                },
+            },
+        };
+    }
+
+    it('keeps Next reads fixed from page 1 and page 40', async () => {
+        const first = countedClient();
+        await loadHomeActionsPage(
+            first.client,
+            chains,
+            'next',
+            [0, 0, 0],
+            currentRows,
+            25,
+        );
+        await loadHomeBlocksPage(first.client, blockChains, 2, 25);
+        const fortieth = countedClient();
+        await loadHomeActionsPage(
+            fortieth.client,
+            chains,
+            'next',
+            [325, 325, 325],
+            currentRows,
+            25,
+        );
+        await loadHomeBlocksPage(fortieth.client, blockChains, 41, 25);
+
+        expect(first.reads).toHaveLength(fortieth.reads.length);
+        expect(first.reads).toHaveLength(18);
+        for (const coin of coins) {
+            for (const resource of ['blocks', 'history', 'actions']) {
+                const count = (reads) => reads.filter((read) => (
+                    read.coin === coin && read.resource === resource
+                )).length;
+                expect(count(first.reads)).toBe(count(fortieth.reads));
+                expect(count(first.reads)).toBeLessThanOrEqual(2);
+            }
+        }
     });
 });

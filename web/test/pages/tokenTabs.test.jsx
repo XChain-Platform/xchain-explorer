@@ -13,6 +13,9 @@
  *********************************************************************/
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+    Activity, ArrowLeftRight, ChartPie, FolderOpen, LayoutDashboard,
+} from 'lucide-react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { columnsFor } from '../../src/lists/columns.js';
@@ -23,11 +26,66 @@ import {
     TokenDataTabs,
 } from '../../src/pages/token/tokenTabs.js';
 
-const VISIBLE = ['Overview', 'Details', 'History', 'Holders', 'Mints', 'Sends', 'Issues'];
+const GROUPS = {
+    overview: {
+        group: 'overview',
+        groupLabel: 'Overview',
+        groupIcon: LayoutDashboard,
+    },
+    activity: {
+        group: 'activity',
+        groupLabel: 'Activity',
+        groupIcon: Activity,
+    },
+    trading: {
+        group: 'trading',
+        groupLabel: 'Trading',
+        groupIcon: ArrowLeftRight,
+    },
+    holdersSupply: {
+        group: 'holders-supply',
+        groupLabel: 'Holders and supply',
+        groupIcon: ChartPie,
+    },
+    content: {
+        group: 'content',
+        groupLabel: 'Content',
+        groupIcon: FolderOpen,
+    },
+};
+
+function expectedTab(key, label, group) {
+    return { key, label, ...group };
+}
+
+const VISIBLE = [
+    expectedTab('overview', 'Overview', GROUPS.overview),
+    expectedTab('details', 'Details', GROUPS.overview),
+    expectedTab('history', 'History', GROUPS.overview),
+    expectedTab('holders', 'Holders', GROUPS.holdersSupply),
+    expectedTab('mints', 'Mints', GROUPS.activity),
+    expectedTab('sends', 'Sends', GROUPS.activity),
+    expectedTab('issues', 'Issues', GROUPS.activity),
+];
 const MORE = [
-    'Fees', 'Orders', 'Bridge transfers', 'Markets', 'Airdrops', 'Callbacks',
-    'Destroys', 'Dispensers', 'Dispenses', 'Dividends', 'Files', 'Order matches',
-    'Swaps', 'Swap matches', 'Sleeps', 'Links', 'Prices', 'Subtokens',
+    expectedTab('fees', 'Fees', GROUPS.activity),
+    expectedTab('orders', 'Orders', GROUPS.trading),
+    expectedTab('bridge-transfers', 'Bridge transfers', GROUPS.activity),
+    expectedTab('markets', 'Markets', GROUPS.trading),
+    expectedTab('airdrops', 'Airdrops', GROUPS.activity),
+    expectedTab('callbacks', 'Callbacks', GROUPS.activity),
+    expectedTab('destroys', 'Destroys', GROUPS.activity),
+    expectedTab('dispensers', 'Dispensers', GROUPS.trading),
+    expectedTab('dispenses', 'Dispenses', GROUPS.trading),
+    expectedTab('dividends', 'Dividends', GROUPS.holdersSupply),
+    expectedTab('files', 'Files', GROUPS.content),
+    expectedTab('order_matches', 'Order matches', GROUPS.trading),
+    expectedTab('swaps', 'Swaps', GROUPS.trading),
+    expectedTab('swap_matches', 'Swap matches', GROUPS.trading),
+    expectedTab('sleeps', 'Sleeps', GROUPS.activity),
+    expectedTab('links', 'Links', GROUPS.content),
+    expectedTab('prices', 'Prices', GROUPS.trading),
+    expectedTab('subtokens', 'Subtokens', GROUPS.holdersSupply),
 ];
 
 function pageClient() {
@@ -70,8 +128,8 @@ afterEach(cleanup);
 
 describe('token data tabs', () => {
     it('keeps the ruled visible and More order with endpoints and columns', () => {
-        expect(TOKEN_TABS.visible.map(({ label }) => label)).toEqual(VISIBLE);
-        expect(TOKEN_TABS.more.map(({ label }) => label)).toEqual(MORE);
+        expect(TOKEN_TABS.visible).toEqual(VISIBLE);
+        expect(TOKEN_TABS.more).toEqual(MORE);
 
         const listTabs = [...TOKEN_DATA_TABS.visible, ...TOKEN_DATA_TABS.more]
             .filter(({ endpoint }) => endpoint);
@@ -102,8 +160,10 @@ describe('token data tabs', () => {
             expect(client.readCount).toHaveBeenCalledTimes(21);
             expect(client.read).toHaveBeenCalledTimes(1);
         });
-        expect(within(screen.getByRole('menu', { name: 'More tabs' }))
-            .getAllByRole('menuitem').map((item) => item.textContent)).toEqual(MORE);
+        expect(within(screen.getByRole('dialog', { name: 'All sections' }))
+            .getAllByRole('button').map((button) => button.querySelectorAll('span')[1].textContent)
+            .sort())
+            .toEqual([...VISIBLE, ...MORE].map(({ label }) => label).sort());
 
         fireEvent.click(screen.getByRole('button', { name: /More/ }));
         fireEvent.click(screen.getByRole('button', { name: /More/ }));
@@ -135,6 +195,6 @@ describe('token data tabs', () => {
             { COIN: 'TDOGE', QUERY: 'VELVETDUCK', TICK: 'VELVETDUCK' },
             { query: { limit: 25 } },
         ));
-        expect(screen.getByText('2 records')).toBeTruthy();
+        expect(screen.getAllByText('2 results')).toHaveLength(2);
     });
 });

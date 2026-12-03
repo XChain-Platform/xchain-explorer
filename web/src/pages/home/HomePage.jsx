@@ -12,23 +12,43 @@
  *
  ********************************************************************/
 
-import { useEffect, useMemo, useState } from 'react';
-import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
+import {
+    Children,
+    cloneElement,
+    isValidElement,
+    useEffect,
+    useMemo,
+    useState,
+} from 'react';
+import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
+import { ChevronRight } from 'lucide-react';
+import { ActionDetails } from '../../actions/ActionDetails.jsx';
+import { actionListPath } from '../../actions/actionListPath.js';
+import { actionDetails } from '../../actions/details/index.js';
+import { useFitSentence } from '../../actions/useFitSentence.js';
 import { apiClient } from '../../api/client.js';
 import { baseOf, btcCoin, NETWORK_LABELS } from '../../api/networks.js';
+import { PagingBar } from '../../lists/PagingBar.jsx';
 import { Card } from '../../parts/Card.jsx';
-import { ChainChip } from '../../parts/ChainChip.jsx';
-import { DataTable } from '../../parts/DataTable.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { StatCard } from '../../parts/StatCard.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, int } from '../../parts/format.js';
+import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
 import { chainCoins, usePreference } from '../../shell/preferences.js';
-import { Search } from '../../shell/Search.jsx';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
-import { loadHome, newestAcross } from './loadHome.js';
+import { blockHoldsPhrase } from './blockHolds.js';
+import { homePageCount, homeTotal } from './homePaging.js';
+import {
+    homeRowLimit,
+    loadHome,
+    loadHomeActionsPage,
+    loadHomeBlocksPage,
+    newestAcross,
+} from './loadHome.js';
 import { statCards } from './statCards.js';
+import badgeLinkStyles from './actionBadgeLink.module.css';
 import styles from './home.module.css';
 
 const CHAIN_NAMES = Object.freeze({ BTC: 'Bitcoin', DOGE: 'Dogecoin', LTC: 'Litecoin' });
@@ -43,8 +63,8 @@ const CHANGE_BUTTON_STYLE = Object.freeze({
     textDecoration: 'underline',
 });
 
-function legacyHref(legacyBase, coin, path) {
-    return `${legacyBase.replace(/\/$/, '')}/${coin}/${path}`;
+export function pageHref(coin, path) {
+    return `/${coin}/${path}`;
 }
 
 function StatValue({ card }) {
@@ -96,96 +116,140 @@ function HomeStats({ result }) {
 }
 
 function Chain({ coin }) {
-    return <ChainChip descriptor={chainDescriptor(coin)} label={coin} />;
+    return <ChainBadge descriptor={chainDescriptor(coin)} size="sm" />;
 }
 
-function AddressLink({ coin, value }) {
-    return value ? (
-        <a
-            className={styles.addressLink}
-            href={`/${coin}/address/${encodeURIComponent(value)}`}
-            title={value}
-        >
-            <AddressText address={value} fit focusable={false} />
-        </a>
-    ) : amt(null);
+function ListHead({ children }) {
+    return <h2 className={styles.listTitle}>{children}</h2>;
 }
 
-function BlockList({ rows, legacyBase, viewCoin }) {
-    const columns = [
-        { key: 'chain', label: 'Chain', render: (row) => <Chain coin={row.coin} /> },
-        {
-            key: 'block', label: 'Block', numeric: true, render: (row) => (
-                <a href={legacyHref(legacyBase, row.coin, `block/${row.block_index}`)}>
-                    {int(row.block_index)}
-                </a>
-            ),
-        },
-        {
-            key: 'age', label: 'Age', numeric: true, render: (row) => (
-                <span className={styles.nowrap}>{ago(row.timestamp)}</span>
-            ),
-        },
-    ];
+function ActionBadge({ action, coin }) {
+    const path = actionListPath(action);
+    const badge = <Tag className={styles.actionBadge}>{action}</Tag>;
+
+    if (path === null) return badge;
     return (
-        <Card title="Latest Blocks" className={styles.listCard}>
-            <DataTable
-                caption="Latest Blocks"
-                className={`${styles.fixedLayout} ${styles.blockTable}`}
-                columns={columns}
-                rows={rows}
-                rowKey={(row) => `${row.coin}:${row.block_index}`}
+        <a
+            className={badgeLinkStyles.link}
+            href={`/${coin}/${path}`}
+            aria-label={`${action} list`}
+        >
+            {badge}
+        </a>
+    );
+}
+
+function pagingState(page, pages, loading) {
+    return {
+        page,
+        pages,
+        hasPrev: !loading && page > 1,
+        hasNext: !loading && page < pages,
+    };
+}
+
+function CardPagingBar(props) {
+    const bar = PagingBar(props);
+    return cloneElement(bar, {}, Children.map(bar.props.children, (child) => (
+        isValidElement(child) && child.type === 'nav'
+            ? cloneElement(child, { role: 'group' })
+            : child
+    )));
+}
+
+function BlockList({ pageState, total, viewCoin, onPage }) {
+    return (
+        <Card className={styles.listCard}>
+            <ListHead>Latest Blocks</ListHead>
+            {pageState.error ? <p role="alert">This list could not be loaded.</p> : null}
+            <div
+                className={styles.latestRows}
+                role="list"
+                aria-label="Latest Blocks"
+                aria-busy={pageState.loading ? 'true' : undefined}
+            >
+                {pageState.rows.map((row) => (
+                    <div
+                        className={`${styles.latestRow} ${styles.blockRow}`}
+                        role="listitem"
+                        key={`${row.coin}:${row.block_index}`}
+                    >
+                        <span className={styles.blockIdentity}>
+                            <Chain coin={row.coin} />
+                            <a href={pageHref(row.coin, `block/${row.block_index}`)}>
+                                {int(row.block_index)}
+                            </a>
+                        </span>
+                        <span className={styles.blockHolds}>{blockHoldsPhrase(row.actions)}</span>
+                        <span className={`${styles.age} ${styles.nowrap}`}>
+                            {ago(row.timestamp)}
+                        </span>
+                    </div>
+                ))}
+            </div>
+            <CardPagingBar
+                state={pagingState(pageState.page, pageState.pages, pageState.loading)}
+                total={total}
+                onPage={onPage}
             />
-            <a className={styles.viewAll} href={legacyHref(legacyBase, viewCoin, 'blocks')}>
+            <a className={styles.viewAll} href={pageHref(viewCoin, 'blocks')}>
                 View all blocks
             </a>
         </Card>
     );
 }
 
-function Route({ row }) {
+function LatestActionDetails({ row }) {
+    const sentenceRef = useFitSentence();
     return (
-        <span className={styles.route}>
-            <AddressLink coin={row.coin} value={row.source} />
-            <span>to</span>
-            <AddressLink coin={row.coin} value={row.destination} />
+        <span className={styles.actionDetails} ref={sentenceRef}>
+            <ActionDetails
+                coin={row.coin}
+                fitManaged
+                segments={actionDetails(row.action, row, row.coin)}
+            />
         </span>
     );
 }
 
-function ActionList({ rows, legacyBase, viewCoin }) {
-    const columns = [
-        { key: 'chain', label: 'Chain', render: (row) => <Chain coin={row.coin} /> },
-        {
-            key: 'action', label: 'Action', render: (row) => (
-                <Tag><a href={`/${row.coin}/tx/${row.tx_hash}`}>{row.action}</a></Tag>
-            ),
-        },
-        {
-            key: 'amount', label: 'Amount', render: (row) => (
-                <span className={styles.amount}>
-                    {amt(row.action === 'ISSUE' ? null : row.amount)}{' '}
-                    <a href={`/${row.coin}/token/${encodeURIComponent(row.tick)}`}>{row.tick}</a>
-                </span>
-            ),
-        },
-        { key: 'route', label: 'From / to', render: (row) => <Route row={row} /> },
-        {
-            key: 'age', label: 'Age', numeric: true, render: (row) => (
-                <span className={styles.nowrap}>{ago(row.timestamp)}</span>
-            ),
-        },
-    ];
+function ActionList({ pageState, total, viewCoin, onPage }) {
     return (
-        <Card title="Latest Actions" className={styles.listCard}>
-            <DataTable
-                caption="Latest Actions"
-                className={`${styles.fixedLayout} ${styles.actionTable}`}
-                columns={columns}
-                rows={rows}
-                rowKey={(row) => `${row.coin}:${row.action_index}`}
+        <Card className={styles.listCard}>
+            <ListHead>Latest Actions</ListHead>
+            {pageState.error ? <p role="alert">This list could not be loaded.</p> : null}
+            <div
+                className={styles.latestRows}
+                role="list"
+                aria-label="Latest Actions"
+                aria-busy={pageState.loading ? 'true' : undefined}
+            >
+                {pageState.rows.map((row, index) => (
+                    <div
+                        className={`${styles.latestRow} ${styles.actionRow}`}
+                        role="listitem"
+                        key={`${row.coin}:${row.action_index}:${index}`}
+                    >
+                        <ActionBadge action={row.action} coin={row.coin} />
+                        <LatestActionDetails row={row} />
+                        <span className={`${styles.age} ${styles.nowrap}`}>
+                            {ago(row.timestamp)}
+                        </span>
+                        <a
+                            className={partStyles.headerAction}
+                            href={`/${row.coin}/action/${encodeURIComponent(row.action_index)}`}
+                            aria-label={`View action ${row.action_index}`}
+                        >
+                            View <ChevronRight aria-hidden="true" size={16} />
+                        </a>
+                    </div>
+                ))}
+            </div>
+            <CardPagingBar
+                state={pagingState(pageState.page, pageState.pages, pageState.loading)}
+                total={total}
+                onPage={onPage}
             />
-            <a className={styles.viewAll} href={legacyHref(legacyBase, viewCoin, 'actions')}>
+            <a className={styles.viewAll} href={pageHref(viewCoin, 'actions')}>
                 View all actions
             </a>
         </Card>
@@ -211,17 +275,83 @@ function chainFilterLine(chains) {
     );
 }
 
-function HomeContent({ network, result, legacyBase, navigate }) {
+function HomeContent({ client, network, result }) {
     const successful = result.chains.filter((chain) => chain.ok);
-    const blocks = newestAcross(successful.map((chain) => ({
-        coin: chain.coin,
-        rows: chain.blocks,
-    })));
-    const actions = newestAcross(successful.map((chain) => ({
-        coin: chain.coin,
-        rows: chain.latest,
-    })));
+    const size = homeRowLimit();
+    const blockTotals = successful.map(({ blocksTotal, blocks }) => (
+        Number.isFinite(Number(blocksTotal)) ? blocksTotal : blocks.length
+    ));
+    const actionTotals = successful.map(({ actionsTotal, latest }) => (
+        Number.isFinite(Number(actionsTotal)) ? actionsTotal : latest.length
+    ));
+    const blockTotal = homeTotal(blockTotals);
+    const actionTotal = homeTotal(actionTotals);
+    const [blocks, setBlocks] = useState(() => ({
+        error: null,
+        loading: false,
+        page: 1,
+        pages: homePageCount(blockTotals, size),
+        rows: newestAcross(successful.map((chain) => ({
+            coin: chain.coin,
+            rows: chain.blocks,
+        }))),
+    }));
+    const [actions, setActions] = useState(() => ({
+        error: null,
+        loading: false,
+        offsets: successful.map(() => 0),
+        page: 1,
+        pages: homePageCount(actionTotals, size),
+        rows: newestAcross(successful.map((chain) => ({
+            coin: chain.coin,
+            rows: chain.latest,
+        }))),
+    }));
     const viewCoin = result.chains[0]?.coin ?? btcCoin(network);
+    const selectBlockPage = async (page) => {
+        if (blocks.loading || page === blocks.page) return;
+        setBlocks((current) => ({ ...current, error: null, loading: true }));
+        try {
+            const next = await loadHomeBlocksPage(client, successful, page, size);
+            setBlocks((current) => ({
+                ...current,
+                error: null,
+                loading: false,
+                page: next.page,
+                pages: next.pages,
+                rows: next.rows,
+            }));
+        } catch (error) {
+            setBlocks((current) => ({ ...current, error, loading: false }));
+        }
+    };
+    const selectActionPage = async (page) => {
+        if (actions.loading || page === actions.page) return;
+        let direction = page < actions.page ? 'previous' : 'next';
+        if (page === 1) direction = 'first';
+        if (page === actions.pages) direction = 'last';
+        setActions((current) => ({ ...current, error: null, loading: true }));
+        try {
+            const next = await loadHomeActionsPage(
+                client,
+                successful,
+                direction,
+                actions.offsets,
+                actions.rows,
+                size,
+            );
+            setActions((current) => ({
+                ...current,
+                error: null,
+                loading: false,
+                offsets: next.offsets,
+                page,
+                rows: next.rows,
+            }));
+        } catch (error) {
+            setActions((current) => ({ ...current, error, loading: false }));
+        }
+    };
 
     return (
         <>
@@ -229,15 +359,20 @@ function HomeContent({ network, result, legacyBase, navigate }) {
                 title={`XChain ${NETWORK_LABELS[network]} Explorer`}
                 sub={chainFilterLine(result.chains)}
             />
-            <section className={styles.searchSection} aria-label="Explorer search">
-                <Card className={styles.searchCard}>
-                    <Search className={styles.homeSearch} network={network} navigate={navigate} />
-                </Card>
-            </section>
             <HomeStats result={result} />
             <section className={styles.lists} aria-label="Latest network activity">
-                <BlockList rows={blocks} legacyBase={legacyBase} viewCoin={viewCoin} />
-                <ActionList rows={actions} legacyBase={legacyBase} viewCoin={viewCoin} />
+                <BlockList
+                    pageState={blocks}
+                    total={blockTotal}
+                    viewCoin={viewCoin}
+                    onPage={selectBlockPage}
+                />
+                <ActionList
+                    pageState={actions}
+                    total={actionTotal}
+                    viewCoin={viewCoin}
+                    onPage={selectActionPage}
+                />
             </section>
         </>
     );
@@ -246,11 +381,9 @@ function HomeContent({ network, result, legacyBase, navigate }) {
 export function HomePage({
     network,
     client = apiClient,
-    config = {},
-    legacyBase = config.legacyBase || '',
-    navigate,
 }) {
     const chain = usePreference('chain');
+    const rows = usePreference('rows');
     const coins = useMemo(() => chainCoins(network), [chain, network]);
     const [revision, setRevision] = useState(0);
     const [state, setState] = useState({ loading: true, result: null, error: null });
@@ -263,7 +396,7 @@ export function HomePage({
             (error) => { if (active) setState({ loading: false, result: null, error }); },
         );
         return () => { active = false; };
-    }, [client, coins, network, revision]);
+    }, [client, coins, network, revision, rows]);
 
     const errors = state.result?.chains.filter((chain) => !chain.ok) || [];
     return (
@@ -276,10 +409,10 @@ export function HomePage({
             >
                 {state.result ? (
                     <HomeContent
+                        key={`${network}:${coins.join(',')}:${rows}:${revision}`}
+                        client={client}
                         network={network}
                         result={state.result}
-                        legacyBase={legacyBase}
-                        navigate={navigate}
                     />
                 ) : null}
             </PageState>

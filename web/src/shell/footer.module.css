@@ -88,6 +88,7 @@
     align-items: center;
     gap: 7px;
     color: var(--xc-text-muted);
+    font-size: var(--xc-text-md);
     text-decoration: none;
 }
 

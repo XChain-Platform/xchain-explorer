@@ -61,9 +61,7 @@ export function emittedByText(emittedBy) {
 }
 
 export function actionHeader(action) {
-    const status = action?.status === 'valid'
-        ? 'valid'
-        : action?.status_reason ?? action?.status;
+    const status = action?.status_reason ?? action?.status ?? 'valid';
     const left = [
         { label: 'Action', kind: 'text', value: action?.action },
         { label: 'Action index', kind: 'int', value: action?.action_index },

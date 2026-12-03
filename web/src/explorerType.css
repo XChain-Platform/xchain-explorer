@@ -1,0 +1,23 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ */
+
+:root {
+    --xc-text-xs: 0.75rem;
+    --xc-text-sm: 0.875rem;
+    --xc-text-md: 1rem;
+    --xc-text-lg: 1.125rem;
+    --xc-type-body-size: var(--xc-text-md);
+}
+
+body {
+    font-size: var(--xc-text-md);
+}

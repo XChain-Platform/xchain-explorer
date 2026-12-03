@@ -9,27 +9,50 @@
 // contact legal@dankest.llc.
 
 import styles from './parts.module.css';
+import tableStyles from './dataTable.module.css';
 
 function isNumeric(column) {
     return column.numeric === true || column.num === true || column.align === 'right';
 }
 
-function cellValue(row, column, columnIndex, rowIndex) {
-    if (column.render) return column.render(row, rowIndex);
+function cellValue(row, column, columnIndex, rowIndex, context) {
+    if (column.render) return column.render(row, rowIndex, context);
     if (Array.isArray(row)) return row[columnIndex];
     return row[column.key ?? column.id];
 }
 
-export function DataTable({ columns, rows, caption = null, rowKey = null, className = '' }) {
+function cellClassName(column) {
+    return [
+        isNumeric(column) ? styles.numeric : '',
+        column.wrap ? tableStyles.details : '',
+    ].filter(Boolean).join(' ') || undefined;
+}
+
+export function DataTable({
+    columns,
+    rows,
+    caption = null,
+    rowKey = null,
+    className = '',
+    context = {},
+}) {
     return (
         <div className={styles.tableScroll}>
-            <table className={`${styles.dataTable} ${className}`.trim()}>
+            <table className={`${styles.dataTable} ${tableStyles.fixed} ${className}`.trim()}>
                 {caption ? <caption>{caption}</caption> : null}
+                <colgroup>
+                    {columns.map((column) => (
+                        <col
+                            key={column.key ?? column.id ?? column.label}
+                            style={column.width ? { width: column.width } : undefined}
+                        />
+                    ))}
+                </colgroup>
                 <thead>
                     <tr>
                         {columns.map((column) => (
                             <th
-                                className={isNumeric(column) ? styles.numeric : undefined}
+                                className={cellClassName(column)}
                                 scope="col"
                                 key={column.key ?? column.id ?? column.label}
                             >
@@ -47,10 +70,10 @@ export function DataTable({ columns, rows, caption = null, rowKey = null, classN
                             <tr key={key}>
                                 {columns.map((column, columnIndex) => (
                                     <td
-                                        className={isNumeric(column) ? styles.numeric : undefined}
+                                        className={cellClassName(column)}
                                         key={column.key ?? column.id ?? columnIndex}
                                     >
-                                        {cellValue(row, column, columnIndex, rowIndex)}
+                                        {cellValue(row, column, columnIndex, rowIndex, context)}
                                     </td>
                                 ))}
                             </tr>

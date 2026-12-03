@@ -1,0 +1,245 @@
+// Copyright © 2025-2026 Dankest, LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { DetailPage } from '../../../src/templates/DetailPage.jsx';
+import { detailConfig } from '../../../src/templates/detailRegistry.js';
+import {
+    CheckpointVerifyButton,
+    configs,
+} from '../../../src/templates/details/consensus.js';
+import { schemaFixture } from '../../helpers/schemaFixture.js';
+
+afterEach(cleanup);
+
+const cases = [
+    {
+        type: 'anchor',
+        detail: {
+            action_index: 1401,
+            chain: 'BTC',
+            network: 'testnet',
+            status: 'valid',
+            timestamp: 1767225600,
+            tx_hash: 'anchor-tx',
+            version: 7,
+        },
+        heading: 'Anchor 1,401',
+        headerValue: 'anchor-tx',
+        row: {
+            action_index: 1401,
+            block_index: 2001,
+            chain: 'BTC',
+            network: 'testnet',
+            timestamp: 1767225600,
+            version: 7,
+        },
+        rowValue: 'BTC',
+        viewAction: '1401',
+    },
+    {
+        type: 'attestation',
+        detail: {
+            provider_id: 'weather-feed',
+            request_id: 'request-27',
+            response_status: 'fulfilled',
+        },
+        heading: 'Attestation request-27',
+        headerValue: 'weather-feed',
+        row: {
+            action_index: 1402,
+            block_index: 2002,
+            provider_id: 'weather-feed',
+            request_id: 'request-27',
+            source: 'tb1qattestor',
+            status: 'valid',
+            timestamp: 1767225600,
+            version: 1,
+        },
+        rowValue: 'request-27',
+        viewAction: '1402',
+    },
+    {
+        type: 'checkpoint',
+        detail: {
+            block_index: 2003,
+            chain: 'BTC',
+            checkpoint_seq: 81,
+            network: 'testnet',
+            snapshot_block: 1999,
+            state_root: 'state-root-2003',
+        },
+        heading: 'Checkpoint at Block 2,003',
+        headerValue: 'state-root-2003',
+        row: {
+            block_index: 2003,
+            checkpoint_seq: 81,
+            created_at: 1767225600,
+            signer_count: 3,
+            snapshot_block: 1999,
+            state_root: 'state-root-2003',
+        },
+        rowValue: 'state-root-2003',
+    },
+    {
+        type: 'validator',
+        detail: {
+            active_stake: '125.5',
+            block_index: 2004,
+            signing_pubkey: 'validator-key-1',
+            source: 'tb1qvalidator',
+            status: 'active',
+        },
+        heading: 'Validator validator-key-1',
+        headerValue: '125.5',
+        row: {
+            capability: 'oracle_publish',
+            enabled: 1,
+            qualified: 1,
+            qualified_at_block: 1998,
+            self_test_ok: 1,
+            signing_pubkey: 'validator-key-1',
+            updated_at: 1767225600,
+        },
+        rowValue: 'oracle_publish',
+    },
+];
+
+describe('consensus detail configs', () => {
+    it('loads every config through the production detail registry', () => {
+        for (const config of configs) {
+            expect(detailConfig(config.type)).toBe(config);
+        }
+    });
+
+    it('declares the four detail endpoints and route parameters', () => {
+        expect(configs.map(({ type, endpoint }) => ({ type, endpoint }))).toEqual([
+            { type: 'anchor', endpoint: 'anchor' },
+            { type: 'attestation', endpoint: 'attestation' },
+            { type: 'checkpoint', endpoint: 'checkpoint' },
+            { type: 'validator', endpoint: 'validator' },
+        ]);
+        expect(configs.map((config) => config.params('detail-key')))
+            .toEqual(configs.map(() => ({ QUERY: 'detail-key' })));
+    });
+
+    it.each(cases)('renders the $type header and one tab row', async (testCase) => {
+        const pageConfig = configs.find(({ type }) => type === testCase.type);
+        const detail = schemaFixture(pageConfig.endpoint, testCase.detail);
+        const list = schemaFixture(pageConfig.tabs[0].endpoint, {
+            data: [testCase.row],
+            total: 1,
+        });
+        const client = {
+            read: vi.fn((endpoint) => Promise.resolve(
+                endpoint === pageConfig.endpoint ? detail : list
+            )),
+        };
+
+        render(
+            <DetailPage
+                client={client}
+                coin="TBTC"
+                pageConfig={pageConfig}
+                query="detail-key"
+                type={pageConfig.type}
+            />,
+        );
+
+        expect(await screen.findByRole('heading', { name: testCase.heading })).toBeTruthy();
+        expect(screen.getAllByText(testCase.headerValue).length).toBeGreaterThan(0);
+        const table = await screen.findByRole('table');
+        expect(within(table).getByText(testCase.rowValue)).toBeTruthy();
+        expect(within(table).getAllByRole('row')).toHaveLength(2);
+        if (testCase.viewAction) {
+            expect(within(table).getByRole('columnheader', { name: 'View' })).toBeTruthy();
+            expect(within(table).getByRole('link', {
+                name: `View action ${testCase.viewAction}`,
+            }).getAttribute('href')).toBe(`/TBTC/action/${testCase.viewAction}`);
+        }
+        expect(client.read).toHaveBeenCalledWith(
+            pageConfig.endpoint,
+            { COIN: 'TBTC', QUERY: 'detail-key' },
+        );
+        expect(client.read).toHaveBeenCalledWith(
+            pageConfig.tabs[0].endpoint,
+            { COIN: 'TBTC', QUERY: 'detail-key' },
+            { query: { limit: 25 } },
+        );
+    });
+
+    it('renders ISO checkpoint creation times in the header and table', async () => {
+        const pageConfig = configs.find(({ type }) => type === 'checkpoint');
+        const createdAt = '2026-12-03T12:59:06.000Z';
+        const detail = schemaFixture('checkpoint', {
+            block_index: 164616,
+            chain: 'BTC',
+            checkpoint_seq: 82,
+            created_at: createdAt,
+            network: 'testnet',
+            snapshot_block: 164600,
+            state_root: 'state-root-164616',
+        });
+        const list = schemaFixture('checkpoints', {
+            data: [{
+                block_index: 164616,
+                checkpoint_seq: 82,
+                created_at: createdAt,
+                signer_count: 3,
+                snapshot_block: 164600,
+                state_root: 'state-root-164616',
+            }],
+            total: 1,
+        });
+        const client = {
+            read: vi.fn((endpoint) => Promise.resolve(
+                endpoint === 'checkpoint' ? detail : list
+            )),
+        };
+
+        render(
+            <DetailPage
+                client={client}
+                coin="TBTC"
+                pageConfig={pageConfig}
+                query="164616"
+                type="checkpoint"
+            />,
+        );
+
+        expect(await screen.findByRole('heading', {
+            name: 'Checkpoint at Block 164,616',
+        })).toBeTruthy();
+        expect(screen.getByText('2026-12-03 12:59 UTC')).toBeTruthy();
+        const table = await screen.findByRole('table');
+        expect(within(table).getByTitle('2026-12-03 12:59 UTC')).toBeTruthy();
+        expect(pageConfig.header({
+            block_index: 164616,
+            created_at: 'not-a-date',
+        }).left).toContainEqual({ label: 'Created', value: '–' });
+    });
+
+    it('keeps checkpoint verification on demand', async () => {
+        const client = {
+            read: vi.fn().mockResolvedValue({ verified: true }),
+        };
+        render(
+            <CheckpointVerifyButton
+                blockIndex="2003"
+                client={client}
+                coin="TBTC"
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Verify Signatures' }));
+
+        expect((await screen.findByRole('status')).textContent)
+            .toBe('Signatures meet quorum.');
+        expect(client.read).toHaveBeenCalledWith('checkpointVerify', {
+            COIN: 'TBTC',
+            BLOCK_INDEX: '2003',
+        });
+    });
+});

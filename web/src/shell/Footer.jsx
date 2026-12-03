@@ -10,34 +10,44 @@
 
 import logo from '@xchain-wallet/core/branding/images/xchain-color-750.png';
 import {
-    BadgeCheck, BookOpen, ChevronUp, FileBadge, FileText, GitFork,
-    Lightbulb, LockKeyhole, Mail, Rocket, Scale, Send, Server, Wallet, X,
+    BadgeCheck, BookOpen, ChevronUp, FileBadge, FileText, Lightbulb,
+    LockKeyhole, Mail, Rocket, Scale, Server, Wallet,
 } from 'lucide-react';
+import { GitHubLogo, TelegramLogo, XLogo } from './brandIcons.jsx';
 import styles from './footer.module.css';
+import {
+    FOOTER_BLURB, FOOTER_COPYRIGHT, footerColumns, SOCIAL_LINKS,
+} from './footerLinks.js';
 import layoutStyles from './layout.module.css';
-import { menuLinks } from './menuLinks.js';
 import { navIcon } from './navIcons.js';
 
-const SOCIAL_LINKS = Object.freeze([
-    Object.freeze({ label: 'X', href: 'https://x.com/xchain_io', icon: X }),
-    Object.freeze({ label: 'Telegram', href: 'https://t.me/XChainPlatform', icon: Send }),
-    Object.freeze({ label: 'GitHub', href: 'https://github.com/XChain-Platform', icon: GitFork }),
-]);
+const LINK_ICONS = Object.freeze({
+    'Open the wallet': Wallet,
+    'Get started': Rocket,
+    'How it works': Lightbulb,
+    Documentation: BookOpen,
+    'White paper': FileText,
+    'Run a node': Server,
+    'Terms of Use': Scale,
+    'Privacy Policy': LockKeyhole,
+    Licensing: FileBadge,
+    Trademark: BadgeCheck,
+    Contact: Mail,
+});
 
-const XCHAIN_LINKS = Object.freeze([
-    Object.freeze({ label: 'Open the wallet', href: 'https://wallet.xchain.io', icon: Wallet }),
-    Object.freeze({ label: 'Get started', href: 'https://xchain.io/get-started', icon: Rocket }),
-    Object.freeze({ label: 'How it works', href: 'https://xchain.io/learn/', icon: Lightbulb }),
-    Object.freeze({ label: 'Documentation', href: 'https://docs.xchain.io', icon: BookOpen }),
-    Object.freeze({ label: 'White paper', href: 'https://docs.xchain.io/whitepaper', icon: FileText }),
-    Object.freeze({ label: 'Run a node', href: 'https://xchain.io/run-a-node', icon: Server }),
-]);
+const SOCIAL_ICONS = Object.freeze({
+    X: XLogo,
+    Telegram: TelegramLogo,
+    GitHub: GitHubLogo,
+});
 
 function externalLinkProps(href) {
     return href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {};
 }
 
-function FooterLink({ href, icon: Icon, label }) {
+function FooterLink({ href, label }) {
+    const Icon = navIcon(label) ?? LINK_ICONS[label];
+
     return (
         <a href={href} {...externalLinkProps(href)}>
             <Icon aria-hidden="true" />
@@ -57,22 +67,8 @@ function FooterColumn({ heading, links }) {
     );
 }
 
-export function Footer({ network, coin = null, legacyBase = '' }) {
-    const menu = menuLinks({ legacyBase, coin, network });
-    const explorerLinks = menu
-        ? [...menu.nav, menu.api, menu.about].map((link) => ({
-            ...link,
-            icon: navIcon(link.label),
-        }))
-        : [];
-    const base = legacyBase.replace(/\/$/, '');
-    const legalLinks = [
-        { label: 'Terms of Use', href: `${base}/terms`, icon: Scale },
-        { label: 'Privacy Policy', href: `${base}/privacy`, icon: LockKeyhole },
-        { label: 'Licensing', href: 'https://docs.xchain.io/legal/', icon: FileBadge },
-        { label: 'Trademark', href: 'https://docs.xchain.io/legal/trademark', icon: BadgeCheck },
-        { label: 'Contact', href: 'https://xchain.io/contact/', icon: Mail },
-    ];
+export function Footer({ network, coin = null }) {
+    const columns = footerColumns({ coin, network }) ?? [];
 
     return (
         <footer className={styles.footer}>
@@ -80,32 +76,30 @@ export function Footer({ network, coin = null, legacyBase = '' }) {
                 <div className={styles.grid}>
                     <section className={styles.brand}>
                         <img src={logo} alt="XChain Explorer" />
-                        <p>
-                            An open source token platform for any blockchain. Live today on Bitcoin,
-                            Litecoin and Dogecoin, with no sidechains and native cross-chain swaps.
-                        </p>
+                        <p>{FOOTER_BLURB}</p>
                         <div className={styles.socials}>
-                            {SOCIAL_LINKS.map(({ label, href, icon: Icon }) => (
-                                <a
-                                    key={label}
-                                    href={href}
-                                    aria-label={label}
-                                    {...externalLinkProps(href)}
-                                >
-                                    <Icon aria-hidden="true" />
-                                </a>
-                            ))}
+                            {SOCIAL_LINKS.map(({ label, href }) => {
+                                const Icon = SOCIAL_ICONS[label];
+
+                                return (
+                                    <a
+                                        key={label}
+                                        href={href}
+                                        aria-label={label}
+                                        {...externalLinkProps(href)}
+                                    >
+                                        <Icon />
+                                    </a>
+                                );
+                            })}
                         </div>
                     </section>
-                    <FooterColumn heading="Explorer" links={explorerLinks} />
-                    <FooterColumn heading="XChain" links={XCHAIN_LINKS} />
-                    <FooterColumn heading="Legal" links={legalLinks} />
+                    {columns.map((column) => (
+                        <FooterColumn key={column.heading} {...column} />
+                    ))}
                 </div>
                 <div className={styles.bottomBar}>
-                    <span>
-                        © 2025–2026 Dankest, LLC. All rights reserved. XChain is a trademark of
-                        Dankest, LLC.
-                    </span>
+                    <span>{FOOTER_COPYRIGHT}</span>
                     <button
                         type="button"
                         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}

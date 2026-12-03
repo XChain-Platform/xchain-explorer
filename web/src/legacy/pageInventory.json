@@ -1,0 +1,706 @@
+[
+  {
+    "path": "/",
+    "type": "redirect",
+    "apiPath": null,
+    "status": "old"
+  },
+  {
+    "path": "/about",
+    "type": "static",
+    "apiPath": null,
+    "status": "new"
+  },
+  {
+    "path": "/api",
+    "type": "static",
+    "apiPath": null,
+    "status": "new"
+  },
+  {
+    "path": "/privacy",
+    "type": "static",
+    "apiPath": null,
+    "status": "new"
+  },
+  {
+    "path": "/search",
+    "type": "core",
+    "apiPath": "/{COIN}/api/search/{QUERY}",
+    "status": "old"
+  },
+  {
+    "path": "/terms",
+    "type": "static",
+    "apiPath": null,
+    "status": "new"
+  },
+  {
+    "path": "/404",
+    "type": "special",
+    "apiPath": null,
+    "status": "old"
+  },
+  {
+    "path": "/coin-unavailable",
+    "type": "special",
+    "apiPath": null,
+    "status": "old"
+  },
+  {
+    "path": "/{COIN}/actions",
+    "type": "list",
+    "apiPath": "/{COIN}/api/actions",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/addresses",
+    "type": "list",
+    "apiPath": "/{COIN}/api/addresses",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/airdrops",
+    "type": "list",
+    "apiPath": "/{COIN}/api/airdrops",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/batches",
+    "type": "list",
+    "apiPath": "/{COIN}/api/batches",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/broadcasts",
+    "type": "list",
+    "apiPath": "/{COIN}/api/broadcasts",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/callbacks",
+    "type": "list",
+    "apiPath": "/{COIN}/api/callbacks",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/destroys",
+    "type": "list",
+    "apiPath": "/{COIN}/api/destroys",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/dividends",
+    "type": "list",
+    "apiPath": "/{COIN}/api/dividends",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/dispensers",
+    "type": "list",
+    "apiPath": "/{COIN}/api/dispensers",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/dispenses",
+    "type": "list",
+    "apiPath": "/{COIN}/api/dispenses",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/dispenser_expires",
+    "type": "list",
+    "apiPath": "/{COIN}/api/dispenser_expires",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/dispenser_closes",
+    "type": "list",
+    "apiPath": "/{COIN}/api/dispenser_closes",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/dispenser_cancels",
+    "type": "list",
+    "apiPath": "/{COIN}/api/dispenser_cancels",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/dispenser_edits",
+    "type": "list",
+    "apiPath": "/{COIN}/api/dispenser_edits",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/fees",
+    "type": "list",
+    "apiPath": "/{COIN}/api/fees",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/files",
+    "type": "list",
+    "apiPath": "/{COIN}/api/files",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/history",
+    "type": "list",
+    "apiPath": "/{COIN}/api/history",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/issues",
+    "type": "list",
+    "apiPath": "/{COIN}/api/issues",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/links",
+    "type": "list",
+    "apiPath": "/{COIN}/api/links",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/lists",
+    "type": "list",
+    "apiPath": "/{COIN}/api/lists",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/markets",
+    "type": "list",
+    "apiPath": "/{COIN}/api/markets",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/messages",
+    "type": "list",
+    "apiPath": "/{COIN}/api/messages",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/mints",
+    "type": "list",
+    "apiPath": "/{COIN}/api/mints",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/orders",
+    "type": "list",
+    "apiPath": "/{COIN}/api/orders",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/order_matches",
+    "type": "list",
+    "apiPath": "/{COIN}/api/order_matches",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/order_expires",
+    "type": "list",
+    "apiPath": "/{COIN}/api/order_expires",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/swap_expires",
+    "type": "list",
+    "apiPath": "/{COIN}/api/swap_expires",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/order_cancels",
+    "type": "list",
+    "apiPath": "/{COIN}/api/order_cancels",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/order_edits",
+    "type": "list",
+    "apiPath": "/{COIN}/api/order_edits",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/swap_cancels",
+    "type": "list",
+    "apiPath": "/{COIN}/api/swap_cancels",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/swap_edits",
+    "type": "list",
+    "apiPath": "/{COIN}/api/swap_edits",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/contracts",
+    "type": "list",
+    "apiPath": "/{COIN}/api/contracts",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/contract/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/contract/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/executions",
+    "type": "list",
+    "apiPath": "/{COIN}/api/executions",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/deploy_chunks",
+    "type": "list",
+    "apiPath": "/{COIN}/api/deploy_chunks",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/execution/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/execution/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/deposits",
+    "type": "list",
+    "apiPath": "/{COIN}/api/deposits",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/withdrawals",
+    "type": "list",
+    "apiPath": "/{COIN}/api/withdrawals",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/validators",
+    "type": "list",
+    "apiPath": "/{COIN}/api/validators",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/validator/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/validator/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/stakes",
+    "type": "list",
+    "apiPath": "/{COIN}/api/stakes",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/contract_stakes",
+    "type": "list",
+    "apiPath": "/{COIN}/api/contract_stakes",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/prices",
+    "type": "list",
+    "apiPath": "/{COIN}/api/prices",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/controllers",
+    "type": "list",
+    "apiPath": "/{COIN}/api/controllers",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/contract_unstakes",
+    "type": "list",
+    "apiPath": "/{COIN}/api/contract_unstakes",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/collectibles",
+    "type": "list",
+    "apiPath": "/{COIN}/api/collectibles",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/rich_list/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/rich_list/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/governance",
+    "type": "composed",
+    "apiPath": null,
+    "composed": true,
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/anchors",
+    "type": "list",
+    "apiPath": "/{COIN}/api/anchors",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/anchor/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/anchor/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/checkpoints",
+    "type": "list",
+    "apiPath": "/{COIN}/api/checkpoints",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/checkpoint/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/checkpoint/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/price_snapshots",
+    "type": "list",
+    "apiPath": "/{COIN}/api/price_snapshots",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/capability_snapshots",
+    "type": "list",
+    "apiPath": "/{COIN}/api/capability_snapshots",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/contract_delegations",
+    "type": "list",
+    "apiPath": "/{COIN}/api/contract_delegations",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/vote_delegations",
+    "type": "list",
+    "apiPath": "/{COIN}/api/vote_delegations",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/attest_validator_stats",
+    "type": "list",
+    "apiPath": "/{COIN}/api/attest_validator_stats",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/reorgs",
+    "type": "list",
+    "apiPath": "/{COIN}/api/reorgs",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/slash_proposals",
+    "type": "list",
+    "apiPath": "/{COIN}/api/slash_proposals",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/coinpays",
+    "type": "list",
+    "apiPath": "/{COIN}/api/coinpays",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/coinpay_obligations",
+    "type": "list",
+    "apiPath": "/{COIN}/api/coinpay_obligations",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/coinpay_expires",
+    "type": "list",
+    "apiPath": "/{COIN}/api/coinpay_expires",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/cross_chain_matches",
+    "type": "list",
+    "apiPath": "/{COIN}/api/cross_chain_matches",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/cross_chain_settlements",
+    "type": "list",
+    "apiPath": "/{COIN}/api/cross_chain_settlements",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/rewards",
+    "type": "list",
+    "apiPath": "/{COIN}/api/rewards",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/delegations",
+    "type": "list",
+    "apiPath": "/{COIN}/api/delegations",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/full_node_verifications",
+    "type": "list",
+    "apiPath": "/{COIN}/api/full_node_verifications",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/unstakes",
+    "type": "list",
+    "apiPath": "/{COIN}/api/unstakes",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/delegation_revocations",
+    "type": "list",
+    "apiPath": "/{COIN}/api/delegation_revocations",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/collects",
+    "type": "list",
+    "apiPath": "/{COIN}/api/collects",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/slash_events",
+    "type": "list",
+    "apiPath": "/{COIN}/api/slash_events",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/capability_slash_events",
+    "type": "list",
+    "apiPath": "/{COIN}/api/capability_slash_events",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/oracle_prices",
+    "type": "list",
+    "apiPath": "/{COIN}/api/oracle_prices",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/validator_capabilities",
+    "type": "list",
+    "apiPath": "/{COIN}/api/validator_capabilities",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/governance_proposals",
+    "type": "list",
+    "apiPath": "/{COIN}/api/governance_proposals",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/governance_votes",
+    "type": "list",
+    "apiPath": "/{COIN}/api/governance_votes",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/peers",
+    "type": "list",
+    "apiPath": "/{COIN}/api/peers",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/consensus_state",
+    "type": "list",
+    "apiPath": "/{COIN}/api/consensus_state",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/configs",
+    "type": "list",
+    "apiPath": "/{COIN}/api/configs",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/telemetry_pings",
+    "type": "list",
+    "apiPath": "/{COIN}/api/telemetry_pings",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/attestations",
+    "type": "list",
+    "apiPath": "/{COIN}/api/attestations",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/attestation/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/attestation/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/bet_feeds",
+    "type": "list",
+    "apiPath": "/{COIN}/api/bet_feeds",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/bets",
+    "type": "list",
+    "apiPath": "/{COIN}/api/bets",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/bet_feed/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/bet_feed/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/oracle/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/oracle/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/polls",
+    "type": "list",
+    "apiPath": "/{COIN}/api/polls",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/poll/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/poll/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/votes",
+    "type": "list",
+    "apiPath": "/{COIN}/api/votes",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/xcalls",
+    "type": "list",
+    "apiPath": "/{COIN}/api/xcalls",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/xcall/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/xcall/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/sends",
+    "type": "list",
+    "apiPath": "/{COIN}/api/sends",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/sleeps",
+    "type": "list",
+    "apiPath": "/{COIN}/api/sleeps",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/swaps",
+    "type": "list",
+    "apiPath": "/{COIN}/api/swaps",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/swap_matches",
+    "type": "list",
+    "apiPath": "/{COIN}/api/swap_matches",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/sweeps",
+    "type": "list",
+    "apiPath": "/{COIN}/api/sweeps",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}",
+    "type": "redirect",
+    "apiPath": null,
+    "status": "old"
+  },
+  {
+    "path": "/{COIN}/blocks",
+    "type": "list",
+    "apiPath": "/{COIN}/api/blocks",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/search",
+    "type": "core",
+    "apiPath": "/{COIN}/api/search/{QUERY}",
+    "status": "old"
+  },
+  {
+    "path": "/{COIN}/tokens",
+    "type": "list",
+    "apiPath": "/{COIN}/api/tokens",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/terms",
+    "type": "static",
+    "apiPath": null,
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/mempool",
+    "type": "composed",
+    "apiPath": null,
+    "composed": true,
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/address/{QUERY}",
+    "type": "core",
+    "apiPath": "/{COIN}/api/address/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/action/{QUERY}",
+    "type": "core",
+    "apiPath": "/{COIN}/api/action/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/block/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/block/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/dispenser/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/action/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/market/{QUERY}",
+    "type": "detail",
+    "apiPath": "/{COIN}/api/market/{TICK1}/{TICK2}",
+    "status": "old"
+  },
+  {
+    "path": "/{COIN}/token/{QUERY}",
+    "type": "core",
+    "apiPath": "/{COIN}/api/token/{QUERY}",
+    "status": "new"
+  },
+  {
+    "path": "/{COIN}/transaction/{QUERY}",
+    "type": "redirect",
+    "apiPath": null,
+    "status": "old"
+  }
+]

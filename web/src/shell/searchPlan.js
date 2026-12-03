@@ -8,6 +8,10 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { DATA_MENU } from './dataMenu.js';
+import { navIcon } from './navIcons.js';
+import { TASK_MENUS } from './taskMenus.js';
+
 export const SEARCH_TYPES = Object.freeze({
     addresses: 'address',
     broadcasts: 'broadcast',
@@ -15,6 +19,40 @@ export const SEARCH_TYPES = Object.freeze({
     tokens: 'token',
     transactions: 'transaction',
 });
+
+const PAGE_SEARCH_LIMIT = 6;
+const PAGE_GROUPS = new Map(TASK_MENUS.flatMap((menu) => (
+    menu.columns.flat().map((group) => [group, menu.label])
+)));
+const SEARCH_PAGES = Object.freeze([
+    {
+        ...DATA_MENU.history,
+        group: DATA_MENU.history.label,
+        menu: PAGE_GROUPS.get(DATA_MENU.history.label),
+    },
+    {
+        label: 'API',
+        path: 'api',
+        icon: navIcon('API'),
+        group: 'API',
+        menu: PAGE_GROUPS.get('API'),
+        root: true,
+    },
+    ...DATA_MENU.groups.flatMap((group) => group.items.map((item) => ({
+        ...item,
+        group: group.label,
+        menu: PAGE_GROUPS.get(group.label),
+    }))),
+]);
+
+export function matchingPages(query) {
+    const needle = String(query ?? '').trim().toLowerCase();
+    if (needle.length < 2) return [];
+
+    return SEARCH_PAGES
+        .filter(({ label }) => label.toLowerCase().includes(needle))
+        .slice(0, PAGE_SEARCH_LIMIT);
+}
 
 export function typedSearchReads(results) {
     const reads = [];

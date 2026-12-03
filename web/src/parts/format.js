@@ -36,26 +36,35 @@ function relativeTime(ts, now) {
     return `${Math.round(seconds / 86400)} days ago`;
 }
 
+function finiteTimestamp(ts) {
+    if (!ts) return null;
+    const value = Number(ts);
+    return Number.isFinite(value) ? value : null;
+}
+
 export function ago(ts, now = Math.floor(Date.now() / 1000)) {
-    if (!ts) return DASH;
-    return formatTime(ts, getPreference('time'), now);
+    const value = finiteTimestamp(ts);
+    if (value === null) return DASH;
+    return formatTime(value, getPreference('time'), now);
 }
 
 export function date(ts) {
-    if (!ts) return DASH;
-    return new Date(Number(ts) * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+    const value = finiteTimestamp(ts);
+    if (value === null) return DASH;
+    return new Date(value * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 }
 
 export function formatTime(ts, style, now = Math.floor(Date.now() / 1000)) {
-    if (!ts) return DASH;
+    const timestamp = finiteTimestamp(ts);
+    if (timestamp === null) return DASH;
     if (style === 'local') {
-        const value = new Date(Number(ts) * 1000);
+        const value = new Date(timestamp * 1000);
         const pad = (part) => String(part).padStart(2, '0');
         return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} `
             + `${pad(value.getHours())}:${pad(value.getMinutes())}`;
     }
-    if (style === 'utc') return date(ts);
-    return relativeTime(ts, now);
+    if (style === 'utc') return date(timestamp);
+    return relativeTime(timestamp, now);
 }
 
 export function short(v, head = 6, tail = 4) {

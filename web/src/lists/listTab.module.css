@@ -1,0 +1,132 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+.listPanel {
+    padding: 0;
+    overflow: hidden;
+}
+
+.panelTop {
+    display: none;
+}
+
+.pagingBar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--xc-space-3);
+    padding: 8px 16px;
+}
+
+.panelTop + .pagingBar {
+    border-bottom: 1px solid var(--xc-border);
+}
+
+.tableWrapper + .pagingBar {
+    border-top: 1px solid var(--xc-border);
+}
+
+.tableWrapper th:first-child,
+.tableWrapper td:first-child {
+    padding-left: 16px;
+}
+
+.tableWrapper th:last-child,
+.tableWrapper td:last-child {
+    padding-right: 16px;
+}
+
+.listPanel > [role=status],
+.listPanel > [role=alert],
+.listPanel > :not(.panelTop):not(.pagingBar):not(.tableWrapper) {
+    margin: 16px;
+}
+
+.pagingEmpty {
+    grid-column: 1;
+}
+
+.pager {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--xc-space-2);
+    justify-self: center;
+}
+
+.pagerButtons {
+    display: flex;
+    gap: var(--xc-space-1);
+}
+
+.pageButton {
+    --xc-button-height: 32px;
+    --xc-button-hover-border: transparent;
+    --xc-icon-size: 22px;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    border-color: transparent;
+    border-radius: var(--xc-radius-md);
+    background: transparent;
+    box-shadow: none;
+}
+
+.pageButton svg {
+    width: 22px;
+    height: 22px;
+}
+
+.pageButton:hover:not(:disabled),
+.pageButton:focus-visible {
+    background-color: var(--xc-bg-muted);
+}
+
+.pageButton:disabled {
+    background: transparent;
+    opacity: 0.55;
+}
+
+.pageText,
+.results {
+    white-space: nowrap;
+}
+
+.results {
+    grid-column: 3;
+    justify-self: end;
+    color: var(--xc-text-muted);
+    text-align: right;
+}
+
+.tableWrapper[aria-busy='true'] {
+    opacity: 0.6;
+}
+
+@media (max-width: 719px) {
+    .pagingBar {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        row-gap: var(--xc-space-2);
+    }
+
+    .pagingEmpty {
+        display: none;
+    }
+
+    .pager,
+    .results {
+        grid-column: 1;
+        justify-self: center;
+    }
+
+    .results {
+        text-align: center;
+    }
+}

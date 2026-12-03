@@ -10,9 +10,9 @@
 
 import { btcCoin, isCoin, networkOf } from '../ap\x69/networks.js';
 import { DATA_MENU } from './dataMenu.js';
+import { TASK_MENUS } from './taskMenus.js';
 
-export const NAV_ITEMS = Object.freeze([
-    Object.freeze({ label: 'Home', path: null }),
+const PHONE_NAV_ITEMS = Object.freeze([
     Object.freeze({ label: 'Tokens', path: 'tokens' }),
     Object.freeze({ label: 'Actions', path: 'actions' }),
     Object.freeze({ label: 'Markets', path: 'markets' }),
@@ -31,39 +31,82 @@ export function menuCoin({ coin, network, preferredCoin }) {
     return btcCoin(network);
 }
 
-function legacyHref(base, coin, path) {
-    return `${base}/${coin}/${path}`;
+function localHref(coin, path) {
+    return `/${coin}/${path}`;
 }
 
-export function menuLinks({ legacyBase, coin, network, preferredCoin }) {
+function freezeItem(item, coin) {
+    return Object.freeze({
+        label: item.label,
+        href: localHref(coin, item.path),
+    });
+}
+
+function taskMenus({ coin, history, groups, api }) {
+    const groupByLabel = new Map(groups.map((group) => [group.label, group]));
+    const sourceGroupByLabel = new Map(DATA_MENU.groups.map((group) => [group.label, group]));
+
+    function resolveGroup(label) {
+        if (label === history.label) {
+            return Object.freeze({ label, single: true, items: Object.freeze([history]) });
+        }
+        if (label === api.label) {
+            return Object.freeze({ label, single: true, items: Object.freeze([api]) });
+        }
+        return groupByLabel.get(label);
+    }
+
+    function resolveFeatured(featured) {
+        if (featured.group === api.label) {
+            return Object.freeze({ ...api, note: featured.note });
+        }
+        const sourceGroup = sourceGroupByLabel.get(featured.group);
+        const sourceItem = sourceGroup.items.find(({ label }) => label === featured.item);
+        return Object.freeze({
+            label: featured.label ?? sourceItem.label,
+            href: localHref(coin, sourceItem.path),
+            note: featured.note,
+        });
+    }
+
+    return Object.freeze(TASK_MENUS.map((menu) => Object.freeze({
+        key: menu.key,
+        label: menu.label,
+        featured: Object.freeze(menu.featured.map(resolveFeatured)),
+        columns: Object.freeze(menu.columns.map((column) => Object.freeze(
+            column.map(resolveGroup),
+        ))),
+    })));
+}
+
+export function menuLinks({ coin, network, preferredCoin }) {
     const selectedCoin = menuCoin({ coin, network, preferredCoin });
     if (selectedCoin === null) {
         return null;
     }
 
-    const base = legacyBase.replace(/\/$/, '');
     const homeNetwork = isCoin(coin) ? networkOf(coin) : network;
-    const nav = Object.freeze(
-        NAV_ITEMS.map(({ label, path }) => Object.freeze({
-            label,
-            href: path === null
-                ? `/${homeNetwork}`
-                : legacyHref(base, selectedCoin, path),
-        })),
+    const home = `/${homeNetwork}`;
+    const phoneNav = Object.freeze(
+        PHONE_NAV_ITEMS.map((item) => freezeItem(item, selectedCoin)),
     );
-    const history = Object.freeze({
-        label: DATA_MENU.history.label,
-        href: legacyHref(base, selectedCoin, DATA_MENU.history.path),
-    });
+    const history = freezeItem(DATA_MENU.history, selectedCoin);
     const groups = Object.freeze(DATA_MENU.groups.map(({ label, items }) => Object.freeze({
         label,
-        items: Object.freeze(items.map((item) => Object.freeze({
-            label: item.label,
-            href: legacyHref(base, selectedCoin, item.path),
-        }))),
+        items: Object.freeze(items.map((item) => freezeItem(item, selectedCoin))),
     })));
-    const api = Object.freeze({ label: 'API', href: `${base}/api` });
-    const about = Object.freeze({ label: 'About', href: `${base}/about` });
+    const api = Object.freeze({ label: 'API', href: '/api' });
+    const about = Object.freeze({ label: 'About', href: '/about' });
+    const menus = taskMenus({ coin: selectedCoin, history, groups, api });
 
-    return Object.freeze({ nav, history, groups, api, about });
+    return Object.freeze({
+        home,
+        nav: Object.freeze([]),
+        menus,
+        phoneNav,
+        history,
+        groups,
+        api,
+        about,
+    });
 }

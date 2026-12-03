@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Header } from '../../src/shell/Header.jsx';
 import layoutStyles from '../../src/shell/layout.module.css';
@@ -32,10 +32,12 @@ describe('header brand', () => {
         expect(brand.parentElement.classList.contains(styles.headerInner)).toBe(true);
     });
 
-    it('keeps the network switch and language label', () => {
+    it('keeps the network choice in settings without a language label', () => {
         render(<Header network="testnet" navigate={vi.fn()} />);
 
-        expect(screen.getByRole('radiogroup', { name: 'Network' })).toBeTruthy();
-        expect(screen.getByText('EN')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        const settings = within(screen.getByRole('dialog', { name: 'Settings' }));
+        expect(settings.getByRole('combobox', { name: 'Network' })).toBeTruthy();
+        expect(screen.queryByText('EN')).toBeNull();
     });
 });

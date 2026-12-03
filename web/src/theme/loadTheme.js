@@ -12,6 +12,24 @@ import { validateTheme } from '#theme-format';
 
 export const THEME_STORAGE_KEY = 'xchain-explorer.theme';
 const DARK_QUERY = '(prefers-color-scheme: dark)';
+const COLOR_PREFERENCES = new Set(['light', 'dark', 'system']);
+
+let defaultPalette = null;
+let activeMediaSubscription = null;
+
+function configuredThemeSource(config) {
+  const file = config?.theme?.file;
+  if (typeof file === 'string' && /^\/(?!\/)/.test(file) && !file.includes(':')) {
+    return { kind: 'file', path: file };
+  }
+
+  const defaultId = config?.theme?.default;
+  if (typeof defaultId === 'string' && defaultId.length > 0) {
+    return { kind: 'id', id: defaultId, remember: false };
+  }
+
+  return null;
+}
 
 export function pickThemeSource({ search, indexIds, storedId, config }) {
   const requestedId = new URLSearchParams(search).get('theme');
@@ -24,17 +42,7 @@ export function pickThemeSource({ search, indexIds, storedId, config }) {
     return { kind: 'id', id: storedId, remember: false };
   }
 
-  const file = config?.theme?.file;
-  if (typeof file === 'string' && /^\/(?!\/)/.test(file) && !file.includes(':')) {
-    return { kind: 'file', path: file };
-  }
-
-  const defaultId = config?.theme?.default;
-  if (typeof defaultId === 'string' && defaultId.length > 0) {
-    return { kind: 'id', id: defaultId, remember: false };
-  }
-
-  return null;
+  return configuredThemeSource(config);
 }
 
 export function colorMode(matchMedia) {
@@ -114,6 +122,21 @@ function sourcePath(source) {
   return `/themes/${encodeURIComponent(source.id)}.json`;
 }
 
+function removeInlineThemeTokens(root) {
+  const names = [];
+  for (let index = 0; index < (root.style?.length ?? 0); index += 1) {
+    names.push(root.style.item(index));
+  }
+  for (const name of names) {
+    if (name?.startsWith('--xc-')) root.style.removeProperty(name);
+  }
+}
+
+function disposeActiveMedia() {
+  activeMediaSubscription?.dispose();
+  activeMediaSubscription = null;
+}
+
 function runtime(options) {
   const view = options.window ?? globalThis.window;
   let storage = options.storage;
@@ -166,42 +189,146 @@ function mediaSubscription(matchMedia, apply) {
   };
 }
 
+function applyLoadedTheme(theme, mode, env, source) {
+  const apply = (nextMode) => {
+    const result = applyThemeTokens(env.root, theme, nextMode, env.validate);
+    if (!result.applied) warn(env.warn, 'Theme validation failed', result.errors);
+    return result;
+  };
+
+  if (mode !== 'system') {
+    return { ...apply(mode), source, dispose() {} };
+  }
+
+  const media = mediaSubscription(env.matchMedia, apply);
+  activeMediaSubscription = media;
+  const result = apply(media.mode);
+  if (!result.applied) {
+    media.dispose();
+    if (activeMediaSubscription === media) activeMediaSubscription = null;
+    return { ...result, source, dispose() {} };
+  }
+
+  return {
+    ...result,
+    source,
+    dispose() {
+      media.dispose();
+      if (activeMediaSubscription === media) activeMediaSubscription = null;
+    },
+  };
+}
+
+async function fetchTheme(source, env) {
+  try {
+    return await fetchJson(env.fetch, sourcePath(source));
+  } catch (error) {
+    warn(env.warn, `Theme ${sourcePath(source)} could not be loaded`, error);
+    return null;
+  }
+}
+
+async function loadDefaultPalette(config, env) {
+  const source = configuredThemeSource(config);
+  if (!source) return null;
+
+  const theme = await fetchTheme(source, env);
+  if (!theme) return null;
+  defaultPalette = { path: sourcePath(source), source, theme };
+  return defaultPalette;
+}
+
+function cachedDefaultPalette(config) {
+  const source = configuredThemeSource(config);
+  if (!source || defaultPalette?.path !== sourcePath(source)) return null;
+  return defaultPalette;
+}
+
+function applyDefaultPreference(value, config, env) {
+  const cached = cachedDefaultPalette(config);
+  if (cached) return applyLoadedTheme(cached.theme, value, env, cached.source);
+
+  if (!configuredThemeSource(config)) {
+    const applyMode = (mode) => {
+      env.root.setAttribute('data-xc-theme', mode);
+      return { applied: true, count: 0, dispose() {} };
+    };
+    if (value !== 'system') return applyMode(value);
+
+    const media = mediaSubscription(env.matchMedia, applyMode);
+    activeMediaSubscription = media;
+    const result = applyMode(media.mode);
+    return {
+      ...result,
+      dispose() {
+        media.dispose();
+        if (activeMediaSubscription === media) activeMediaSubscription = null;
+      },
+    };
+  }
+
+  return loadDefaultPalette(config, env).then((loaded) => (
+    loaded
+      ? applyLoadedTheme(loaded.theme, value, env, loaded.source)
+      : { applied: false, dispose() {} }
+  ));
+}
+
+export function applyColorPreference(value, config = {}, options = {}) {
+  const env = runtime(options);
+  disposeActiveMedia();
+  if (!env.root || typeof env.fetch !== 'function') {
+    warn(env.warn, 'Theme could not be loaded: browser runtime is unavailable');
+    return { applied: false, dispose() {} };
+  }
+
+  removeInlineThemeTokens(env.root);
+  if (COLOR_PREFERENCES.has(value)) {
+    return applyDefaultPreference(value, config, env);
+  }
+
+  return loadIndex(env.fetch, env.warn).then(async (ids) => {
+    if (!ids.has(value)) return { applied: false, dispose() {} };
+    const source = { kind: 'id', id: value, remember: false };
+    const theme = await fetchTheme(source, env);
+    return theme
+      ? applyLoadedTheme(theme, 'system', env, source)
+      : { applied: false, source, dispose() {} };
+  });
+}
+
 export async function loadTheme(config = {}, options = {}) {
   const env = runtime(options);
+  disposeActiveMedia();
   if (typeof env.fetch !== 'function' || !env.root) {
     warn(env.warn, 'Theme could not be loaded: browser runtime is unavailable');
     return { applied: false, dispose() {} };
   }
 
   const ids = await loadIndex(env.fetch, env.warn);
+  const storedId = readStoredId(env.storage);
   const source = pickThemeSource({
     search: env.search,
     indexIds: ids,
-    storedId: readStoredId(env.storage),
+    storedId,
     config,
   });
   if (!source) return { applied: false, dispose() {} };
 
-  let theme;
-  try {
-    theme = await fetchJson(env.fetch, sourcePath(source));
-  } catch (error) {
-    warn(env.warn, `Theme ${sourcePath(source)} could not be loaded`, error);
-    return { applied: false, source, dispose() {} };
+  const theme = await fetchTheme(source, env);
+  if (!theme) return { applied: false, source, dispose() {} };
+
+  const configuredSource = configuredThemeSource(config);
+  if (configuredSource && sourcePath(source) === sourcePath(configuredSource)) {
+    defaultPalette = { path: sourcePath(source), source, theme };
   }
 
-  let latest;
-  const apply = (mode) => {
-    latest = applyThemeTokens(env.root, theme, mode, env.validate);
-    if (!latest.applied) warn(env.warn, 'Theme validation failed', latest.errors);
-    return latest;
-  };
-  const media = mediaSubscription(env.matchMedia, apply);
-  latest = apply(media.mode);
-  if (!latest.applied) {
-    media.dispose();
-    return { ...latest, source, dispose() {} };
-  }
-  if (source.remember) rememberId(env.storage, source.id);
-  return { ...latest, source, dispose: media.dispose };
+  const requestedId = new URLSearchParams(env.search).get('theme');
+  const mode = !ids.has(requestedId) && COLOR_PREFERENCES.has(storedId)
+    ? storedId
+    : 'system';
+  removeInlineThemeTokens(env.root);
+  const result = applyLoadedTheme(theme, mode, env, source);
+  if (result.applied && source.remember) rememberId(env.storage, source.id);
+  return result;
 }

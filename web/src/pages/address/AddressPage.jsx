@@ -47,14 +47,25 @@ function chainId(coin) {
 }
 
 function balanceRows(rows, coin) {
-    return rows.map((balance) => [
-        <span className={styles.token} key="token">
-            <AssetMark chainId={chainId(coin)} tick={balance.tick} size="sm" />
-            <a href={`/${coin}/token/${encodeURIComponent(balance.tick)}`}>{balance.tick}</a>
-        </span>,
-        amt(balance.amount, balance.decimals),
-        `${shareOfSupply(balance.amount, balance.supply)}%`,
-    ]);
+    return rows.map((balance) => {
+        const share = `${shareOfSupply(balance.amount, balance.supply)}%`;
+        return [
+            <span className={styles.token} key="token">
+                <AssetMark chainId={chainId(coin)} tick={balance.tick} size="sm" />
+                <a
+                    href={`/${coin}/token/${encodeURIComponent(balance.tick)}`}
+                    title={balance.tick}
+                >
+                    {balance.tick}
+                </a>
+            </span>,
+            <span className={styles.amount} key="amount">
+                {amt(balance.amount, balance.decimals)}
+                <span className={styles.phoneLine}>Share: {share}</span>
+            </span>,
+            share,
+        ];
+    });
 }
 
 export function BalancesPanel({ balances, coin, id, labelledBy }) {
@@ -63,7 +74,7 @@ export function BalancesPanel({ balances, coin, id, labelledBy }) {
     return (
         <Panel id={id} labelledBy={labelledBy} headLeft="Token balances" headRight={`${int(total)} tokens`}>
             <DataTable
-                className={styles.balanceTable}
+                className={`${styles.fixedLayout} ${styles.balanceTable}`}
                 columns={[
                     { label: 'Token' },
                     { label: 'Amount', numeric: true },

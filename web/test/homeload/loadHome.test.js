@@ -12,7 +12,7 @@
  *
  ********************************************************************/
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { createApiClient } from '../../src/api/client.js';
 import { loadHome } from '../../src/pages/home/loadHome.js';
@@ -24,11 +24,9 @@ const COINS = ['TBTC', 'TDOGE', 'TLTC'];
 const EXPECTED_URLS = [
     ...COINS.flatMap((coin) => [
         `/${coin}/api/network`,
-        `/${coin}/api/blocks?limit=8`,
-        `/${coin}/api/actions?limit=1`,
-        `/${coin}/api/sends?limit=8`,
-        `/${coin}/api/mints?limit=8`,
-        `/${coin}/api/issues?limit=8`,
+        `/${coin}/api/blocks?limit=25`,
+        `/${coin}/api/history?limit=25`,
+        `/${coin}/api/actions?limit=25`,
     ]),
     '/TBTC/api/token/XCHAIN',
 ];
@@ -38,7 +36,22 @@ function bodyFor(url, rowCount = 2) {
         return { totals: { tokens: 3 } };
     }
     if (url.includes('/api/actions?')) {
-        return { total: 10, data: Array.from({ length: rowCount }, (_, id) => ({ id })) };
+        return {
+            total: 10,
+            data: Array.from({ length: rowCount }, (_, action_index) => ({
+                action_index,
+                source: `sender-${action_index}`,
+            })),
+        };
+    }
+    if (url.includes('/api/history?')) {
+        return {
+            data: Array.from({ length: rowCount }, (_, action_index) => ({
+                action: 'SEND',
+                action_index,
+                details: { destination: `destination-${action_index}`, tick: 'XCHAIN' },
+            })),
+        };
     }
     if (url.includes('/api/token/')) {
         return { market: { price: '1', floor: '0.5' } };
@@ -53,11 +66,13 @@ async function run(rowCount = 2, respond = (url) => ({ body: bodyFor(url, rowCou
     return { counter, result };
 }
 
+afterEach(() => localStorage.clear());
+
 describe('loadHome', () => {
-    it('performs the exact 19-read testnet plan', async () => {
+    it('performs the exact 13-read testnet plan', async () => {
         const { counter, result } = await run();
 
-        expect(counter.count()).toBe(19);
+        expect(counter.count()).toBe(13);
         expect(counter.urls()).toEqual(EXPECTED_URLS);
         expect(result.chains.map(({ coin }) => coin)).toEqual(COINS);
         expect(result.chains[0]).toMatchObject({
@@ -66,19 +81,26 @@ describe('loadHome', () => {
             actionsTotal: 10,
         });
         expect(result.chains[0].blocks).toHaveLength(2);
-        expect(result.chains[0].latest).toHaveLength(6);
+        expect(result.chains[0].latest).toEqual([
+            expect.objectContaining({ source: 'sender-0', destination: 'destination-0' }),
+            expect.objectContaining({ source: 'sender-1', destination: 'destination-1' }),
+        ]);
         expect(result.xchain).toMatchObject({ ok: true });
     });
 
-    it('keeps the request plan constant for two or eight list rows', async () => {
-        const small = await run(2);
-        const large = await run(8);
+    it('keeps the request plan constant for 25 or 100 list rows', async () => {
+        localStorage.setItem('xchain-explorer.pref.rows', '25');
+        const small = await run(25);
+        localStorage.setItem('xchain-explorer.pref.rows', '100');
+        const large = await run(100);
 
         expect(small.counter.urls()).toEqual(EXPECTED_URLS);
-        expect(large.counter.urls()).toEqual(EXPECTED_URLS);
+        expect(large.counter.urls().filter((url) => url.includes('?')))
+            .toEqual(EXPECTED_URLS.filter((url) => url.includes('?'))
+                .map((url) => url.replace('limit=25', 'limit=100')));
         expect(checkPageLoad({
             page: 'Home',
-            expected: 19,
+            expected: 13,
             small: small.counter.urls(),
             large: large.counter.urls(),
         })).toEqual([]);
@@ -86,12 +108,13 @@ describe('loadHome', () => {
 
     it('isolates a twice-failed TDOGE blocks read', async () => {
         const { counter, result } = await run(2, (url) => (
-            url === '/TDOGE/api/blocks?limit=8'
+            url === '/TDOGE/api/blocks?limit=25'
                 ? { status: 500, body: { error: 'failed' } }
                 : { body: bodyFor(url) }
         ));
 
-        expect(counter.urls().filter((url) => url === '/TDOGE/api/blocks?limit=8')).toHaveLength(2);
+        expect(counter.urls().filter((url) => url === '/TDOGE/api/blocks?limit=25'))
+            .toHaveLength(2);
         expect(result.chains.map(({ coin, ok }) => ({ coin, ok }))).toEqual([
             { coin: 'TBTC', ok: true },
             { coin: 'TDOGE', ok: false },

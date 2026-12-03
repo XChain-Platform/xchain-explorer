@@ -22,9 +22,11 @@ function RouteView(props) {
 }
 
 const routes = {
+    action: RouteView,
     address: RouteView,
     home: RouteView,
     search: RouteView,
+    static: RouteView,
     token: RouteView,
     tx: RouteView,
 };
@@ -75,13 +77,47 @@ describe('Router', () => {
         });
     });
 
+    it.each(['about', 'api', 'privacy', 'terms'])(
+        'renders the top-level %s route',
+        (staticPath) => {
+            open(`/${staticPath}`);
+            expect(renderedRoute()).toMatchObject({ page: 'static', staticPath });
+        },
+    );
+
     it.each([
+        [
+            'about',
+            'p',
+            /is an open source token platform for any blockchain/,
+        ],
+        ['privacy', 'h2', 'Privacy Policy'],
+        ['terms', 'h2', 'Terms of Use'],
+    ])('renders the %s static page content', (staticPath, selector, text) => {
+        window.history.replaceState(null, '', `/${staticPath}`);
+        render(<Router config={config} />);
+
+        expect(screen.getByText(text, { selector })).toBeTruthy();
+    });
+
+    it.each([
+        ['action', '567'],
         ['token', 'VELVETDUCK'],
         ['address', 'tb1qexample'],
         ['tx', 'abc123'],
     ])('renders a coin %s route', (page, id) => {
         open(`/TDOGE/${page}/${id}`);
         expect(renderedRoute()).toMatchObject({ page, id, coin: 'TDOGE', network: 'testnet' });
+    });
+
+    it('renders the coin Terms route', () => {
+        open('/TDOGE/terms');
+        expect(renderedRoute()).toMatchObject({
+            page: 'static',
+            staticPath: 'terms',
+            coin: 'TDOGE',
+            network: 'testnet',
+        });
     });
 
     it.each([
@@ -104,20 +140,6 @@ describe('Router', () => {
             );
         });
     });
-
-    it.each(['/about', '/api', '/privacy', '/terms'])(
-        'replaces the old top-level page %s',
-        async (pathname) => {
-            const replaceLocation = vi.fn();
-            open(pathname, { replaceLocation });
-
-            await waitFor(() => {
-                expect(replaceLocation).toHaveBeenCalledWith(
-                    `https://explorer.xchain.io${pathname}`,
-                );
-            });
-        },
-    );
 
     it('does not replace an old page when legacyBase is the current origin', () => {
         const replaceLocation = vi.fn();

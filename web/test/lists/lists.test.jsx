@@ -194,7 +194,7 @@ describe('ListTab', () => {
                 tab={{ key: 'holders', label: 'Holders', endpoint: 'tokenHolders' }}
             />,
         );
-        expect(screen.getByText('0 records')).toBeTruthy();
+        expect(screen.queryByText('0 results')).toBeNull();
         expect(screen.getByRole('status').getAttribute('data-xc-empty-state')).toBe('');
         expect(client.read).not.toHaveBeenCalled();
     });
@@ -214,10 +214,10 @@ describe('ListTab', () => {
 
         await screen.findByText('A');
         expect(client.read).toHaveBeenNthCalledWith(1, 'tokenHolders', params, { query: { limit: 25 } });
-        expect(screen.getByText('26 records')).toBeTruthy();
+        expect(screen.getAllByText('26 results')).toHaveLength(2);
         expect(screen.getByRole('columnheader', { name: 'Estimated Value' })).toBeTruthy();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+        fireEvent.click(screen.getAllByRole('button', { name: 'Next' })[0]);
         await screen.findByText('B');
         expect(client.read).toHaveBeenNthCalledWith(
             2,
@@ -225,7 +225,7 @@ describe('ListTab', () => {
             params,
             { query: { limit: 25, page: 2 } },
         );
-        expect(screen.getByText('Page 2 of 2')).toBeTruthy();
+        expect(screen.getAllByText('Page 2 of 2')).toHaveLength(2);
     });
 
     it('reuses an unpaged Bridge transfers response', () => {
@@ -245,7 +245,7 @@ describe('ListTab', () => {
                 }}
             />,
         );
-        expect(screen.getByText('1 record')).toBeTruthy();
+        expect(screen.getAllByText('1 result')).toHaveLength(2);
         expect(screen.getByText('bridged')).toBeTruthy();
         expect(client.read).not.toHaveBeenCalled();
         expect(screen.queryByRole('navigation', { name: 'List pages' })).toBeNull();

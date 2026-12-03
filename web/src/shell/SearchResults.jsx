@@ -13,9 +13,11 @@ import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 import { apiClient } from '../api/client.js';
 import { fanout } from '../api/fanout.js';
-import { NETWORK_COINS, networkOf } from '../api/networks.js';
+import { btcCoin, NETWORK_COINS, networkOf } from '../api/networks.js';
 import { PageState } from './PageState.jsx';
-import { searchMatches, singleMatch, typedSearchReads } from './searchPlan.js';
+import {
+    matchingPages, searchMatches, singleMatch, typedSearchReads,
+} from './searchPlan.js';
 import styles from './shell.module.css';
 
 const CHAIN = Object.freeze({
@@ -50,13 +52,18 @@ function rowIdentity(match) {
     return row.action_index;
 }
 
-export function matchHref(match, legacyBase = '') {
+export function matchHref(match) {
     const id = encodeURIComponent(String(rowIdentity(match) ?? ''));
     if (match.type === 'address') return `/${match.coin}/address/${id}`;
     if (match.type === 'token') return `/${match.coin}/token/${id}`;
     if (match.type === 'transaction') return `/${match.coin}/tx/${id}`;
     const page = match.type === 'broadcast' ? 'action' : 'contract';
-    return `${legacyBase.replace(/\/$/, '')}/${match.coin}/${page}/${id}`;
+    return `/${match.coin}/${page}/${id}`;
+}
+
+export function pageMatchHref(page, network) {
+    if (page.root) return `/${page.path}`;
+    return `/${btcCoin(network)}/${page.path}`;
 }
 
 function resultText({ row, type }) {
@@ -104,10 +111,10 @@ export function SearchResults({
     network,
     query,
     client = apiClient,
-    legacyBase = '',
     navigate = replaceWith,
 }) {
     const [state, setState] = useState({ loading: true, matches: [], errors: [], error: null });
+    const pages = matchingPages(query);
 
     useEffect(() => {
         let active = true;
@@ -121,8 +128,8 @@ export function SearchResults({
 
     useEffect(() => {
         const only = singleMatch(state.matches);
-        if (!state.loading && only) navigate(matchHref(only, legacyBase));
-    }, [legacyBase, navigate, state.loading, state.matches]);
+        if (!state.loading && pages.length === 0 && only) navigate(matchHref(only));
+    }, [navigate, pages.length, state.loading, state.matches]);
 
     return (
         <main className={styles.main}>
@@ -132,17 +139,38 @@ export function SearchResults({
                 errors={state.errors}
             >
                 <h1 className={styles.pageTitle}>Search results for “{query}”</h1>
-                {state.matches.length === 0 ? (
+                {pages.length > 0 && (
+                    <section aria-labelledby="page-results-heading">
+                        <h2 id="page-results-heading">Pages</h2>
+                        <ul className={styles.results} aria-label="Page results">
+                            {pages.map((page) => {
+                                const Icon = page.icon;
+                                return (
+                                    <li key={`${page.group}:${page.path}`}>
+                                        <Icon aria-hidden="true" width="20" height="20" />
+                                        <a href={pageMatchHref(page, network)}>
+                                            <span className={styles.resultType}>
+                                                {page.menu}, {page.group}
+                                            </span>
+                                            <strong>{page.label}</strong>
+                                        </a>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
+                )}
+                {pages.length === 0 && state.matches.length === 0 ? (
                     <EmptyState
                         title="No results"
                         body="Try another address, token, transaction, contract or broadcast."
                     />
-                ) : (
+                ) : state.matches.length > 0 && (
                     <ul className={styles.results} aria-label="Search results">
                         {state.matches.map((match, index) => (
                             <li key={`${match.coin}:${match.type}:${rowIdentity(match)}:${index}`}>
                                 <ChainBadge descriptor={chainDescriptor(match.coin)} showName />
-                                <a href={matchHref(match, legacyBase)}>
+                                <a href={matchHref(match)}>
                                     <span className={styles.resultType}>{TYPE_LABELS[match.type]}</span>
                                     <strong>{resultText(match)}</strong>
                                 </a>

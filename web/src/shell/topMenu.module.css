@@ -63,14 +63,14 @@
     width: min(calc(100vw - 2 * var(--xc-space-4)), var(--task-menu-width));
     max-height: calc(100vh - var(--task-menu-top) - 16px);
     overflow: auto;
-    padding: var(--xc-space-4);
+    padding: var(--xc-space-2);
     border: var(--xc-card-border);
     border-radius: var(--xc-card-radius);
     background: var(--xc-card-bg);
     box-shadow: var(--xc-shadow-header-menu);
     display: grid;
     grid-template-columns: 250px minmax(0, 1fr);
-    gap: 18px;
+    gap: var(--xc-space-2);
 }
 
 .startHere {

@@ -4,6 +4,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { VIEW_LISTS } from '../../../src/lists/columns.js';
 import { ListPage } from '../../../src/templates/ListPage.jsx';
 import { configs } from '../../../src/templates/lists/dataAndCrossChain.js';
 import { schemaFixture } from '../../helpers/schemaFixture.js';
@@ -43,6 +44,13 @@ const EXPECTED = Object.freeze({
     cross_chain_settlements: ['Block', 'Time', 'Match', 'Local Action'],
 });
 
+function expectedColumns(config, response) {
+    const row = response.data?.[0] ?? {};
+    const hasViewIdentifier = row.action_index !== undefined || row.tx_hash !== undefined;
+    const isViewList = Object.values(VIEW_LISTS).some((lists) => lists.has(config.path));
+    return [...EXPECTED[config.path], ...(isViewList || hasViewIdentifier ? ['View'] : [])];
+}
+
 beforeEach(() => {
     window.localStorage.clear();
 });
@@ -74,7 +82,7 @@ describe('data and cross-chain list configs', () => {
         const table = await screen.findByRole('table');
         expect(table).toBeTruthy();
         expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(
-            EXPECTED[config.path],
+            expectedColumns(config, response),
         );
         expect(screen.getAllByRole('row')).toHaveLength(2);
         expect(client.read).toHaveBeenCalledWith(

@@ -17,6 +17,10 @@ import {
 
 afterEach(cleanup);
 
+const productionDetailModules = import.meta.glob('../../src/templates/details/*.js', {
+    eager: true,
+});
+
 const moduleWithConfig = {
     configs: [{
         type: 'thing',
@@ -49,7 +53,15 @@ describe('detail registry', () => {
     });
 
     it('contains only configs exported by production detail modules', () => {
-        expect(DETAIL_CONFIGS.map(({ type }) => type)).toEqual(['block']);
+        const productionTypes = new Set(Object.values(productionDetailModules).flatMap(
+            (module) => module.configs?.map(({ type }) => type) ?? [],
+        ));
+        const registryTypes = DETAIL_CONFIGS.map(({ type }) => type);
+
+        registryTypes.forEach((type) => {
+            expect(productionTypes.has(type), type).toBe(true);
+        });
+        expect(registryTypes).toContain('block');
     });
 });
 

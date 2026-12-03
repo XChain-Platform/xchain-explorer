@@ -8,6 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { detailConfig } from '../templates/detailRegistry.js';
 import { listConfig } from '../templates/listRegistry.js';
 
 const NETWORKS = new Set(['mainnet', 'testnet', 'regtest']);
@@ -113,6 +114,23 @@ export function resolveLocation({ pathname, search }, ctx) {
             coin,
             network,
             id: parts[2],
+        };
+    }
+
+    const registeredDetail = ctx.detailConfig ?? detailConfig;
+    const detail = network !== null ? registeredDetail(parts[1]) : null;
+    const queryParts = parts.slice(2);
+    const validDetailLength = parts[1] === 'market'
+        ? queryParts.length === 2
+        : queryParts.length === 1;
+    if (detail && validDetailLength) {
+        return {
+            kind: 'page',
+            page: 'detail',
+            coin,
+            network,
+            type: parts[1],
+            query: queryParts.join('/'),
         };
     }
 

@@ -41,8 +41,6 @@ describe('legacy page inventory', () => {
 
     it('marks exactly the routes resolved to shell pages as new', () => {
         const expectedNewPaths = [
-            '/search',
-            '/{COIN}/search',
             '/{COIN}/token/{QUERY}',
             '/{COIN}/address/{QUERY}',
             '/{COIN}/action/{QUERY}',

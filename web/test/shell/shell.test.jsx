@@ -39,14 +39,17 @@ describe('explorer shell', () => {
             </>,
         );
 
-        expect(screen.getByRole('link', { name: 'XChain Explorer' })).toBeTruthy();
-        expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeTruthy();
-        expect(within(screen.getByRole('navigation', { name: 'Primary navigation' }))
-            .getAllByRole('link').map((link) => link.textContent)).toEqual([
-            'Tokens', 'Actions', 'Markets', 'Validators',
-        ]);
-        expect(screen.getByRole('searchbox')).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
+        const header = within(screen.getByRole('banner'));
+        expect(header.getByRole('link', { name: 'XChain Explorer' })).toBeTruthy();
+        const primary = screen.getByRole('navigation', { name: 'Primary navigation' });
+        expect(within(primary).queryAllByRole('link')).toHaveLength(0);
+        ['Blockchain', 'Trade', 'Network', 'Developers'].forEach((label) => {
+            expect(header.getByRole('button', { name: label }).querySelector('svg'))
+                .toBeTruthy();
+        });
+        expect(header.getByRole('link', { name: 'About' }).querySelector('svg')).toBeTruthy();
+        expect(header.getByRole('searchbox')).toBeTruthy();
+        expect(header.getByRole('button', { name: 'Settings' })).toBeTruthy();
         expect(screen.queryByRole('radiogroup', { name: 'Network' })).toBeNull();
         expect(screen.queryByText('EN')).toBeNull();
         expect(screen.getByText(

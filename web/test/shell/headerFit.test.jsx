@@ -40,7 +40,7 @@ describe('phone header fit', () => {
         ['Blockchain', 'Trade', 'Network', 'Developers'].forEach((label) => {
             expect(screen.getByRole('button', { name: label }).querySelector('svg')).toBeTruthy();
         });
-        expect(screen.getByRole('link', { name: 'About' }).querySelector('svg')).toBeNull();
+        expect(screen.getByRole('link', { name: 'About' }).querySelector('svg')).toBeTruthy();
     });
 
     it('keeps logo, search, gear and icon Menu controls on one ordered row', () => {

@@ -44,14 +44,12 @@ describe('header settings design', () => {
         render(<Header network="testnet" />);
 
         const primary = screen.getByRole('navigation', { name: 'Primary navigation' });
-        ['Tokens', 'Actions', 'Markets', 'Validators'].forEach((label) => {
-            expect(within(primary).getByRole('link', { name: label }).querySelector('svg'))
+        expect(within(primary).queryAllByRole('link')).toHaveLength(0);
+        ['Blockchain', 'Trade', 'Network', 'Developers'].forEach((label) => {
+            expect(screen.getByRole('button', { name: label }).querySelector('svg'))
                 .toBeTruthy();
         });
-        ['Data', 'API', 'About'].forEach((label) => {
-            const role = label === 'Data' ? 'button' : 'link';
-            expect(screen.getByRole(role, { name: label }).querySelector('svg')).toBeTruthy();
-        });
+        expect(screen.getByRole('link', { name: 'About' }).querySelector('svg')).toBeTruthy();
     });
 
     it('uses the stored preferred chain for header links without a page coin', () => {
@@ -62,9 +60,12 @@ describe('header settings design', () => {
         };
         render(<Header network="testnet" storage={storage} />);
 
-        expect(screen.getByRole('link', { name: 'Tokens' }).getAttribute('href')).toBe(
-            '/TDOGE/tokens',
-        );
+        const trigger = screen.getByRole('button', { name: 'Blockchain' });
+        fireEvent.click(trigger);
+        const panel = within(document.getElementById(trigger.getAttribute('aria-controls')));
+        panel.getAllByRole('link', { name: 'Tokens' }).forEach((link) => {
+            expect(link.getAttribute('href')).toBe('/TDOGE/tokens');
+        });
     });
 
     it('opens the phone menu as a full-width dropdown under the header', () => {
@@ -79,14 +80,15 @@ describe('header settings design', () => {
         expect(dropdown.classList.contains(styles.phoneDropdown)).toBe(true);
         expect(dropdown.style.getPropertyValue('--phone-menu-top')).toBe('62px');
         expect(screen.queryByRole('dialog', { name: 'Menu links' })).toBeNull();
-        const headerLinks = [...dropdown.querySelectorAll(
-            `.${styles.phoneNav} > a, .${styles.phoneMeta} > a`,
-        )];
-        expect(headerLinks.map((link) => link.textContent)).toEqual([
-            'Tokens', 'Actions', 'Markets', 'Validators', 'API', 'About',
-        ]);
-        headerLinks.forEach((link) => expect(link.querySelector('svg')).toBeTruthy());
-        expect(within(dropdown).getByRole('heading', { name: 'Data' }).querySelector('svg'))
-            .toBeTruthy();
+        const dropdownQueries = within(dropdown);
+        expect(dropdownQueries.getAllByRole('heading', { level: 2 }).map(
+            (heading) => heading.textContent,
+        )).toEqual(['Blockchain', 'Trade', 'Network', 'Developers']);
+        dropdownQueries.getAllByRole('heading', { level: 2 }).forEach((heading) => {
+            expect(heading.querySelector('svg')).toBeTruthy();
+        });
+        const about = dropdownQueries.getByRole('link', { name: 'About' });
+        expect(about.querySelector('svg')).toBeTruthy();
+        expect(dropdown.lastElementChild.lastElementChild).toBe(about);
     });
 });

@@ -1,0 +1,62 @@
+// Copyright © 2025-2026 Dankest, LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ListPage } from '../../../src/templates/ListPage.jsx';
+import { configs } from '../../../src/templates/lists/tokenLifecycle.js';
+import { schemaFixture } from '../../helpers/schemaFixture.js';
+
+const expectedColumns = Object.freeze({
+    tokens: ['Block', 'Time', 'Token', 'Total Supply', 'Max Supply', 'Max Mint', 'Locks'],
+    collectibles: ['Token', 'Edition', 'Mint', 'Description', 'Owner'],
+    issues: ['Block', 'Time', 'Token', 'Description', 'Max Supply', 'Max Mint', 'Locks'],
+    mints: ['Block', 'Time', 'Source', 'Token', 'Amount', 'Destination'],
+    destroys: ['Block', 'Time', 'Source', 'Token', 'Quantity'],
+    callbacks: ['Block', 'Time', 'Source', 'Token', 'Callback Token', 'Quantity'],
+});
+
+beforeEach(() => {
+    window.localStorage.clear();
+});
+
+afterEach(cleanup);
+
+describe('Token Lifecycle list configs', () => {
+    it('registers every Token Lifecycle Data menu path with shared list cells', () => {
+        expect(configs.map(({ path }) => path)).toEqual(Object.keys(expectedColumns));
+
+        for (const config of configs) {
+            expect(config.endpoint).toBe(config.path);
+            expect(config.title).toBeTruthy();
+            expect(config.icon).toBeTypeOf('object');
+            expect(config.columns.map(({ label }) => label)).toEqual(expectedColumns[config.path]);
+            expect(config.columns.every(({ render: renderCell }) => (
+                typeof renderCell === 'function'
+            ))).toBe(true);
+        }
+    });
+
+    it.each(configs)('renders $path through ListPage with its schema fixture', async (config) => {
+        const fixture = schemaFixture(config.endpoint);
+        const client = { read: vi.fn().mockResolvedValue(fixture) };
+
+        render(
+            <ListPage
+                coin="TBTC"
+                network="testnet"
+                path={config.path}
+                client={client}
+                pageConfig={config}
+            />,
+        );
+
+        expect(screen.getByRole('heading', { name: config.title })).toBeTruthy();
+        const table = await screen.findByRole('table');
+        expect(within(table).getAllByRole('columnheader').map((header) => header.textContent))
+            .toEqual(expectedColumns[config.path]);
+        expect(within(table).getAllByRole('row')).toHaveLength(2);
+        expect(client.read.mock.calls[0][0]).toBe(config.endpoint);
+    });
+});

@@ -8,13 +8,20 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { TransactionPage } from '../../src/pages/tx/TransactionPage.jsx';
+import styles from '../../src/pages/tx/tx.module.css';
 
 const COIN = 'TBTC';
 const HASH = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9';
+const css = readFileSync(
+    resolve(process.cwd(), 'web/src/pages/tx/tx.module.css'),
+    'utf8',
+);
 
 function transactionData(networkFee = undefined) {
     return {
@@ -52,6 +59,16 @@ function transactionData(networkFee = undefined) {
 afterEach(cleanup);
 
 describe('transaction header', () => {
+    it('uses the page font for the title and its tags', () => {
+        render(<TransactionPage coin={COIN} data={transactionData()} now={2} />);
+
+        const heading = screen.getByRole('heading', { name: /^Transaction/ });
+        const titleRule = css.match(/\.txIdentity\s+h1\s*\{([^}]*)\}/)?.[1] || '';
+
+        expect(heading.closest('header')?.classList.contains(styles.txIdentity)).toBe(true);
+        expect(titleRule).toMatch(/font-family:\s*inherit\s*;/);
+    });
+
     it('shows the transaction identity, sheet rows, network fee, and no summary', () => {
         render(<TransactionPage coin={COIN} data={transactionData(1234)} now={2} />);
 

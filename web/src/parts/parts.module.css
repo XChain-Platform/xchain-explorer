@@ -71,6 +71,14 @@
     border-color: var(--xc-text-muted);
 }
 
+.viewButton:hover,
+.viewButton:focus-visible,
+.viewButton:active,
+.headerAction:hover,
+.headerAction:focus-visible {
+    text-decoration: none !important;
+}
+
 .card {
     min-width: 0;
     padding: var(--xc-space-4);

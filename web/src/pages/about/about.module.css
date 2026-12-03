@@ -147,13 +147,17 @@
 }
 
 .button:hover,
-.button:focus-visible {
+.button:focus-visible,
+.button:active {
     background: var(--xc-bg-muted);
+    text-decoration: none !important;
 }
 
 .primaryButton:hover,
-.primaryButton:focus-visible {
+.primaryButton:focus-visible,
+.primaryButton:active {
     filter: brightness(1.08);
+    text-decoration: none !important;
 }
 
 .mainColumn {
@@ -233,8 +237,10 @@
 }
 
 a.tile:hover,
-a.tile:focus-visible {
+a.tile:focus-visible,
+a.tile:active {
     outline: 1px solid var(--xc-accent-text);
+    text-decoration: none !important;
 }
 
 .iconBox {

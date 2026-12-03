@@ -7,19 +7,32 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const source = readFileSync(
+const partsSource = readFileSync(
     resolve(process.cwd(), 'web/src/parts/parts.module.css'),
     'utf8',
 );
+const aboutSource = readFileSync(
+    resolve(process.cwd(), 'web/src/pages/about/about.module.css'),
+    'utf8',
+);
 const selectors = [
-    '.viewButton:hover',
-    '.viewButton:focus-visible',
-    '.viewButton:active',
-    '.headerAction:hover',
-    '.headerAction:focus-visible',
+    ['.viewButton:hover', partsSource],
+    ['.viewButton:focus-visible', partsSource],
+    ['.viewButton:active', partsSource],
+    ['.headerAction:hover', partsSource],
+    ['.headerAction:focus-visible', partsSource],
+    ['.button:hover', aboutSource],
+    ['.button:focus-visible', aboutSource],
+    ['.button:active', aboutSource],
+    ['.primaryButton:hover', aboutSource],
+    ['.primaryButton:focus-visible', aboutSource],
+    ['.primaryButton:active', aboutSource],
+    ['a.tile:hover', aboutSource],
+    ['a.tile:focus-visible', aboutSource],
+    ['a.tile:active', aboutSource],
 ];
 
-function ruleBodies(selector) {
+function ruleBodies(source, selector) {
     const rules = source.matchAll(/([^{}]+)\{([^{}]*)\}/g);
     const bodies = [];
 
@@ -33,7 +46,9 @@ function ruleBodies(selector) {
 }
 
 describe('button-style link decoration', () => {
-    it.each(selectors)('keeps %s text free of underlines', selector => {
-        expect(ruleBodies(selector)).toMatch(/text-decoration:\s*none\s*!important\s*;/);
+    it.each(selectors)('keeps %s text free of underlines', (selector, source) => {
+        expect(ruleBodies(source, selector)).toMatch(
+            /text-decoration:\s*none\s*!important\s*;/,
+        );
     });
 });

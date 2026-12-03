@@ -63,19 +63,32 @@
 
 .pageButton {
     --xc-button-height: 32px;
-    --xc-icon-size: 18px;
+    --xc-icon-size: 22px;
     width: 32px;
     min-width: 32px;
     height: 32px;
     min-height: 32px;
     flex-shrink: 0;
     padding: 0;
+    border: 0;
     border-radius: var(--xc-radius-md);
+    background: transparent;
+    box-shadow: none;
 }
 
 .pageButton svg {
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
+}
+
+.pageButton:hover:not(:disabled),
+.pageButton:focus-visible {
+    background-color: var(--xc-bg-muted);
+}
+
+.pageButton:disabled {
+    background: transparent;
+    opacity: 0.55;
 }
 
 .pageText,

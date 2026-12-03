@@ -26,7 +26,7 @@ function resultText(count) {
 function PageButton({ label, disabled, icon, onClick }) {
     return (
         <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
             className={styles.pageButton}
             icon={icon}
@@ -47,13 +47,13 @@ export function PagingBar({ state, total, onPage }) {
                         <PageButton
                             label="First"
                             disabled={!state.hasPrev}
-                            icon={<ChevronsLeft size={18} />}
+                            icon={<ChevronsLeft size={22} />}
                             onClick={() => onPage(1)}
                         />
                         <PageButton
                             label="Previous"
                             disabled={!state.hasPrev}
-                            icon={<ChevronLeft size={18} />}
+                            icon={<ChevronLeft size={22} />}
                             onClick={() => onPage(state.page - 1)}
                         />
                     </span>
@@ -64,13 +64,13 @@ export function PagingBar({ state, total, onPage }) {
                         <PageButton
                             label="Next"
                             disabled={!state.hasNext}
-                            icon={<ChevronRight size={18} />}
+                            icon={<ChevronRight size={22} />}
                             onClick={() => onPage(state.page + 1)}
                         />
                         <PageButton
                             label="Last"
                             disabled={!state.hasNext}
-                            icon={<ChevronsRight size={18} />}
+                            icon={<ChevronsRight size={22} />}
                             onClick={() => onPage(state.pages)}
                         />
                     </span>

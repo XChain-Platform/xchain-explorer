@@ -11,6 +11,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { TransactionPage } from '../../src/pages/tx/TransactionPage.jsx';
+import partStyles from '../../src/parts/parts.module.css';
 
 const COIN = 'TBTC';
 const ACTIONS = [
@@ -62,8 +63,13 @@ describe('transaction action links', () => {
             const index = ACTIONS[position].action_index;
             const href = `/${COIN}/action/${index}`;
 
+            const viewLink = within(row).getByRole('link', { name: `View action ${index}` });
+
             expect(within(row).getByRole('link', { name: index }).getAttribute('href')).toBe(href);
-            expect(within(row).getByRole('link', { name: 'View' }).getAttribute('href')).toBe(href);
+            expect(viewLink.getAttribute('href')).toBe(href);
+            expect(viewLink.classList).toContain(partStyles.viewButton);
+            expect(viewLink.textContent).toBe('View');
+            expect(viewLink.querySelector('svg')).toBeNull();
         });
     });
 });

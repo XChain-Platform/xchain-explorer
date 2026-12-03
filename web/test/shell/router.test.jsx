@@ -86,6 +86,21 @@ describe('Router', () => {
     );
 
     it.each([
+        [
+            'about',
+            'p',
+            /is an open source token platform for any blockchain/,
+        ],
+        ['privacy', 'h2', 'Privacy Policy'],
+        ['terms', 'h2', 'Terms of Use'],
+    ])('renders the %s static page content', (staticPath, selector, text) => {
+        window.history.replaceState(null, '', `/${staticPath}`);
+        render(<Router config={config} />);
+
+        expect(screen.getByText(text, { selector })).toBeTruthy();
+    });
+
+    it.each([
         ['action', '567'],
         ['token', 'VELVETDUCK'],
         ['address', 'tb1qexample'],

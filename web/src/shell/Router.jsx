@@ -107,7 +107,9 @@ function ApiPage() {
 }
 
 function StaticRoute(props) {
-    return props.staticPath === 'api' ? <ApiPage /> : <StaticPage {...props} />;
+    return props.staticPath === 'api'
+        ? <ApiPage />
+        : <StaticPage staticPath={props.staticPath} />;
 }
 
 const DEFAULT_ROUTES = Object.freeze({

@@ -20,12 +20,6 @@ export function releaseAge(publishedAt, now = Date.now()) {
     return `${Math.floor(seconds / 86400)} days ago`;
 }
 
-export const CHAIN_LAG_ALLOWANCES = Object.freeze({
-    BTC: 1,
-    LTC: 4,
-    DOGE: 10,
-});
-
 export const ABOUT_CONTENT = Object.freeze({
     sidebar: Object.freeze({
         logo: '/images/xchain-color-500.png',
@@ -34,16 +28,12 @@ export const ABOUT_CONTENT = Object.freeze({
         facts: Object.freeze([
             Object.freeze({ label: 'Project', value: 'Open source, community driven' }),
             Object.freeze({ label: 'Chains', value: 'Bitcoin, Litecoin, Dogecoin' }),
-            Object.freeze({ label: 'Sidechains', value: 'None' }),
             Object.freeze({ label: 'License', value: 'AGPL-3.0' }),
         ]),
         releaseLabel: 'Latest release',
         codeLabel: 'Code',
         repositoryLabel: 'public repositories',
         organizationHref: 'https://github.com/XChain-Platform',
-        networkLabel: 'Network',
-        allChainsHealthy: 'All chains in sync',
-        someChainsHealthy: (healthy, total) => `${healthy} of ${total} chains in sync`,
         buttons: Object.freeze([
             Object.freeze({
                 label: 'Open the wallet',

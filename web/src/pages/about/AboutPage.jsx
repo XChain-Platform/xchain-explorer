@@ -8,7 +8,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { useEffect, useState } from 'react';
 import {
     ArrowLeftRight,
     Code,
@@ -30,11 +29,11 @@ import {
     Store,
     Users,
 } from 'lucide-react';
-import { apiClient } from '../../api/client.js';
-import { baseOf, btcCoin, NETWORK_COINS } from '../../api/networks.js';
+import { btcCoin } from '../../api/networks.js';
+import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { GitHubLogo, TelegramLogo, XLogo } from '../../shell/brandIcons.jsx';
 import { SOCIAL_LINKS } from '../../shell/footerLinks.js';
-import { ABOUT_CONTENT, CHAIN_LAG_ALLOWANCES, releaseAge } from './aboutContent.js';
+import { ABOUT_CONTENT, releaseAge } from './aboutContent.js';
 import styles from './about.module.css';
 
 const ICONS = Object.freeze({
@@ -67,17 +66,6 @@ const SOCIAL_ICONS = Object.freeze({
 
 function externalProps(href) {
     return href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {};
-}
-
-function chainHealth(status, network) {
-    const coins = NETWORK_COINS[network] ?? [];
-    if (coins.length === 0) return null;
-    const healthy = coins.filter((coin) => (
-        status?.decoder_health?.[coin] === 'healthy'
-        && status?.chain_lag_blocks?.[coin] <= CHAIN_LAG_ALLOWANCES[baseOf(coin)]
-        && status?.decoder_lag_blocks?.[coin] <= CHAIN_LAG_ALLOWANCES[baseOf(coin)]
-    )).length;
-    return { healthy, total: coins.length };
 }
 
 function IconBox({ icon }) {
@@ -124,20 +112,8 @@ function FactRow({ label, children }) {
     );
 }
 
-function Sidebar({ network, client, release }) {
-    const [health, setHealth] = useState(null);
+function Sidebar({ release }) {
     const content = ABOUT_CONTENT.sidebar;
-
-    useEffect(() => {
-        let active = true;
-        setHealth(null);
-        void client.read('status', { COIN: btcCoin(network) })
-            .then((status) => {
-                if (active) setHealth(chainHealth(status, network));
-            })
-            .catch(() => {});
-        return () => { active = false; };
-    }, [client, network]);
 
     const age = release ? releaseAge(release.publishedAt) : null;
     return (
@@ -164,21 +140,6 @@ function Sidebar({ network, client, release }) {
                         </a>
                     </FactRow>
                 ) : null}
-                {health ? (
-                    <FactRow label={content.networkLabel}>
-                        <span className={styles.health}>
-                            <span
-                                className={health.healthy === health.total
-                                    ? styles.healthyDot
-                                    : styles.warningDot}
-                                aria-hidden="true"
-                            />
-                            {health.healthy === health.total
-                                ? content.allChainsHealthy
-                                : content.someChainsHealthy(health.healthy, health.total)}
-                        </span>
-                    </FactRow>
-                ) : null}
             </dl>
             <div className={styles.buttons}>
                 {content.buttons.map((button) => (
@@ -200,7 +161,6 @@ function Introduction({ coin }) {
     const content = ABOUT_CONTENT.introduction;
     return (
         <section className={styles.card}>
-            <h1>{content.title}</h1>
             <p className={styles.lead}>{content.body}</p>
             <div className={styles.featureGrid}>
                 {content.features.map((item) => (
@@ -273,14 +233,15 @@ function Community() {
     );
 }
 
-export function AboutPage({ network = 'mainnet', client = apiClient }) {
+export function AboutPage({ network = 'mainnet' }) {
     const release = typeof __XCHAIN_RELEASE__ === 'undefined' ? null : __XCHAIN_RELEASE__;
     const coin = btcCoin(network);
 
     return (
         <main className={styles.page}>
+            <HeaderLine title="About XChain" />
             <div className={styles.layout}>
-                <Sidebar network={network} client={client} release={release} />
+                <Sidebar release={release} />
                 <div className={styles.mainColumn}>
                     <Introduction coin={coin} />
                     <div className={styles.projectGrid}>

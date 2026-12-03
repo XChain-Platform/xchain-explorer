@@ -1,6 +1,7 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { createElement, Fragment } from 'react';
 import {
     CircleOff,
     Clock3,
@@ -11,12 +12,14 @@ import {
 } from 'lucide-react';
 
 import {
+    actionCell,
     addressCell,
     amountCell,
     blockCell,
     numberCell,
     textCell,
     timeCell,
+    tokenCell,
 } from '../../lists/cells.jsx';
 
 function column(definition, metadata = {}) {
@@ -50,6 +53,30 @@ function amount(label, key) {
     });
 }
 
+function action(label, key) {
+    const definition = actionCell(label, key);
+    return column({
+        ...definition,
+        render(row, index, context = {}) {
+            const value = row[key];
+            if (value === null || value === undefined || value === '') {
+                return definition.render(row, index, context);
+            }
+            return createElement(
+                'a',
+                {
+                    href: `/${encodeURIComponent(context.coin ?? '')}/action/${encodeURIComponent(value)}`,
+                },
+                definition.render(row, index, context),
+            );
+        },
+    }, {
+        format: 'int',
+        link: 'action',
+        numeric: true,
+    });
+}
+
 function number(label, key, link) {
     return column(numberCell(label, key), {
         format: 'int',
@@ -63,13 +90,14 @@ function text(label, key) {
 }
 
 function amountToken(label, amountKey, tokenKey, fallbackKey) {
-    const definition = amountCell(label, amountKey);
-    const render = (row) => {
-        const shown = definition.render(row);
-        const token = row[tokenKey] ?? row[fallbackKey];
-        return token ? `${shown} ${token}` : shown;
+    const amountDefinition = amountCell(label, amountKey);
+    const tokenDefinition = tokenCell(label, tokenKey, fallbackKey);
+    const render = (row, index, context) => {
+        const amount = amountDefinition.render(row, index, context);
+        const token = tokenDefinition.render(row, index, context);
+        return createElement(Fragment, null, amount, ' ', token);
     };
-    return column({ ...definition, render }, {
+    return column({ ...amountDefinition, render }, {
         format: 'amount',
         numeric: true,
     });
@@ -109,14 +137,14 @@ export const configs = Object.freeze([
             block(),
             time(),
             address('Source', 'source'),
-            number('Dispenser', 'dispenser_action_index', 'action'),
+            action('Dispenser', 'dispenser_action_index'),
         ],
     ),
     config('dispenser_closes', 'dispenserCloses', Power, 'Dispenser Closes', [
         block(),
         time(),
         address('Address', 'dispenser_address'),
-        number('Dispenser', 'dispenser_action_index', 'action'),
+        action('Dispenser', 'dispenser_action_index'),
         amountToken('Give', 'give_amount', 'give_tick', 'give_coin'),
         amountToken('Get', 'get_amount', 'get_tick', 'get_coin'),
         text('Reason', 'close_reason'),
@@ -130,7 +158,7 @@ export const configs = Object.freeze([
             block(),
             time(),
             address('Source', 'source'),
-            number('Dispenser', 'dispenser_action_index', 'action'),
+            action('Dispenser', 'dispenser_action_index'),
             text('Memo', 'memo'),
         ],
     ),
@@ -138,7 +166,7 @@ export const configs = Object.freeze([
         block(),
         time(),
         address('Source', 'source'),
-        number('Dispenser', 'dispenser_action_index', 'action'),
+        action('Dispenser', 'dispenser_action_index'),
         amount('Escrow', 'give_escrow'),
         time('Expiration', 'expiration'),
         number('Allow List', 'allow_list', 'action'),

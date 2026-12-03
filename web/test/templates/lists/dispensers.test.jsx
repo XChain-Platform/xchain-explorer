@@ -36,13 +36,13 @@ const EXPECTED_COLUMNS = Object.freeze({
         ['Block', 'block_index', 'block_index', 'int', 'block', true, '7rem'],
         ['Time', 'timestamp', 'timestamp', 'ago', undefined, undefined, '8rem'],
         ['Source', 'source', 'source', undefined, 'address', undefined, undefined],
-        ['Dispenser', 'dispenser_action_index', 'dispenser_action_index', 'int', 'action', true, '8rem'],
+        ['Dispenser', 'dispenser_action_index', 'dispenser_action_index', 'int', 'action', true, '13rem'],
     ],
     dispenser_closes: [
         ['Block', 'block_index', 'block_index', 'int', 'block', true, '7rem'],
         ['Time', 'timestamp', 'timestamp', 'ago', undefined, undefined, '8rem'],
         ['Address', 'dispenser_address', 'dispenser_address', undefined, 'address', undefined, undefined],
-        ['Dispenser', 'dispenser_action_index', 'dispenser_action_index', 'int', 'action', true, '8rem'],
+        ['Dispenser', 'dispenser_action_index', 'dispenser_action_index', 'int', 'action', true, '13rem'],
         ['Give', 'give_amount', 'give_amount', 'amount', undefined, true, '8rem'],
         ['Get', 'get_amount', 'get_amount', 'amount', undefined, true, '8rem'],
         ['Reason', 'close_reason', 'close_reason', undefined, undefined, undefined, undefined],
@@ -51,14 +51,14 @@ const EXPECTED_COLUMNS = Object.freeze({
         ['Block', 'block_index', 'block_index', 'int', 'block', true, '7rem'],
         ['Time', 'timestamp', 'timestamp', 'ago', undefined, undefined, '8rem'],
         ['Source', 'source', 'source', undefined, 'address', undefined, undefined],
-        ['Dispenser', 'dispenser_action_index', 'dispenser_action_index', 'int', 'action', true, '8rem'],
+        ['Dispenser', 'dispenser_action_index', 'dispenser_action_index', 'int', 'action', true, '13rem'],
         ['Memo', 'memo', 'memo', undefined, undefined, undefined, undefined],
     ],
     dispenser_edits: [
         ['Block', 'block_index', 'block_index', 'int', 'block', true, '7rem'],
         ['Time', 'timestamp', 'timestamp', 'ago', undefined, undefined, '8rem'],
         ['Source', 'source', 'source', undefined, 'address', undefined, undefined],
-        ['Dispenser', 'dispenser_action_index', 'dispenser_action_index', 'int', 'action', true, '8rem'],
+        ['Dispenser', 'dispenser_action_index', 'dispenser_action_index', 'int', 'action', true, '13rem'],
         ['Escrow', 'give_escrow', 'give_escrow', 'amount', undefined, true, '8rem'],
         ['Expiration', 'expiration', 'expiration', 'ago', undefined, undefined, '8rem'],
         ['Allow List', 'allow_list', 'allow_list', 'int', 'action', true, '8rem'],
@@ -124,8 +124,9 @@ describe('dispenser list configs', () => {
         expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent))
             .toEqual([...expectedLabels, 'View']);
         expect(within(table).getAllByRole('row')).toHaveLength(2);
-        expect(within(table).getByRole('link', { name: '1' }).getAttribute('href'))
-            .toBe('/TBTC/block/1');
+        expect(within(table).getAllByRole('link', { name: '1' }).some((link) => (
+            link.getAttribute('href') === '/TBTC/block/1'
+        ))).toBe(true);
         const addressField = EXPECTED_COLUMNS[config.path]
             .find(([, , , , link]) => link === 'address')[2];
         const address = fixture.data[0][addressField];
@@ -133,6 +134,21 @@ describe('dispenser list configs', () => {
         expect(within(table).getAllByRole('link').some((link) => (
             link.getAttribute('href') === `/TBTC/address/${encodeURIComponent(address)}`
         ))).toBe(true);
+        const tokenField = EXPECTED_COLUMNS[config.path]
+            .find(([, field]) => field === 'give_amount');
+        if (tokenField) {
+            expect(within(table).getAllByRole('link').some((link) => (
+                link.getAttribute('href') === '/TBTC/token/XCHAIN'
+            ))).toBe(true);
+        }
+        const actionField = EXPECTED_COLUMNS[config.path]
+            .find(([, field]) => field === 'dispenser_action_index');
+        if (actionField) {
+            const action = fixture.data[0].dispenser_action_index;
+            expect(within(table).getAllByRole('link', { name: action }).some((link) => (
+                link.getAttribute('href') === `/TBTC/action/${encodeURIComponent(action)}`
+            ))).toBe(true);
+        }
         expect(client.read).toHaveBeenCalledWith(
             config.endpoint,
             { COIN: 'TBTC' },

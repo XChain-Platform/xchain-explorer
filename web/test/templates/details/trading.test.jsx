@@ -1,7 +1,7 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DetailPage } from '../../../src/templates/DetailPage.jsx';
@@ -152,5 +152,83 @@ describe('trading detail configs', () => {
             expect(within(table).getByText(fixture.rowValue)).toBeTruthy();
         }
         expect(within(table).getAllByRole('row')).toHaveLength(2);
+    });
+
+    it.each([
+        ['market', '31'],
+        ['dispenser', '43'],
+    ])('renders the %s View column for action rows', async (type, actionIndex) => {
+        const pageConfig = configs.find((config) => config.type === type);
+        const fixture = cases[type];
+        const tab = pageConfig.tabs[0];
+        const responses = {
+            [pageConfig.endpoint]: schemaFixture(pageConfig.endpoint, fixture.header),
+            [tab.endpoint]: schemaFixture(tab.endpoint, { total: 1, data: [fixture.row] }),
+        };
+
+        expect(tab.columns.at(-1)).toMatchObject({ label: 'View', key: 'view' });
+
+        render(
+            <DetailPage
+                coin="TBTC"
+                type={type}
+                query={fixture.query}
+                client={{ read: vi.fn((endpoint) => Promise.resolve(responses[endpoint])) }}
+                pageConfig={pageConfig}
+            />,
+        );
+
+        const table = await screen.findByRole('table');
+        expect(within(table).getByRole('columnheader', { name: 'View' })).toBeTruthy();
+        expect(within(table).getByRole('link', { name: `View action ${actionIndex}` })
+            .getAttribute('href')).toBe(`/TBTC/action/${actionIndex}`);
+    });
+
+    it('renders the oracle Markets View column for action rows', async () => {
+        const pageConfig = configs.find((config) => config.type === 'oracle');
+        const fixture = cases.oracle;
+        const pricesTab = pageConfig.tabs[0];
+        const marketsTab = pageConfig.tabs[1];
+        const marketRow = {
+            action_index: '57',
+            block_index: '202',
+            timestamp: '1767225600',
+            source: 'tb1qoracle',
+            tick: 'XCHAIN',
+            label: 'Will XCHAIN rise?',
+            feed_status: 'open',
+            deadline: '1769904000',
+        };
+        const responses = {
+            [pageConfig.endpoint]: schemaFixture(pageConfig.endpoint, fixture.header),
+            [pricesTab.endpoint]: schemaFixture(pricesTab.endpoint, {
+                total: 1,
+                data: [fixture.row],
+            }),
+            [marketsTab.endpoint]: schemaFixture(marketsTab.endpoint, {
+                total: 1,
+                data: [marketRow],
+            }),
+        };
+
+        expect(marketsTab.columns.at(-1)).toMatchObject({ label: 'View', key: 'view' });
+
+        render(
+            <DetailPage
+                coin="TBTC"
+                type="oracle"
+                query={fixture.query}
+                client={{ read: vi.fn((endpoint) => Promise.resolve(responses[endpoint])) }}
+                pageConfig={pageConfig}
+            />,
+        );
+
+        await screen.findByText(fixture.rowTitle);
+        fireEvent.click(screen.getByRole('tab', { name: 'Markets' }));
+
+        const link = await screen.findByRole('link', { name: 'View action 57' });
+        const table = link.closest('table');
+        expect(within(table).getByRole('columnheader', { name: 'View' })).toBeTruthy();
+        expect(link.getAttribute('href')).toBe('/TBTC/action/57');
     });
 });

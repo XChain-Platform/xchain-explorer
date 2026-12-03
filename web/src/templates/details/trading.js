@@ -18,6 +18,7 @@ import {
     textCell,
     timeCell,
     tokenCell,
+    viewCell,
 } from '../../lists/cells.jsx';
 import { amt, int } from '../../parts/format.js';
 
@@ -188,6 +189,7 @@ export const configs = Object.freeze([
                     amountCell('Price', 'price'),
                     amountCell('Amount', 'amount'),
                     amountCell('Total', 'total'),
+                    viewCell(),
                 ),
             }),
         ]),
@@ -210,6 +212,7 @@ export const configs = Object.freeze([
                     addressCell('Destination', 'destination'),
                     amountCell('Dispensed', 'give_amount'),
                     amountCell('Paid', 'get_amount'),
+                    viewCell(),
                 ),
             }),
         ]),
@@ -249,6 +252,7 @@ export const configs = Object.freeze([
                     textCell('Market', 'label'),
                     textCell('Status', 'feed_status'),
                     timeCell('Closes', 'deadline'),
+                    viewCell(),
                 ),
             }),
         ]),

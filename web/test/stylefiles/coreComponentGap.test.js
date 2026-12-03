@@ -11,10 +11,13 @@ const entityHeaderSource = readFileSync(
     resolve(process.cwd(), 'web/src/parts/entityHeader.module.css'),
     'utf8',
 ).split('@media', 1)[0];
-const txSource = readFileSync(
-    resolve(process.cwd(), 'web/src/pages/tx/tx.module.css'),
+const transactionPageSource = readFileSync(
+    resolve(process.cwd(), 'web/src/pages/tx/TransactionPage.jsx'),
     'utf8',
-).split('@media', 1)[0];
+);
+const transactionContentSource = transactionPageSource.match(
+    /function TransactionContent[\s\S]*?(?=\nexport function)/,
+)?.[0] ?? '';
 
 describe('core component gaps', () => {
     it('keeps the entity header card close to its tab strip', () => {
@@ -23,15 +26,13 @@ describe('core component gaps', () => {
         expect(cardRule).toContain('margin-bottom: var(--xc-space-2);');
     });
 
-    it('keeps transaction cards evenly spaced', () => {
-        const mainRule = txSource.match(/^\.main \{([^}]*)\}/m)?.[1] ?? '';
+    it('keeps the transaction header card close to its tab strip', () => {
+        const cardRule = entityHeaderSource.match(/^\.card \{([^}]*)\}/m)?.[1] ?? '';
 
-        expect(mainRule).toContain('gap: var(--xc-space-2);');
-    });
-
-    it('keeps transaction details evenly spaced', () => {
-        const detailGridRule = txSource.match(/^\.detailGrid \{([^}]*)\}/m)?.[1] ?? '';
-
-        expect(detailGridRule).toContain('gap: var(--xc-space-2);');
+        expect(transactionPageSource).toContain('<Card className={entityStyles.card}>');
+        expect(transactionContentSource).toMatch(
+            /<TransactionHeader[\s\S]*?\/>\s*<TransactionTabs/,
+        );
+        expect(cardRule).toContain('margin-bottom: var(--xc-space-2);');
     });
 });

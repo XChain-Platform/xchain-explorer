@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import buttonStyles from '@xchain-wallet/core/ui/Button.module.css';
 
 import { ListTab } from '../../src/lists/ListTab.jsx';
+import { PagingBar } from '../../src/lists/PagingBar.jsx';
 
 afterEach(cleanup);
 
@@ -30,6 +31,22 @@ function declarationsFor(selector) {
 }
 
 describe('ListTab pager', () => {
+    it('shows result text by default and keeps it out when disabled', () => {
+        const state = { page: 1, pages: 2, hasPrev: false, hasNext: true };
+        const { rerender } = render(
+            <PagingBar state={state} total={1} onPage={() => {}} />,
+        );
+
+        expect(screen.getByText('1 result')).toBeTruthy();
+
+        rerender(
+            <PagingBar state={state} total={1} onPage={() => {}} results={false} />,
+        );
+
+        expect(screen.queryByText('1 result')).toBeNull();
+        expect(screen.getByRole('navigation', { name: 'List pages' })).toBeTruthy();
+    });
+
     it('styles pager controls as bare 22px chevrons', () => {
         const button = declarationsFor('.pageButton');
         const icon = declarationsFor('.pageButton svg');

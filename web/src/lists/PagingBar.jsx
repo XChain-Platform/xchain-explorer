@@ -37,7 +37,7 @@ function PageButton({ label, disabled, icon, onClick }) {
     );
 }
 
-export function PagingBar({ state, total, onPage }) {
+export function PagingBar({ state, total, onPage, results = true }) {
     return (
         <div className={styles.pagingBar}>
             <span className={styles.pagingEmpty} aria-hidden="true" />
@@ -76,7 +76,9 @@ export function PagingBar({ state, total, onPage }) {
                     </span>
                 </nav>
             ) : null}
-            <span className={styles.results}>{resultText(total)}</span>
+            <span className={styles.results} aria-hidden={results ? undefined : 'true'}>
+                {results ? resultText(total) : null}
+            </span>
         </div>
     );
 }

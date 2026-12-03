@@ -13,7 +13,7 @@
  *********************************************************************/
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HomePage } from '../../src/pages/home/HomePage.jsx';
 import {
@@ -22,6 +22,7 @@ import {
     interleaveOffsets,
     windowPlan,
 } from '../../src/pages/home/homePaging.js';
+import partStyles from '../../src/parts/parts.module.css';
 
 const COIN = 'TBTC';
 const source = 'tb1qsource000000000000000000000000000000000';
@@ -71,7 +72,7 @@ function pagingClient() {
 }
 
 function cardFor(name) {
-    return screen.getByRole('heading', { name }).parentElement;
+    return screen.getByRole('heading', { name }).closest('section');
 }
 
 function rowIndexes(name) {
@@ -126,6 +127,29 @@ describe('home paging arithmetic', () => {
 });
 
 describe('home card paging', () => {
+    it('renders paired pagers and a single header link without result counts', async () => {
+        localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
+        localStorage.setItem('xchain-explorer.pref.rows', '25');
+        render(<HomePage network="testnet" client={pagingClient()} />);
+
+        await screen.findByRole('heading', { name: 'Latest Blocks' });
+        for (const { heading, label, href } of [
+            { heading: 'Latest Blocks', label: 'View all blocks', href: '/TBTC/blocks' },
+            { heading: 'Latest Actions', label: 'View all actions', href: '/TBTC/actions' },
+        ]) {
+            const card = within(cardFor(heading));
+            expect(card.getAllByRole('group', { name: 'List pages' })).toHaveLength(2);
+            expect(card.queryByText(/\d+ results?/)).toBeNull();
+
+            const links = card.getAllByRole('link', { name: label });
+            expect(links).toHaveLength(1);
+            expect(links[0].classList).toContain(partStyles.viewButton);
+            expect(links[0].getAttribute('href')).toBe(href);
+            expect(links[0].textContent).toBe('View all');
+            expect(card.queryByText(label)).toBeNull();
+        }
+    });
+
     it('returns blocks to page 1 after Next and Previous', async () => {
         localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
         localStorage.setItem('xchain-explorer.pref.rows', '25');
@@ -133,13 +157,36 @@ describe('home card paging', () => {
 
         await screen.findByRole('heading', { name: 'Latest Blocks' });
         expect(rowIndexes('Latest Blocks').slice(0, 2)).toEqual(['51', '50']);
-        fireEvent.click(within(cardFor('Latest Blocks')).getByRole('button', { name: 'Next' }));
-        await within(cardFor('Latest Blocks')).findByText('Page 2 of 3');
+        fireEvent.click(
+            within(cardFor('Latest Blocks')).getAllByRole('button', { name: 'Next' })[0],
+        );
+        expect(await within(cardFor('Latest Blocks')).findAllByText('Page 2 of 3'))
+            .toHaveLength(2);
         expect(rowIndexes('Latest Blocks').slice(0, 2)).toEqual(['26', '25']);
 
-        fireEvent.click(within(cardFor('Latest Blocks')).getByRole('button', { name: 'Previous' }));
-        await within(cardFor('Latest Blocks')).findByText('Page 1 of 3');
+        fireEvent.click(
+            within(cardFor('Latest Blocks')).getAllByRole('button', { name: 'Previous' })[0],
+        );
+        expect(await within(cardFor('Latest Blocks')).findAllByText('Page 1 of 3'))
+            .toHaveLength(2);
         expect(rowIndexes('Latest Blocks').slice(0, 2)).toEqual(['51', '50']);
+    });
+
+    it('scrolls the card to its top after the bottom pager changes the page', async () => {
+        localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
+        localStorage.setItem('xchain-explorer.pref.rows', '25');
+        render(<HomePage network="testnet" client={pagingClient()} />);
+
+        const heading = await screen.findByRole('heading', { name: 'Latest Blocks' });
+        const card = heading.closest('section');
+        card.scrollIntoView = vi.fn();
+        const pagers = within(card).getAllByRole('group', { name: 'List pages' });
+
+        fireEvent.click(within(pagers[1]).getByRole('button', { name: 'Next' }));
+
+        expect(card.scrollIntoView).not.toHaveBeenCalled();
+        expect(await within(card).findAllByText('Page 2 of 3')).toHaveLength(2);
+        expect(card.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
     });
 
     it('shows the oldest action row on Last', async () => {
@@ -148,9 +195,12 @@ describe('home card paging', () => {
         render(<HomePage network="testnet" client={pagingClient()} />);
 
         await screen.findByRole('heading', { name: 'Latest Actions' });
-        fireEvent.click(within(cardFor('Latest Actions')).getByRole('button', { name: 'Last' }));
+        fireEvent.click(
+            within(cardFor('Latest Actions')).getAllByRole('button', { name: 'Last' })[0],
+        );
         await waitFor(() => {
-            expect(within(cardFor('Latest Actions')).getByText('Page 3 of 3')).toBeTruthy();
+            expect(within(cardFor('Latest Actions')).getAllByText('Page 3 of 3'))
+                .toHaveLength(2);
             expect(rowIndexes('Latest Actions')).toEqual(['1']);
         });
     });

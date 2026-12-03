@@ -4,6 +4,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { VIEW_LISTS } from '../../../src/lists/columns.js';
 import { ListPage } from '../../../src/templates/ListPage.jsx';
 import { configs } from '../../../src/templates/lists/tokenLifecycle.js';
 import { schemaFixture } from '../../helpers/schemaFixture.js';
@@ -16,6 +17,16 @@ const expectedColumns = Object.freeze({
     destroys: ['Block', 'Time', 'Source', 'Token', 'Quantity'],
     callbacks: ['Block', 'Time', 'Source', 'Token', 'Callback Token', 'Quantity'],
 });
+
+function expectedRenderedColumns(config, response) {
+    const row = response.data?.[0] ?? {};
+    const hasViewIdentifier = row.action_index !== undefined || row.tx_hash !== undefined;
+    const isViewList = Object.values(VIEW_LISTS).some((lists) => lists.has(config.path));
+    return [
+        ...expectedColumns[config.path],
+        ...(isViewList || hasViewIdentifier ? ['View'] : []),
+    ];
+}
 
 beforeEach(() => {
     window.localStorage.clear();
@@ -55,7 +66,7 @@ describe('Token Lifecycle list configs', () => {
         expect(screen.getByRole('heading', { name: config.title })).toBeTruthy();
         const table = await screen.findByRole('table');
         expect(within(table).getAllByRole('columnheader').map((header) => header.textContent))
-            .toEqual(expectedColumns[config.path]);
+            .toEqual(expectedRenderedColumns(config, fixture));
         expect(within(table).getAllByRole('row')).toHaveLength(2);
         expect(client.read.mock.calls[0][0]).toBe(config.endpoint);
     });

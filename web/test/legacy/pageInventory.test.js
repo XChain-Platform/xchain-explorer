@@ -40,17 +40,22 @@ describe('legacy page inventory', () => {
     });
 
     it('marks exactly the routes resolved to shell pages as new', () => {
-        const expectedNewPaths = [
-            '/{COIN}/token/{QUERY}',
-            '/{COIN}/address/{QUERY}',
-            '/{COIN}/action/{QUERY}',
+        const expectedOldPaths = [
+            '/',
+            '/search',
+            '/404',
+            '/coin-unavailable',
+            '/{COIN}',
+            '/{COIN}/search',
+            '/{COIN}/market/{QUERY}',
+            '/{COIN}/transaction/{QUERY}',
         ];
-        const newPaths = inventory.filter(({ status }) => status === 'new')
+        const oldPaths = inventory.filter(({ status }) => status === 'old')
             .map(({ path }) => path);
 
-        expect(new Set(newPaths)).toEqual(new Set(expectedNewPaths));
-        expect(inventory.filter(({ status }) => status === 'old')).toHaveLength(
-            inventory.length - expectedNewPaths.length,
+        expect(new Set(oldPaths)).toEqual(new Set(expectedOldPaths));
+        expect(inventory.filter(({ status }) => status === 'new')).toHaveLength(
+            inventory.length - expectedOldPaths.length,
         );
     });
 

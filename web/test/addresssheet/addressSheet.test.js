@@ -56,7 +56,7 @@ describe('addressSheet', () => {
             '@media (max-width: 720px)',
         );
         const lineValue = ruleBody(wideSource, '.sheet')
-            .match(/--xc-sheet-line:\s*([^;]+);/)?.[1]
+            .match(/--xc-entity-sheet-line:\s*([^;]+);/)?.[1]
             ?.replace(/\s+/g, ' ');
         const rowRule = ruleBody(partsSource, '.sheetRow').replace(/\s+/g, ' ');
 
@@ -64,16 +64,16 @@ describe('addressSheet', () => {
             'color-mix(in srgb, var(--xc-border) 30%, transparent)',
         );
         expect(rowRule).toContain(
-            `border-bottom: 1px solid var( --xc-sheet-line, ${lineValue} );`,
+            `border-bottom: 1px solid var( --xc-entity-sheet-line, ${lineValue} );`,
         );
         expect(ruleBody(wideSource, '.sheet')).toContain(
-            'border-top: 1px solid var(--xc-sheet-line);',
+            'border-top: 1px solid var(--xc-entity-sheet-line);',
         );
         expect(ruleBody(wideSource, '.sheet > dl + dl')).toContain(
-            'border-left: 1px solid var(--xc-sheet-line);',
+            'border-left: 1px solid var(--xc-entity-sheet-line);',
         );
         expect(ruleBody(narrowSource, '.sheet > dl + dl')).toContain(
-            'border-top: 1px solid var(--xc-sheet-line);',
+            'border-top: 1px solid var(--xc-entity-sheet-line);',
         );
     });
 

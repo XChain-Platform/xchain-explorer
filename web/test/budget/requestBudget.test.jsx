@@ -58,7 +58,7 @@ const PAGE_PLANS = Object.freeze([
         page: 'home',
         path: '/testnet',
         heading: 'XChain Testnet Explorer',
-        expected: 19,
+        expected: 13,
         sizes: [10, 50],
     },
     {
@@ -236,7 +236,7 @@ describe('request budgets for deferred tab reads', () => {
     it.each(morePlans)('$label opens with exactly $expected new reads', async (plan) => {
         const interaction = {
             expected: plan.expected,
-            open: () => fireEvent.click(screen.getByRole('tab', { name: /More/ })),
+            open: () => fireEvent.click(screen.getByRole('button', { name: 'More' })),
         };
         const small = await renderPlan(plan.page, 10, interaction);
         const large = await renderPlan(plan.page, 50, interaction);

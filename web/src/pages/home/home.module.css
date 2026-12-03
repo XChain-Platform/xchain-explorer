@@ -38,6 +38,10 @@
     min-width: 0;
 }
 
+.cardTop {
+    display: none;
+}
+
 .listHead {
     display: flex;
     min-width: 0;
@@ -149,11 +153,12 @@
     white-space: nowrap;
 }
 
-.viewAll {
-    display: inline-flex;
-    margin-top: var(--xc-space-3);
-    font-size: var(--xc-text-sm);
-    font-weight: 600;
+.pagingTop {
+    border-bottom: 1px solid var(--xc-border);
+}
+
+.pagingBottom {
+    border-top: 1px solid var(--xc-border);
 }
 
 @media (max-width: 1000px) {

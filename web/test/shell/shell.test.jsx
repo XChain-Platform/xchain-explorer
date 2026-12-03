@@ -53,8 +53,11 @@ describe('explorer shell', () => {
         expect(screen.queryByRole('radiogroup', { name: 'Network' })).toBeNull();
         expect(screen.queryByText('EN')).toBeNull();
         expect(screen.getByText(
-            '© 2025–2026 Dankest, LLC. All rights reserved. XChain is a trademark of Dankest, LLC.',
+            '© 2025–2026 Dankest, LLC.',
         )).toBeTruthy();
+        expect(screen.getByRole('link', {
+            name: 'XChain is a trademark of Dankest, LLC',
+        }).getAttribute('href')).toBe('https://dankest.llc');
     });
 
     it('remembers a network pick from settings and goes to its unified home', () => {

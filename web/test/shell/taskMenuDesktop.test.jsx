@@ -51,7 +51,7 @@ describe('desktop task menu', () => {
             expect(trigger.querySelector('svg')).toBeTruthy();
         });
         const about = screen.getByRole('link', { name: 'About' });
-        expect(about.getAttribute('href')).toBe('https://legacy.example/about');
+        expect(about.getAttribute('href')).toBe('/about');
         expect(about.querySelector('svg')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'About' })).toBeNull();
     });
@@ -95,7 +95,7 @@ describe('desktop task menu', () => {
 
         rect.mockReturnValue({ left: 400, bottom: 60 });
         fireEvent(window, new Event('resize'));
-        expect(panel.style.getPropertyValue('--task-menu-left')).toBe('350px');
+        expect(panel.style.getPropertyValue('--task-menu-left')).toBe('388px');
         expect(panel.style.getPropertyValue('--task-menu-top')).toBe('68px');
     });
 
@@ -112,7 +112,7 @@ describe('desktop task menu', () => {
 
         const panel = document.getElementById(trigger.getAttribute('aria-controls'));
         const developers = TASK_MENUS.find(({ key }) => key === 'developers');
-        const width = Math.min(1440 - 32, 270 + developers.columns.length * 268);
+        const width = Math.min(1440 - 32, 268 + developers.columns.length * 256);
         const left = Number.parseFloat(panel.style.getPropertyValue('--task-menu-left'));
         expect(left + width).toBeLessThanOrEqual(1424);
     });

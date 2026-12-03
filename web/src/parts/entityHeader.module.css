@@ -56,11 +56,11 @@
 }
 
 .sheet {
-    --xc-sheet-line: color-mix(in srgb, var(--xc-border) 30%, transparent);
+    --xc-entity-sheet-line: color-mix(in srgb, var(--xc-border) 30%, transparent);
 
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-top: 1px solid var(--xc-sheet-line);
+    border-top: 1px solid var(--xc-entity-sheet-line);
 }
 
 .sheet > dl {
@@ -69,7 +69,7 @@
 }
 
 .sheet > dl + dl {
-    border-left: 1px solid var(--xc-sheet-line);
+    border-left: 1px solid var(--xc-entity-sheet-line);
 }
 
 @media (max-width: 720px) {
@@ -92,7 +92,7 @@
     }
 
     .sheet > dl + dl {
-        border-top: 1px solid var(--xc-sheet-line);
+        border-top: 1px solid var(--xc-entity-sheet-line);
         border-left: 0;
     }
 }

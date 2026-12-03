@@ -58,7 +58,7 @@ describe('TASK_MENUS', () => {
         const links = menuLinks({ legacyBase: 'https://explorer.xchain.io', network: 'mainnet' });
         const networkMenu = links.menus.find(({ key }) => key === 'network');
         const featuredGovernance = networkMenu.featured.find(
-            ({ href }) => href === 'https://explorer.xchain.io/BTC/governance',
+            ({ href }) => href === '/BTC/governance',
         );
         const governanceGroup = networkMenu.columns
             .flat()
@@ -66,7 +66,7 @@ describe('TASK_MENUS', () => {
 
         expect(featuredGovernance.label).toBe('Governance');
         expect(governanceGroup.items.find(({ href }) => (
-            href === 'https://explorer.xchain.io/BTC/governance'
+            href === '/BTC/governance'
         )).label).toBe('Overview');
     });
 });

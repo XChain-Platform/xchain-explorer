@@ -322,125 +322,344 @@
       ],
       "walletRule": "page-header",
       "example": "heading"
+    },
+    {
+      "id": "container-padding-top-home",
+      "component": "container",
+      "property": "padding.top on the home main",
+      "value": "0px",
+      "token": null,
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/testnet"
+      ],
+      "walletRule": "content-width",
+      "example": "container",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "container-padding-top-detail",
+      "component": "container",
+      "property": "padding.top on detail-page mains",
+      "value": "8px",
+      "token": "--xc-space-2",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "content-width",
+      "example": "container",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "container-padding-bottom-desktop",
+      "component": "container",
+      "property": "padding.bottom at 1280px and 1600px",
+      "value": "16px",
+      "token": "--xc-space-4",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/testnet",
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "content-width",
+      "example": "container",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "container-padding-bottom-phone-home",
+      "component": "container",
+      "property": "padding.bottom on the home main at 390px",
+      "value": "12px",
+      "token": "--xc-space-3",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/testnet"
+      ],
+      "walletRule": "content-width",
+      "example": "container",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "container-padding-bottom-phone-detail",
+      "component": "container",
+      "property": "padding.bottom on detail-page mains at 390px",
+      "value": "8px",
+      "token": "--xc-space-2",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "content-width",
+      "example": "container",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "card-padding-default",
+      "component": "card",
+      "property": "padding on all edges for default cards",
+      "value": "16px",
+      "token": "--xc-space-4",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/testnet",
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "card-style",
+      "example": "card",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "card-padding-stat",
+      "component": "card",
+      "property": "padding on all edges for home stat cards",
+      "value": "12px",
+      "token": "--xc-space-3",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/testnet"
+      ],
+      "walletRule": "card-style",
+      "example": "card",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "card-padding-list-phone",
+      "component": "card",
+      "property": "padding on all edges for home list cards at 390px",
+      "value": "8px",
+      "token": "--xc-space-2",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/testnet"
+      ],
+      "walletRule": "card-style",
+      "example": "card",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "panel-padding-top-list",
+      "component": "panel",
+      "property": "padding.top on list panels",
+      "value": "0px",
+      "token": null,
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9"
+      ],
+      "walletRule": "card-style",
+      "example": "panel",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "panel-padding-top-content",
+      "component": "panel",
+      "property": "padding.top on content panels",
+      "value": "8px",
+      "token": "--xc-space-2",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "card-style",
+      "example": "panel",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "panel-padding-right-list",
+      "component": "panel",
+      "property": "padding.right on list panels",
+      "value": "0px",
+      "token": null,
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9"
+      ],
+      "walletRule": "card-style",
+      "example": "panel",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "panel-padding-right-content-desktop",
+      "component": "panel",
+      "property": "padding.right on content panels at 1280px and 1600px",
+      "value": "16px",
+      "token": "--xc-space-4",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "card-style",
+      "example": "panel",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "panel-padding-right-content-phone",
+      "component": "panel",
+      "property": "padding.right on content panels at 390px",
+      "value": "8px",
+      "token": "--xc-space-2",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "card-style",
+      "example": "panel",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "panel-padding-bottom-list",
+      "component": "panel",
+      "property": "padding.bottom on list panels",
+      "value": "0px",
+      "token": null,
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9"
+      ],
+      "walletRule": "card-style",
+      "example": "panel",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "panel-padding-bottom-content-desktop",
+      "component": "panel",
+      "property": "padding.bottom on content panels at 1280px and 1600px",
+      "value": "16px",
+      "token": "--xc-space-4",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "card-style",
+      "example": "panel",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "panel-padding-bottom-content-phone",
+      "component": "panel",
+      "property": "padding.bottom on content panels at 390px",
+      "value": "8px",
+      "token": "--xc-space-2",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "card-style",
+      "example": "panel",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "panel-padding-left-list",
+      "component": "panel",
+      "property": "padding.left on list panels",
+      "value": "0px",
+      "token": null,
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9"
+      ],
+      "walletRule": "card-style",
+      "example": "panel",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "panel-padding-left-content-desktop",
+      "component": "panel",
+      "property": "padding.left on content panels at 1280px and 1600px",
+      "value": "16px",
+      "token": "--xc-space-4",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "card-style",
+      "example": "panel",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "panel-padding-left-content-phone",
+      "component": "panel",
+      "property": "padding.left on content panels at 390px",
+      "value": "8px",
+      "token": "--xc-space-2",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "card-style",
+      "example": "panel",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "heading-font-size-page-title",
+      "component": "heading",
+      "property": "fontSize for page-title h1",
+      "value": "20px",
+      "token": "--xc-text-xl",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/testnet",
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "page-header",
+      "example": "heading",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "heading-font-size-content-title",
+      "component": "heading",
+      "property": "fontSize for content-title h2",
+      "value": "16px",
+      "token": "--xc-type-card-title-size",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/testnet",
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "page-header",
+      "example": "heading",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "heading-font-size-content-subheading",
+      "component": "heading",
+      "property": "fontSize for content h3",
+      "value": "18px",
+      "token": "--xc-text-lg",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN"
+      ],
+      "walletRule": "page-header",
+      "example": "heading",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
+    },
+    {
+      "id": "heading-font-size-footer",
+      "component": "heading",
+      "property": "fontSize for footer h2",
+      "value": "14px",
+      "token": "--xc-text-sm",
+      "measuredOn": [
+        "https://explorer-beta.xchain.io/testnet",
+        "https://explorer-beta.xchain.io/TBTC/token/XCHAIN",
+        "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+        "https://explorer-beta.xchain.io/TBTC/action/567"
+      ],
+      "walletRule": "page-header",
+      "example": "heading",
+      "ruling": "recommended value, operator ruling 2026-12-03 overnight run"
     }
   ],
-  "openRulings": [
-    {
-      "id": "container-padding-top",
-      "component": "container",
-      "property": "padding.top",
-      "values": [
-        { "value": "0px", "url": "https://explorer-beta.xchain.io/testnet" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" }
-      ]
-    },
-    {
-      "id": "container-padding-bottom",
-      "component": "container",
-      "property": "padding.bottom",
-      "values": [
-        { "value": "12px", "url": "https://explorer-beta.xchain.io/testnet" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/testnet" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" }
-      ]
-    },
-    {
-      "id": "card-padding",
-      "component": "card",
-      "property": "padding (all edges)",
-      "values": [
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/testnet" },
-        { "value": "12px", "url": "https://explorer-beta.xchain.io/testnet" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/testnet" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" }
-      ]
-    },
-    {
-      "id": "panel-padding-top",
-      "component": "panel",
-      "property": "padding.top",
-      "values": [
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "0px", "url": "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" }
-      ]
-    },
-    {
-      "id": "panel-padding-right",
-      "component": "panel",
-      "property": "padding.right",
-      "values": [
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "0px", "url": "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" }
-      ]
-    },
-    {
-      "id": "panel-padding-bottom",
-      "component": "panel",
-      "property": "padding.bottom",
-      "values": [
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "0px", "url": "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" }
-      ]
-    },
-    {
-      "id": "panel-padding-left",
-      "component": "panel",
-      "property": "padding.left",
-      "values": [
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "0px", "url": "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9" },
-        { "value": "8px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" }
-      ]
-    },
-    {
-      "id": "heading-font-size",
-      "component": "heading",
-      "property": "fontSize",
-      "values": [
-        { "value": "14px", "url": "https://explorer-beta.xchain.io/testnet" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/testnet" },
-        { "value": "20px", "url": "https://explorer-beta.xchain.io/testnet" },
-        { "value": "14px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "18px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "20px", "url": "https://explorer-beta.xchain.io/TBTC/token/XCHAIN" },
-        { "value": "14px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "20px", "url": "https://explorer-beta.xchain.io/TBTC/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl" },
-        { "value": "14px", "url": "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9" },
-        { "value": "20px", "url": "https://explorer-beta.xchain.io/TBTC/tx/988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9" },
-        { "value": "14px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" },
-        { "value": "16px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" },
-        { "value": "20px", "url": "https://explorer-beta.xchain.io/TBTC/action/567" }
-      ]
-    }
-  ]
+  "openRulings": []
 }

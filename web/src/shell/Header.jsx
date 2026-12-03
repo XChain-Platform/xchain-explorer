@@ -36,7 +36,6 @@ export function Header({
     network,
     coin = null,
     page = null,
-    hideSearch,
     navigate,
     storage,
 }) {
@@ -47,7 +46,6 @@ export function Header({
         network,
         preferredCoin: preferredCoin(network, storage),
     });
-    const searchHidden = hideSearch ?? page === 'home';
     const navigateTo = (path) => (navigate ?? goTo)(canonicalNetworkPath(path));
 
     function changeMenuOpen(next) {
@@ -86,11 +84,7 @@ export function Header({
                     menuOpen={menuOpen}
                     onMenuOpenChange={changeMenuOpen}
                 />
-                <Search
-                    className={searchHidden ? styles.homeSearch : ''}
-                    network={network}
-                    navigate={navigate}
-                />
+                <Search network={network} navigate={navigate} />
                 <div
                     className={styles.settingsSlot}
                     onClickCapture={() => setMenuOpen(false)}

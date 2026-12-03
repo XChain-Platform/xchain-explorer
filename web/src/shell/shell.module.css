@@ -269,7 +269,7 @@
     border: 0;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1023px) {
     .headerInner {
         flex-wrap: nowrap;
         gap: var(--xc-space-2);
@@ -315,7 +315,9 @@
         order: 3;
         margin-left: 0;
     }
+}
 
+@media (max-width: 720px) {
     .main {
         padding: var(--xc-space-2);
     }

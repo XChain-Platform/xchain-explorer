@@ -48,7 +48,7 @@ describe('explorer shell', () => {
                 .toBeTruthy();
         });
         expect(header.getByRole('link', { name: 'About' }).querySelector('svg')).toBeTruthy();
-        expect(header.getByRole('searchbox')).toBeTruthy();
+        expect(header.getByRole('combobox', { name: 'Search the explorer' })).toBeTruthy();
         expect(header.getByRole('button', { name: 'Settings' })).toBeTruthy();
         expect(screen.queryByRole('radiogroup', { name: 'Network' })).toBeNull();
         expect(screen.queryByText('EN')).toBeNull();
@@ -86,7 +86,9 @@ describe('explorer shell', () => {
         const navigate = vi.fn();
         render(<Search network="mainnet" navigate={navigate} />);
 
-        fireEvent.change(screen.getByRole('searchbox'), { target: { value: '  RED DUCK  ' } });
+        fireEvent.change(screen.getByRole('combobox', {
+            name: 'Search the explorer',
+        }), { target: { value: '  RED DUCK  ' } });
         fireEvent.submit(screen.getByRole('search'));
 
         expect(navigate).toHaveBeenCalledWith('/mainnet/search/RED%20DUCK');

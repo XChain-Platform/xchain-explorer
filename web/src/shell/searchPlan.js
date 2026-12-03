@@ -24,7 +24,7 @@ const PAGE_SEARCH_LIMIT = 6;
 const PAGE_GROUPS = new Map(TASK_MENUS.flatMap((menu) => (
     menu.columns.flat().map((group) => [group, menu.label])
 )));
-const SEARCH_PAGES = Object.freeze([
+export const SEARCH_PAGES = Object.freeze([
     {
         ...DATA_MENU.history,
         group: DATA_MENU.history.label,

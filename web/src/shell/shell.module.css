@@ -69,6 +69,7 @@
 }
 
 .search {
+    position: relative;
     flex: 0 1 300px;
     min-width: 200px;
     margin-left: auto;
@@ -90,6 +91,12 @@
     background: transparent;
     color: var(--xc-text);
     font: inherit;
+}
+
+.search input:focus,
+.search input:focus-visible {
+    outline: none;
+    box-shadow: none;
 }
 
 .search input::placeholder {

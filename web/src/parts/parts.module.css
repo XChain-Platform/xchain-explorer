@@ -131,6 +131,10 @@
     margin-top: -1px;
 }
 
+.tabsWrap[data-first-active='true'] + .panel {
+    border-top-left-radius: 0;
+}
+
 .tabsBar {
     display: flex;
     align-items: stretch;

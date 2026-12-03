@@ -218,7 +218,10 @@ export function TabBar(props) {
     };
 
     return (
-        <div className={`${styles.tabsWrap} ${className}`.trim()}>
+        <div
+            className={`${styles.tabsWrap} ${className}`.trim()}
+            data-first-active={items.length > 0 && value === itemId(items[0]) && !overflow.start}
+        >
             <div className={styles.tabsBar}>
                 <div
                     className={styles.tabStrip}

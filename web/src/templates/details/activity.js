@@ -203,13 +203,46 @@ export const configs = Object.freeze([
         endpoint: 'xcall',
         params: (query) => ({ QUERY: query }),
         header: xcallHeader,
-        tabs: Object.freeze([]),
+        tabs: Object.freeze([
+            Object.freeze({
+                key: 'calls',
+                label: 'Cross-Chain Calls',
+                icon: Cable,
+                endpoint: 'xcalls',
+                columns: columns(
+                    numberCell('#', 'action_index'),
+                    blockCell('Block'),
+                    timeCell('Time'),
+                    numberCell('Source Contract', 'contract_index'),
+                    textCell('Target Chain', 'target_chain'),
+                    numberCell('Target Contract', 'target_contract_index'),
+                    textCell('Method', 'method'),
+                    textCell('Status', 'request_status'),
+                ),
+            }),
+        ]),
     }),
     Object.freeze({
         type: 'execution',
         endpoint: 'execution',
         params: (query) => ({ QUERY: query }),
         header: executionHeader,
-        tabs: Object.freeze([]),
+        tabs: Object.freeze([
+            Object.freeze({
+                key: 'executions',
+                label: 'Contract Executions',
+                icon: Play,
+                endpoint: 'executions',
+                columns: columns(
+                    numberCell('#', 'action_index'),
+                    blockCell('Block'),
+                    timeCell('Time'),
+                    numberCell('Contract', 'contract_index'),
+                    addressCell('Caller', 'caller'),
+                    textCell('Method', 'method_name'),
+                    numberCell('Gas Used', 'gas_used'),
+                ),
+            }),
+        ]),
     }),
 ]);

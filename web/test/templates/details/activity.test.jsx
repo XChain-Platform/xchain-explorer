@@ -81,6 +81,29 @@ const cases = {
         },
         heading: 'Cross-Chain Call call-123',
         headerValue: 'To TDOGE',
+        tabEndpoint: 'xcalls',
+        tabRow: {
+            action_index: '111',
+            block_index: '601',
+            timestamp: '1770000310',
+            contract_index: '12',
+            target_chain: 'TDOGE',
+            target_contract_index: '24',
+            method: 'settle',
+            request_status: 'completed',
+        },
+        rowValue: 'settle',
+        headers: [
+            '#',
+            'Block',
+            'Time',
+            'Source Contract',
+            'Target Chain',
+            'Target Contract',
+            'Method',
+            'Status',
+            'View',
+        ],
     },
     execution: {
         detail: {
@@ -97,6 +120,27 @@ const cases = {
         },
         heading: 'Execution 121',
         headerValue: '450 / 1,000',
+        tabEndpoint: 'executions',
+        tabRow: {
+            action_index: '121',
+            block_index: '610',
+            timestamp: '1770000400',
+            contract_index: '12',
+            caller: 'tb1qcaller',
+            method_name: 'transfer',
+            gas_used: '450',
+        },
+        rowValue: 'tb1qcaller',
+        headers: [
+            '#',
+            'Block',
+            'Time',
+            'Contract',
+            'Caller',
+            'Method',
+            'Gas Used',
+            'View',
+        ],
     },
 };
 
@@ -109,8 +153,12 @@ describe('activity detail configs', () => {
         }))).toEqual([
             { type: 'bet_feed', endpoint: 'betFeed', tabs: [{ key: 'bets', endpoint: 'bets' }] },
             { type: 'poll', endpoint: 'poll', tabs: [{ key: 'ballots', endpoint: 'votes' }] },
-            { type: 'xcall', endpoint: 'xcall', tabs: [] },
-            { type: 'execution', endpoint: 'execution', tabs: [] },
+            { type: 'xcall', endpoint: 'xcall', tabs: [{ key: 'calls', endpoint: 'xcalls' }] },
+            {
+                type: 'execution',
+                endpoint: 'execution',
+                tabs: [{ key: 'executions', endpoint: 'executions' }],
+            },
         ]);
         expect(configs.map((config) => config.params('73')))
             .toEqual(configs.map(() => ({ QUERY: '73' })));
@@ -120,9 +168,7 @@ describe('activity detail configs', () => {
         const testCase = cases[pageConfig.type];
         const detail = schemaFixture(pageConfig.endpoint, testCase.detail);
         const tab = pageConfig.tabs[0];
-        const tabResponse = tab
-            ? schemaFixture(tab.endpoint, { total: 1, data: [testCase.tabRow] })
-            : null;
+        const tabResponse = schemaFixture(tab.endpoint, { total: 1, data: [testCase.tabRow] });
         const client = {
             read: vi.fn((endpoint) => Promise.resolve(
                 endpoint === pageConfig.endpoint ? detail : tabResponse
@@ -147,19 +193,15 @@ describe('activity detail configs', () => {
             { COIN: 'TBTC', QUERY: '73' },
         );
 
-        if (tab) {
-            const table = await screen.findByRole('table');
-            expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent))
-                .toEqual(testCase.headers);
-            expect(within(table).getByText(testCase.rowValue)).toBeTruthy();
-            expect(within(table).getAllByRole('row')).toHaveLength(2);
-            expect(client.read).toHaveBeenCalledWith(
-                tab.endpoint,
-                { COIN: 'TBTC', QUERY: '73' },
-                { query: { limit: 25 } },
-            );
-        } else {
-            expect(screen.queryByRole('table')).toBeNull();
-        }
+        const table = await screen.findByRole('table');
+        expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent))
+            .toEqual(testCase.headers);
+        expect(within(table).getByText(testCase.rowValue)).toBeTruthy();
+        expect(within(table).getAllByRole('row')).toHaveLength(2);
+        expect(client.read).toHaveBeenCalledWith(
+            tab.endpoint,
+            { COIN: 'TBTC', QUERY: '73' },
+            { query: { limit: 25 } },
+        );
     });
 });

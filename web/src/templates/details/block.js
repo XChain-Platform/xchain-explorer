@@ -1,7 +1,9 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { Box, List } from 'lucide-react';
+import { createElement } from 'react';
 
 import {
     actionCell,
@@ -12,6 +14,12 @@ import {
 } from '../../lists/cells.jsx';
 import { date, int } from '../../parts/format.js';
 
+function hashValue(value) {
+    return value == null
+        ? '–'
+        : createElement(AddressText, { address: String(value) });
+}
+
 function header(block) {
     return {
         icon: Box,
@@ -20,12 +28,12 @@ function header(block) {
         left: [
             { label: 'Height', value: int(block.block_index) },
             { label: 'Time', value: date(block.timestamp) },
-            { label: 'Actions hash', value: block.actions_hash ?? '–' },
+            { label: 'Actions hash', value: hashValue(block.actions_hash) },
         ],
         right: [
-            { label: 'Contract hash', value: block.contract_hash ?? '–' },
-            { label: 'Ledger hash', value: block.ledger_hash ?? '–' },
-            { label: 'State hash', value: block.state_hash ?? '–' },
+            { label: 'Contract hash', value: hashValue(block.contract_hash) },
+            { label: 'Ledger hash', value: hashValue(block.ledger_hash) },
+            { label: 'State hash', value: hashValue(block.state_hash) },
         ],
     };
 }

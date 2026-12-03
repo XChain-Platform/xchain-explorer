@@ -6,6 +6,8 @@ import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 
 import { apiClient } from '../api/client.js';
 import { CHAIN_LABELS, NETWORK_LABELS, baseOf } from '../api/networks.js';
+import { viewCell } from '../lists/cells.jsx';
+import { VIEW_LISTS } from '../lists/columns.js';
 import { listQuery, pagerState } from '../lists/listPaging.js';
 import { PagingBar } from '../lists/PagingBar.jsx';
 import { countFromResponse, rowsFromResponse } from '../lists/useTabCounts.js';
@@ -31,6 +33,28 @@ const FORMATTERS = Object.freeze({
     short,
     time: ago,
 });
+
+const SCOPED_VIEW_LISTS = new Set(['debits', 'credits', 'escrows', 'subtokens']);
+const TEMPLATE_VIEW_LISTS = new Set([
+    'actions',
+    'dispenser_expires',
+    'dispenser_closes',
+    'dispenser_cancels',
+    'dispenser_edits',
+    'order_expires',
+    'swap_expires',
+    'order_cancels',
+    'order_edits',
+    'swap_cancels',
+    'swap_edits',
+    'tokens',
+]);
+
+function hasTemplateViewColumn(path) {
+    if (TEMPLATE_VIEW_LISTS.has(path)) return true;
+    if (SCOPED_VIEW_LISTS.has(path)) return false;
+    return Object.values(VIEW_LISTS).some((lists) => lists.has(path));
+}
 
 function fieldValue(row, field) {
     if (typeof field === 'function') return field(row);
@@ -132,6 +156,7 @@ export function ListPage({
     const total = result?.total ?? 0;
     const pager = pagerState(total, page, rowsPerPage);
     const columns = tableColumns(pageConfig.columns);
+    if (hasTemplateViewColumn(pageConfig.path)) columns.push(viewCell());
     const selectBottomPage = (nextPage) => {
         panelTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
         setPage(nextPage);

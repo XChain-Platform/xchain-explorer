@@ -33,6 +33,10 @@ function legacyResult(pathname, search, { legacyBase, origin }) {
 export function resolveLocation({ pathname, search }, ctx) {
     const routePath = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
 
+    if (routePath === '/styleguide') {
+        return { kind: 'page', page: 'styleguide' };
+    }
+
     if (routePath === '/') {
         const network = NETWORKS.has(ctx.rememberedNetwork)
             ? ctx.rememberedNetwork

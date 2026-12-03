@@ -53,6 +53,8 @@ describe('page search results', () => {
         );
 
         const pageResults = await screen.findByRole('list', { name: 'Page results' });
+        const heading = screen.getByRole('heading', { name: 'Search results for “disp”' });
+        expect(heading.closest('header')).not.toBeNull();
         const pageLinks = within(pageResults).getAllByRole('link');
         expect(pageLinks.map((link) => link.querySelector('strong').textContent)).toEqual([
             'Dispensers',

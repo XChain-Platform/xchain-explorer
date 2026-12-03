@@ -8,7 +8,9 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { cleanup, render, screen } from '@testing-library/react';
+import {
+    cleanup, render, screen, within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Router } from '../../src/shell/Router.jsx';
 import { StyleGuidePage } from '../../src/style-guide/StyleGuidePage.jsx';
@@ -21,7 +23,10 @@ describe('StyleGuidePage', () => {
         window.history.replaceState(null, '', '/styleguide');
         render(<Router config={{ defaultNetwork: 'testnet', legacyBase: '/legacy' }} />);
 
-        expect(screen.getByRole('heading', { name: 'XChain Explorer style guide' })).toBeTruthy();
+        const heading = screen.getByRole('heading', { name: 'Style guide' });
+        const pageHeader = heading.closest('header');
+        expect(pageHeader).not.toBeNull();
+        expect(within(pageHeader).getByText('XChain Explorer')).toBeTruthy();
     });
 
     it('renders every Explorer rule in both themes', () => {

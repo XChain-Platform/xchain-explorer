@@ -17,3 +17,12 @@
     white-space: nowrap;
     text-overflow: ellipsis;
 }
+
+.tokenIcon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 0.25em;
+    vertical-align: -0.125em;
+    border-radius: 50%;
+}

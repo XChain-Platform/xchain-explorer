@@ -15,6 +15,9 @@ const transactionPageSource = readFileSync(
     resolve(process.cwd(), 'web/src/pages/tx/TransactionPage.jsx'),
     'utf8',
 );
+const transactionHeaderSource = transactionPageSource.match(
+    /function TransactionHeader[\s\S]*?(?=\nfunction actionDetailSegments)/,
+)?.[0] ?? '';
 const transactionContentSource = transactionPageSource.match(
     /function TransactionContent[\s\S]*?(?=\nexport function)/,
 )?.[0] ?? '';
@@ -29,7 +32,7 @@ describe('core component gaps', () => {
     it('keeps the transaction header card close to its tab strip', () => {
         const cardRule = entityHeaderSource.match(/^\.card \{([^}]*)\}/m)?.[1] ?? '';
 
-        expect(transactionPageSource).toContain('<Card className={entityStyles.card}>');
+        expect(transactionHeaderSource).toContain('<Card className={entityStyles.card}>');
         expect(transactionContentSource).toMatch(
             /<TransactionHeader[\s\S]*?\/>\s*<TransactionTabs/,
         );

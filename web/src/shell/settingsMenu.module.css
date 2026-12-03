@@ -120,6 +120,26 @@
     min-width: 0;
 }
 
+.optionTextTile,
+.optionChainBadge {
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.optionTextTile {
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-bg-muted);
+    color: var(--xc-accent-text);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+}
+
 @media (max-width: 720px) {
     .panel {
         position: fixed;

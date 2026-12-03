@@ -126,15 +126,12 @@ describe('Router', () => {
         expect(screen.getByTestId('route')).toBeTruthy();
     });
 
-    it('replaces another old coin page at legacyBase with its search', async () => {
+    it('renders not-found for another old coin page without replacing location', () => {
         const replaceLocation = vi.fn();
         open('/TBTC/assets?offset=25', { replaceLocation });
 
-        await waitFor(() => {
-            expect(replaceLocation).toHaveBeenCalledWith(
-                'https://explorer.xchain.io/TBTC/assets?offset=25',
-            );
-        });
+        expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
+        expect(replaceLocation).not.toHaveBeenCalled();
     });
 
     it('does not replace an old page when legacyBase is the current origin', () => {

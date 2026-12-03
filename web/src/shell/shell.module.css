@@ -76,7 +76,7 @@
     gap: var(--xc-space-2);
     padding: 7px 14px;
     border: var(--xc-card-border);
-    border-radius: var(--xc-radius-pill);
+    border-radius: var(--xc-radius-md);
     background: var(--xc-surface);
     color: var(--xc-text-muted);
 }

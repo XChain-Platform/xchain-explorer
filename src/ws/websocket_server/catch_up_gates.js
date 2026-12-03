@@ -172,4 +172,4 @@ async function replayDrained(server, client) {
     return true;
 }
 
-module.exports = { liveDetector, seedGate, reorgGate, replayStartSeq, midReplayReorg, replayBackedUp, replayDrained, replayBatch };
+module.exports = { liveDetector, seedGate, reorgGate, replayStartSeq, midReplayReorg, replayBackedUp, replayDrained, replayBatch, DRAIN_POLL_MS };

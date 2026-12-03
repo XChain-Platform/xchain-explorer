@@ -33,6 +33,14 @@
 
 const { envelopeFor } = require('./coin_map.js');
 
+function recipientAddressEvent(event, destinations, coin, client) {
+    const visible = destinations.filter((address) =>
+        client.subscriptions.has(coin + ':address:' + address));
+    return Object.assign({}, event, {
+        data: Object.assign({}, event.data, { destinations: visible })
+    });
+}
+
 class MempoolFrames {
 
     // Handle a newly seen unconfirmed action (decoder mempool). Rows are
@@ -77,16 +85,15 @@ class MempoolFrames {
 
         const destinations = await this.matchMempoolDestinations(coin, row);
 
-        // Address-channel frame carries `destinations`; the global frame does NOT
-        // (I-43): the matched set is derived from THIS server's subscriber list, so
-        // on the global channel it would either be empty for everyone or leak which
-        // addresses other clients watch.
+        // Expose only destinations that each address-channel recipient watches.
+        // Omit the server-wide routing set from the global frame for the same reason.
         const addressEvent = this.mempoolEvent('MEMPOOL_ACTION', info,
             Object.assign({}, base, { destinations: destinations }));
+        const eventForClient = (client) => recipientAddressEvent(addressEvent, destinations, coin, client);
         if (row.source)
-            this.broadcastToChannel(coin, 'address', addressEvent, row, row.source);
+            this.broadcastToChannel(coin, 'address', addressEvent, row, row.source, eventForClient);
         for (const destination of destinations)
-            this.broadcastToChannel(coin, 'address', addressEvent, row, destination);
+            this.broadcastToChannel(coin, 'address', addressEvent, row, destination, eventForClient);
 
         this.broadcastToChannel(coin, 'mempool', this.mempoolEvent('MEMPOOL_ACTION', info, base), row);
     }
@@ -122,10 +129,11 @@ class MempoolFrames {
 
         const addressEvent = this.mempoolEvent('MEMPOOL_REMOVED', info,
             Object.assign({}, base, { destinations: destinations }));
+        const eventForClient = (client) => recipientAddressEvent(addressEvent, destinations, coin, client);
         if (row.source)
-            this.broadcastToChannel(coin, 'address', addressEvent, row, row.source);
+            this.broadcastToChannel(coin, 'address', addressEvent, row, row.source, eventForClient);
         for (const destination of destinations)
-            this.broadcastToChannel(coin, 'address', addressEvent, row, destination);
+            this.broadcastToChannel(coin, 'address', addressEvent, row, destination, eventForClient);
 
         this.broadcastToChannel(coin, 'mempool', this.mempoolEvent('MEMPOOL_REMOVED', info, base), row);
     }

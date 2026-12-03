@@ -323,11 +323,11 @@ function ownershipBadge(){
     return '<span class="badge bg-warning text-dark" title="Token-ownership transfer">&#128081; Ownership</span>';
 }
 
-// Return nice display string for timestamps
+// Return nice display string for timestamps; the value is quoted and escaped because a
+// pending row's timestamp is unvalidated wire text that could otherwise open an attribute.
 function formatLivestamp(timestamp=null){
-    var html = '';
-    html += '<span data-livestamp='  + timestamp + ' class="nowrap"></span>';
-    return html;
+    var stamp = String(timestamp).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; });
+    return '<span data-livestamp="' + stamp + '" class="nowrap"></span>';
 }
 
 // The name table the data-table column configs bind to. A name is the stable

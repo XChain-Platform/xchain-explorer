@@ -34,6 +34,9 @@
 const { getLogger } = require('../../observability');
 const log = getLogger();
 
+// The socket pacing a fan-out does between frames, and the request replies queued meanwhile.
+const { pacingOwed, pacedBoundary } = require('./reply_queue.js');
+
 // How each channel's SNAPSHOT is built. `reads` are the db calls it needs, each
 // returning the getter's promise unwrapped; sendSnapshots awaits them one at a
 // time in order, so each read starts only after the previous one settles and the
@@ -117,19 +120,15 @@ class WebSocketSnapshots {
     // Run one snapshot fan-out for this client, then drain anything that queued
     // behind it. The in-progress flag is the concurrency bound (one batch of DB
     // fan-out per client at a time); the queue is what keeps that bound from
-    // silently swallowing a request.
+    // silently swallowing a request. The flag stays set until the socket drains
+    // after the last frame, so a reply drawn meanwhile waits instead of shedding.
     startSnapshotFanout(client, subs) {
         client.snapshotInProgress = true;
         Promise.resolve(this.sendSnapshots(client, subs))
             .catch(() => {})
             .finally(() => {
-                client.snapshotInProgress = false;
-                const queued = client.pendingSnapshots;
-                if (queued && queued.length) {
-                    client.pendingSnapshots = [];
-                    // Nothing to fan out to once the socket is gone.
-                    if (client.ws && client.ws.readyState === 1) this.startSnapshotFanout(client, queued);
-                }
+                if (!pacingOwed(this, client)) return endFanout(this, client);
+                return pacedBoundary(this, client).catch(() => {}).then(() => endFanout(this, client));
             });
     }
 
@@ -193,6 +192,8 @@ class WebSocketSnapshots {
         }
 
         for (const sub of subscribed) {
+            // Waits for the socket to drain before the read, so the frame is not stale when sent.
+            if (pacingOwed(this, client) && !await pacedBoundary(this, client)) return;
             let key = null;
             try {
                 let snapshotData = null;
@@ -217,7 +218,7 @@ class WebSocketSnapshots {
                         timestamp: Date.now(),
                         ...(snapshotStale ? { stale: true } : {}),
                         data:      snapshotData
-                    });
+                    }, 'drained');
                 }
             } catch (e) {
                 // Non-fatal: skip this snapshot
@@ -226,6 +227,17 @@ class WebSocketSnapshots {
                 if (key && client.snapshotLiveSeq instanceof Map) client.snapshotLiveSeq.delete(key);
             }
         }
+    }
+}
+
+// Releases the fan-out latch, then starts one fan-out for the requests queued behind it.
+function endFanout(server, client) {
+    client.snapshotInProgress = false;
+    const queued = client.pendingSnapshots;
+    if (queued && queued.length) {
+        client.pendingSnapshots = [];
+        // Nothing to fan out to once the socket is gone.
+        if (client.ws && client.ws.readyState === 1) server.startSnapshotFanout(client, queued);
     }
 }
 

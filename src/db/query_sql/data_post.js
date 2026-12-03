@@ -29,6 +29,7 @@
 
 const { TERMINAL_OFFER_STATUSES, applyActionStatusReason } = require('../../action-detail/shared.js');
 const { attachOwnerWithdrawRows, resolveContractNetwork } = require('../../contract/owner_withdraw.js');
+const { redactConfigValue } = require('./passes/config_redaction.js');
 
 // A dispenser list lane with no escrow leaves a client listing
 // dispensers unable to say how full any of them is, so give_escrow
@@ -119,6 +120,11 @@ function balancePass(db, data){
                 row[field] = db.util.plainDecimal(row[field]);
 }
 
+function configsPass(data){
+    for(const row of data)
+        row.param_value = redactConfigValue(row.param_name, row.param_value);
+}
+
 // Runs whichever pass this method's page needs, in the order getData ran them.
 // A page of no rows takes none of them: every pass reads the whole page in one
 // batched query, which there is nothing to build a batch from.
@@ -138,7 +144,9 @@ async function applyPostPasses(db, config, data){
         orderPass(db, data);
     if(method=='getBalances' || method=='getHolders')
         balancePass(db, data);
+    if(method=='getConfigs')
+        configsPass(data);
     return data;
 }
 
-module.exports = { dispenserLifecyclePass, dispenserPass, applyPostPasses };
+module.exports = { dispenserLifecyclePass, dispenserPass, configsPass, applyPostPasses };

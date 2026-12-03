@@ -126,7 +126,7 @@ describe('cache control: raw FILE stored-form fallbacks', function () {
     it('does not cache a decompression guard failure', async () => {
         const bytes = Buffer.from('stored');
         state.fileRaw = file(bytes);
-        sinon.stub(compression, 'resolveServedBytes').rejects(new Error('reader fault'));
+        sinon.stub(compression, 'planServedBytes').throws(new Error('reader fault'));
         const res = await request(rawFileApp()).get('/BTC/api/file/1/raw');
         expect(res.status).to.equal(200);
         expect(res.headers['x-xchain-compression-error']).to.equal('GUARD_FAILURE');
@@ -136,7 +136,7 @@ describe('cache control: raw FILE stored-form fallbacks', function () {
     it('does not cache an indexer-dependent ambiguous FILE selection', async () => {
         const bytes = Buffer.from('stored');
         state.fileRaw = file(bytes);
-        sinon.stub(compression, 'resolveServedBytes').resolves({
+        sinon.stub(compression, 'planServedBytes').returns({
             bytes, inflated: false, storedForm: true, error: 'AMBIGUOUS_BATCH_FILE'
         });
         const res = await request(rawFileApp()).get('/BTC/api/file/2/raw');

@@ -69,14 +69,14 @@ class ChannelFanout {
     // Send an event to every client subscribed to one channel. An entityId narrows the
     // key to a single entity (coin:channel:id); without one the frame goes to the
     // coin-wide channel (coin:channel) that anyone can watch.
-    broadcastToChannel(coin, channel, event, actionData, entityId) {
+    broadcastToChannel(coin, channel, event, actionData, entityId, eventForClient) {
         let channelKey;
         if (entityId) {
             channelKey = coin + ':' + channel + ':' + entityId;
         } else {
             channelKey = coin + ':' + channel;
         }
-        this.broadcastToChannelKey(channelKey, event, actionData);
+        this.broadcastToChannelKey(channelKey, eventForClient || event, actionData);
     }
 
     // Broadcast to a specific channel key with filter evaluation. `replayed` marks a
@@ -94,11 +94,13 @@ class ChannelFanout {
             const client = clients.get(clientId);
             if (!client) continue;
             if (replayed && actionRow && actionRow.joined && actionRow.joined.has(clientId + '|' + channelKey)) continue;
+            const clientEvent = typeof event === 'function' ? event(client, channelKey) : event;
+            if (!clientEvent) continue;
 
-            if (!deliverToSubscriber(this, client, filter, event, actionData, actionRow, channelKey)) continue;
+            if (!deliverToSubscriber(this, client, filter, clientEvent, actionData, actionRow, channelKey)) continue;
 
             // Track once subscriptions for removal
-            if (spendsOnce(filter, event, channelKey)) {
+            if (spendsOnce(filter, clientEvent, channelKey)) {
                 toRemove.push({ clientId, channelKey });
             }
         }

@@ -94,6 +94,13 @@ function sinkClosedError(sink, cause) {
     return error;
 }
 
+function throwIfAborted(sink, options){
+    if(!options || typeof options.isAborted !== 'function' || !options.isAborted()) return;
+    const error = sinkClosedError(sink, new Error('Request closed before multipart FILE work completed'));
+    error.requestAborted = true;
+    throw error;
+}
+
 function waitForDrain(sink) {
     return new Promise((resolve, reject) => {
         const settle = (fn, value) => {
@@ -141,7 +148,7 @@ async function prefetchManifest(db, config, record, fromByte = 0) {
         throw new multipart.MultipartFileError('SERVER_ERROR', 500, 'Multipart FILE manifest data is unavailable');
 }
 
-async function streamParts(db, config, record, fromByte, toByte, sink) {
+async function streamParts(db, config, record, fromByte, toByte, sink, options = {}) {
     const { starts, total } = byteLayout(record);
     if(total === 0) return;
     const first = starts.findIndex((start, position) => start + Number(record.parts[position].byte_length) > fromByte);
@@ -150,11 +157,14 @@ async function streamParts(db, config, record, fromByte, toByte, sink) {
     if(first < 0 || last < first) return;
     const firstPage = Math.floor(first / PART_PAGE_SIZE) * PART_PAGE_SIZE;
     for(let pageStart = firstPage; pageStart <= last; pageStart += PART_PAGE_SIZE) {
+        throwIfAborted(sink, options);
         const pageParts = record.parts.slice(pageStart, Math.min(pageStart + PART_PAGE_SIZE, record.parts.length));
         const positions = pageParts.map(part => part.position);
         const rows = await loadPage(db, config, record, positions);
+        throwIfAborted(sink, options);
         const byPosition = new Map((rows || []).map(row => [Number(row.position), row]));
         for(const part of pageParts) {
+            throwIfAborted(sink, options);
             const row = byPosition.get(Number(part.position));
             const bytes = row ? normalizeBytes(row.raw_data) : null;
             if(!bytes) throw corrupt('Multipart FILE part is unavailable');
@@ -169,7 +179,7 @@ async function streamParts(db, config, record, fromByte, toByte, sink) {
     }
 }
 
-async function inspectInflated(db, config, record) {
+async function inspectInflated(db, config, record, options = {}) {
     const inflater = zlib.createInflateRaw();
     const ceiling = multipart.maxInflatedBytes(record.total_bytes);
     let length = 0;
@@ -194,9 +204,13 @@ async function inspectInflated(db, config, record) {
         inflater.on('close', () => resolve({ ok: false, error: 'INVALID_DEFLATE_STREAM' }));
     });
     try {
-        await streamParts(db, config, record, 0, Number(record.total_bytes) - 1, inflater);
+        await streamParts(db, config, record, 0, Number(record.total_bytes) - 1, inflater, options);
         inflater.end();
     } catch(error) {
+        if(error.requestAborted) {
+            inflater.destroy();
+            throw error;
+        }
         if(error.multipartCompressionError || error.sinkClosed) return await result;
         inflater.destroy();
         throw error;
@@ -204,7 +218,7 @@ async function inspectInflated(db, config, record) {
     return await result;
 }
 
-async function streamInflated(db, config, record, sink) {
+async function streamInflated(db, config, record, sink, options = {}) {
     if(sink.destroyed || sink.writableEnded) throw sinkClosedError(sink);
     const inflater = zlib.createInflateRaw();
     const ended = new Promise((resolve, reject) => {
@@ -223,7 +237,7 @@ async function streamInflated(db, config, record, sink) {
     ended.catch(() => {});
     inflater.pipe(sink);
     try {
-        await streamParts(db, config, record, 0, Number(record.total_bytes) - 1, inflater);
+        await streamParts(db, config, record, 0, Number(record.total_bytes) - 1, inflater, options);
         inflater.end();
         await ended;
     } catch(error) {

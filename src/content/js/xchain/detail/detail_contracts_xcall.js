@@ -141,7 +141,7 @@ function showExecuteDetails(data){
             let child = isNull(e.action_index)
                 ? '<span class="text-muted">internal</span>'
                 : formatLink('/' + XC.coin + '/action/' + e.action_index, e.action_index);
-            rows += '<tr><td class="text-center">' + (idx+1) + '</td><td>' + e.emitted_action + '</td><td>' + child + '</td></tr>';
+            rows += '<tr><td class="text-center">' + (idx+1) + '</td><td>' + escapeHtml(e.emitted_action) + '</td><td>' + child + '</td></tr>';
         });
         let table = '<table class="table table-sm mb-0">'
             + '<thead><tr><th class="text-center">#</th><th>Action</th><th>Emitted</th></tr></thead>'

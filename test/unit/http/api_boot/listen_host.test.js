@@ -149,8 +149,28 @@ describe('API listeners: EXPLORER_BIND_HOST (continued)', function(){
         it('starts nothing without SSL config', function(){
             expect(startTlsListener(noopApp, { API: {} }, {}, 0, DEFAULT_BIND_HOST, quietLog)).to.equal(null);
         });
-    });
 
+        it('uses the same finite request timeout as the HTTP listener', async function(){
+            const prior = process.env.EXPLORER_REQUEST_TIMEOUT_MS;
+            process.env.EXPLORER_REQUEST_TIMEOUT_MS = '400';
+            const httpServer = await listening(startHttpListener(noopApp, {}, 0, DEFAULT_BIND_HOST, quietLog));
+            const httpsServer = await listening(startTlsListener(noopApp, { API: { ssl: {} } }, {}, 0,
+                DEFAULT_BIND_HOST, quietLog));
+            try {
+                expect(httpsServer.requestTimeout).to.equal(400);
+                expect(httpsServer.requestTimeout).to.equal(httpServer.requestTimeout);
+                expect(httpsServer.headersTimeout).to.equal(httpServer.headersTimeout);
+            } finally {
+                if(prior === undefined) delete process.env.EXPLORER_REQUEST_TIMEOUT_MS;
+                else process.env.EXPLORER_REQUEST_TIMEOUT_MS = prior;
+                await closed(httpsServer);
+                await closed(httpServer);
+            }
+        });
+    });
+});
+
+describe('API listeners: EXPLORER_BIND_HOST wiring', function(){
     describe('wiring', function(){
 
         it('src/api.js resolves the host through the config env view', function(){

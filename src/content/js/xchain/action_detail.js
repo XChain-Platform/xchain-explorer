@@ -143,7 +143,7 @@ function actionDetail_renderBasicActions(html, action, info, coin){
         if(info.action_format==0){
             html += escapeHtml(info.message);
         } else if(info.action_format==1){
-            html += '<b>Oracle:</b> ' + escapeHtml(info.message) + ' = ' + formatAmount(info.value) + percent;
+            html += '<b>Oracle:</b> ' + escapeHtml(info.message) + ' = ' + escapeHtml(formatAmount(info.value)) + percent;
         } else if(info.action_format==2){
             html += '<b>Feed:</b> ' + escapeHtml(info.message) + percent;
         } else if(info.action_format==3){

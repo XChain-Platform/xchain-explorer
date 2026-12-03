@@ -20,9 +20,9 @@ const { mirrorUpsertSql } = require('../../../../src/hub/hub_db_sync/row_upserts
 
 describe('mirror row upsert SQL', function () {
     it('builds an insert-ignore statement with regenerated placeholders', function () {
-        const sql = mirrorUpsertSql('sample_rows', ['id', 'name', 'height'], 'unused');
+        const sql = mirrorUpsertSql('policy_snapshots', ['id', 'name', 'height'], 'unused');
 
-        assert.strictEqual(sql, 'INSERT IGNORE INTO sample_rows (name, height) VALUES (?, ?)');
+        assert.strictEqual(sql, 'INSERT IGNORE INTO policy_snapshots (name, height) VALUES (?, ?)');
     });
 
     it('delegates status-bearing price snapshots to the shared builder', function () {

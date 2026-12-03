@@ -47,8 +47,10 @@ const { actionChannelKeys, carriesActions, lifecycleChannelKeys } = require('../
 // The live detector, whose own lifecycle emitters rebuild a missed row's lifecycle events.
 const ChangeDetector = require('../change_detector.js');
 
-// The seed and reorg gates, their live detector, the backpressure wait, the mid-replay rollback check and the parent-read batch.
-const { liveDetector, seedGate, reorgGate, replayStartSeq, midReplayReorg, replayBackedUp, replayDrained, replayBatch } = require('./catch_up_gates.js');
+// The seed and reorg gates, their live detector, the mid-replay rollback check and the parent-read batch.
+const { liveDetector, seedGate, reorgGate, replayStartSeq, midReplayReorg, replayBatch } = require('./catch_up_gates.js');
+// The row-boundary backpressure wait, and the request replies queued meanwhile.
+const { replayBoundary, drainReplies } = require('./reply_queue.js');
 
 // Return the replay cursor, or null after sending INVALID_PARAMS.
 function catchUpCursor(server, client, sinceActionIndex, requestId) {
@@ -198,7 +200,7 @@ function sendToTargets(server, client, event, actionData, targets) {
     for (const target of targets) {
         if (!server.broadcaster.passesFilter(target.filter, event, actionData)) continue;
         const msg = target.filter.fields ? server.broadcaster.applyFieldsProjection(event, target.filter.fields) : event;
-        server.send(client, msg);
+        server.send(client, msg, 'row');
         sent++;
         // A once subscription is spent by a replayed frame exactly as by a live one.
         if (target.key && target.filter.once) server.broadcaster.spendOnceSubscription(client.id, target.key);
@@ -216,10 +218,7 @@ async function replayActions(server, client, batch, info, filter, tipStale, requ
     let eventsReplayed = 0;
     const actions = batch.actions;
     for (const action of actions) {
-        if (replayBackedUp(server, client) && !await replayDrained(server, client)) {
-            server.broadcaster.shedBackedUpClient(client);
-            return { eventsReplayed, shed: true };
-        }
+        if (!await replayBoundary(server, client)) return { eventsReplayed, shed: true };
         if (reorged()) return { eventsReplayed, shed: false, reorged: true };
         const channelKeys = keysOwedRow(requestKeys, ceilings, action);
         const event = replayEnvelope('NEW_ACTION', info, tipStale, newActionData(action));
@@ -312,7 +311,7 @@ class WebSocketCatchUp {
             pruneJoined(this, client, keys);
             log.error('WS_CATCH_UP_FAILED', { client: client.id, err: e.message, stack: e.stack });
         } finally {
-            client.catchUpInProgress = false;
+            await drainReplies(this, client);   // sends queued replies, then releases the latch
         }
     }
 }
@@ -390,8 +389,9 @@ async function replayFrom(server, client, sinceBig, filter, requestId, keys, tip
     const batch     = await replayBatch(server, client, actions, requestId);
     const replay    = batch && await replayActions(server, client, batch, info, filter, tipStale, keys, ceilings, reorged);
     if (!batch) pruneJoined(server, client, keys);
-    // A COMPLETE would claim rows a shed client never received, or rows a rollback voided.
+    // A COMPLETE would claim rows a shed client never received, or rows a rollback voided (checked again after the last row's drain).
     if (!replay || replay.shed || replay.reorged || reorged()) return;
+    if (!await replayBoundary(server, client, true) || reorged()) return;
     server.send(client, catchUpComplete(info, actions, sinceBig,
         { eventsReplayed: replay.eventsReplayed, truncated, tipStale }, requestId, notReplayedFor(client.coin, keys)));
 }

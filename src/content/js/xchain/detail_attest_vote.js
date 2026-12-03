@@ -209,7 +209,7 @@ function detailAttestVote_renderAttestResponse(data, isResponse, isRelayResponse
 // tally (empty until the poll is finalized).
 function showVoteDetails(data){
     let kind = data.vote_kind;
-    $('#info-vote .vote-kind').html('<span class="badge text-bg-info">' + (kind || '-') + '</span>');
+    $('#info-vote .vote-kind').html('<span class="badge text-bg-info">' + escapeHtml(kind || '-') + '</span>');
     $('#info-vote .vote-poll-fields').toggleClass('d-none', kind != 'poll');
     $('#info-vote .vote-ballot-fields').toggleClass('d-none', kind != 'ballot');
     $('#info-vote .vote-delegation-fields').toggleClass('d-none', kind != 'delegation');
@@ -236,7 +236,7 @@ function detailAttestVote_renderVoteFinalize(data, kind){
         // action was a refused user broadcast rather than a system finalization.
         $('#info-vote .vote-finalize-status').html(isNull(fst)
             ? (isNull(data.poll_ref) ? 'No finalized poll recorded (action refused or not applied)' : '-')
-            : '<span class="badge text-bg-' + fcls + '">' + fst + '</span>');
+            : '<span class="badge text-bg-' + fcls + '">' + escapeHtml(fst) + '</span>');
         let fopts = Array.isArray(data.options) ? data.options : [];
         let wo = data.winning_option;
         $('#info-vote .vote-finalize-winning').text(isNull(wo) ? '-' : (wo + (fopts[wo] != null ? ': ' + fopts[wo] : '')));
@@ -264,7 +264,7 @@ function detailAttestVote_renderPollSummary(data){
         // below is judged against, so the verdict is uncheckable without them.
         $('#info-vote .vote-min-vote-balance').text(isNull(data.min_vote_balance) ? '-' : formatAmount(data.min_vote_balance));
         $('#info-vote .vote-decide-threshold').text(isNull(data.decide_threshold) ? '-' : data.decide_threshold);
-        $('#info-vote .vote-poll-status').html('<span class="badge text-bg-' + pcls + '">' + (data.poll_status || '-') + '</span>');
+        $('#info-vote .vote-poll-status').html('<span class="badge text-bg-' + pcls + '">' + escapeHtml(data.poll_status || '-') + '</span>');
         return opts;
 }
 
@@ -308,7 +308,7 @@ function detailAttestVote_renderPollCallback(data){
         // Render the binding poll callback contract and execution state.
         // Binding poll: v2 finalize fires callback_method on the callback contract.
         if(!isNull(data.callback_contract_index))
-            $('#info-vote .vote-callback').html(formatLink('/' + XC.coin + '/contract/' + data.callback_contract_index, data.callback_contract_index) + (isNull(data.callback_method) ? '' : '.' + data.callback_method));
+            $('#info-vote .vote-callback').html(formatLink('/' + XC.coin + '/contract/' + data.callback_contract_index, data.callback_contract_index) + (isNull(data.callback_method) ? '' : '.' + escapeHtml(data.callback_method)));
         else
             $('#info-vote .vote-callback').text('-');
         // PC-42 timelock (callback_delay_blocks) and the EXECUTE the callback actually

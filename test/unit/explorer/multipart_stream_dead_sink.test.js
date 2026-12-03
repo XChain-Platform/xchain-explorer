@@ -108,6 +108,19 @@ describe('multipart FILE byte stream when the sink dies between decoder pages', 
         expect(failure).to.be.an('error');
         expect(failure.sinkClosed).to.equal(true);
     });
+
+    it('stops before the next decoder page when the request aborts', async function () {
+        const parts = Array.from({ length: 40 }, () => Buffer.alloc(8, 1));
+        const { record, db } = slowFixture(parts);
+        const client = new Writable({ write(_chunk, _encoding, done) { done(); } });
+        const failure = await captureFailure(stream.streamParts(
+            db, {}, record, 0, 319, client, { isAborted: () => db.readPartBytes.callCount > 0 }
+        ), 'request abort');
+
+        expect(failure).to.be.an('error');
+        expect(failure.sinkClosed).to.equal(true);
+        expect(db.readPartBytes.callCount).to.equal(1);
+    });
 });
 
 describe('multipart FILE byte stream when the sink dies between decoder pages', function () {

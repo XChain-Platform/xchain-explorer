@@ -34,7 +34,9 @@ const extractFn = (name) => sliceFunction(SRC, name, 'xchain.js');
 
 function render(tx) {
     const table = TX_HTML.match(/<table[^>]*id="datatable-actions"[\s\S]*?<\/table>/i)[0];
-    const dom = new JSDOM('<!DOCTYPE html><body>' + table + '</body>', { runScripts: 'outside-only' });
+    const dom = new JSDOM('<!DOCTYPE html><body>' + table + '</body>', {
+        runScripts: 'outside-only', url: 'https://explorer.invalid/TLTC/transaction/test'
+    });
     const win = dom.window;
     win.eval(fs.readFileSync(path.join(ROOT, 'src/content/js/jquery.min.js'), 'utf8'));
     win.eval(`
@@ -94,6 +96,13 @@ describe('transaction page: a pending BROADCAST action row', function () {
         const cell = render(pendingTx('BROADCAST|0|<img src=x>')).querySelectorAll('td')[3];
         expect(cell.querySelector('img')).to.equal(null);
         expect(cell.textContent).to.equal('<img src=x>');
+    });
+
+    it('renders a format-1 value as inert text', function () {
+        const payload = '<img src=x onerror=alert(1)>';
+        const cell = render(pendingTx('BROADCAST|1|price|' + payload)).querySelectorAll('td')[3];
+        expect(cell.querySelector('img')).to.equal(null);
+        expect(cell.textContent).to.contain(payload);
     });
 
     it('falls back to the action name for a wire string it cannot read', function () {

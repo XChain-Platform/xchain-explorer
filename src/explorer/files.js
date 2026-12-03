@@ -27,6 +27,7 @@
 
 const path        = require('path');
 const compression = require('../http/compression.js');
+const { watchAbort } = require('../http/abort_watch.js');
 const multipart   = require('./multipart_file.js');
 const multipartStream = require('./multipart_stream.js');
 // Module-scope logger, not a method on the class these parts install onto: every
@@ -204,6 +205,15 @@ class FileRoutes {
     }
 
     async sendMultipartFileBytes(res, file, config, rangeHeader){
+        const abort = watchAbort(res);
+        try {
+            return await this.sendMultipartFileBytesGuarded(res, file, config, rangeHeader, abort.isAborted);
+        } finally {
+            abort.release();
+        }
+    }
+
+    async sendMultipartFileBytesGuarded(res, file, config, rangeHeader, isAborted){
         const preliminaryPlan = multipartStream.planServe(file, rangeHeader);
         await multipartStream.prefetchManifest(this.db, config, file, preliminaryPlan.fromByte || 0);
         const plan = multipartStream.planServe(file, rangeHeader);
@@ -219,19 +229,25 @@ class FileRoutes {
             this.setPlainFilePresentation(res, file.type);
         }
 
-        if(plan.storedForm) {
-            res.status(plan.status);
-            res.set('Accept-Ranges', 'bytes');
-            res.set('Content-Length', String(plan.toByte - plan.fromByte + 1));
-            if(plan.status === 206)
-                res.set('Content-Range', `bytes ${plan.fromByte}-${plan.toByte}/${plan.totalBytes}`);
-            await multipartStream.streamParts(this.db, config, file, plan.fromByte, plan.toByte, res);
-            res.end();
-            return res;
-        }
+        if(plan.storedForm)
+            return await this.sendMultipartStoredBytes(res, file, config, plan, isAborted);
+        return await this.sendMultipartInflatedBytes(res, file, config, isAborted);
+    }
 
-        const inspected = await multipartStream.inspectInflated(this.db, config, file);
-        if(res.destroyed) return res;
+    async sendMultipartStoredBytes(res, file, config, plan, isAborted){
+        res.status(plan.status);
+        res.set('Accept-Ranges', 'bytes');
+        res.set('Content-Length', String(plan.toByte - plan.fromByte + 1));
+        if(plan.status === 206)
+            res.set('Content-Range', `bytes ${plan.fromByte}-${plan.toByte}/${plan.totalBytes}`);
+        await multipartStream.streamParts(this.db, config, file, plan.fromByte, plan.toByte, res, { isAborted });
+        res.end();
+        return res;
+    }
+
+    async sendMultipartInflatedBytes(res, file, config, isAborted){
+        const inspected = await multipartStream.inspectInflated(this.db, config, file, { isAborted });
+        if(isAborted()) return res;
         if(!inspected.ok) {
             res.set('X-XChain-Stored-Form', 'compressed');
             res.set('X-XChain-Compression-Error', inspected.error);
@@ -239,7 +255,7 @@ class FileRoutes {
             res.set('Content-Disposition', 'attachment');
             res.set('Content-Length', String(file.total_bytes));
             res.set('Accept-Ranges', 'none');
-            await multipartStream.streamParts(this.db, config, file, 0, Number(file.total_bytes) - 1, res);
+            await multipartStream.streamParts(this.db, config, file, 0, Number(file.total_bytes) - 1, res, { isAborted });
             res.end();
             return res;
         }
@@ -252,7 +268,7 @@ class FileRoutes {
         res.set('Accept-Ranges', 'none');
         if(typeof res.flushHeaders === 'function') res.flushHeaders();
         try {
-            await multipartStream.streamInflated(this.db, config, file, res);
+            await multipartStream.streamInflated(this.db, config, file, res, { isAborted });
         } catch(error) {
             if(typeof res.destroy === 'function') res.destroy(error);
         }
@@ -275,25 +291,63 @@ class FileRoutes {
      * caller's, and this adds only what the served form calls for.
      */
     async sendStoredFileBytes(res, file, options = {}){
+        const abort = watchAbort(res);
+        try {
+            return await this.sendStoredFileBytesGuarded(res, file, options, abort.isAborted);
+        } finally {
+            abort.release();
+        }
+    }
+
+    async sendStoredFileBytesGuarded(res, file, options, isAborted){
         // Non-gated: honor the declared MIME type inline only when it is a
         // well-formed, render-safe media type; anything else (html, svg, xml,
         // scripts, unknown) is forced to download as an opaque attachment.
-        let type = String(file.type || '').toLowerCase();
+        const type = String(file.type || '').toLowerCase();
         // Transparent decompression (file-compression spec, Part B). COMPRESSION derives
         // from the stored ACTION STRING, never a parsed column (§5.1), and the read is
         // fail-closed: a lying field, a corrupt stream or a tripped 150:1 ratio guard
         // serves the STORED bytes under a header rather than partial output (§5.5).
-        let served;
+        let plan;
         try {
-            served = await compression.resolveServedBytes(file.raw_data, file.data, {
+            plan = compression.planServedBytes(file.raw_data, file.data, {
                 ...options, fileOrdinal: file.fileOrdinal, fileCount: file.fileCount
             });
         } catch (e) {
-            // resolveServedBytes is contractually non-throwing; this is a
+            // planServedBytes is contractually non-throwing; this is a
             // belt-and-braces guard so a reader bug can never 500 a file route.
             log.warn('FILE_RAW_DECOMPRESSION_GUARD_FAILED', { err: e && e.message ? e.message : e, detail: 'serving stored bytes' });
-            served = { bytes: file.raw_data, inflated: false, storedForm: true, error: 'GUARD_FAILURE' };
+            plan = { bytes: file.raw_data, inflated: false, storedForm: true, error: 'GUARD_FAILURE' };
         }
+        if(!plan.inflate) return this.sendStoredFileResult(res, type, plan);
+
+        const inspected = await compression.inspectStoredInflateCached(plan.stored, plan.ceiling);
+        if(isAborted()) return res;
+        if(!inspected.ok)
+            return this.sendStoredFileResult(res, type, {
+                bytes: plan.stored, inflated: false, storedForm: true, error: inspected.error
+            });
+
+        this.setPlainFilePresentation(res, type);
+        res.set('X-XChain-Compression', 'deflate-raw');
+        res.set('X-XChain-Stored-Length', String(plan.stored.length));
+        res.set('X-XChain-Original-Length', String(inspected.length));
+        res.set('Content-Length', String(inspected.length));
+        if(res.req && res.req.method === 'HEAD'){
+            res.end();
+            return res;
+        }
+        if(typeof res.flushHeaders === 'function') res.flushHeaders();
+        try {
+            await compression.streamStoredInflate(plan.stored, res, inspected.length);
+            if(!isAborted()) res.end();
+        } catch(error) {
+            if(typeof res.destroy === 'function' && !res.destroyed) res.destroy(error);
+        }
+        return res;
+    }
+
+    sendStoredFileResult(res, type, served){
         if(served.storedForm){
             // The bytes are NOT the original file. Say so explicitly rather than
             // silently handing over deflated garbage the client cannot read.
@@ -307,13 +361,6 @@ class FileRoutes {
             res.set('Content-Type', 'application/octet-stream');
             res.set('Content-Disposition', 'attachment');
             return res.send(served.bytes);
-        }
-        if(served.inflated){
-            // Surface stored vs original size so a client can show the on-chain
-            // footprint next to the file size.
-            res.set('X-XChain-Compression', 'deflate-raw');
-            res.set('X-XChain-Stored-Length', String(served.storedLength));
-            res.set('X-XChain-Original-Length', String(served.originalLength));
         }
         this.setPlainFilePresentation(res, type);
         return res.send(served.bytes);

@@ -77,7 +77,32 @@ describe('token artwork: video/audio scheme guard @regression', function(){
     it('still embeds a real youtube URL (positive control)', function(){
         const win = bootPage();
         win.tokenContent_displayArtwork(false, false, 'https://www.youtube.com/embed/abc123');
-        expect(win.jQuery('#video-wrapper-youtube iframe').attr('src')).to.equal('https://www.youtube.com/embed/abc123');
+        const frame = win.jQuery('#video-wrapper-youtube iframe');
+        expect(frame.attr('src')).to.equal('https://www.youtube.com/embed/abc123');
+        expect(frame.attr('sandbox')).to.contain('allow-scripts');
+        expect(frame.attr('sandbox')).to.not.contain('allow-top-navigation');
+    });
+
+    it('does not frame a lookalike youtube host', function(){
+        const url = 'https://attacker.example/youtube/player';
+        const win = bootPage();
+        win.tokenContent_displayArtwork(false, false, url);
+        expect(win.jQuery('#video-wrapper-youtube iframe').length).to.equal(0);
+        expect(win.jQuery('#video-wrapper video source').attr('src')).to.equal(url);
+    });
+
+    it('pins and sandboxes soundcloud embeds', function(){
+        const win = bootPage();
+        win.tokenContent_displayArtwork(false, 'https://soundcloud.com/artist/track', false);
+        const frame = win.jQuery('#audio-wrapper-soundcloud iframe');
+        expect(frame.length).to.equal(1);
+        expect(frame.attr('sandbox')).to.not.contain('allow-top-navigation');
+
+        const other = bootPage();
+        const url = 'https://attacker.example/soundcloud.mp3';
+        other.tokenContent_displayArtwork(false, url, false);
+        expect(other.jQuery('#audio-wrapper-soundcloud iframe').length).to.equal(0);
+        expect(other.jQuery('#audio-wrapper audio').attr('src')).to.equal(url);
     });
 
     it('still plays a real http(s) audio URL (positive control)', function(){

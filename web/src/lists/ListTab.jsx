@@ -9,30 +9,19 @@
 // contact legal@dankest.llc.
 
 import { useEffect, useRef, useState } from 'react';
-import {
-    ChevronLeft,
-    ChevronRight,
-    ChevronsLeft,
-    ChevronsRight,
-} from 'lucide-react';
-import { Button } from '@xchain-wallet/core/ui/Button.jsx';
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 
 import { apiClient } from '../api/client.js';
 import { DataTable } from '../parts/DataTable.jsx';
 import { Panel } from '../parts/Panel.jsx';
-import { int } from '../parts/format.js';
 import { columnsFor } from './columns.js';
 import { listQuery, pagerState } from './listPaging.js';
+import { PagingBar } from './PagingBar.jsx';
 import { countFromResponse, rowsFromResponse } from './useTabCounts.js';
 import styles from './listTab.module.css';
 
 function tabParams(tab, params) {
     return typeof tab.params === 'function' ? tab.params(params) : { ...params, ...tab.params };
-}
-
-function resultText(count) {
-    return `${int(count)} ${count === 1 ? 'result' : 'results'}`;
 }
 
 function pageResponse(response, knownCount) {
@@ -44,64 +33,6 @@ function pageResponse(response, knownCount) {
         rows: rowsFromResponse(response),
         total: knownCount ?? countFromResponse(response),
     };
-}
-
-function PageButton({ label, disabled, icon, onClick }) {
-    return (
-        <Button
-            variant="secondary"
-            size="sm"
-            className={styles.pageButton}
-            icon={icon}
-            aria-label={label}
-            disabled={disabled}
-            onClick={onClick}
-        />
-    );
-}
-
-function PagingBar({ state, total, onPage }) {
-    return (
-        <div className={styles.pagingBar}>
-            <span className={styles.pagingEmpty} aria-hidden="true" />
-            {state ? (
-                <nav className={styles.pager} aria-label="List pages">
-                    <span className={styles.pagerButtons}>
-                        <PageButton
-                            label="First"
-                            disabled={!state.hasPrev}
-                            icon={<ChevronsLeft size={18} />}
-                            onClick={() => onPage(1)}
-                        />
-                        <PageButton
-                            label="Previous"
-                            disabled={!state.hasPrev}
-                            icon={<ChevronLeft size={18} />}
-                            onClick={() => onPage(state.page - 1)}
-                        />
-                    </span>
-                    <span className={styles.pageText} aria-current="page">
-                        Page {state.page} of {state.pages}
-                    </span>
-                    <span className={styles.pagerButtons}>
-                        <PageButton
-                            label="Next"
-                            disabled={!state.hasNext}
-                            icon={<ChevronRight size={18} />}
-                            onClick={() => onPage(state.page + 1)}
-                        />
-                        <PageButton
-                            label="Last"
-                            disabled={!state.hasNext}
-                            icon={<ChevronsRight size={18} />}
-                            onClick={() => onPage(state.pages)}
-                        />
-                    </span>
-                </nav>
-            ) : null}
-            <span className={styles.results}>{resultText(total)}</span>
-        </div>
-    );
 }
 
 export function ListTab({

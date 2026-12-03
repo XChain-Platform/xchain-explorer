@@ -17,6 +17,8 @@ import { actionDetails } from '../actions/details/index.js';
 import { useFitSentence } from '../actions/useFitSentence.js';
 import { ago, amt, date, int } from '../parts/format.js';
 import partStyles from '../parts/parts.module.css';
+import { addressHref, contractHref } from './addressHref.js';
+import cellStyles from './cells.module.css';
 
 const DASH = '–';
 
@@ -105,14 +107,27 @@ export function addressCell(label, key) {
             if (!present(value)) return DASH;
             return (
                 <a
-                    href={`/${encodeURIComponent(context.coin ?? '')}/address/${encodeURIComponent(value)}`}
+                    href={addressHref(value, context.coin ?? '')}
                     title={value}
                 >
                     <span style={{ display: 'block', minWidth: 0 }}>
-                        <AddressText address={value} />
+                        <AddressText address={value} className={cellStyles.linkedAddress} />
                     </span>
                 </a>
             );
+        },
+    };
+}
+
+export function contractCell(label, key) {
+    return {
+        label,
+        key,
+        width: '8rem',
+        render(row, index, { coin } = {}) {
+            const value = row[key];
+            if (!present(value)) return DASH;
+            return <a href={contractHref(value, coin ?? '')}>{int(value)}</a>;
         },
     };
 }

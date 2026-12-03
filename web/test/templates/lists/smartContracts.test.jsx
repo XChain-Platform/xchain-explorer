@@ -8,11 +8,13 @@ import { ListPage } from '../../../src/templates/ListPage.jsx';
 import { configs } from '../../../src/templates/lists/smartContracts.js';
 import { schemaFixture } from '../../helpers/schemaFixture.js';
 
+const timestamp = '1767225600';
+
 const rows = Object.freeze({
     contracts: {
         block_index: '101',
-        timestamp: '2026-01-01T00:00:00Z',
-        source: 'tb1qdeployer',
+        timestamp,
+        source: 'tb1qabcdefghijklmnopqrstuvwx12345678',
         meta_name: 'Escrow',
         code_hash: '0123456789abcdef',
         api_version: '1',
@@ -20,7 +22,7 @@ const rows = Object.freeze({
     },
     deploy_chunks: {
         block_index: '102',
-        timestamp: '2026-01-01T00:00:00Z',
+        timestamp,
         source: 'tb1qdeployer',
         code_hash: 'abcdef0123456789',
         chunk_index: '1',
@@ -28,7 +30,7 @@ const rows = Object.freeze({
     },
     executions: {
         block_index: '103',
-        timestamp: '2026-01-01T00:00:00Z',
+        timestamp,
         contract_index: '42',
         caller: 'tb1qcaller',
         method_name: 'transfer',
@@ -36,7 +38,7 @@ const rows = Object.freeze({
     },
     deposits: {
         block_index: '104',
-        timestamp: '2026-01-01T00:00:00Z',
+        timestamp,
         source: 'tb1qsource',
         contract_index: '42',
         tick: 'XCHAIN',
@@ -44,7 +46,7 @@ const rows = Object.freeze({
     },
     withdrawals: {
         block_index: '105',
-        timestamp: '2026-01-01T00:00:00Z',
+        timestamp,
         source: 'tb1qsource',
         contract_index: '42',
         tick: 'XCHAIN',
@@ -63,7 +65,7 @@ describe('smart contract lists', () => {
         expect(configs.map(({ path, endpoint, columns }) => ({
             path,
             endpoint,
-            fields: columns.map(({ field }) => field),
+            fields: columns.map(({ key }) => key),
         }))).toEqual([
             {
                 path: 'contracts',
@@ -148,9 +150,16 @@ describe('smart contract lists', () => {
 
         expect(screen.getByRole('heading', { name: page.title })).toBeTruthy();
         const table = await screen.findByRole('table');
+        const labels = page.columns.map(({ label }) => label);
+        if (page.path === 'contracts' || page.path === 'executions') labels.push('View');
         expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent))
-            .toEqual(page.columns.map(({ label }) => label));
+            .toEqual(labels);
         expect(within(table).getAllByRole('row')).toHaveLength(2);
+        if (page.path === 'contracts') {
+            const source = within(table).getByRole('link', { name: rows.contracts.source });
+            expect(source.getAttribute('href')).toBe(`/TBTC/address/${rows.contracts.source}`);
+            expect(source.getAttribute('title')).toBe(rows.contracts.source);
+        }
         expect(client.read).toHaveBeenCalledWith(
             page.endpoint,
             { COIN: 'TBTC' },

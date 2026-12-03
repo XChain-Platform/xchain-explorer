@@ -8,13 +8,20 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    ChevronsLeft,
+    ChevronsRight,
+} from 'lucide-react';
 import { Button } from '@xchain-wallet/core/ui/Button.jsx';
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 
 import { apiClient } from '../api/client.js';
 import { DataTable } from '../parts/DataTable.jsx';
 import { Panel } from '../parts/Panel.jsx';
+import { int } from '../parts/format.js';
 import { columnsFor } from './columns.js';
 import { listQuery, pagerState } from './listPaging.js';
 import { countFromResponse, rowsFromResponse } from './useTabCounts.js';
@@ -24,8 +31,8 @@ function tabParams(tab, params) {
     return typeof tab.params === 'function' ? tab.params(params) : { ...params, ...tab.params };
 }
 
-function recordText(count) {
-    return `${count} ${count === 1 ? 'record' : 'records'}`;
+function resultText(count) {
+    return `${int(count)} ${count === 1 ? 'result' : 'results'}`;
 }
 
 function pageResponse(response, knownCount) {
@@ -39,30 +46,61 @@ function pageResponse(response, knownCount) {
     };
 }
 
-function Pager({ state, onPage }) {
-    if (state.pages <= 1) return null;
+function PageButton({ label, disabled, icon, onClick }) {
     return (
-        <nav className={styles.pager} aria-label="List pages">
-            <Button
-                variant="secondary"
-                size="sm"
-                icon={null}
-                disabled={!state.hasPrev}
-                onClick={() => onPage(state.page - 1)}
-            >
-                Previous
-            </Button>
-            <span aria-current="page">Page {state.page} of {state.pages}</span>
-            <Button
-                variant="secondary"
-                size="sm"
-                icon={null}
-                disabled={!state.hasNext}
-                onClick={() => onPage(state.page + 1)}
-            >
-                Next
-            </Button>
-        </nav>
+        <Button
+            variant="secondary"
+            size="sm"
+            className={styles.pageButton}
+            icon={icon}
+            aria-label={label}
+            disabled={disabled}
+            onClick={onClick}
+        />
+    );
+}
+
+function PagingBar({ state, total, onPage }) {
+    return (
+        <div className={styles.pagingBar}>
+            <span className={styles.pagingEmpty} aria-hidden="true" />
+            {state ? (
+                <nav className={styles.pager} aria-label="List pages">
+                    <span className={styles.pagerButtons}>
+                        <PageButton
+                            label="First"
+                            disabled={!state.hasPrev}
+                            icon={<ChevronsLeft size={18} />}
+                            onClick={() => onPage(1)}
+                        />
+                        <PageButton
+                            label="Previous"
+                            disabled={!state.hasPrev}
+                            icon={<ChevronLeft size={18} />}
+                            onClick={() => onPage(state.page - 1)}
+                        />
+                    </span>
+                    <span className={styles.pageText} aria-current="page">
+                        Page {state.page} of {state.pages}
+                    </span>
+                    <span className={styles.pagerButtons}>
+                        <PageButton
+                            label="Next"
+                            disabled={!state.hasNext}
+                            icon={<ChevronRight size={18} />}
+                            onClick={() => onPage(state.page + 1)}
+                        />
+                        <PageButton
+                            label="Last"
+                            disabled={!state.hasNext}
+                            icon={<ChevronsRight size={18} />}
+                            onClick={() => onPage(state.pages)}
+                        />
+                    </span>
+                </nav>
+            ) : null}
+            <span className={styles.results}>{resultText(total)}</span>
+        </div>
     );
 }
 
@@ -90,6 +128,7 @@ export function ListTab({
     const [result, setResult] = useState(() => (response ? pageResponse(response, count) : null));
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(response === null && count !== 0);
+    const panelTop = useRef(null);
 
     useEffect(() => {
         setPage(1);
@@ -123,30 +162,49 @@ export function ListTab({
     const pager = pagerState(total, page);
     const tableColumns = columns ?? tab.columns ?? columnsFor(subject, tab.key) ?? [];
     const label = tab.label ?? 'Records';
+    const selectBottomPage = (nextPage) => {
+        panelTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
+        setPage(nextPage);
+    };
 
     return (
-        <Panel
-            id={id}
-            labelledBy={labelledBy}
-            headLeft={label}
-            headRight={recordText(total)}
-        >
+        <Panel id={id} labelledBy={labelledBy}>
+            <span ref={panelTop} className={styles.panelTop} aria-hidden="true" />
             {error ? <p role="alert">This list could not be loaded.</p> : null}
-            {loading ? <p role="status">Loading {label.toLowerCase()}...</p> : null}
+            {loading && !result ? <p role="status">Loading {label.toLowerCase()}...</p> : null}
             {!loading && !error && knownTotal === 0 ? (
                 <EmptyState
                     title={emptyTitle ?? `No ${label.toLowerCase()}`}
                     body={emptyBody}
                 />
             ) : null}
-            {!loading && !error && total > 0 && result ? (
+            {!error && total > 0 && result ? (
                 <>
-                    <DataTable
-                        columns={tableColumns}
-                        rows={rows}
-                        context={{ coin: requestParams.COIN, legacyBase, list: tab.key, meta: result.meta }}
+                    <PagingBar
+                        state={unpaged ? null : pager}
+                        total={total}
+                        onPage={setPage}
                     />
-                    {!unpaged ? <Pager state={pager} onPage={setPage} /> : null}
+                    <div
+                        className={styles.tableWrapper}
+                        aria-busy={loading ? 'true' : undefined}
+                    >
+                        <DataTable
+                            columns={tableColumns}
+                            rows={rows}
+                            context={{
+                                coin: requestParams.COIN,
+                                legacyBase,
+                                list: tab.key,
+                                meta: result.meta,
+                            }}
+                        />
+                    </div>
+                    <PagingBar
+                        state={unpaged ? null : pager}
+                        total={total}
+                        onPage={selectBottomPage}
+                    />
                 </>
             ) : null}
         </Panel>

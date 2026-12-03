@@ -67,7 +67,7 @@ describe('list cells', () => {
 
         const cells = screen.getAllByRole('cell');
         const block = within(cells[0]).getByRole('link', { name: '123,456' });
-        expect(block.getAttribute('href')).toBe('/legacy/TBTC/block/123456');
+        expect(block.getAttribute('href')).toBe('/TBTC/block/123456');
         expect(cells[1].querySelector('time').getAttribute('title')).toBe('2024-01-01 00:00 UTC');
         expect(cells[2].textContent).toBe('SEND');
         expect(cells[3].textContent).toBe('tb1qsrc sent 5 XCHAIN to tb1qdest');

@@ -131,7 +131,7 @@ describe('taskMenuLinks', () => {
 
         expect(groupItems.length).toBeGreaterThan(0);
         groupItems.forEach(({ href }) => {
-            expect(href).toMatch(/^https:\/\/explorer\.xchain\.io\/BTC\//);
+            expect(href).toMatch(/^\/BTC\//);
         });
     });
 

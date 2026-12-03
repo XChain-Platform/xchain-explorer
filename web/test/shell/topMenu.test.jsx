@@ -108,7 +108,7 @@ describe('top menu', () => {
         expect(screen.queryByRole('button', { name: 'Data' })).toBeNull();
         expect(screen.queryByRole('link', { name: 'API' })).toBeNull();
         expect(screen.getByRole('link', { name: 'About' }).getAttribute('href')).toBe(
-            'https://legacy.example/about',
+            '/about',
         );
     });
 
@@ -126,7 +126,7 @@ describe('top menu', () => {
             .getAttribute('aria-controls');
         const panel = within(document.getElementById(menuId));
         expect(panel.getByRole('link', { name: 'History' }).getAttribute('href')).toBe(
-            'https://legacy.example/TDOGE/history',
+            '/TDOGE/history',
         );
         panel.getAllByRole('link').forEach((link) => {
             expect(link.querySelector('svg'), link.textContent).toBeTruthy();
@@ -138,7 +138,7 @@ describe('top menu', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Blockchain' }));
         expect(screen.getByRole('link', { name: 'History' }).getAttribute('href')).toBe(
-            'https://legacy.example/RBTC/history',
+            '/RBTC/history',
         );
     });
 

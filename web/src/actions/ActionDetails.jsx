@@ -65,7 +65,7 @@ function renderSegment(segment, coin, key, badgeGap) {
                 aria-label={address}
                 data-fit-address=""
                 key={key}
-                href={`/${coin}/address/${encodeURIComponent(address)}`}
+                href={`/${segment.coin ?? coin}/address/${encodeURIComponent(address)}`}
                 title={address}
             >
                 {address}

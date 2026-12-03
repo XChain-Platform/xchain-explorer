@@ -218,7 +218,7 @@
 
 .tabs:global([role='tablist']) > :global([role='tab']:not([aria-selected='true']):hover),
 .tabs:global([role='tablist']) > :global([role='tab']:not([aria-selected='true']):focus-visible) {
-    background: var(--xc-bg-muted);
+    background-color: var(--xc-bg-muted);
     color: var(--xc-text);
 }
 

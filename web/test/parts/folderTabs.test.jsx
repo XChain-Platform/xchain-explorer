@@ -146,6 +146,20 @@ describe('folder tabs', () => {
         expect(selectedTabRule).toMatch(/margin-bottom:\s*-1px/);
     });
 
+    it('preserves inactive tab background clipping on hover and focus', async () => {
+        const css = await readFile(join(testDir, '../../src/parts/parts.module.css'), 'utf8');
+        const inactiveTabRule = css.match(
+            /\.tabs:global\(\[role='tablist'\]\)\s*>\s*:global\(\[role='tab'\]:not\(\[aria-selected='true'\]\)\)\s*\{[^}]+\}/,
+        )?.[0] ?? '';
+        const inactiveInteractionRule = css.match(
+            /\.tabs:global\(\[role='tablist'\]\)\s*>\s*:global\(\[role='tab'\]:not\(\[aria-selected='true'\]\):hover\)\s*,\s*\.tabs:global\(\[role='tablist'\]\)\s*>\s*:global\(\[role='tab'\]:not\(\[aria-selected='true'\]\):focus-visible\)\s*\{[^}]+\}/,
+        )?.[0] ?? '';
+
+        expect(inactiveInteractionRule).toMatch(/background-color:\s*var\(--xc-bg-muted\)/);
+        expect(inactiveInteractionRule).not.toMatch(/\bbackground\s*:/);
+        expect(inactiveTabRule).toMatch(/background-clip:\s*padding-box/);
+    });
+
     it('selects and focuses the next tab with ArrowRight', () => {
         function TestTabs() {
             const [value, setValue] = useState('overview');

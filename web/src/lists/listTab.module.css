@@ -3,6 +3,11 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+.listPanel {
+    padding: 0;
+    overflow: hidden;
+}
+
 .panelTop {
     display: none;
 }
@@ -12,7 +17,31 @@
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: var(--xc-space-3);
-    padding-block: var(--xc-space-3);
+    padding: 8px 16px;
+}
+
+.panelTop + .pagingBar {
+    border-bottom: 1px solid var(--xc-border);
+}
+
+.tableWrapper + .pagingBar {
+    border-top: 1px solid var(--xc-border);
+}
+
+.tableWrapper th:first-child,
+.tableWrapper td:first-child {
+    padding-left: 16px;
+}
+
+.tableWrapper th:last-child,
+.tableWrapper td:last-child {
+    padding-right: 16px;
+}
+
+.listPanel > [role=status],
+.listPanel > [role=alert],
+.listPanel > :not(.panelTop):not(.pagingBar):not(.tableWrapper) {
+    margin: 16px;
 }
 
 .pagingEmpty {

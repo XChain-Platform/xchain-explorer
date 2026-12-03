@@ -95,8 +95,9 @@
 
 .search input:focus,
 .search input:focus-visible {
-    outline: none;
-    box-shadow: none;
+    /* Operator ruling 2026-12-03: remove the header search focus ring only. */
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 .search input::placeholder {

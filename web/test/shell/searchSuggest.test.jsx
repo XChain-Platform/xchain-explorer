@@ -146,7 +146,7 @@ describe('header search suggestions', () => {
             /\.search input:focus,\s*\.search input:focus-visible\s*\{([^}]*)\}/,
         )?.[1] || '';
 
-        expect(focusRule).toContain('outline: none');
-        expect(focusRule).toContain('box-shadow: none');
+        expect(focusRule).toContain('outline: none !important');
+        expect(focusRule).toContain('box-shadow: none !important');
     });
 });

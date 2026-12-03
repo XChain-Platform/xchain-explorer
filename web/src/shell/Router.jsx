@@ -9,9 +9,10 @@
 // contact legal@dankest.llc.
 
 import { useEffect, useState } from 'react';
-import { networkOf } from '../api/networks.js';
+import { btcCoin, networkOf } from '../api/networks.js';
 import { ActionPage } from '../pages/action/ActionPage.jsx';
 import { AddressPage } from '../pages/address/AddressPage.jsx';
+import { AboutPage } from '../pages/about/AboutPage.jsx';
 import { HomePage } from '../pages/home/HomePage.jsx';
 import { TokenPage } from '../pages/token/TokenPage.jsx';
 import { TransactionPage } from '../pages/tx/TransactionPage.jsx';
@@ -110,9 +111,13 @@ function ApiPage() {
 }
 
 function StaticRoute(props) {
-    return props.staticPath === 'api'
-        ? <ApiPage />
-        : <StaticPage staticPath={props.staticPath} />;
+    if (props.staticPath === 'api') return <ApiPage />;
+    if (props.staticPath === 'about') {
+        const remembered = storedNetwork(props.storage);
+        const network = btcCoin(remembered) === null ? props.config.defaultNetwork : remembered;
+        return <AboutPage network={network} client={props.client} />;
+    }
+    return <StaticPage staticPath={props.staticPath} />;
 }
 
 const DEFAULT_ROUTES = Object.freeze({
@@ -185,6 +190,7 @@ export function Router({
             config={config}
             client={client}
             legacyBase={config.legacyBase}
+            storage={storage}
             {...route}
             key={`${route.page}:${revision}`}
         />

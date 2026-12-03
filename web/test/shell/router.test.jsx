@@ -86,11 +86,7 @@ describe('Router', () => {
     );
 
     it.each([
-        [
-            'about',
-            'p',
-            /is an open source token platform for any blockchain/,
-        ],
+        ['about', 'h1', 'About XChain'],
         ['privacy', 'h2', 'Privacy Policy'],
         ['terms', 'h2', 'Terms of Use'],
     ])('renders the %s static page content', (staticPath, selector, text) => {

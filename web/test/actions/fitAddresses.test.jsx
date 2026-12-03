@@ -17,6 +17,7 @@ import { actionDetails } from '../../src/actions/details/index.js';
 import { ActionPage } from '../../src/pages/action/ActionPage.jsx';
 import { TokenHeader } from '../../src/pages/token/TokenHeader.jsx';
 import { TransactionPage } from '../../src/pages/tx/TransactionPage.jsx';
+import styles from '../../src/pages/tx/tx.module.css';
 import actionRecord from '../fixtures/testnet/TBTC_api_action_566-2c40ed38f9ee.json';
 import networkRecord from '../fixtures/testnet/TBTC_api_network-8f71a6037d55.json';
 import tokenRecord from '../fixtures/testnet/TDOGE_api_token_VELVETDUCK-65cf8737504e.json';
@@ -90,7 +91,7 @@ describe('fitted explorer addresses and transaction hashes', () => {
         expectBlockAddressLink(view, action.source);
     });
 
-    it('renders the transaction fixture hash with a full-value link', () => {
+    it('renders the transaction fixture hash in full in the header', () => {
         const tx = structuredClone(transactionRecord.body);
         const primary = structuredClone(actionRecord.body);
         const network = structuredClone(networkRecord.body);
@@ -102,7 +103,9 @@ describe('fitted explorer addresses and transaction hashes', () => {
             />,
         );
 
-        expectLinkedAddressText(view, HASH);
+        const hash = view.getByText(HASH, { selector: `.${styles.hash}` });
+
+        expect(hash.textContent).toBe(HASH);
         expectBlockAddressLink(view, primary.source);
     });
 

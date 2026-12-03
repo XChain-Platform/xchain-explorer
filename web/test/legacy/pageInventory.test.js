@@ -39,6 +39,23 @@ describe('legacy page inventory', () => {
         });
     });
 
+    it('marks exactly the routes resolved to shell pages as new', () => {
+        const expectedNewPaths = [
+            '/search',
+            '/{COIN}/search',
+            '/{COIN}/token/{QUERY}',
+            '/{COIN}/address/{QUERY}',
+            '/{COIN}/action/{QUERY}',
+        ];
+        const newPaths = inventory.filter(({ status }) => status === 'new')
+            .map(({ path }) => path);
+
+        expect(new Set(newPaths)).toEqual(new Set(expectedNewPaths));
+        expect(inventory.filter(({ status }) => status === 'old')).toHaveLength(
+            inventory.length - expectedNewPaths.length,
+        );
+    });
+
     it('contains every menu path exactly once', () => {
         const menuPaths = [
             DATA_MENU.history.path,

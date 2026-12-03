@@ -27,7 +27,7 @@
     "path": "/search",
     "type": "core",
     "apiPath": "/{COIN}/api/search/{QUERY}",
-    "status": "old"
+    "status": "new"
   },
   {
     "path": "/terms",
@@ -640,7 +640,7 @@
     "path": "/{COIN}/search",
     "type": "core",
     "apiPath": "/{COIN}/api/search/{QUERY}",
-    "status": "old"
+    "status": "new"
   },
   {
     "path": "/{COIN}/tokens",

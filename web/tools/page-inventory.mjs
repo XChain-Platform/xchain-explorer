@@ -86,6 +86,9 @@ function apiPath(path, type) {
 }
 
 function materialize(path) {
+    if (path === '/search' || path === '/{COIN}/search') {
+        return '/testnet/search/inventory-query';
+    }
     return path.replace('{COIN}', 'TBTC').replace('{QUERY}', 'inventory-query');
 }
 

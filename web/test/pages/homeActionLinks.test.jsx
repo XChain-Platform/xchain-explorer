@@ -101,16 +101,30 @@ describe('home action list links', () => {
         expect(badge.querySelector('a')).toBeNull();
     });
 
-    it('keeps badge, details, and age in that order', async () => {
+    it('links every action row to its per-coin action page', async () => {
         localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
         render(<HomePage network="testnet" client={actionClient()} />);
 
         await screen.findByRole('list', { name: 'Latest Actions' });
         actionRows().forEach((row) => {
-            expect(row.children).toHaveLength(3);
+            const index = row.firstElementChild.textContent === 'SEND' ? 2 : 1;
+            const link = within(row).getByRole('link', { name: `View action ${index}` });
+
+            expect(link.getAttribute('href')).toBe(`/TBTC/action/${index}`);
+        });
+    });
+
+    it('keeps badge, details, age, and view link in that order', async () => {
+        localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
+        render(<HomePage network="testnet" client={actionClient()} />);
+
+        await screen.findByRole('list', { name: 'Latest Actions' });
+        actionRows().forEach((row) => {
+            expect(row.children).toHaveLength(4);
             expect(['SEND', 'XBRIDGE']).toContain(row.children[0].textContent);
             expect(row.children[1].classList.contains(styles.actionDetails)).toBe(true);
             expect(row.children[2].classList.contains(styles.age)).toBe(true);
+            expect(row.children[3].getAttribute('aria-label')).toMatch(/^View action [12]$/);
         });
     });
 });

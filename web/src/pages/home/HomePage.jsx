@@ -14,6 +14,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
+import { ChevronRight } from 'lucide-react';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
 import { actionListPath } from '../../actions/actionListPath.js';
 import { actionDetails } from '../../actions/details/index.js';
@@ -25,6 +26,7 @@ import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { StatCard } from '../../parts/StatCard.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, int } from '../../parts/format.js';
+import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
 import { chainCoins, usePreference } from '../../shell/preferences.js';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
@@ -182,6 +184,13 @@ function ActionList({ rows, legacyBase, viewCoin }) {
                         <span className={`${styles.age} ${styles.nowrap}`}>
                             {ago(row.timestamp)}
                         </span>
+                        <a
+                            className={partStyles.headerAction}
+                            href={`/${row.coin}/action/${encodeURIComponent(row.action_index)}`}
+                            aria-label={`View action ${row.action_index}`}
+                        >
+                            View <ChevronRight aria-hidden="true" size={16} />
+                        </a>
                     </div>
                 ))}
             </div>

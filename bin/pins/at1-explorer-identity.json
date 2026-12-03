@@ -2678,19 +2678,6 @@
         "pruned list COUNT against the REAL indexer DDL answers every list lane with the same total before and after pruning",
         "pruned list COUNT against the REAL indexer DDL finds every pruned join key unique in the indexer DDL"
       ],
-      "01d7c8739a38bcb1": [
-        "API listeners: EXPLORER_BIND_HOST (continued) startTlsListener() binds the host it is given",
-        "API listeners: EXPLORER_BIND_HOST (continued) startTlsListener() starts nothing without SSL config",
-        "API listeners: EXPLORER_BIND_HOST (continued) startTlsListener() uses the same finite request timeout as the HTTP listener",
-        "API listeners: EXPLORER_BIND_HOST (continued) wiring src/api.js hands that host to both listeners",
-        "API listeners: EXPLORER_BIND_HOST (continued) wiring src/api.js resolves the host through the config env view",
-        "API listeners: EXPLORER_BIND_HOST (continued) wiring the Docker image widens the bind so its published port reaches the server",
-        "API listeners: EXPLORER_BIND_HOST resolveBindHost() defaults to the literal loopback address",
-        "API listeners: EXPLORER_BIND_HOST resolveBindHost() passes an explicit host through",
-        "API listeners: EXPLORER_BIND_HOST resolveBindHost() treats an empty or blank value as unset, never as every interface",
-        "API listeners: EXPLORER_BIND_HOST startHttpListener() binds the host it is given and publishes the server for the drain",
-        "API listeners: EXPLORER_BIND_HOST startHttpListener() on the default host, refuses a peer that reaches this machine on a non-loopback interface"
-      ],
       "02b04570742aebfb": [
         "HubMirrorSyncManager cancels a pending initialization retry on stop",
         "HubMirrorSyncManager client startup failures cleans up and retries when client start rejects",
@@ -3039,13 +3026,6 @@
       "0fb440fe8ab93be0": [
         "loadData logs a rejected read and writes the database error response",
         "loadData stores the database rows and passes the resolved request config"
-      ],
-      "10096d71198770e0": [
-        "Hub mirror wire-table class guard @security applies a mirrored table frame, so the sink is reachable",
-        "Hub mirror wire-table class guard @security derives the frame types from the dispatcher itself",
-        "Hub mirror wire-table class guard @security keeps every mirrored table on the canonical allowlist",
-        "Hub mirror wire-table class guard @security never writes or names a hostile table for any dispatched frame type",
-        "Hub mirror wire-table class guard @security refuses a hostile table at every table-taking HubDbSync method"
       ],
       "106a4c5e02cf3a86": [
         "E2E-01: Token query returns exact seeded values TOKENONE token info matches seed data",
@@ -4085,6 +4065,15 @@
         "MIRROR_CLAUSE_BUILDERS non-BMP filters on utf8mb3 mirror columns getPriceSnapshots pair: 4-byte filter becomes an always-false clause with one bind",
         "MIRROR_CLAUSE_BUILDERS non-BMP filters on utf8mb3 mirror columns leaves a request without a filter untouched",
         "MIRROR_CLAUSE_BUILDERS preserves SQL for unknown types in type-filtered builders"
+      ],
+      "21ec38c475d648f9": [
+        "Database#getStatus indexer health cache allows tests and operators to disable the indexer health cache window",
+        "Database#getStatus indexer health cache caches a failed indexer health read for the same window",
+        "Database#getStatus indexer health cache shares one indexer health read across concurrent and repeated status polls",
+        "Database#getStatus oracle-sync barrier hold also reports a genuine non-barrier lag as behind without a clear instant",
+        "Database#getStatus oracle-sync barrier hold publishes no clear instant for a barrier_defer stall whose clear time has passed",
+        "Database#getStatus oracle-sync barrier hold publishes no clear instant for a wedged stall whose clear time has passed",
+        "Database#getStatus oracle-sync barrier hold reads the barrier hold and reports behind with its clear instant"
       ],
       "23218d3f38f6d825": [
         "PRICE detail rounds parse failure keeps ordinary rows with no rounds hidden",
@@ -7528,14 +7517,6 @@
         "client union list rows links an edit member and retains its status cell",
         "client union list rows renders an unresolved edit member as a plain dash"
       ],
-      "6e8ccaa29a6b8c5e": [
-        "WS-07: the replay applies backpressure drains after the final row before sending CATCH_UP_COMPLETE",
-        "WS-07: the replay applies backpressure replays in full to a client that keeps up",
-        "WS-07: the replay applies backpressure sheds a socket that never drains once the drain window passes, at a row boundary, with no COMPLETE",
-        "WS-07: the replay applies backpressure waits for a slow socket to drain, keeping buffering to about one row, and replays every row",
-        "WS-08: NEW_BLOCK is named as not replayed leaves NEW_BLOCK out when the request does not name blocks",
-        "WS-08: NEW_BLOCK is named as not replayed lists NEW_BLOCK in not_replayed when the catch-up request names blocks"
-      ],
       "6e9c8e77bb62623e": [
         "client: MESSAGE destinations link on the destination chain [REGRESSION] a message with no coin falls back to the page coin",
         "client: MESSAGE destinations link on the destination chain [REGRESSION] the detail panel falls back to the page coin when coin is absent",
@@ -7834,6 +7815,13 @@
       "7cec30338161fbc6": [
         "XChainExplorer#ssrfSafeLookup shared guard delegates to ssrf_guard.makeSafeLookup built from the host dns binding",
         "XChainExplorer#ssrfSafeLookup shared guard refuses to install without a dns binding instead of falling back to the real module"
+      ],
+      "7d7e4ba8e726d8dc": [
+        "WS-07: SNAPSHOT fan-out during a replay on a slow link delivers every over-cap SNAPSHOT and completes the replay without shedding",
+        "WS-07: abusive clients during a SNAPSHOT fan-out sheds a client that floods requests while its fan-out is backed up, sending none of the replies",
+        "WS-07: abusive clients during a SNAPSHOT fan-out sheds a client that stops reading once the fan-out drain window passes",
+        "WS-07: honest SNAPSHOT fan-out on a slow link outside a replay answers a ping sent while the fan-out is over the cap",
+        "WS-07: honest SNAPSHOT fan-out on a slow link outside a replay delivers two over-cap address SNAPSHOTs without shedding the client"
       ],
       "7e2cef27cb90df9e": [
         "parseDeclaredColumns ignores comments and rejects SQL without declared columns",
@@ -10433,6 +10421,19 @@
       "a673cd9437946163": [
         "client detail enum fields reaching HTML sinks renders SLASH capability and EXECUTE emissions as inert text"
       ],
+      "a71071e68f419477": [
+        "API listeners: EXPLORER_BIND_HOST (continued) startTlsListener() binds the host it is given",
+        "API listeners: EXPLORER_BIND_HOST (continued) startTlsListener() starts nothing without SSL config",
+        "API listeners: EXPLORER_BIND_HOST (continued) startTlsListener() uses the same finite request timeout as the HTTP listener",
+        "API listeners: EXPLORER_BIND_HOST resolveBindHost() defaults to the literal loopback address",
+        "API listeners: EXPLORER_BIND_HOST resolveBindHost() passes an explicit host through",
+        "API listeners: EXPLORER_BIND_HOST resolveBindHost() treats an empty or blank value as unset, never as every interface",
+        "API listeners: EXPLORER_BIND_HOST startHttpListener() binds the host it is given and publishes the server for the drain",
+        "API listeners: EXPLORER_BIND_HOST startHttpListener() on the default host, refuses a peer that reaches this machine on a non-loopback interface",
+        "API listeners: EXPLORER_BIND_HOST wiring wiring src/api.js hands that host to both listeners",
+        "API listeners: EXPLORER_BIND_HOST wiring wiring src/api.js resolves the host through the config env view",
+        "API listeners: EXPLORER_BIND_HOST wiring wiring the Docker image widens the bind so its published port reaches the server"
+      ],
       "a76b70ddd521cdcc": [
         "page asset groups: the page as sent emits assets in template order",
         "page asset groups: the page as sent leaves the theme stylesheet link byte-identical, so the theme resolver still finds it",
@@ -11030,15 +11031,6 @@
         "handshake block tip stops at the live NEW_BLOCK boundary the blocks SNAPSHOT names the same tip, and the next NEW_BLOCK is strictly above it",
         "handshake block tip stops at the live NEW_BLOCK boundary the network SNAPSHOT cannot start above the next live NETWORK_STATS height",
         "handshake block tip stops at the live NEW_BLOCK boundary with no detector, WELCOME and the blocks SNAPSHOT fall back to the database tip"
-      ],
-      "bfd1876b9e7db333": [
-        "Database#getStatus oracle-sync barrier hold allows tests and operators to disable the indexer health cache window",
-        "Database#getStatus oracle-sync barrier hold also reports a genuine non-barrier lag as behind without a clear instant",
-        "Database#getStatus oracle-sync barrier hold caches a failed indexer health read for the same window",
-        "Database#getStatus oracle-sync barrier hold publishes no clear instant for a barrier_defer stall whose clear time has passed",
-        "Database#getStatus oracle-sync barrier hold publishes no clear instant for a wedged stall whose clear time has passed",
-        "Database#getStatus oracle-sync barrier hold reads the barrier hold and reports behind with its clear instant",
-        "Database#getStatus oracle-sync barrier hold shares one indexer health read across concurrent and repeated status polls"
       ],
       "c02294c909b16034": [
         "explorer ping empty-pool guard no longer guards the SELECT 1 behind a truthy-coin branch",
@@ -12221,6 +12213,13 @@
         "action page: a VM-emitted action says where it came from leaves an ordinary broadcast action untouched: no row, plain label",
         "action page: a VM-emitted action says where it came from names the emitting EXECUTE, its contract and the emission position"
       ],
+      "dd2b29dee44f9b10": [
+        "WS-07: the replay applies backpressure replays in full to a client that keeps up",
+        "WS-07: the replay applies backpressure sheds a socket that never drains once the drain window passes, at a row boundary, with no COMPLETE",
+        "WS-07: the replay applies backpressure waits for a slow socket to drain, keeping buffering to about one row, and replays every row",
+        "WS-08: NEW_BLOCK is named as not replayed leaves NEW_BLOCK out when the request does not name blocks",
+        "WS-08: NEW_BLOCK is named as not replayed lists NEW_BLOCK in not_replayed when the catch-up request names blocks"
+      ],
       "dd828fb691853def": [
         "FILE manifest metadata summary read keeps metadata-only read count constant at 4 and 4,096 parts",
         "FILE manifest multipart summary does no multipart read for format zero",
@@ -12613,6 +12612,15 @@
         "Broadcaster stale marker on live frames stamps stale: true on every frame for a coin ChangeDetector recorded as stale",
         "Broadcaster stale marker on live frames stops marking as soon as the coin leaves the set",
         "Broadcaster stale marker on live frames tolerates a ChangeDetector without the set (older doubles), sending unmarked"
+      ],
+      "e791bb22f93e06fb": [
+        "WS-07: honest request replies during a backed-up replay answers a ping sent while the replay is over the cap, and still completes the replay",
+        "WS-07: honest request replies during a backed-up replay answers a resubscribe burst sent while the replay is over the cap, in arrival order",
+        "WS-07: request floods during a backed-up replay does not buffer RATE_LIMITED refusals while the replay is backed up",
+        "WS-07: request floods during a backed-up replay sheds a client that floods requests while the replay is backed up, sending none of the replies",
+        "WS-07: the drain wait before CATCH_UP_COMPLETE drains after the final row before sending CATCH_UP_COMPLETE",
+        "WS-07: the drain wait before CATCH_UP_COMPLETE sends no CATCH_UP_COMPLETE when a reply flushed at the final boundary leaves the socket over the cap",
+        "WS-07: the drain wait before CATCH_UP_COMPLETE sends no CATCH_UP_COMPLETE when a rollback lands during the final drain wait"
       ],
       "e7b57757d282a8c8": [
         "ATTEST batch (v5 head / v6 continuation) detail render badges a v5 as a batch head rather than a request",
@@ -13494,8 +13502,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 577,
-        "titleCount": 8815,
+        "fileCount": 578,
+        "titleCount": 8821,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13829,7 +13837,7 @@
           "test/unit/db/readers/search/search_fulltext_index_missing.test.js": "1e8012403a6f5857",
           "test/unit/db/readers/search/search_token_panel.test.js": "e237e3f8871288fc",
           "test/unit/db/readers/status_barrier_hold/health_tip_replay_window.test.js": "aeb3ed801c47f3bf",
-          "test/unit/db/readers/status_barrier_hold/status_barrier_hold.test.js": "bfd1876b9e7db333",
+          "test/unit/db/readers/status_barrier_hold/status_barrier_hold.test.js": "21ec38c475d648f9",
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",
           "test/unit/db/readers/status_decoder_health_budget.test.js": "4dc11a33aefe31a6",
           "test/unit/db/schema_probe/schema_probe.test.js": "ff71495c47c9732f",
@@ -13910,7 +13918,7 @@
           "test/unit/http/api_boot/harness_ingress_order.test.js": "b8a23302e6124d60",
           "test/unit/http/api_boot/http_listener.test.js": "9d573d01a65d75ab",
           "test/unit/http/api_boot/json_body.test.js": "3df0e6bd868e537e",
-          "test/unit/http/api_boot/listen_host.test.js": "01d7c8739a38bcb1",
+          "test/unit/http/api_boot/listen_host.test.js": "a71071e68f419477",
           "test/unit/http/api_boot/websocket_start.test.js": "2d909ab5ef9dd060",
           "test/unit/http/cache_control/cache_control_requests.test.js": "5a778a21fcff74e0",
           "test/unit/http/cache_control/cache_control_routes.test.js": "250861b21b9e6338",
@@ -13959,7 +13967,6 @@
           "test/unit/hub/hub_db_sync/mirror_scope.test.js": "6fe4fb7059b13c2d",
           "test/unit/hub/hub_db_sync/mirror_write.test.js": "4dc758af703cc0b5",
           "test/unit/hub/hub_db_sync/row_upserts.test.js": "2e37a415a4011e31",
-          "test/unit/hub/hub_db_sync/security_pattern/wire_table_sinks.test.js": "10096d71198770e0",
           "test/unit/icons/fontawesome_icons.test.js": "1b777a38219b5e9a",
           "test/unit/icons/icon_downloader.test.js": "2662d8945228f62c",
           "test/unit/icons/icon_resolver.test.js": "67ff8a3f3daae937",
@@ -14058,7 +14065,9 @@
           "test/unit/ws/feed_correctness/ws03_ws10_requests.test.js": "1e58ece960dd9161",
           "test/unit/ws/feed_correctness/ws04_ws06_unseeded_coin.test.js": "e6c9708ad9f18958",
           "test/unit/ws/feed_correctness/ws05_reorg_frame.test.js": "c07b82637cae22f9",
-          "test/unit/ws/feed_correctness/ws07_ws08_replay_frames.test.js": "6e8ccaa29a6b8c5e",
+          "test/unit/ws/feed_correctness/ws07_replay_request_replies.test.js": "e791bb22f93e06fb",
+          "test/unit/ws/feed_correctness/ws07_snapshot_pacing.test.js": "7d7e4ba8e726d8dc",
+          "test/unit/ws/feed_correctness/ws07_ws08_replay_frames.test.js": "dd2b29dee44f9b10",
           "test/unit/ws/schema_version_client.test.js": "9268dad3a4993a0e",
           "test/unit/ws/serialize.test.js": "ddb2427d6ae835b0",
           "test/unit/ws/websocket_requests/catch_up_cursor_hostile.test.js": "b38ff8fd98115d13",

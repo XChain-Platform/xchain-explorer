@@ -59,6 +59,14 @@
     min-width: 0;
 }
 
+.latestRows[aria-busy='true'] {
+    opacity: 0.6;
+}
+
+.listCard > [role='alert'] {
+    margin-block: var(--xc-space-2);
+}
+
 .latestRow {
     display: grid;
     min-width: 0;

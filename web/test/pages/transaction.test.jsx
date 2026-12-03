@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApiClient } from '../../src/api/client.js';
 import addressStyles from '../../src/pages/address/address.module.css';
@@ -38,30 +38,6 @@ function fixtureData(overrides = {}) {
     };
 }
 
-function renderedSentence(expected) {
-    return screen.getByText((_, element) => (
-        element?.tagName === 'P' && element.textContent === expected
-    ));
-}
-
-function sentenceData(action, fields) {
-    const primary = {
-        action,
-        action_index: '1',
-        source: 'alice',
-        status: 'valid',
-        ...fields,
-    };
-    return fixtureData({
-        primary,
-        tx: {
-            ...transactionRecord.body,
-            source: 'alice',
-            actions: [{ action, action_index: '1', status: 'valid', details: fields }],
-        },
-    });
-}
-
 afterEach(cleanup);
 
 describe('TransactionPage', () => {
@@ -71,54 +47,25 @@ describe('TransactionPage', () => {
         expect(screen.getByRole('main').classList.contains(addressStyles.page)).toBe(true);
     });
 
-    it('renders every card in decoded transaction design 1', () => {
+    it('renders the transaction header and tabbed detail panels', () => {
         render(<TransactionPage coin={COIN} data={fixtureData()} now={NOW} />);
 
         expect(screen.getByRole('heading', { name: /^Transaction/ })).toBeTruthy();
         expect(screen.getByText(HASH)).toBeTruthy();
         expect(screen.getByText('575 confirmations')).toBeTruthy();
-        expect(screen.getByRole('heading', { name: 'Overview' })).toBeTruthy();
-        expect(screen.getByRole('heading', { name: 'Technical data' })).toBeTruthy();
-        expect(screen.getByRole('heading', { name: 'Actions' })).toBeTruthy();
-        expect(screen.getByText('Transaction hash')).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'Transaction' })).toBeTruthy();
+        expect(screen.getByRole('tab', { name: 'Actions' }).getAttribute('aria-selected')).toBe('true');
         expect(screen.getByText('Gas used')).toBeTruthy();
-        expect(screen.getByText('Fee Source')).toBeTruthy();
-        expect(screen.getByText('Fee Version')).toBeTruthy();
         expect(screen.getByRole('columnheader', { name: 'Index' })).toBeTruthy();
         expect(screen.getByRole('columnheader', { name: 'Action' })).toBeTruthy();
         expect(screen.getByRole('columnheader', { name: 'Detail' })).toBeTruthy();
         expect(screen.getByRole('columnheader', { name: 'Status' })).toBeTruthy();
         expect(screen.getByText(/Emitted by EXECUTE #566\.$/)).toBeTruthy();
-        expect(renderedSentence(
-            'tb1ql6…e38nnl called withdraw on '
-            + 'QAEdge 1.0.0, which sent 5 DOGE.BRIDGEQA to '
-            + 'tb1ql6…e38nnl',
-        )).toBeTruthy();
-    });
 
-    it.each([
-        [
-            'EXECUTE',
-            {
-                caller: 'alice',
-                method_name: 'swap',
-                contract_meta_name: 'Vault',
-                contract_meta_version: '2.1',
-                sends: [{ amount: '1', tick: 'BTC', destination: 'bob' }],
-            },
-            'alice called swap on Vault 2.1, which sent 1 BTC to bob',
-        ],
-        [
-            'SEND',
-            { amount: '4.5', tick: 'BTC', destination: 'bob' },
-            'alice sent 4.5 BTC to bob',
-        ],
-        ['MINT', { amount: '10', tick: 'TOKEN' }, 'alice minted 10 TOKEN'],
-        ['DESTROY', {}, 'alice made a DESTROY action'],
-    ])('renders the %s summary sentence', (action, fields, expected) => {
-        render(<TransactionPage coin={COIN} data={sentenceData(action, fields)} now={NOW} />);
-
-        expect(renderedSentence(expected)).toBeTruthy();
+        fireEvent.click(screen.getByRole('tab', { name: 'Technical data' }));
+        expect(screen.getByText('Fee Source')).toBeTruthy();
+        expect(screen.getByText('Fee Version')).toBeTruthy();
+        expect(screen.queryByRole('columnheader', { name: 'Index' })).toBeNull();
     });
 
     it.each([

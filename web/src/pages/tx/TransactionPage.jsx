@@ -123,7 +123,7 @@ function TransactionHeader({ coin, network, now, primary, tx, confirmations }) {
                         title="Transaction"
                         tags={tags}
                         sub={<span className={styles.hash}>{tx.tx_hash}</span>}
-                        className={entityStyles.identity}
+                        className={`${entityStyles.identity} ${styles.txIdentity}`}
                     />
                     <div className={entityStyles.sheet}>
                         <SheetRows rows={renderedRows(left, coin, network, now)} />

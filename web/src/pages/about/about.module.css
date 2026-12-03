@@ -18,8 +18,9 @@
 }
 
 .sidebar {
+    align-self: start;
     position: sticky;
-    top: 72px;
+    top: var(--xc-space-4);
 }
 
 .logo {

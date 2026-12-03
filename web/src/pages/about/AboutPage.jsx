@@ -31,10 +31,10 @@ import {
     Users,
 } from 'lucide-react';
 import { apiClient } from '../../api/client.js';
-import { btcCoin, NETWORK_COINS } from '../../api/networks.js';
+import { baseOf, btcCoin, NETWORK_COINS } from '../../api/networks.js';
 import { GitHubLogo, TelegramLogo, XLogo } from '../../shell/brandIcons.jsx';
 import { SOCIAL_LINKS } from '../../shell/footerLinks.js';
-import { ABOUT_CONTENT, releaseAge } from './aboutContent.js';
+import { ABOUT_CONTENT, CHAIN_LAG_ALLOWANCES, releaseAge } from './aboutContent.js';
 import styles from './about.module.css';
 
 const ICONS = Object.freeze({
@@ -74,8 +74,8 @@ function chainHealth(status, network) {
     if (coins.length === 0) return null;
     const healthy = coins.filter((coin) => (
         status?.decoder_health?.[coin] === 'healthy'
-        && status?.chain_lag_blocks?.[coin] === 0
-        && status?.decoder_lag_blocks?.[coin] === 0
+        && status?.chain_lag_blocks?.[coin] <= CHAIN_LAG_ALLOWANCES[baseOf(coin)]
+        && status?.decoder_lag_blocks?.[coin] <= CHAIN_LAG_ALLOWANCES[baseOf(coin)]
     )).length;
     return { healthy, total: coins.length };
 }

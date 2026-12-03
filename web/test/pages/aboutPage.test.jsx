@@ -144,12 +144,28 @@ describe('AboutPage', () => {
         expect(client.read).toHaveBeenCalledWith('status', { COIN: 'TBTC' });
     });
 
-    it('shows an amber partial result when a chain is unhealthy or lagging', async () => {
+    it('treats normal Dogecoin decoder lag as in sync', async () => {
         vi.stubGlobal('__XCHAIN_RELEASE__', null);
         const status = {
             ...healthyStatus,
-            chain_lag_blocks: { TBTC: 0, TDOGE: 2, TLTC: 0 },
+            decoder_lag_blocks: { TBTC: 0, TDOGE: 2, TLTC: 0 },
         };
+        render(<AboutPage network="testnet" client={clientWith(status)} />);
+
+        expect(await screen.findByText('All chains in sync')).toBeTruthy();
+    });
+
+    it.each([
+        ['exceeds its lag allowance', {
+            ...healthyStatus,
+            decoder_lag_blocks: { TBTC: 0, TDOGE: 11, TLTC: 0 },
+        }],
+        ['is not healthy', {
+            ...healthyStatus,
+            decoder_health: { TBTC: 'healthy', TDOGE: 'unhealthy', TLTC: 'healthy' },
+        }],
+    ])('shows an amber partial result when a chain %s', async (_condition, status) => {
+        vi.stubGlobal('__XCHAIN_RELEASE__', null);
         render(<AboutPage network="testnet" client={clientWith(status)} />);
 
         const result = await screen.findByText('2 of 3 chains in sync');

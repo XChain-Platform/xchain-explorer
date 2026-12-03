@@ -11,6 +11,7 @@
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 
 import { ActionDetails } from '../actions/ActionDetails.jsx';
+import { TokenIcon } from '../actions/TokenIcon.jsx';
 import { actionDetails } from '../actions/details/index.js';
 import { useFitSentence } from '../actions/useFitSentence.js';
 import { ago, amt, date, int } from '../parts/format.js';
@@ -123,6 +124,7 @@ export function tokenCell(label, key, fallbackKey) {
             if (!present(tick)) return valueOrDash(row[fallbackKey]);
             return (
                 <a href={`/${encodeURIComponent(context.coin ?? '')}/token/${encodeURIComponent(tick)}`}>
+                    <TokenIcon coin={context.coin} tick={tick} />
                     {tick}
                 </a>
             );

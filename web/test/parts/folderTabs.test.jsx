@@ -220,6 +220,29 @@ describe('folder tabs', () => {
         expect(panelRule).not.toMatch(/border-radius:\s*0/);
     });
 
+    it('marks the wrapper only when the first tab is active at the strip start', () => {
+        function TestTabs() {
+            const [value, setValue] = useState('overview');
+            return <TabBar items={items} value={value} onChange={setValue} />;
+        }
+
+        const view = render(<TestTabs />);
+        const wrapper = view.getByRole('tablist').closest('[data-first-active]');
+
+        expect(wrapper?.getAttribute('data-first-active')).toBe('true');
+        fireEvent.click(view.getByRole('tab', { name: 'History' }));
+        expect(wrapper?.getAttribute('data-first-active')).toBe('false');
+    });
+
+    it('squares the content card top-left corner for the first active tab', async () => {
+        const css = await readFile(join(testDir, '../../src/parts/parts.module.css'), 'utf8');
+        const firstActiveRule = css.match(
+            /\.tabsWrap\[data-first-active='true'\]\s*\+\s*\.panel\s*\{[^}]+\}/,
+        )?.[0] ?? '';
+
+        expect(firstActiveRule).toMatch(/border-top-left-radius:\s*0/);
+    });
+
     it('joins the active tab to the content card without a border seam', async () => {
         const css = await readFile(join(testDir, '../../src/parts/parts.module.css'), 'utf8');
         const tabsWrapRule = css.match(/\.tabsWrap\s*\{[^}]+\}/)?.[0] ?? '';

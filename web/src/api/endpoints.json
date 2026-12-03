@@ -1,5 +1,6 @@
 {
   "network": "/{COIN}/api/network",
+  "status": "/{COIN}/api/status",
   "blocks": "/{COIN}/api/blocks",
   "actions": "/{COIN}/api/actions",
   "history": "/{COIN}/api/history",

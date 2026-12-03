@@ -38,6 +38,7 @@ const blockOrder = [
     ['TDOGE', '68,127,134'],
 ];
 const coins = ['TBTC', 'TDOGE', 'TLTC'];
+const actionListPaths = Object.freeze({ ISSUE: 'issues', MINT: 'mints', SEND: 'sends' });
 const expectedHomeUrls = [
     ...coins.flatMap((coin) => [
         `/${coin}/api/network`,
@@ -76,7 +77,7 @@ const actionOrder = coins.flatMap((coin, chainOrder) => (
     || (left.coin === right.coin
         ? Number(right.action_index) - Number(left.action_index)
         : 0)
-)).slice(0, 8).map(({ coin, action, action_index: actionIndex }) => (
+)).slice(0, 25).map(({ coin, action, action_index: actionIndex }) => (
     [coin, action, actionIndex]
 ));
 
@@ -160,15 +161,16 @@ describe('HomePage', () => {
         const list = await screen.findByRole('list', { name: 'Latest Actions' });
         const rows = within(list).getAllByRole('listitem');
         expect(rows).toHaveLength(25);
-        expect(rows.slice(0, 8).map((row) => (
-            within(row).getAllByRole('link')[0].textContent
+        expect(rows.map((row) => (
+            row.firstElementChild.textContent
         ))).toEqual(actionOrder.map(([, action]) => action));
-        rows.slice(0, 8).forEach((row, index) => {
+        rows.forEach((row, index) => {
             const coinSegment = `/${actionOrder[index][0]}/`;
-            const links = rowLinks(row);
-            expect(links[0]).toMatch(new RegExp(`^${coinSegment}tx/`));
-            links.slice(1).forEach((href) => {
-                expect(href).toMatch(new RegExp(`^${coinSegment}(token|address|action)/`));
+            const action = actionOrder[index][1];
+            const badge = within(row).getByRole('link', { name: `${action} list` });
+            expect(badge.getAttribute('href')).toBe(`${coinSegment}${actionListPaths[action]}`);
+            [...row.querySelectorAll('a[href]')].forEach((link) => {
+                expect(link.getAttribute('href').startsWith(coinSegment)).toBe(true);
             });
         });
     });

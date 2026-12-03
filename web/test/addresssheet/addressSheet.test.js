@@ -12,6 +12,8 @@
  *
  ********************************************************************/
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -42,7 +44,39 @@ const historyFirst = {
     timestamp: '1795834344',
 };
 
+const readStyle = path => readFileSync(resolve(process.cwd(), path), 'utf8');
+const ruleBody = (source, selector) =>
+    source.split(`${selector} {`, 2)[1]?.split('}', 1)[0] ?? '';
+
 describe('addressSheet', () => {
+    it('uses the row-line colour for every entity header T line', () => {
+        const entityHeaderSource = readStyle('web/src/parts/entityHeader.module.css');
+        const partsSource = readStyle('web/src/parts/parts.module.css');
+        const [wideSource, narrowSource = ''] = entityHeaderSource.split(
+            '@media (max-width: 720px)',
+        );
+        const lineValue = ruleBody(wideSource, '.sheet')
+            .match(/--xc-entity-sheet-line:\s*([^;]+);/)?.[1]
+            ?.replace(/\s+/g, ' ');
+        const rowRule = ruleBody(partsSource, '.sheetRow').replace(/\s+/g, ' ');
+
+        expect(lineValue).toBe(
+            'color-mix(in srgb, var(--xc-border) 30%, transparent)',
+        );
+        expect(rowRule).toContain(
+            `border-bottom: 1px solid var( --xc-entity-sheet-line, ${lineValue} );`,
+        );
+        expect(ruleBody(wideSource, '.sheet')).toContain(
+            'border-top: 1px solid var(--xc-entity-sheet-line);',
+        );
+        expect(ruleBody(wideSource, '.sheet > dl + dl')).toContain(
+            'border-left: 1px solid var(--xc-entity-sheet-line);',
+        );
+        expect(ruleBody(narrowSource, '.sheet > dl + dl')).toContain(
+            'border-top: 1px solid var(--xc-entity-sheet-line);',
+        );
+    });
+
     it('builds both columns in display order', () => {
         expect(addressSheet(info, historyFirst)).toEqual({
             left: [

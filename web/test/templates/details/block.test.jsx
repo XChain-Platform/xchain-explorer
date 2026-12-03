@@ -68,8 +68,9 @@ describe('block detail config', () => {
             .toEqual(['#', 'Block', 'Time', 'Action', 'Details', 'View']);
         expect(within(table).getAllByRole('row')).toHaveLength(2);
         const details = within(table).getByTitle(`5 XCHAIN to ${destination}`);
-        expect(within(details).getByRole('link', { name: '5 XCHAIN' }).getAttribute('href'))
-            .toBe('/TBTC/token/XCHAIN');
+        const tokenLink = within(details).getByRole('link', { name: 'XCHAIN' });
+        expect(tokenLink.getAttribute('href')).toBe('/TBTC/token/XCHAIN');
+        expect(tokenLink.previousSibling.textContent).toBe('5 ');
         expect(within(details).getByRole('link', { name: destination }).getAttribute('href'))
             .toBe(`/TBTC/address/${destination}`);
         expect(client.read).toHaveBeenCalledWith(

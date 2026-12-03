@@ -8,9 +8,11 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
+
 import { ActionDetails } from '../actions/ActionDetails.jsx';
 import { actionDetails } from '../actions/details/index.js';
-import { ago, amt, date, int, short } from '../parts/format.js';
+import { ago, amt, date, int } from '../parts/format.js';
 
 const DASH = '–';
 
@@ -26,6 +28,7 @@ export function blockCell(label, key = 'block_index') {
     return {
         label,
         key,
+        width: '7rem',
         render(row, index, context = {}) {
             const value = row[key];
             if (!present(value)) return DASH;
@@ -42,6 +45,7 @@ export function timeCell(label, key = 'timestamp') {
     return {
         label,
         key,
+        width: '8rem',
         render(row) {
             const value = row[key];
             if (!present(value)) return DASH;
@@ -54,6 +58,7 @@ export function actionCell(label, key = 'action') {
     return {
         label,
         key,
+        width: '9rem',
         render: (row) => valueOrDash(row[key]),
     };
 }
@@ -63,6 +68,7 @@ export function detailsCell(label) {
     return {
         label,
         key,
+        wrap: true,
         render(row, index, context = {}) {
             if (!present(row.action)) return DASH;
             const coin = context.coin;
@@ -89,7 +95,9 @@ export function addressCell(label, key) {
                     href={`/${encodeURIComponent(context.coin ?? '')}/address/${encodeURIComponent(value)}`}
                     title={value}
                 >
-                    {short(value, 10, 8)}
+                    <span style={{ display: 'block', minWidth: 0 }}>
+                        <AddressText address={value} />
+                    </span>
                 </a>
             );
         },
@@ -100,6 +108,7 @@ export function tokenCell(label, key, fallbackKey) {
     return {
         label,
         key,
+        width: '11rem',
         render(row, index, context = {}) {
             const tick = row[key];
             if (!present(tick)) return valueOrDash(row[fallbackKey]);
@@ -116,6 +125,7 @@ export function amountCell(label, key) {
     return {
         label,
         key,
+        width: '8rem',
         render: (row) => valueOrDash(row[key], amt),
     };
 }
@@ -124,6 +134,7 @@ export function numberCell(label, key) {
     return {
         label,
         key,
+        width: '8rem',
         render: (row) => valueOrDash(row[key], int),
     };
 }
@@ -141,6 +152,7 @@ export function locksCell(label) {
     return {
         label,
         key,
+        width: '9rem',
         render(row) {
             const locks = Object.entries(row)
                 .filter(([name, value]) => name.startsWith('lock_') && (value === true || value === 1))

@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { Fragment, createElement } from 'react'
+import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx'
 
 import {
     actionCell,
@@ -22,7 +23,7 @@ import {
     tokenCell,
 } from './cells.jsx'
 import { baseOf, coinsOfChain, networkOf } from '../api/networks.js'
-import { amt, short } from '../parts/format.js'
+import { amt } from '../parts/format.js'
 
 const DASH = '–'
 
@@ -37,10 +38,8 @@ function cells(...definitions) {
 }
 
 function withoutKey(definition) {
-    return {
-        label: definition.label,
-        render: definition.render,
-    }
+    const { key, ...rest } = definition
+    return rest
 }
 
 function listVariant(defaultDefinition, variants) {
@@ -78,7 +77,7 @@ function bridgeAddress(value, chain, context) {
     return createElement(
         'a',
         { href: `/${encodeURIComponent(coin)}/address/${encodeURIComponent(value)}`, title: value },
-        short(value, 10, 8),
+        createElement(AddressText, { address: value }),
     )
 }
 
@@ -94,6 +93,7 @@ const BRIDGE_ACTION = {
 }
 const BRIDGE_DETAILS = {
     label: 'Details',
+    wrap: true,
     render(row, rowIndex, context = {}) {
         return createElement(
             Fragment,

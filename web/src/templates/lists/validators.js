@@ -1,0 +1,346 @@
+// Copyright © 2025-2026 Dankest, LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { Fragment, createElement, useState } from 'react';
+import {
+    BadgeCheck,
+    Coins,
+    Gavel,
+    GitBranch,
+    ListChecks,
+    Scale,
+    Server,
+    Shield,
+    ShieldCheck,
+    Users,
+} from 'lucide-react';
+
+import { apiClient } from '../../api/client.js';
+import {
+    addressCell,
+    amountCell,
+    blockCell,
+    numberCell,
+    textCell,
+    timeCell,
+    tokenCell,
+} from '../../lists/cells.jsx';
+import partStyles from '../../parts/parts.module.css';
+
+function column(definition, field = definition.key, options = {}) {
+    return Object.freeze({ ...definition, field, ...options });
+}
+
+const block = (label, field = 'block_index') => column(
+    blockCell(label, field),
+    field,
+    { format: 'int', link: 'block', numeric: true },
+);
+const time = (label, field = 'timestamp') => column(
+    timeCell(label, field),
+    field,
+    { format: 'ago' },
+);
+const address = (label, field) => column(addressCell(label, field), field, { link: 'address' });
+const amount = (label, field) => column(
+    amountCell(label, field),
+    field,
+    { format: 'amount', numeric: true },
+);
+const number = (label, field) => column(
+    numberCell(label, field),
+    field,
+    { format: 'int', numeric: true },
+);
+const text = (label, field, options = {}) => column(textCell(label, field), field, options);
+const token = (label, field) => column(tokenCell(label, field), field, { link: 'token' });
+
+function routeCoin() {
+    if (typeof window === 'undefined') return null;
+    const encoded = window.location.pathname.split('/').filter(Boolean)[0];
+    if (!encoded) return null;
+    try {
+        return decodeURIComponent(encoded).toUpperCase();
+    } catch {
+        return null;
+    }
+}
+
+function proofSummary(response, requestedHeight) {
+    const proof = response?.proof ?? response ?? {};
+    const height = proof.height ?? requestedHeight;
+    const capabilityCount = Object.keys(proof.capabilities ?? {}).length;
+    return `Proof returned for height ${height} with ${capabilityCount} capabilities.`;
+}
+
+export function ValidatorSetProof({ coin, client = apiClient }) {
+    const [height, setHeight] = useState('');
+    const [message, setMessage] = useState('');
+    const [loading, setLoading] = useState(false);
+
+    if (coin !== 'BTC') {
+        return createElement(
+            'span',
+            { className: partStyles.headerAction },
+            'Validator-set proofs are BTC-only',
+        );
+    }
+
+    async function requestProof(event) {
+        event.preventDefault();
+        const value = height.trim();
+        if (!/^[0-9]+$/.test(value)) {
+            setMessage('Enter a numeric BTC snapshot height.');
+            return;
+        }
+        setLoading(true);
+        setMessage('');
+        try {
+            const response = await client.read(
+                'validatorSetProof',
+                { COIN: coin },
+                { query: { height: value } },
+            );
+            setMessage(proofSummary(response, value));
+        } catch (error) {
+            setMessage(error?.body?.error ?? error?.message ?? 'Proof request failed.');
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    return createElement(
+        'form',
+        { className: partStyles.headerActions, onSubmit: requestProof },
+        createElement('input', {
+            'aria-label': 'BTC snapshot block height',
+            className: partStyles.headerAction,
+            inputMode: 'numeric',
+            onChange: (event) => setHeight(event.target.value),
+            pattern: '[0-9]+',
+            placeholder: 'Snapshot height',
+            value: height,
+        }),
+        createElement(
+            'button',
+            { className: partStyles.headerAction, disabled: loading, type: 'submit' },
+            loading ? 'Requesting...' : 'Request Proof',
+        ),
+        message ? createElement(
+            'output',
+            { className: partStyles.headerAction, role: 'status' },
+            message,
+        ) : null,
+    );
+}
+
+function ValidatorsMark({ className }) {
+    const coin = routeCoin();
+    return createElement(
+        Fragment,
+        null,
+        createElement(ShieldCheck, { 'aria-hidden': true, className }),
+        coin ? createElement(ValidatorSetProof, { coin }) : null,
+    );
+}
+
+const configsList = [
+    {
+        path: 'validators',
+        endpoint: 'validators',
+        icon: ValidatorsMark,
+        title: 'Validators',
+        columns: [
+            block('Block'),
+            time('Time'),
+            address('Source', 'source'),
+            text('Signing Pubkey', 'signing_pubkey', { format: 'short' }),
+            text('Version', 'version'),
+            amount('Stake Amount', 'amount'),
+            text('Hub Address', 'hub_addr'),
+            text('Chains', 'hub_chains'),
+            text('Registration', 'hub_status'),
+        ],
+    },
+    {
+        path: 'validator_capabilities',
+        endpoint: 'validatorCapabilities',
+        icon: ListChecks,
+        title: 'Validator Capabilities',
+        columns: [
+            time('Updated', 'updated_at'),
+            text('Signing Key', 'signing_pubkey', { format: 'short' }),
+            text('Capability', 'capability'),
+            text('Qualified', 'qualified'),
+            text('Self-Test', 'self_test_ok'),
+            text('Enabled', 'enabled'),
+            block('Qualified Block', 'qualified_at_block'),
+        ],
+    },
+    {
+        path: 'capability_snapshots',
+        endpoint: 'capabilitySnapshots',
+        icon: Users,
+        title: 'Capability Snapshots',
+        columns: [
+            time('Time', 'created_at'),
+            block('Snapshot Block', 'snapshot_block'),
+            text('Capability', 'capability'),
+            text('Signing Key', 'signing_pubkey', { format: 'short' }),
+            amount('Stake Weight', 'amount'),
+            text('Source', 'source'),
+        ],
+    },
+    {
+        path: 'checkpoints',
+        endpoint: 'checkpoints',
+        icon: BadgeCheck,
+        title: 'State Checkpoints',
+        columns: [
+            block('Block'),
+            time('Time', 'created_at'),
+            number('Seq', 'checkpoint_seq'),
+            block('Snapshot Block', 'snapshot_block'),
+            text('State Root', 'state_root', { format: 'short' }),
+            text('Block Merkle Root', 'block_merkle_root', { format: 'short' }),
+            number('Signers', 'signer_count'),
+            Object.freeze({
+                label: 'View',
+                field: 'block_index',
+                format: () => 'View',
+                link: 'checkpoint',
+            }),
+        ],
+    },
+    {
+        path: 'reorgs',
+        endpoint: 'reorgs',
+        icon: GitBranch,
+        title: 'Reorg History',
+        columns: [
+            Object.freeze({
+                label: 'Time',
+                field: (row) => Math.floor(Number(row.reorg_timestamp) / 1000),
+                format: 'ago',
+            }),
+            block('Height', 'reorg_height'),
+            text('Reorg ID', 'reorg_id', { format: 'short' }),
+            text('Affected Chains', 'affected_chains'),
+            number('Validators', 'validator_count'),
+            text('Status', 'status'),
+        ],
+    },
+    {
+        path: 'rewards',
+        endpoint: 'rewards',
+        icon: Coins,
+        title: 'Validator Rewards',
+        columns: [
+            block('Block'),
+            time('Time'),
+            address('Source', 'source'),
+            text('Signing Pubkey', 'signing_pubkey', { format: 'short' }),
+            text('Reward Type', 'reward_type'),
+            amount('Amount', 'amount'),
+        ],
+    },
+    {
+        path: 'full_node_verifications',
+        endpoint: 'fullNodeVerifications',
+        icon: Server,
+        title: 'Full-Node Verifications',
+        columns: [
+            block('Block'),
+            time('Time'),
+            text('Signing Pubkey', 'signing_pubkey', { format: 'short' }),
+            address('Staking Source', 'staking_source'),
+            number('Epoch Height', 'epoch_height'),
+            number('Target Height', 'target_height'),
+            Object.freeze({
+                label: 'Result',
+                field: (row) => Number(row.passed) === 1 ? 'Pass' : 'Fail',
+            }),
+            Object.freeze({
+                label: 'View',
+                field: 'action_index',
+                format: () => 'View',
+                link: 'action',
+            }),
+        ],
+    },
+    {
+        path: 'slash_events',
+        endpoint: 'slashEvents',
+        icon: Gavel,
+        title: 'Slash Events',
+        columns: [
+            block('Block'),
+            time('Time'),
+            text('Slashed Pubkey', 'slashed_pubkey', { format: 'short' }),
+            Object.freeze({ label: 'Contract', field: 'target_contract_index', link: 'contract' }),
+            token('Token', 'tick'),
+            amount('Amount', 'amount'),
+            address('Destination', 'destination'),
+            Object.freeze({
+                label: 'View',
+                field: 'execution_index',
+                format: () => 'View',
+                link: 'action',
+            }),
+        ],
+    },
+    {
+        path: 'capability_slash_events',
+        endpoint: 'capabilitySlashEvents',
+        icon: Gavel,
+        title: 'Capability Slashes',
+        columns: [
+            block('Block'),
+            time('Time'),
+            text('Slashed Pubkey', 'slashed_pubkey', { format: 'short' }),
+            text('Capability', 'capability'),
+            amount('Amount', 'amount'),
+            address('Submitter', 'submitter'),
+            Object.freeze({
+                label: 'View',
+                field: 'slash_action_index',
+                format: () => 'View',
+                link: 'action',
+            }),
+        ],
+    },
+    {
+        path: 'slash_proposals',
+        endpoint: 'slashProposals',
+        icon: Scale,
+        title: 'Slash Proposals',
+        columns: [
+            time('Time', 'created_at'),
+            text('Validator', 'validator_pubkey', { format: 'short' }),
+            text('Offense', 'offense_type'),
+            number('Round', 'round_number'),
+            text('Evidence Hash', 'evidence_hash', { format: 'short' }),
+            text('Status', 'status'),
+        ],
+    },
+    {
+        path: 'attest_validator_stats',
+        endpoint: 'attestValidatorStats',
+        icon: Shield,
+        title: 'Attestation Validator Stats',
+        columns: [
+            text('Validator', 'validator_pubkey', { format: 'short' }),
+            text('Provider', 'provider_id'),
+            number('Fulfilled', 'fulfilled_count'),
+            number('Missed', 'missed_count'),
+            number('Slashed', 'slashed_count'),
+            amount('Quality Score', 'quality_score'),
+            block('Last Block', 'last_updated_block'),
+        ],
+    },
+];
+
+export const configs = Object.freeze(configsList.map((config) => Object.freeze({
+    ...config,
+    columns: Object.freeze(config.columns),
+})));

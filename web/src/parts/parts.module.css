@@ -211,8 +211,13 @@
     white-space: nowrap;
 }
 
-.tabs:global([role='tablist']) > :global([role='tab']:hover),
-.tabs:global([role='tablist']) > :global([role='tab']:focus-visible) {
+.tabs:global([role='tablist']) > :global([role='tab']:not([aria-selected='true'])) {
+    border-bottom: 1px solid transparent;
+    background-clip: padding-box;
+}
+
+.tabs:global([role='tablist']) > :global([role='tab']:not([aria-selected='true']):hover),
+.tabs:global([role='tablist']) > :global([role='tab']:not([aria-selected='true']):focus-visible) {
     background: var(--xc-bg-muted);
     color: var(--xc-text);
 }

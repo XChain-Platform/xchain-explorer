@@ -132,6 +132,20 @@ describe('folder tabs', () => {
         expect(tabRule).toMatch(/gap:\s*var\(--xc-space-2\)/);
     });
 
+    it('keeps inactive tab fills clear of the card border', async () => {
+        const css = await readFile(join(testDir, '../../src/parts/parts.module.css'), 'utf8');
+        const inactiveTabRule = css.match(
+            /\.tabs:global\(\[role='tablist'\]\)\s*>\s*:global\(\[role='tab'\]:not\(\[aria-selected='true'\]\)\)\s*\{[^}]+\}/,
+        )?.[0] ?? '';
+        const selectedTabRule = css.match(
+            /\.tabs:global\(\[role='tablist'\]\)\s*>\s*:global\(\[role='tab'\]\[aria-selected='true'\]\)\s*\{[^}]+\}/,
+        )?.[0] ?? '';
+
+        expect(inactiveTabRule).toMatch(/border-bottom:\s*1px solid transparent/);
+        expect(inactiveTabRule).toMatch(/background-clip:\s*padding-box/);
+        expect(selectedTabRule).toMatch(/margin-bottom:\s*-1px/);
+    });
+
     it('selects and focuses the next tab with ArrowRight', () => {
         function TestTabs() {
             const [value, setValue] = useState('overview');

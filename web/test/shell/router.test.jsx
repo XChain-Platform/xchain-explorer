@@ -77,10 +77,13 @@ describe('Router', () => {
         });
     });
 
-    it('renders the top-level Terms route', () => {
-        open('/terms');
-        expect(renderedRoute()).toMatchObject({ page: 'static', staticPath: 'terms' });
-    });
+    it.each(['about', 'api', 'privacy', 'terms'])(
+        'renders the top-level %s route',
+        (staticPath) => {
+            open(`/${staticPath}`);
+            expect(renderedRoute()).toMatchObject({ page: 'static', staticPath });
+        },
+    );
 
     it.each([
         ['action', '567'],
@@ -122,20 +125,6 @@ describe('Router', () => {
             );
         });
     });
-
-    it.each(['/about', '/api', '/privacy'])(
-        'replaces the old top-level page %s',
-        async (pathname) => {
-            const replaceLocation = vi.fn();
-            open(pathname, { replaceLocation });
-
-            await waitFor(() => {
-                expect(replaceLocation).toHaveBeenCalledWith(
-                    `https://explorer.xchain.io${pathname}`,
-                );
-            });
-        },
-    );
 
     it('does not replace an old page when legacyBase is the current origin', () => {
         const replaceLocation = vi.fn();

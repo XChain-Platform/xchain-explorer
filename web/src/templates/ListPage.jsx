@@ -59,17 +59,20 @@ function linkHref(link, value, row, context) {
 }
 
 export function tableColumns(columns = []) {
-    return columns.map((column) => ({
-        key: typeof column.field === 'string' ? column.field : column.label,
-        label: column.label,
-        numeric: column.numeric === true,
-        render(row, _index, context) {
-            const value = fieldValue(row, column.field);
-            const shown = formattedValue(column, value, row);
-            const href = linkHref(column.link, value, row, context);
-            return href ? <a href={href}>{shown}</a> : shown;
-        },
-    }));
+    return columns.map((column) => {
+        if (typeof column.render === 'function') return column;
+        return {
+            key: typeof column.field === 'string' ? column.field : column.label,
+            label: column.label,
+            numeric: column.numeric === true,
+            render(row, _index, context) {
+                const value = fieldValue(row, column.field);
+                const shown = formattedValue(column, value, row);
+                const href = linkHref(column.link, value, row, context);
+                return href ? <a href={href}>{shown}</a> : shown;
+            },
+        };
+    });
 }
 
 function chainLine(coin, network) {
@@ -112,6 +115,7 @@ export function ListPage({
                     setResult({
                         rows: rowsFromResponse(response),
                         total: countFromResponse(response),
+                        meta: response?.meta,
                     });
                     setLoading(false);
                 }
@@ -165,7 +169,7 @@ export function ListPage({
                                 <DataTable
                                     columns={columns}
                                     rows={result.rows}
-                                    context={{ coin, network, list: path }}
+                                    context={{ coin, list: path, meta: result.meta }}
                                 />
                             </div>
                             <PagingBar state={pager} total={total} onPage={selectBottomPage} />

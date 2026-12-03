@@ -3,9 +3,86 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+.panelTop {
+    display: none;
+}
+
+.pagingBar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--xc-space-3);
+    padding-block: var(--xc-space-3);
+}
+
+.pagingEmpty {
+    grid-column: 1;
+}
+
 .pager {
+    grid-column: 2;
     display: flex;
     align-items: center;
     gap: var(--xc-space-2);
-    margin-top: var(--xc-space-3);
+    justify-self: center;
+}
+
+.pagerButtons {
+    display: flex;
+    gap: var(--xc-space-1);
+}
+
+.pageButton {
+    --xc-button-height: 32px;
+    --xc-icon-size: 18px;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    flex-shrink: 0;
+    padding: 0;
+    border-radius: var(--xc-radius-md);
+}
+
+.pageButton svg {
+    width: 18px;
+    height: 18px;
+}
+
+.pageText,
+.results {
+    white-space: nowrap;
+}
+
+.results {
+    grid-column: 3;
+    justify-self: end;
+    color: var(--xc-text-muted);
+    text-align: right;
+}
+
+.tableWrapper[aria-busy='true'] {
+    opacity: 0.6;
+}
+
+@media (max-width: 719px) {
+    .pagingBar {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        row-gap: var(--xc-space-2);
+    }
+
+    .pagingEmpty {
+        display: none;
+    }
+
+    .pager,
+    .results {
+        grid-column: 1;
+        justify-self: center;
+    }
+
+    .results {
+        text-align: center;
+    }
 }

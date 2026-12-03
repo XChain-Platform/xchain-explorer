@@ -1,0 +1,77 @@
+// Copyright © 2025-2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC - https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { ListTab } from '../../src/lists/ListTab.jsx';
+
+afterEach(cleanup);
+
+describe('ListTab pager', () => {
+    it('renders paired icon pagers and reaches both ends', async () => {
+        const client = {
+            read: vi.fn((_endpoint, _params, options) => Promise.resolve({
+                total: 437,
+                data: [[options.query.page ?? 1]],
+            })),
+        };
+
+        render(
+            <ListTab
+                client={client}
+                params={{ COIN: 'TBTC' }}
+                columns={[{ label: 'Value' }]}
+                tab={{ key: 'credits', label: 'Credits', endpoint: 'addressCredits' }}
+            />,
+        );
+
+        await screen.findAllByText('437 results');
+        expect(screen.getAllByRole('navigation', { name: 'List pages' })).toHaveLength(2);
+        expect(screen.getAllByText('437 results')).toHaveLength(2);
+        expect(screen.queryByText('Credits')).toBeNull();
+
+        for (const name of ['First', 'Previous']) {
+            const buttons = screen.getAllByRole('button', { name });
+            expect(buttons).toHaveLength(2);
+            buttons.forEach((button) => expect(button.disabled).toBe(true));
+        }
+
+        const pagerButtons = screen.getAllByRole('navigation', { name: 'List pages' })
+            .flatMap((navigation) => [...navigation.querySelectorAll('button')]);
+        expect(pagerButtons).toHaveLength(8);
+        pagerButtons.forEach((button) => {
+            expect(button.querySelector('svg')).toBeTruthy();
+            expect(button.textContent).toBe('');
+        });
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Last' })[0]);
+        await waitFor(() => expect(client.read).toHaveBeenNthCalledWith(
+            2,
+            'addressCredits',
+            { COIN: 'TBTC' },
+            { query: { limit: 25, page: 18 } },
+        ));
+        expect(screen.getAllByText('Page 18 of 18')).toHaveLength(2);
+        for (const name of ['Next', 'Last']) {
+            screen.getAllByRole('button', { name })
+                .forEach((button) => expect(button.disabled).toBe(true));
+        }
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'First' })[0]);
+        await waitFor(() => expect(client.read).toHaveBeenNthCalledWith(
+            3,
+            'addressCredits',
+            { COIN: 'TBTC' },
+            { query: { limit: 25 } },
+        ));
+        expect(screen.getAllByText('Page 1 of 18')).toHaveLength(2);
+    });
+});

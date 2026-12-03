@@ -11,6 +11,7 @@
 import { Fragment } from 'react';
 import { Tag } from '../parts/Tag.jsx';
 import { amt } from '../parts/format.js';
+import { TokenIcon } from './TokenIcon.jsx';
 import { useFitSentence } from './useFitSentence.js';
 import styles from './actionDetails.module.css';
 
@@ -52,9 +53,12 @@ function renderSegment(segment, coin, key, badgeGap) {
     if (has(segment, 'amount')) {
         const text = segmentText(segment);
         if (segment.tick == null || segment.tick === '') return text;
+        const amount = amountText(segment.amount, null);
         return (
             <a key={key} href={`/${coin}/token/${encodeURIComponent(segment.tick)}`}>
-                {text}
+                {amount === '' ? null : `${amount} `}
+                <TokenIcon coin={coin} tick={segment.tick} />
+                {segment.tick}
             </a>
         );
     }

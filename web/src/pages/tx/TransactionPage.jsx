@@ -9,7 +9,7 @@
 // contact legal@dankest.llc.
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRightLeft, ChevronRight, Cpu, List } from 'lucide-react';
+import { ArrowRightLeft, Cpu, List } from 'lucide-react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
 import { actionDetails } from '../../actions/details/index.js';
@@ -183,9 +183,12 @@ function ActionsPanel({ coin, primary, tx }) {
         },
         {
             label: 'View', key: 'view', align: 'right', width: '7rem', render: (row) => (
-                <a className={partStyles.headerAction} href={actionHref(coin, row.index)}>
+                <a
+                    aria-label={`View action ${row.index}`}
+                    className={partStyles.viewButton}
+                    href={actionHref(coin, row.index)}
+                >
                     View
-                    <ChevronRight aria-hidden="true" size={16} />
                 </a>
             ),
         },

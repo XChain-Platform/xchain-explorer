@@ -160,13 +160,31 @@ describe('folder tabs', () => {
         expect(inactiveTabRule).toMatch(/background-clip:\s*padding-box/);
     });
 
-    it('matches the More button font and clips its fill above the card border', async () => {
+    it('renders the More control as an icon-only accessible button', () => {
+        const view = render(<TabBar items={items} value="overview" />);
+        const button = view.getByRole('button', { name: 'More' });
+
+        expect(button.getAttribute('title')).toBe('More tabs');
+        expect(button.querySelector('svg')).not.toBeNull();
+        expect(button.textContent).toBe('');
+    });
+
+    it('sizes and positions the More button above the card border', async () => {
         const css = await readFile(join(testDir, '../../src/parts/parts.module.css'), 'utf8');
         const moreButtonRule = css.match(/^\.moreButton\s*\{[^}]+\}/m)?.[0] ?? '';
 
-        expect(moreButtonRule).not.toMatch(/^\s*font(?:-size)?\s*:/m);
-        expect(moreButtonRule).toMatch(/border-bottom:\s*1px solid transparent/);
-        expect(moreButtonRule).toMatch(/background-clip:\s*padding-box/);
+        expect(moreButtonRule).toMatch(/display:\s*inline-grid/);
+        expect(moreButtonRule).toMatch(/place-items:\s*center/);
+        expect(moreButtonRule).toMatch(/flex:\s*0 0 auto/);
+        expect(moreButtonRule).toMatch(/width:\s*36px/);
+        expect(moreButtonRule).toMatch(/height:\s*34px/);
+        expect(moreButtonRule).toMatch(/margin:\s*0 8px 4px 12px/);
+        expect(moreButtonRule).toMatch(/padding:\s*0/);
+        expect(moreButtonRule).toMatch(/border:\s*1px solid var\(--xc-border\)/);
+        expect(moreButtonRule).toMatch(/border-radius:\s*var\(--xc-radius-md\)/);
+        expect(moreButtonRule).toMatch(/background-color:\s*var\(--xc-card-bg\)/);
+        expect(moreButtonRule).toMatch(/color:\s*var\(--xc-text\)/);
+        expect(moreButtonRule).not.toMatch(/^\s*font(?:-[a-z-]+)?\s*:/m);
     });
 
     it('uses a longhand fill for More button hover and focus', async () => {
@@ -176,6 +194,7 @@ describe('folder tabs', () => {
         )?.[0] ?? '';
 
         expect(moreButtonInteractionRule).toMatch(/background-color:\s*var\(--xc-bg-muted\)/);
+        expect(moreButtonInteractionRule).toMatch(/border-color:\s*var\(--xc-text-muted\)/);
         expect(moreButtonInteractionRule).not.toMatch(/\bbackground\s*:/);
     });
 

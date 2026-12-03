@@ -240,22 +240,23 @@
 }
 
 .moreButton {
+    display: inline-grid;
+    place-items: center;
     flex: 0 0 auto;
-    padding: 9px 12px;
-    border: 0;
-    border-bottom: 1px solid transparent;
-    border-radius: var(--xc-radius-md) var(--xc-radius-md) 0 0;
-    background: transparent;
-    background-clip: padding-box;
-    color: var(--xc-text-muted);
-    font-weight: 600;
-    white-space: nowrap;
+    width: 36px;
+    height: 34px;
+    margin: 0 8px 4px 12px;
+    padding: 0;
+    border: 1px solid var(--xc-border);
+    border-radius: var(--xc-radius-md);
+    background-color: var(--xc-card-bg);
+    color: var(--xc-text);
 }
 
 .moreButton:hover,
 .moreButton:focus-visible {
     background-color: var(--xc-bg-muted);
-    color: var(--xc-text);
+    border-color: var(--xc-text-muted);
 }
 
 .moreMenu {

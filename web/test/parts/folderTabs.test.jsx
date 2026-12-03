@@ -160,6 +160,25 @@ describe('folder tabs', () => {
         expect(inactiveTabRule).toMatch(/background-clip:\s*padding-box/);
     });
 
+    it('matches the More button font and clips its fill above the card border', async () => {
+        const css = await readFile(join(testDir, '../../src/parts/parts.module.css'), 'utf8');
+        const moreButtonRule = css.match(/^\.moreButton\s*\{[^}]+\}/m)?.[0] ?? '';
+
+        expect(moreButtonRule).not.toMatch(/^\s*font(?:-size)?\s*:/m);
+        expect(moreButtonRule).toMatch(/border-bottom:\s*1px solid transparent/);
+        expect(moreButtonRule).toMatch(/background-clip:\s*padding-box/);
+    });
+
+    it('uses a longhand fill for More button hover and focus', async () => {
+        const css = await readFile(join(testDir, '../../src/parts/parts.module.css'), 'utf8');
+        const moreButtonInteractionRule = css.match(
+            /^\.moreButton:hover\s*,\s*\.moreButton:focus-visible\s*\{[^}]+\}/m,
+        )?.[0] ?? '';
+
+        expect(moreButtonInteractionRule).toMatch(/background-color:\s*var\(--xc-bg-muted\)/);
+        expect(moreButtonInteractionRule).not.toMatch(/\bbackground\s*:/);
+    });
+
     it('selects and focuses the next tab with ArrowRight', () => {
         function TestTabs() {
             const [value, setValue] = useState('overview');

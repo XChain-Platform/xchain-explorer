@@ -113,6 +113,7 @@ export function DetailPage({
         pageConfig ? { COIN: coin, ...pageConfig.params(query) } : null
     ), [coin, pageConfig, query]);
     const requestKey = JSON.stringify(params);
+    const [revision, setRevision] = useState(0);
     const [state, setState] = useState({ data: null, error: null, loading: Boolean(pageConfig) });
 
     useEffect(() => {
@@ -128,24 +129,30 @@ export function DetailPage({
             },
         );
         return () => { active = false; };
-    }, [client, pageConfig, requestKey]);
+    }, [client, pageConfig, requestKey, revision]);
 
     if (!pageConfig) return null;
     const model = state.data ? pageConfig.header(state.data) : null;
 
     return (
-        <PageState loading={state.loading} error={state.error}>
-            {model ? (
-                <main>
-                    <DetailHeader model={model} />
-                    <DetailTabs
-                        query={query}
-                        pageConfig={pageConfig}
-                        params={params}
-                        client={client}
-                    />
-                </main>
-            ) : null}
-        </PageState>
+        <main>
+            <PageState
+                loading={state.loading}
+                error={state.error}
+                onRetry={() => setRevision((value) => value + 1)}
+            >
+                {model ? (
+                    <>
+                        <DetailHeader model={model} />
+                        <DetailTabs
+                            query={query}
+                            pageConfig={pageConfig}
+                            params={params}
+                            client={client}
+                        />
+                    </>
+                ) : null}
+            </PageState>
+        </main>
     );
 }

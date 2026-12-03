@@ -9,7 +9,7 @@
 // contact legal@dankest.llc.
 
 const NETWORKS = new Set(['mainnet', 'testnet', 'regtest']);
-const LEGACY_PAGES = new Set(['/about', '/api', '/privacy', '/terms']);
+const LEGACY_PAGES = new Set(['/about', '/api', '/privacy']);
 
 function legacyResult(pathname, search, { legacyBase, origin }) {
     let base;
@@ -35,6 +35,10 @@ export function resolveLocation({ pathname, search }, ctx) {
 
     if (routePath === '/styleguide') {
         return { kind: 'page', page: 'styleguide' };
+    }
+
+    if (routePath === '/terms') {
+        return { kind: 'page', page: 'static', staticPath: 'terms' };
     }
 
     if (routePath === '/') {
@@ -68,6 +72,16 @@ export function resolveLocation({ pathname, search }, ctx) {
 
     if (network !== null && parts.length === 1) {
         return { kind: 'redirect', to: `/${network}` };
+    }
+
+    if (network !== null && parts.length === 2 && parts[1] === 'terms') {
+        return {
+            kind: 'page',
+            page: 'static',
+            staticPath: 'terms',
+            coin,
+            network,
+        };
     }
 
     if (network !== null && parts.length === 3 && parts[1] === 'transaction') {

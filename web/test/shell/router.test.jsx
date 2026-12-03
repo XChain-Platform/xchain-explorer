@@ -26,6 +26,7 @@ const routes = {
     address: RouteView,
     home: RouteView,
     search: RouteView,
+    static: RouteView,
     token: RouteView,
     tx: RouteView,
 };
@@ -76,6 +77,11 @@ describe('Router', () => {
         });
     });
 
+    it('renders the top-level Terms route', () => {
+        open('/terms');
+        expect(renderedRoute()).toMatchObject({ page: 'static', staticPath: 'terms' });
+    });
+
     it.each([
         ['action', '567'],
         ['token', 'VELVETDUCK'],
@@ -84,6 +90,16 @@ describe('Router', () => {
     ])('renders a coin %s route', (page, id) => {
         open(`/TDOGE/${page}/${id}`);
         expect(renderedRoute()).toMatchObject({ page, id, coin: 'TDOGE', network: 'testnet' });
+    });
+
+    it('renders the coin Terms route', () => {
+        open('/TDOGE/terms');
+        expect(renderedRoute()).toMatchObject({
+            page: 'static',
+            staticPath: 'terms',
+            coin: 'TDOGE',
+            network: 'testnet',
+        });
     });
 
     it.each([
@@ -107,7 +123,7 @@ describe('Router', () => {
         });
     });
 
-    it.each(['/about', '/api', '/privacy', '/terms'])(
+    it.each(['/about', '/api', '/privacy'])(
         'replaces the old top-level page %s',
         async (pathname) => {
             const replaceLocation = vi.fn();

@@ -16,6 +16,7 @@ import { HomePage } from '../pages/home/HomePage.jsx';
 import { TokenPage } from '../pages/token/TokenPage.jsx';
 import { TransactionPage } from '../pages/tx/TransactionPage.jsx';
 import { StyleGuidePage } from '../style-guide/StyleGuidePage.jsx';
+import { StaticPage } from '../templates/StaticPage.jsx';
 import { resolveLocation } from './legacy.js';
 import { NotFound } from './NotFound.jsx';
 import { SearchResults } from './SearchResults.jsx';
@@ -26,6 +27,7 @@ const DEFAULT_ROUTES = Object.freeze({
     address: AddressPage,
     home: HomePage,
     search: SearchResults,
+    static: StaticPage,
     styleguide: StyleGuidePage,
     token: TokenPage,
     tx: TransactionPage,

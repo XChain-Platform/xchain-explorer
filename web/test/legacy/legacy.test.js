@@ -44,6 +44,19 @@ describe('resolveLocation', () => {
         expect(resolve('/styleguide/')).toEqual({ kind: 'page', page: 'styleguide' });
     });
 
+    it('resolves the top-level Terms page', () => {
+        expect(resolve('/terms')).toEqual({
+            kind: 'page',
+            page: 'static',
+            staticPath: 'terms',
+        });
+        expect(resolve('/terms/')).toEqual({
+            kind: 'page',
+            page: 'static',
+            staticPath: 'terms',
+        });
+    });
+
     it('redirects root to a remembered supported network', () => {
         expect(resolve('/')).toEqual({ kind: 'redirect', to: '/mainnet' });
     });
@@ -98,6 +111,16 @@ describe('resolveLocation', () => {
         expect(resolve('/RDOGE')).toEqual({ kind: 'redirect', to: '/regtest' });
     });
 
+    it('resolves the coin Terms page', () => {
+        expect(resolve('/TBTC/terms')).toEqual({
+            kind: 'page',
+            page: 'static',
+            staticPath: 'terms',
+            coin: 'TBTC',
+            network: 'testnet',
+        });
+    });
+
     it('maps the old transaction route', () => {
         expect(resolve('/TBTC/transaction/abc')).toEqual({
             kind: 'redirect',
@@ -116,7 +139,7 @@ describe('resolveLocation', () => {
         });
     });
 
-    it.each(['/about', '/api', '/privacy', '/terms'])('replaces the legacy %s page', (pathname) => {
+    it.each(['/about', '/api', '/privacy'])('replaces the legacy %s page', (pathname) => {
         expect(resolve(pathname)).toEqual({
             kind: 'legacy',
             href: `https://explorer.xchain.io${pathname}`,

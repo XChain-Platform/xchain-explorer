@@ -9,11 +9,26 @@
 // contact legal@dankest.llc.
 
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ListTab } from '../../src/lists/ListTab.jsx'
 
-afterEach(cleanup)
+beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get: () => 1000,
+    })
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
+        configurable: true,
+        get: () => 100,
+    })
+})
+
+afterEach(() => {
+    cleanup()
+    delete HTMLElement.prototype.clientWidth
+    delete HTMLElement.prototype.scrollWidth
+})
 
 const params = { COIN: 'TBTC', QUERY: 'XCHAIN', TICK: 'XCHAIN' }
 
@@ -81,14 +96,14 @@ describe('token holder and bridge list values', () => {
 
         expect(await screen.findByText('Finalized')).toBeTruthy()
         expect(screen.getByText('164,330')).toBeTruthy()
-        expect(screen.getByRole('link', { name: 'XCHAIN' }).getAttribute('href'))
+        expect(screen.getByRole('link', { name: '12.5 XCHAIN' }).getAttribute('href'))
             .toBe('/TBTC/token/XCHAIN')
         expect(screen.getByRole('link', { name: srcAddress }).textContent)
-            .toBe('nabc12…ddress')
+            .toBe(srcAddress)
         expect(screen.getByRole('link', { name: srcAddress }).getAttribute('href'))
             .toBe(`/TDOGE/address/${srcAddress}`)
         expect(screen.getByRole('link', { name: destAddress }).textContent)
-            .toBe('tb1q12…ddress')
+            .toBe(destAddress)
         expect(screen.getByRole('link', { name: destAddress }).getAttribute('href'))
             .toBe(`/TBTC/address/${destAddress}`)
     })

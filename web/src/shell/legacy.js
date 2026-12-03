@@ -13,6 +13,7 @@ import { listConfig } from '../templates/listRegistry.js';
 
 const NETWORKS = new Set(['mainnet', 'testnet', 'regtest']);
 const STATIC_PAGES = new Set(['about', 'api', 'privacy', 'terms']);
+const COMPOSED_PAGES = new Set(['governance', 'mempool']);
 
 function legacyResult(pathname, search, { legacyBase, origin }) {
     let base;
@@ -85,6 +86,16 @@ export function resolveLocation({ pathname, search }, ctx) {
             staticPath: 'terms',
             coin,
             network,
+        };
+    }
+
+    if (network !== null && parts.length === 2 && COMPOSED_PAGES.has(parts[1])) {
+        return {
+            kind: 'page',
+            page: 'composed',
+            coin,
+            network,
+            path: parts[1],
         };
     }
 

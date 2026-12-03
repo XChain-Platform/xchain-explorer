@@ -24,7 +24,7 @@ describe('wired phone task menu', () => {
     it('opens from the hamburger with 16 Start here tiles and About last', () => {
         window.matchMedia = vi.fn(() => ({
             matches: true,
-            media: '(max-width: 1023px)',
+            media: '(max-width: 1199px)',
             addEventListener: vi.fn(),
             removeEventListener: vi.fn(),
         }));

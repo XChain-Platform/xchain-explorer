@@ -14,7 +14,7 @@ import { menuCoin, menuLinks } from '../../src/shell/menuLinks.js';
 
 const LEGACY_BASE = 'https://old.example';
 
-function legacyHrefs(links) {
+function internalHrefs(links) {
     return [
         ...links.phoneNav.map(({ href }) => href),
         links.history.href,
@@ -23,7 +23,7 @@ function legacyHrefs(links) {
 }
 
 describe('preferred menu coin', () => {
-    it('uses a preferred coin from the current network for legacy links', () => {
+    it('uses a preferred coin from the current network for new-site links', () => {
         const links = menuLinks({
             legacyBase: LEGACY_BASE,
             network: 'testnet',
@@ -32,11 +32,11 @@ describe('preferred menu coin', () => {
 
         expect(links.home).toBe('/testnet');
         expect(links.phoneNav.find(({ label }) => label === 'Tokens').href).toBe(
-            'https://old.example/TDOGE/tokens',
+            '/TDOGE/tokens',
         );
-        expect(links.history.href).toBe('https://old.example/TDOGE/history');
-        legacyHrefs(links).forEach((href) => {
-            expect(href).toMatch(/^https:\/\/old\.example\/TDOGE\//);
+        expect(links.history.href).toBe('/TDOGE/history');
+        internalHrefs(links).forEach((href) => {
+            expect(href).toMatch(/^\/TDOGE\//);
         });
     });
 
@@ -49,8 +49,8 @@ describe('preferred menu coin', () => {
                 preferredCoin,
             });
 
-            legacyHrefs(links).forEach((href) => {
-                expect(href).toMatch(/^https:\/\/old\.example\/TBTC\//);
+            internalHrefs(links).forEach((href) => {
+                expect(href).toMatch(/^\/TBTC\//);
             });
         },
     );
@@ -63,8 +63,8 @@ describe('preferred menu coin', () => {
             preferredCoin: 'TDOGE',
         });
 
-        legacyHrefs(links).forEach((href) => {
-            expect(href).toMatch(/^https:\/\/old\.example\/TLTC\//);
+        internalHrefs(links).forEach((href) => {
+            expect(href).toMatch(/^\/TLTC\//);
         });
     });
 

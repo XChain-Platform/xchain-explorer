@@ -31,18 +31,18 @@ export function menuCoin({ coin, network, preferredCoin }) {
     return btcCoin(network);
 }
 
-function legacyHref(base, coin, path) {
-    return `${base}/${coin}/${path}`;
+function localHref(coin, path) {
+    return `/${coin}/${path}`;
 }
 
-function freezeItem(item, base, coin) {
+function freezeItem(item, coin) {
     return Object.freeze({
         label: item.label,
-        href: legacyHref(base, coin, item.path),
+        href: localHref(coin, item.path),
     });
 }
 
-function taskMenus({ base, coin, history, groups, api }) {
+function taskMenus({ coin, history, groups, api }) {
     const groupByLabel = new Map(groups.map((group) => [group.label, group]));
     const sourceGroupByLabel = new Map(DATA_MENU.groups.map((group) => [group.label, group]));
 
@@ -64,7 +64,7 @@ function taskMenus({ base, coin, history, groups, api }) {
         const sourceItem = sourceGroup.items.find(({ label }) => label === featured.item);
         return Object.freeze({
             label: featured.label ?? sourceItem.label,
-            href: legacyHref(base, coin, sourceItem.path),
+            href: localHref(coin, sourceItem.path),
             note: featured.note,
         });
     }
@@ -79,26 +79,25 @@ function taskMenus({ base, coin, history, groups, api }) {
     })));
 }
 
-export function menuLinks({ legacyBase, coin, network, preferredCoin }) {
+export function menuLinks({ coin, network, preferredCoin }) {
     const selectedCoin = menuCoin({ coin, network, preferredCoin });
     if (selectedCoin === null) {
         return null;
     }
 
-    const base = legacyBase.replace(/\/$/, '');
     const homeNetwork = isCoin(coin) ? networkOf(coin) : network;
     const home = `/${homeNetwork}`;
     const phoneNav = Object.freeze(
-        PHONE_NAV_ITEMS.map((item) => freezeItem(item, base, selectedCoin)),
+        PHONE_NAV_ITEMS.map((item) => freezeItem(item, selectedCoin)),
     );
-    const history = freezeItem(DATA_MENU.history, base, selectedCoin);
+    const history = freezeItem(DATA_MENU.history, selectedCoin);
     const groups = Object.freeze(DATA_MENU.groups.map(({ label, items }) => Object.freeze({
         label,
-        items: Object.freeze(items.map((item) => freezeItem(item, base, selectedCoin))),
+        items: Object.freeze(items.map((item) => freezeItem(item, selectedCoin))),
     })));
-    const api = Object.freeze({ label: 'API', href: `${base}/api` });
-    const about = Object.freeze({ label: 'About', href: `${base}/about` });
-    const menus = taskMenus({ base, coin: selectedCoin, history, groups, api });
+    const api = Object.freeze({ label: 'API', href: '/api' });
+    const about = Object.freeze({ label: 'About', href: '/about' });
+    const menus = taskMenus({ coin: selectedCoin, history, groups, api });
 
     return Object.freeze({
         home,

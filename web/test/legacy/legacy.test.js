@@ -73,6 +73,22 @@ describe('resolveLocation', () => {
         });
     });
 
+    it('redirects legacy search entry points to the remembered network', () => {
+        expect(resolve('/search')).toEqual({ kind: 'redirect', to: '/mainnet' });
+        expect(resolve('/search', { search: '?q=XCHAIN' })).toEqual({
+            kind: 'redirect',
+            to: '/mainnet/search/XCHAIN',
+        });
+    });
+
+    it('redirects coin search entry points to the coin network', () => {
+        expect(resolve('/TBTC/search')).toEqual({ kind: 'redirect', to: '/testnet' });
+        expect(resolve('/TBTC/search', { search: '?q=XCHAIN' })).toEqual({
+            kind: 'redirect',
+            to: '/testnet/search/XCHAIN',
+        });
+    });
+
     it.each(['mainnet', 'testnet', 'regtest'])('resolves the %s home page', (network) => {
         expect(resolve(`/${network}`)).toEqual({ kind: 'page', page: 'home', network });
     });

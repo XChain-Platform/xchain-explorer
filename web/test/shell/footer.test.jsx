@@ -18,12 +18,12 @@ import { Footer } from '../../src/shell/Footer.jsx';
 
 const EXPLORER_LINKS = [
     ['Home', '/testnet'],
-    ['Tokens', 'https://legacy.example/TBTC/tokens'],
-    ['Actions', 'https://legacy.example/TBTC/actions'],
-    ['Markets', 'https://legacy.example/TBTC/markets'],
-    ['Validators', 'https://legacy.example/TBTC/validators'],
-    ['API', 'https://legacy.example/api'],
-    ['About', 'https://legacy.example/about'],
+    ['Tokens', '/TBTC/tokens'],
+    ['Actions', '/TBTC/actions'],
+    ['Markets', '/TBTC/markets'],
+    ['Validators', '/TBTC/validators'],
+    ['API', '/api'],
+    ['About', '/about'],
 ];
 
 const XCHAIN_LINKS = [
@@ -36,8 +36,8 @@ const XCHAIN_LINKS = [
 ];
 
 const LEGAL_LINKS = [
-    ['Terms of Use', 'https://legacy.example/terms'],
-    ['Privacy Policy', 'https://legacy.example/privacy'],
+    ['Terms of Use', '/terms'],
+    ['Privacy Policy', '/privacy'],
     ['Licensing', 'https://docs.xchain.io/legal/'],
     ['Trademark', 'https://docs.xchain.io/legal/trademark'],
     ['Contact', 'https://xchain.io/contact/'],

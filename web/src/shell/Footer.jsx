@@ -67,8 +67,8 @@ function FooterColumn({ heading, links }) {
     );
 }
 
-export function Footer({ network, coin = null, legacyBase = '' }) {
-    const columns = footerColumns({ legacyBase, coin, network }) ?? [];
+export function Footer({ network, coin = null }) {
+    const columns = footerColumns({ coin, network }) ?? [];
 
     return (
         <footer className={styles.footer}>

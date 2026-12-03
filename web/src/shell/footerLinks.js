@@ -32,13 +32,12 @@ const XCHAIN_LINKS = Object.freeze([
     footerLink('Run a node', 'https://xchain.io/run-a-node', true),
 ]);
 
-export function footerColumns({ legacyBase, coin, network }) {
-    const menu = menuLinks({ legacyBase, coin, network });
+export function footerColumns({ coin, network }) {
+    const menu = menuLinks({ coin, network });
     if (menu === null) {
         return null;
     }
 
-    const base = legacyBase.replace(/\/$/, '');
     const phoneLinkByLabel = new Map(menu.phoneNav.map((link) => [link.label, link]));
     const explorerLinks = Object.freeze([
         footerLink('Home', menu.home, false),
@@ -50,8 +49,8 @@ export function footerColumns({ legacyBase, coin, network }) {
         footerLink(menu.about.label, menu.about.href, false),
     ]);
     const legalLinks = Object.freeze([
-        footerLink('Terms of Use', `${base}/terms`, false),
-        footerLink('Privacy Policy', `${base}/privacy`, false),
+        footerLink('Terms of Use', '/terms', false),
+        footerLink('Privacy Policy', '/privacy', false),
         footerLink('Licensing', 'https://docs.xchain.io/legal/', true),
         footerLink('Trademark', 'https://docs.xchain.io/legal/trademark', true),
         footerLink('Contact', 'https://xchain.io/contact/', true),

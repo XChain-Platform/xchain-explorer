@@ -48,8 +48,8 @@ const CHANGE_BUTTON_STYLE = Object.freeze({
     textDecoration: 'underline',
 });
 
-function legacyHref(legacyBase, coin, path) {
-    return `${legacyBase.replace(/\/$/, '')}/${coin}/${path}`;
+export function pageHref(coin, path) {
+    return `/${coin}/${path}`;
 }
 
 function StatValue({ card }) {
@@ -124,7 +124,7 @@ function ActionBadge({ action, coin }) {
     );
 }
 
-function BlockList({ rows, legacyBase, viewCoin }) {
+function BlockList({ rows, viewCoin }) {
     return (
         <Card className={styles.listCard}>
             <ListHead>Latest Blocks</ListHead>
@@ -137,7 +137,7 @@ function BlockList({ rows, legacyBase, viewCoin }) {
                     >
                         <span className={styles.blockIdentity}>
                             <Chain coin={row.coin} />
-                            <a href={legacyHref(legacyBase, row.coin, `block/${row.block_index}`)}>
+                            <a href={pageHref(row.coin, `block/${row.block_index}`)}>
                                 {int(row.block_index)}
                             </a>
                         </span>
@@ -148,7 +148,7 @@ function BlockList({ rows, legacyBase, viewCoin }) {
                     </div>
                 ))}
             </div>
-            <a className={styles.viewAll} href={legacyHref(legacyBase, viewCoin, 'blocks')}>
+            <a className={styles.viewAll} href={pageHref(viewCoin, 'blocks')}>
                 View all blocks
             </a>
         </Card>
@@ -168,7 +168,7 @@ function LatestActionDetails({ row }) {
     );
 }
 
-function ActionList({ rows, legacyBase, viewCoin }) {
+function ActionList({ rows, viewCoin }) {
     return (
         <Card className={styles.listCard}>
             <ListHead>Latest Actions</ListHead>
@@ -194,7 +194,7 @@ function ActionList({ rows, legacyBase, viewCoin }) {
                     </div>
                 ))}
             </div>
-            <a className={styles.viewAll} href={legacyHref(legacyBase, viewCoin, 'actions')}>
+            <a className={styles.viewAll} href={pageHref(viewCoin, 'actions')}>
                 View all actions
             </a>
         </Card>
@@ -220,7 +220,7 @@ function chainFilterLine(chains) {
     );
 }
 
-function HomeContent({ network, result, legacyBase }) {
+function HomeContent({ network, result }) {
     const successful = result.chains.filter((chain) => chain.ok);
     const blocks = newestAcross(successful.map((chain) => ({
         coin: chain.coin,
@@ -240,8 +240,8 @@ function HomeContent({ network, result, legacyBase }) {
             />
             <HomeStats result={result} />
             <section className={styles.lists} aria-label="Latest network activity">
-                <BlockList rows={blocks} legacyBase={legacyBase} viewCoin={viewCoin} />
-                <ActionList rows={actions} legacyBase={legacyBase} viewCoin={viewCoin} />
+                <BlockList rows={blocks} viewCoin={viewCoin} />
+                <ActionList rows={actions} viewCoin={viewCoin} />
             </section>
         </>
     );
@@ -250,8 +250,6 @@ function HomeContent({ network, result, legacyBase }) {
 export function HomePage({
     network,
     client = apiClient,
-    config = {},
-    legacyBase = config.legacyBase || '',
 }) {
     const chain = usePreference('chain');
     const rows = usePreference('rows');
@@ -282,7 +280,6 @@ export function HomePage({
                     <HomeContent
                         network={network}
                         result={state.result}
-                        legacyBase={legacyBase}
                     />
                 ) : null}
             </PageState>

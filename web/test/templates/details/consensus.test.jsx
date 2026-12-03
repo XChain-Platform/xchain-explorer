@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DetailPage } from '../../../src/templates/DetailPage.jsx';
+import { detailConfig } from '../../../src/templates/detailRegistry.js';
 import {
     CheckpointVerifyButton,
     configs,
@@ -107,6 +108,12 @@ const cases = [
 ];
 
 describe('consensus detail configs', () => {
+    it('loads every config through the production detail registry', () => {
+        for (const config of configs) {
+            expect(detailConfig(config.type)).toBe(config);
+        }
+    });
+
     it('declares the four detail endpoints and route parameters', () => {
         expect(configs.map(({ type, endpoint }) => ({ type, endpoint }))).toEqual([
             { type: 'anchor', endpoint: 'anchor' },

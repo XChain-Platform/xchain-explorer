@@ -44,18 +44,21 @@ describe('resolveLocation', () => {
         expect(resolve('/styleguide/')).toEqual({ kind: 'page', page: 'styleguide' });
     });
 
-    it('resolves the top-level Terms page', () => {
-        expect(resolve('/terms')).toEqual({
-            kind: 'page',
-            page: 'static',
-            staticPath: 'terms',
-        });
-        expect(resolve('/terms/')).toEqual({
-            kind: 'page',
-            page: 'static',
-            staticPath: 'terms',
-        });
-    });
+    it.each(['about', 'api', 'privacy', 'terms'])(
+        'resolves the top-level %s page',
+        (staticPath) => {
+            expect(resolve(`/${staticPath}`)).toEqual({
+                kind: 'page',
+                page: 'static',
+                staticPath,
+            });
+            expect(resolve(`/${staticPath}/`)).toEqual({
+                kind: 'page',
+                page: 'static',
+                staticPath,
+            });
+        },
+    );
 
     it('redirects root to a remembered supported network', () => {
         expect(resolve('/')).toEqual({ kind: 'redirect', to: '/mainnet' });
@@ -139,21 +142,11 @@ describe('resolveLocation', () => {
         });
     });
 
-    it.each(['/about', '/api', '/privacy'])('replaces the legacy %s page', (pathname) => {
-        expect(resolve(pathname)).toEqual({
-            kind: 'legacy',
-            href: `https://explorer.xchain.io${pathname}`,
-        });
+    it('does not replace a coin page when the legacy origin is current', () => {
+        expect(resolve('/TBTC/assets', {
+            ctx: { origin: 'https://explorer.xchain.io' },
+        })).toEqual({ kind: 'notfound' });
     });
-
-    it.each(['/TBTC/assets', '/about'])(
-        'does not replace %s when the legacy origin is current',
-        (pathname) => {
-            expect(resolve(pathname, {
-                ctx: { origin: 'https://explorer.xchain.io' },
-            })).toEqual({ kind: 'notfound' });
-        },
-    );
 
     it('returns not-found for anything else', () => {
         expect(resolve('/somewhere')).toEqual({ kind: 'notfound' });

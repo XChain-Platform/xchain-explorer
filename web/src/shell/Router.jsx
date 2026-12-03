@@ -15,19 +15,107 @@ import { AddressPage } from '../pages/address/AddressPage.jsx';
 import { HomePage } from '../pages/home/HomePage.jsx';
 import { TokenPage } from '../pages/token/TokenPage.jsx';
 import { TransactionPage } from '../pages/tx/TransactionPage.jsx';
+import { Card } from '../parts/Card.jsx';
 import { StyleGuidePage } from '../style-guide/StyleGuidePage.jsx';
 import { StaticPage } from '../templates/StaticPage.jsx';
+import { configs as otherStaticPages } from '../templates/static/others.js';
 import { resolveLocation } from './legacy.js';
 import { NotFound } from './NotFound.jsx';
 import { SearchResults } from './SearchResults.jsx';
 
 export const NETWORK_STORAGE_KEY = 'xchain-explorer-network';
+const API_PAGE = otherStaticPages.find(({ path }) => path === 'api');
+const STATIC_PAGE_STYLE = { padding: 'var(--xc-space-5) 0' };
+
+function addStylesheet(href) {
+    if (document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    document.head.append(link);
+}
+
+function loadScript(src, globalName) {
+    if (window[globalName]) return Promise.resolve();
+
+    return new Promise((resolve, reject) => {
+        let script = document.querySelector(`script[src="${src}"]`);
+        const loaded = () => {
+            script.dataset.loaded = 'true';
+            resolve();
+        };
+        const failed = () => reject(new Error(`Unable to load ${src}`));
+
+        if (script?.dataset.loaded === 'true') {
+            resolve();
+            return;
+        }
+        if (!script) {
+            script = document.createElement('script');
+            script.src = src;
+        }
+        script.addEventListener('load', loaded, { once: true });
+        script.addEventListener('error', failed, { once: true });
+        if (!script.isConnected) document.head.append(script);
+    });
+}
+
+function ApiPage() {
+    useEffect(() => {
+        let active = true;
+        let ui;
+
+        addStylesheet('/css/swagger-ui.css');
+        void loadScript('/js/swagger-ui-bundle.js', 'SwaggerUIBundle')
+            .then(() => loadScript(
+                '/js/swagger-ui-standalone-preset.js',
+                'SwaggerUIStandalonePreset',
+            ))
+            .then(() => {
+                if (!active) return;
+                ui = window.SwaggerUIBundle({
+                    url: '/openapi.json',
+                    dom_id: '#swagger-ui',
+                    validatorUrl: null,
+                    deepLinking: true,
+                    presets: [
+                        window.SwaggerUIBundle.presets.apis,
+                        window.SwaggerUIStandalonePreset,
+                    ],
+                    plugins: [window.SwaggerUIBundle.plugins.DownloadUrl],
+                    layout: 'StandaloneLayout',
+                    operationsSorter: 'alpha',
+                    apisSorter: 'alpha',
+                });
+                window.ui = ui;
+            })
+            .catch((error) => console.error(error));
+
+        return () => {
+            active = false;
+            ui?.destroy?.();
+        };
+    }, []);
+
+    return (
+        <main style={STATIC_PAGE_STYLE}>
+            <Card title={API_PAGE.title}>
+                <div id="swagger-ui" />
+            </Card>
+        </main>
+    );
+}
+
+function StaticRoute(props) {
+    return props.staticPath === 'api' ? <ApiPage /> : <StaticPage {...props} />;
+}
+
 const DEFAULT_ROUTES = Object.freeze({
     action: ActionPage,
     address: AddressPage,
     home: HomePage,
     search: SearchResults,
-    static: StaticPage,
+    static: StaticRoute,
     styleguide: StyleGuidePage,
     token: TokenPage,
     tx: TransactionPage,

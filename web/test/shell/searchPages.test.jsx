@@ -48,7 +48,6 @@ describe('page search results', () => {
                 network="testnet"
                 query="disp"
                 client={{ read }}
-                legacyBase="https://legacy.example/"
                 navigate={vi.fn()}
             />,
         );
@@ -64,12 +63,12 @@ describe('page search results', () => {
             'Dispenser Edits',
         ]);
         expect(pageLinks.map((link) => link.getAttribute('href'))).toEqual([
-            'https://legacy.example/TBTC/dispensers',
-            'https://legacy.example/TBTC/dispenses',
-            'https://legacy.example/TBTC/dispenser_expires',
-            'https://legacy.example/TBTC/dispenser_closes',
-            'https://legacy.example/TBTC/dispenser_cancels',
-            'https://legacy.example/TBTC/dispenser_edits',
+            '/TBTC/dispensers',
+            '/TBTC/dispenses',
+            '/TBTC/dispenser_expires',
+            '/TBTC/dispenser_closes',
+            '/TBTC/dispenser_cancels',
+            '/TBTC/dispenser_edits',
         ]);
         expect(within(pageResults).getAllByText('Trade, Dispensers')).toHaveLength(6);
         expect(pageResults.querySelectorAll('svg')).toHaveLength(6);

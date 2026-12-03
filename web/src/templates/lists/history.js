@@ -3,6 +3,13 @@
 
 import { History } from 'lucide-react';
 
+import {
+    actionCell,
+    blockCell,
+    detailsCell,
+    timeCell,
+} from '../../lists/cells.jsx';
+
 export const configs = Object.freeze([
     Object.freeze({
         path: 'history',
@@ -10,22 +17,10 @@ export const configs = Object.freeze([
         icon: History,
         title: 'History',
         columns: Object.freeze([
-            Object.freeze({
-                label: 'Block',
-                field: 'block_index',
-                format: 'int',
-                link: 'block',
-                numeric: true,
-            }),
-            Object.freeze({ label: 'Time', field: 'timestamp', format: 'ago' }),
-            Object.freeze({ label: 'Action', field: 'action' }),
-            Object.freeze({
-                label: 'Details',
-                field: 'action_index',
-                format: 'int',
-                link: 'action',
-                numeric: true,
-            }),
+            Object.freeze(blockCell('Block')),
+            Object.freeze(timeCell('Time')),
+            Object.freeze(actionCell('Action')),
+            Object.freeze(detailsCell('Details')),
         ]),
     }),
 ]);

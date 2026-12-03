@@ -1,11 +1,11 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Send, Users } from 'lucide-react';
 
-import { ListPage } from '../../src/templates/ListPage.jsx';
+import { ListPage, tableColumns } from '../../src/templates/ListPage.jsx';
 import {
     LIST_CONFIGS,
     listConfig,
@@ -56,10 +56,10 @@ describe('list registry', () => {
             endpoint: 'history',
             title: 'History',
             columns: [
-                { label: 'Block', field: 'block_index' },
-                { label: 'Time', field: 'timestamp' },
-                { label: 'Action', field: 'action' },
-                { label: 'Details', field: 'action_index' },
+                { label: 'Block', key: 'block_index', render: expect.any(Function) },
+                { label: 'Time', key: 'timestamp', render: expect.any(Function) },
+                { label: 'Action', key: 'action', render: expect.any(Function) },
+                { label: 'Details', key: 'details', render: expect.any(Function) },
             ],
         });
     });
@@ -125,5 +125,73 @@ describe('ListPage', () => {
 
         expect(await screen.findByRole('heading', { name: 'No addresses' })).toBeTruthy();
         expect(screen.queryByRole('table')).toBeNull();
+    });
+
+    it('passes a render-function column through with the list context', async () => {
+        const meta = { cursor: 'next' };
+        const renderColumn = vi.fn((row, _index, context) => (
+            `${row.value} on ${context.coin}`
+        ));
+        const column = { label: 'Value', key: 'value', width: '12rem', render: renderColumn };
+        const pageConfig = {
+            path: 'custom',
+            endpoint: 'custom',
+            title: 'Custom',
+            columns: [column],
+        };
+        const client = {
+            read: vi.fn().mockResolvedValue({ data: [{ value: 'Row' }], total: 1, meta }),
+        };
+
+        expect(tableColumns([column])[0]).toBe(column);
+        render(
+            <ListPage
+                coin="TBTC"
+                network="testnet"
+                path="custom"
+                client={client}
+                pageConfig={pageConfig}
+            />,
+        );
+
+        expect(await screen.findByRole('cell', { name: 'Row on TBTC' })).toBeTruthy();
+        expect(renderColumn).toHaveBeenCalledWith(
+            { value: 'Row' },
+            0,
+            { coin: 'TBTC', list: 'custom', meta },
+        );
+    });
+
+    it('renders History SEND details with its token link and full address', async () => {
+        const destination = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
+        const client = {
+            read: vi.fn().mockResolvedValue({
+                data: [{
+                    action: 'SEND',
+                    action_index: '567',
+                    block_index: '163736',
+                    timestamp: '1795834344',
+                    details: { tick: 'XCHAIN', amount: '5', destination },
+                }],
+                total: 1,
+            }),
+        };
+
+        render(
+            <ListPage
+                coin="TBTC"
+                network="testnet"
+                path="history"
+                client={client}
+                pageConfig={listConfig('history')}
+            />,
+        );
+
+        const details = await screen.findByTitle(`5 XCHAIN to ${destination}`);
+        expect(details.getAttribute('title')).toBe(`5 XCHAIN to ${destination}`);
+        expect(within(details).getByRole('link', { name: '5 XCHAIN' }).getAttribute('href'))
+            .toBe('/TBTC/token/XCHAIN');
+        expect(within(details).getByRole('link', { name: destination }).getAttribute('href'))
+            .toBe(`/TBTC/address/${destination}`);
     });
 });

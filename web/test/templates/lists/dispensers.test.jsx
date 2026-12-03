@@ -4,9 +4,19 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { actionCell, tokenCell } from '../../../src/lists/cells.jsx';
 import { ListPage } from '../../../src/templates/ListPage.jsx';
 import { configs } from '../../../src/templates/lists/dispensers.js';
 import { schemaFixture } from '../../helpers/schemaFixture.js';
+
+vi.mock('../../../src/lists/cells.jsx', async (importOriginal) => {
+    const cells = await importOriginal();
+    return {
+        ...cells,
+        actionCell: vi.fn(cells.actionCell),
+        tokenCell: vi.fn(cells.tokenCell),
+    };
+});
 
 const EXPECTED_PAGES = Object.freeze([
     ['dispensers', 'dispensers', 'Dispensers'],
@@ -86,6 +96,18 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('dispenser list configs', () => {
+    it('builds action and token columns with the shared cell builders', () => {
+        expect(actionCell).toHaveBeenCalledWith('Dispenser', 'dispenser_action_index');
+        expect(tokenCell.mock.calls).toEqual(expect.arrayContaining([
+            ['Dispensing', 'give_tick', 'give_coin'],
+            ['Cost', 'get_tick', 'get_coin'],
+            ['Dispensed', 'give_tick', 'give_coin'],
+            ['Paid', 'get_tick', 'get_coin'],
+            ['Give', 'give_tick', 'give_coin'],
+            ['Get', 'get_tick', 'get_coin'],
+        ]));
+    });
+
     it('pins every old-page column to its XChain schema field', () => {
         expect(configs.map(({ path, endpoint, title }) => [path, endpoint, title]))
             .toEqual(EXPECTED_PAGES);

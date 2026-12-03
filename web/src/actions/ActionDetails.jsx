@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { Fragment } from 'react';
+import { addressHref } from '../lists/addressHref.js';
 import { Tag } from '../parts/Tag.jsx';
 import { amt } from '../parts/format.js';
 import { TokenIcon } from './TokenIcon.jsx';
@@ -71,7 +72,7 @@ function renderSegment(segment, coin, key, badgeGap) {
                 aria-label={address}
                 data-fit-address=""
                 key={key}
-                href={`/${segment.coin ?? coin}/address/${encodeURIComponent(address)}`}
+                href={addressHref(address, segment.coin ?? coin)}
                 title={address}
             >
                 {address}

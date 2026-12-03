@@ -91,6 +91,15 @@ describe('ActionPage', () => {
         expect(screen.getByText(recordedAction.tx_data).className).toContain('mono');
     });
 
+    it('links a contract source to its contract page', () => {
+        const data = fixtureData();
+        data.action.source = 'C:BTC:563';
+        renderPage({ data });
+
+        expect(screen.getByRole('link', { name: 'C:BTC:563' }).getAttribute('href'))
+            .toBe('/TBTC/contract/563');
+    });
+
     it('renders six icon tabs and dims the empty Escrows tab', () => {
         renderPage();
 

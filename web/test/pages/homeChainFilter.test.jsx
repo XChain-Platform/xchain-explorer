@@ -99,10 +99,10 @@ describe('HomePage chain preference', () => {
             });
         }
 
-        expect(screen.getByRole('link', { name: 'View all blocks' }).href)
-            .toBe('https://legacy.example/TDOGE/blocks');
-        expect(screen.getByRole('link', { name: 'View all actions' }).href)
-            .toBe('https://legacy.example/TDOGE/actions');
+        expect(screen.getByRole('link', { name: 'View all blocks' }).getAttribute('href'))
+            .toBe('/TDOGE/blocks');
+        expect(screen.getByRole('link', { name: 'View all actions' }).getAttribute('href'))
+            .toBe('/TDOGE/actions');
 
         const opened = vi.fn();
         window.addEventListener('xchain-explorer:open-settings', opened);

@@ -140,6 +140,7 @@ function cssRules(text) {
 function findCssFindings(entry) {
     if (!entry.path.endsWith('.module.css')) return [];
     const findings = [];
+    const hasXcToken = /--xc-[\w-]+/i.test(blankComments(entry.text));
     for (const rule of cssRules(entry.text)) {
         const classes = [...rule.selector.matchAll(/\.([_a-z][\w-]*)/gi)].map((match) => match[1]);
         const roundedComponent = classes.find((name) => (
@@ -178,17 +179,18 @@ function findCssFindings(entry) {
                 });
             }
 
-            COLOR_LITERAL.lastIndex = 0;
-            let color;
-            while ((color = COLOR_LITERAL.exec(declaration.value)) !== null) {
-                if (/var\(\s*--xc-/i.test(color[0])) continue;
-                findings.push({
-                    kind: 'off-token-colors',
-                    path: entry.path,
-                    line: lineNumber(entry.text, declaration.valueOffset + color.index),
-                    property: declaration.property,
-                    value: color[0],
-                });
+            if (hasXcToken) {
+                COLOR_LITERAL.lastIndex = 0;
+                let color;
+                while ((color = COLOR_LITERAL.exec(declaration.value)) !== null) {
+                    findings.push({
+                        kind: 'off-token-colors',
+                        path: entry.path,
+                        line: lineNumber(entry.text, declaration.valueOffset + color.index),
+                        property: declaration.property,
+                        value: color[0],
+                    });
+                }
             }
         }
     }

@@ -66,6 +66,27 @@ describe('style lint', () => {
         expect(findings.filter(({ kind }) => kind === 'missing-icons')).toHaveLength(3);
     });
 
+    it('checks color literals only in CSS modules where an XChain token exists', () => {
+        const findings = findStyleFindings([
+            {
+                path: 'web/src/example/tokenized.module.css',
+                text: '.item { color: #fff; background: var(--xc-surface); }',
+            },
+            {
+                path: 'web/src/example/legacy.module.css',
+                text: '.item { color: #000; }',
+            },
+        ]).filter(({ kind }) => kind === 'off-token-colors');
+
+        expect(findings).toEqual([{
+            kind: 'off-token-colors',
+            path: 'web/src/example/tokenized.module.css',
+            line: 1,
+            property: 'color',
+            value: '#fff',
+        }]);
+    });
+
     it('requires one reviewed allowance for each matching finding', () => {
         const finding = {
             kind: 'raw-tables',

@@ -1,0 +1,29 @@
+.link.link {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+    justify-self: start;
+    color: inherit;
+    text-decoration: none;
+}
+
+.link.link:hover,
+.link.link:focus-visible {
+    text-decoration: none;
+}
+
+.link:focus-visible {
+    border-radius: var(--xc-radius-pill);
+    outline: 2px solid var(--xc-focus-ring);
+    outline-offset: 2px;
+}
+
+.link:hover > span {
+    background: color-mix(in srgb, var(--xc-bg-muted) 92%, var(--xc-text));
+}
+
+@media (max-width: 720px) {
+    .link {
+        grid-area: badge;
+    }
+}

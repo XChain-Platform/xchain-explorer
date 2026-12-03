@@ -94,6 +94,7 @@ function MarketRows({ token, network, market }) {
 
 export function TokenHeader({ token, network, market = null, tis = null, imageUrl = null }) {
     const tick = token?.info?.tick ?? '';
+    const owner = token?.info?.owner;
     const title = tokenTitle(tis?.name, tick);
     const descriptor = chainDescriptor(token?.info?.coin, network);
     const decimals = token?.info?.decimals ?? token?.supply?.decimals;
@@ -119,9 +120,18 @@ export function TokenHeader({ token, network, market = null, tis = null, imageUr
         },
         {
             label: 'Owner',
-            value: (
+            value: owner ? (
+                <a
+                    href={`/${encodeURIComponent(token.info.coin)}/address/${encodeURIComponent(owner)}`}
+                    title={owner}
+                >
+                    <span style={{ display: 'block', minWidth: 0 }}>
+                        <AddressText address={owner} />
+                    </span>
+                </a>
+            ) : (
                 <span style={{ display: 'block', minWidth: 0 }}>
-                    <AddressText address={token?.info?.owner} />
+                    <AddressText address={owner} />
                 </span>
             ),
         },

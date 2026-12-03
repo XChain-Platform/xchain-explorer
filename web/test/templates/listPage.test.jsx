@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Send, Users } from 'lucide-react';
 
 import { ListPage, tableColumns } from '../../src/templates/ListPage.jsx';
+import { configs as historyConfigs } from '../../src/templates/lists/history.js';
 import {
     LIST_CONFIGS,
     listConfig,
@@ -51,7 +52,8 @@ describe('list registry', () => {
     });
 
     it('loads the production History config from its list module', () => {
-        expect(LIST_CONFIGS.map(({ path }) => path)).toEqual(['history']);
+        expect(LIST_CONFIGS.map(({ path }) => path)).toContain('history');
+        expect(listConfig('history')).toBe(historyConfigs[0]);
         expect(listConfig('history')).toMatchObject({
             endpoint: 'history',
             title: 'History',

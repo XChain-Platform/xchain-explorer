@@ -178,13 +178,20 @@ describe('folder tabs', () => {
         expect(moreButtonRule).toMatch(/flex:\s*0 0 auto/);
         expect(moreButtonRule).toMatch(/width:\s*36px/);
         expect(moreButtonRule).toMatch(/height:\s*34px/);
-        expect(moreButtonRule).toMatch(/margin:\s*0 8px 4px 12px/);
+        expect(moreButtonRule).toMatch(/margin:\s*0 0 4px 12px/);
         expect(moreButtonRule).toMatch(/padding:\s*0/);
         expect(moreButtonRule).toMatch(/border:\s*1px solid var\(--xc-border\)/);
         expect(moreButtonRule).toMatch(/border-radius:\s*var\(--xc-radius-md\)/);
         expect(moreButtonRule).toMatch(/background-color:\s*var\(--xc-card-bg\)/);
         expect(moreButtonRule).toMatch(/color:\s*var\(--xc-text\)/);
         expect(moreButtonRule).not.toMatch(/^\s*font(?:-[a-z-]+)?\s*:/m);
+    });
+
+    it('aligns the More button to the right edge of the cards', async () => {
+        const css = await readFile(join(testDir, '../../src/parts/parts.module.css'), 'utf8');
+        const moreButtonRule = css.match(/^\.moreButton\s*\{[^}]+\}/m)?.[0] ?? '';
+
+        expect(moreButtonRule).toMatch(/margin:\s*0 0 4px 12px/);
     });
 
     it('uses a longhand fill for More button hover and focus', async () => {

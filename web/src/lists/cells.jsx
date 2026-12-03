@@ -46,6 +46,7 @@ export function blockCell(label, key = 'block_index') {
             const value = row[key];
             if (!present(value)) return DASH;
             const text = int(value);
+            if (!present(coin)) return text;
             const coinPath = encodeURIComponent(coin);
             const block = encodeURIComponent(value);
             return <a href={`/${coinPath}/block/${block}`}>{text}</a>;

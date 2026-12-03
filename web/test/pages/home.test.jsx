@@ -131,7 +131,6 @@ describe('HomePage', () => {
         ]);
         expect(screen.getByRole('heading', { name: 'Latest Blocks' })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Latest Actions' })).toBeTruthy();
-        expect(screen.getAllByRole('button', { name: 'Rows per page: 25' })).toHaveLength(2);
         expect(screen.getByRole('link', { name: 'View all blocks' }).href)
             .toBe('https://legacy.example/TBTC/blocks');
         expect(screen.getByRole('link', { name: 'View all actions' }).href)

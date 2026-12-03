@@ -11,7 +11,13 @@
 import { menuLinks } from './menuLinks.js';
 
 export const FOOTER_BLURB = 'An open source token platform for any blockchain. Live today on Bitcoin, Litecoin and Dogecoin, with no sidechains and native cross-chain swaps.';
-export const FOOTER_COPYRIGHT = '© 2025–2026 Dankest, LLC. All rights reserved. XChain is a trademark of Dankest, LLC.';
+export const FOOTER_COPYRIGHT = '© 2025–2026 Dankest, LLC.';
+export const FOOTER_TRADEMARK = Object.freeze({
+    text: 'XChain is a trademark of',
+    owner: 'Dankest, LLC',
+    href: 'https://dankest.llc',
+    mark: '/images/dankest-mark.png',
+});
 
 function footerLink(label, href, external) {
     return Object.freeze({ label, href, external });

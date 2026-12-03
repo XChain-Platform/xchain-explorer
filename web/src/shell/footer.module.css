@@ -113,23 +113,26 @@
     font-size: var(--xc-text-xs);
 }
 
-.bottomBar button {
+.bottomBar a {
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 5px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--xc-text);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
+    gap: 6px;
+    color: var(--xc-text-muted);
+    text-decoration: none;
 }
 
-.bottomBar svg {
-    width: 16px;
-    height: 16px;
+.bottomBar a:hover {
+    text-decoration: underline;
+}
+
+.bottomBar a strong {
+    color: var(--xc-text);
+}
+
+.bottomBar a img {
+    display: block;
+    flex: none;
 }
 
 @media (max-width: 720px) {

@@ -74,7 +74,7 @@ describe('list cells', () => {
 
         const addressLink = within(cells[4]).getByRole('link');
         expect(addressLink.getAttribute('href')).toBe(`/TBTC/address/${address}`);
-        expect(addressLink.textContent).toBe('tb1qabcdef…12345678');
+        expect(addressLink.textContent).toBe('tb1qab…345678');
         expect(addressLink.getAttribute('title')).toBe(address);
 
         expect(within(cells[5]).getByRole('link', { name: 'XCHAIN' }).getAttribute('href'))

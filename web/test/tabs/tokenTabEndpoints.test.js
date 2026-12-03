@@ -15,7 +15,11 @@
 import { describe, expect, it } from 'vitest';
 
 import endpoints from '../../src/api/endpoints.json';
-import { TOKEN_TAB_ENDPOINTS, TOKEN_TABS } from '../../src/pages/token/tokenTabs.js';
+import {
+    TOKEN_TAB_ENDPOINTS,
+    TOKEN_TAB_GROUPS,
+    TOKEN_TABS,
+} from '../../src/pages/token/tokenTabs.js';
 
 const EXPECTED_TABS = {
     visible: [
@@ -49,6 +53,15 @@ const EXPECTED_TABS = {
     ],
 };
 
+const TOKEN_TAB_GROUP_NAMES = new Set(TOKEN_TAB_GROUPS.map(({ group }) => group));
+
+function tabContract(tabs) {
+    return Object.fromEntries(Object.entries(tabs).map(([section, items]) => [
+        section,
+        items.map(({ key, label }) => ({ key, label })),
+    ]));
+}
+
 describe('TOKEN_TAB_ENDPOINTS', () => {
     it('maps every token list tab in tab order', () => {
         const listKeys = [...TOKEN_TABS.visible, ...TOKEN_TABS.more]
@@ -77,6 +90,9 @@ describe('TOKEN_TAB_ENDPOINTS', () => {
     });
 
     it('preserves the token tab contract', () => {
-        expect(TOKEN_TABS).toEqual(EXPECTED_TABS);
+        const tabs = [...TOKEN_TABS.visible, ...TOKEN_TABS.more];
+
+        expect(tabContract(TOKEN_TABS)).toEqual(EXPECTED_TABS);
+        expect(tabs.every(({ group }) => TOKEN_TAB_GROUP_NAMES.has(group))).toBe(true);
     });
 });

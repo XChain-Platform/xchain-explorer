@@ -33,25 +33,6 @@ function searchRedirect(search, network) {
     };
 }
 
-function legacyResult(pathname, search, { legacyBase, origin }) {
-    let base;
-
-    try {
-        base = new URL(legacyBase);
-    } catch {
-        return { kind: 'notfound' };
-    }
-
-    if (base.origin === origin) {
-        return { kind: 'notfound' };
-    }
-
-    return {
-        kind: 'legacy',
-        href: `${legacyBase.replace(/\/$/, '')}${pathname}${search}`,
-    };
-}
-
 export function resolveLocation({ pathname, search }, ctx) {
     const routePath = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
 
@@ -169,7 +150,7 @@ export function resolveLocation({ pathname, search }, ctx) {
     }
 
     if (network !== null) {
-        return legacyResult(pathname, search, ctx);
+        return { kind: 'notfound' };
     }
 
     return { kind: 'notfound' };

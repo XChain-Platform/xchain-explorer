@@ -169,11 +169,8 @@ describe('resolveLocation', () => {
         });
     });
 
-    it('leaves an unregistered list on the old Explorer', () => {
-        expect(resolve('/TBTC/not_registered')).toEqual({
-            kind: 'legacy',
-            href: 'https://explorer.xchain.io/TBTC/not_registered',
-        });
+    it('resolves an unregistered list to not-found', () => {
+        expect(resolve('/TBTC/not_registered')).toEqual({ kind: 'notfound' });
     });
 
     it('resolves a registered detail page', () => {
@@ -209,22 +206,21 @@ describe('resolveLocation', () => {
         });
     });
 
-    it('leaves an unregistered detail page on the old Explorer', () => {
-        expect(resolve('/TBTC/oracle/XCHAIN')).toEqual({
-            kind: 'legacy',
-            href: 'https://explorer.xchain.io/TBTC/oracle/XCHAIN',
-        });
+    it('resolves an unregistered detail page to not-found', () => {
+        expect(resolve('/TBTC/oracle/XCHAIN')).toEqual({ kind: 'notfound' });
     });
 
     it('does not treat an unknown coin as a detail route', () => {
         expect(resolve('/XBTC/token/A')).toEqual({ kind: 'notfound' });
     });
 
-    it('replaces another path under a known coin', () => {
-        expect(resolve('/TBTC/assets', { search: '?x=1' })).toEqual({
-            kind: 'legacy',
-            href: 'https://explorer.xchain.io/TBTC/assets?x=1',
-        });
+    it('resolves another path under a known coin to not-found', () => {
+        expect(resolve('/TBTC/assets', { search: '?x=1' })).toEqual({ kind: 'notfound' });
+    });
+
+    it('resolves an unknown path under a known coin to not-found', () => {
+        expect(resolve('/TBTC/nope-404')).toEqual({ kind: 'notfound' });
+        expect(resolve('/TDOGE/a/b/c/d')).toEqual({ kind: 'notfound' });
     });
 
     it('does not replace a coin page when the legacy origin is current', () => {

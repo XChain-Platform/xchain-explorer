@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AboutPage } from '../../src/pages/about/AboutPage.jsx';
 
@@ -18,16 +18,6 @@ const release = Object.freeze({
     publishedAt: '2026-11-25T12:00:00.000Z',
     repos: 14,
 });
-
-const healthyStatus = Object.freeze({
-    decoder_health: { TBTC: 'healthy', TDOGE: 'healthy', TLTC: 'healthy' },
-    chain_lag_blocks: { TBTC: 0, TDOGE: 0, TLTC: 0 },
-    decoder_lag_blocks: { TBTC: 0, TDOGE: 0, TLTC: 0 },
-});
-
-function clientWith(result = healthyStatus) {
-    return { read: vi.fn().mockResolvedValue(result) };
-}
 
 function section(name) {
     return screen.getByRole('heading', { name }).closest('section');
@@ -40,14 +30,13 @@ afterEach(() => {
 });
 
 describe('AboutPage', () => {
-    it('renders the sections in order with the required item counts', async () => {
+    it('renders the sections in order with the required item counts', () => {
         vi.stubGlobal('__XCHAIN_RELEASE__', release);
-        render(<AboutPage network="testnet" client={clientWith()} />);
+        render(<AboutPage network="testnet" />);
 
         const main = screen.getByRole('main');
         expect([...main.querySelector('aside').nextElementSibling.querySelectorAll('h1, h2')]
             .map((node) => node.textContent)).toEqual([
-            'About XChain',
             'The project',
             "Dankest's role: steward",
             'Get involved',
@@ -64,12 +53,51 @@ describe('AboutPage', () => {
         ))
             .toHaveLength(4);
         expect(within(section('Get involved')).getAllByRole('link')).toHaveLength(4);
-        expect(await screen.findByText('All chains in sync')).toBeTruthy();
+    });
+
+    it('renders one page heading in a header before the layout', () => {
+        vi.stubGlobal('__XCHAIN_RELEASE__', null);
+        render(<AboutPage network="testnet" />);
+
+        const main = screen.getByRole('main');
+        const heading = within(main).getByRole('heading', { level: 1, name: 'About XChain' });
+        expect(within(main).getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(heading.closest('header')).toBeTruthy();
+        expect(heading.closest('header').nextElementSibling).toBe(main.querySelector('[class*="layout"]'));
+    });
+
+    it('renders the introductory card without a heading', () => {
+        vi.stubGlobal('__XCHAIN_RELEASE__', null);
+        render(<AboutPage network="testnet" />);
+
+        const lead = screen.getByText(/^XChain is an open source token platform/);
+        const introduction = lead.closest('section');
+        expect(introduction).toBeTruthy();
+        expect(within(introduction).queryByRole('heading')).toBeNull();
+    });
+
+    it.each([
+        [release, ['Project', 'Chains', 'License', 'Latest release', 'Code']],
+        [null, ['Project', 'Chains', 'License']],
+    ])('renders the exact sidebar labels for release data %s', (releaseData, labels) => {
+        vi.stubGlobal('__XCHAIN_RELEASE__', releaseData);
+        render(<AboutPage network="testnet" />);
+
+        expect([...screen.getByRole('complementary').querySelectorAll('dt')]
+            .map((node) => node.textContent)).toEqual(labels);
+    });
+
+    it('does not read from a client passed to the page', () => {
+        vi.stubGlobal('__XCHAIN_RELEASE__', null);
+        const client = { read: vi.fn() };
+        render(<AboutPage network="testnet" client={client} />);
+
+        expect(client.read).not.toHaveBeenCalled();
     });
 
     it('links every feature to the visitor network BTC coin', () => {
         vi.stubGlobal('__XCHAIN_RELEASE__', null);
-        render(<AboutPage network="testnet" client={clientWith()} />);
+        render(<AboutPage network="testnet" />);
 
         const expected = {
             Tokens: '/TBTC/tokens',
@@ -89,7 +117,7 @@ describe('AboutPage', () => {
 
     it('renders every external destination and no Issues link', () => {
         vi.stubGlobal('__XCHAIN_RELEASE__', release);
-        render(<AboutPage network="mainnet" client={clientWith()} />);
+        render(<AboutPage network="mainnet" />);
 
         const expected = [
             ['Open the wallet', 'https://wallet.xchain.io'],
@@ -114,7 +142,7 @@ describe('AboutPage', () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date('2026-12-03T12:00:00.000Z'));
         vi.stubGlobal('__XCHAIN_RELEASE__', release);
-        render(<AboutPage network="testnet" client={clientWith()} />);
+        render(<AboutPage network="testnet" />);
 
         const link = screen.getByRole('link', { name: 'v0.28.2' });
         expect(link.getAttribute('href')).toBe(release.url);
@@ -127,57 +155,10 @@ describe('AboutPage', () => {
 
     it.each([null, undefined])('hides release and Code rows when release data is %s', (value) => {
         vi.stubGlobal('__XCHAIN_RELEASE__', value);
-        render(<AboutPage network="testnet" client={clientWith()} />);
+        render(<AboutPage network="testnet" />);
 
         expect(screen.queryByText('Latest release')).toBeNull();
         expect(screen.queryByText('Code', { selector: 'dt' })).toBeNull();
         expect(screen.queryByRole('link', { name: /public repositories/ })).toBeNull();
-    });
-
-    it('shows the healthy network result from one status read on the BTC coin', async () => {
-        vi.stubGlobal('__XCHAIN_RELEASE__', null);
-        const client = clientWith();
-        render(<AboutPage network="testnet" client={client} />);
-
-        expect(await screen.findByText('All chains in sync')).toBeTruthy();
-        expect(client.read).toHaveBeenCalledTimes(1);
-        expect(client.read).toHaveBeenCalledWith('status', { COIN: 'TBTC' });
-    });
-
-    it('treats normal Dogecoin decoder lag as in sync', async () => {
-        vi.stubGlobal('__XCHAIN_RELEASE__', null);
-        const status = {
-            ...healthyStatus,
-            decoder_lag_blocks: { TBTC: 0, TDOGE: 2, TLTC: 0 },
-        };
-        render(<AboutPage network="testnet" client={clientWith(status)} />);
-
-        expect(await screen.findByText('All chains in sync')).toBeTruthy();
-    });
-
-    it.each([
-        ['exceeds its lag allowance', {
-            ...healthyStatus,
-            decoder_lag_blocks: { TBTC: 0, TDOGE: 11, TLTC: 0 },
-        }],
-        ['is not healthy', {
-            ...healthyStatus,
-            decoder_health: { TBTC: 'healthy', TDOGE: 'unhealthy', TLTC: 'healthy' },
-        }],
-    ])('shows an amber partial result when a chain %s', async (_condition, status) => {
-        vi.stubGlobal('__XCHAIN_RELEASE__', null);
-        render(<AboutPage network="testnet" client={clientWith(status)} />);
-
-        const result = await screen.findByText('2 of 3 chains in sync');
-        expect(result.parentElement.querySelector('[class*="warningDot"]')).toBeTruthy();
-    });
-
-    it('hides the Network row when the status read fails', async () => {
-        vi.stubGlobal('__XCHAIN_RELEASE__', null);
-        const client = { read: vi.fn().mockRejectedValue(new Error('offline')) };
-        render(<AboutPage network="testnet" client={client} />);
-
-        await waitFor(() => expect(client.read).toHaveBeenCalledTimes(1));
-        expect(screen.queryByText('Network', { selector: 'dt' })).toBeNull();
     });
 });

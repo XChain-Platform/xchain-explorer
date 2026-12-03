@@ -47,7 +47,7 @@ function AddressLink({ coin, value }) {
             className={styles.address}
             href={`/${coin}/address/${encodeURIComponent(value)}`}
             title={String(value)}
-            style={{ minWidth: 0 }}
+            style={{ display: 'block', minWidth: 0 }}
         >
             <AddressText address={String(value)} />
         </a>

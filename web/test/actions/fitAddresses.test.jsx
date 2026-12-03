@@ -40,6 +40,15 @@ function expectLinkedAddressText(view, value) {
     return link;
 }
 
+function expectBlockAddressLink(view, value) {
+    const href = `/${COIN}/address/${encodeURIComponent(value)}`;
+    const links = view.getAllByRole('link', { name: value });
+    const link = links.find((candidate) => candidate.getAttribute('href') === href
+        && candidate.style.display === 'block');
+
+    expect(link).toBeTruthy();
+}
+
 afterEach(cleanup);
 
 describe('fitted explorer addresses and transaction hashes', () => {
@@ -78,6 +87,7 @@ describe('fitted explorer addresses and transaction hashes', () => {
         );
 
         expectLinkedAddressText(view, action.tx_hash);
+        expectBlockAddressLink(view, action.source);
     });
 
     it('renders the transaction fixture hash with AddressText and a full-value link', () => {
@@ -93,6 +103,7 @@ describe('fitted explorer addresses and transaction hashes', () => {
         );
 
         expectLinkedAddressText(view, HASH);
+        expectBlockAddressLink(view, primary.source);
     });
 
     it('leaves no fixed fitting opt-outs or short calls in the scoped source files', async () => {

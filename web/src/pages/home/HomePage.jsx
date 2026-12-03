@@ -164,12 +164,26 @@ function CardPagingBar(props) {
     )));
 }
 
-function BlockList({ pageState, total, viewCoin, onPage }) {
+function useBottomPaging(page, onPage) {
     const cardTop = useRef(null);
-    const selectBottomPage = (nextPage) => {
+    const pendingPage = useRef(null);
+
+    useEffect(() => {
+        if (pendingPage.current !== page) return;
+        pendingPage.current = null;
         cardTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
+    }, [page]);
+
+    const selectBottomPage = (nextPage) => {
+        pendingPage.current = nextPage;
         onPage(nextPage);
     };
+
+    return { cardTop, selectBottomPage };
+}
+
+function BlockList({ pageState, total, viewCoin, onPage }) {
+    const { cardTop, selectBottomPage } = useBottomPaging(pageState.page, onPage);
 
     return (
         <Card className={styles.listCard}>
@@ -240,11 +254,7 @@ function LatestActionDetails({ row }) {
 }
 
 function ActionList({ pageState, total, viewCoin, onPage }) {
-    const cardTop = useRef(null);
-    const selectBottomPage = (nextPage) => {
-        cardTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
-        onPage(nextPage);
-    };
+    const { cardTop, selectBottomPage } = useBottomPaging(pageState.page, onPage);
 
     return (
         <Card className={styles.listCard}>

@@ -172,7 +172,7 @@ describe('home card paging', () => {
         expect(rowIndexes('Latest Blocks').slice(0, 2)).toEqual(['51', '50']);
     });
 
-    it('scrolls the card to its top from the bottom pager', async () => {
+    it('scrolls the card to its top after the bottom pager changes the page', async () => {
         localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
         localStorage.setItem('xchain-explorer.pref.rows', '25');
         render(<HomePage network="testnet" client={pagingClient()} />);
@@ -184,8 +184,9 @@ describe('home card paging', () => {
 
         fireEvent.click(within(pagers[1]).getByRole('button', { name: 'Next' }));
 
-        expect(card.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
+        expect(card.scrollIntoView).not.toHaveBeenCalled();
         expect(await within(card).findAllByText('Page 2 of 3')).toHaveLength(2);
+        expect(card.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
     });
 
     it('shows the oldest action row on Last', async () => {

@@ -18,7 +18,7 @@ const ADDRESS = 'tb1qn0jnafa3uyf8qm3ycxfr2gqv8ud6tgr3ahml8c';
 afterEach(cleanup);
 
 describe('ActionDetails short addresses', () => {
-    it('shortens a SEND address link and retains its full title', () => {
+    it('fits a SEND address link and retains its full accessible name', () => {
         const segments = actionDetails('SEND', {
             amount: '1275',
             destination: 'recipient-address',
@@ -26,9 +26,9 @@ describe('ActionDetails short addresses', () => {
             tick: 'TESTTOK',
         }, 'TBTC');
         const view = render(<ActionDetails coin="TBTC" segments={segments} />);
-        const link = view.getByRole('link', { name: 'tb1qn0jnaf…r3ahml8c' });
+        const link = view.getByRole('link', { name: ADDRESS });
 
-        expect(link.textContent).toBe('tb1qn0jnaf…r3ahml8c');
+        expect(link.textContent).toBe('tb1qn0…ahml8c');
         expect(link.getAttribute('title')).toBe(ADDRESS);
         expect(link.getAttribute('href')).toBe(`/TBTC/address/${ADDRESS}`);
     });

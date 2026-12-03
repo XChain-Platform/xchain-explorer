@@ -36,7 +36,7 @@ import { Panel } from '../../parts/Panel.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { TabBar } from '../../parts/TabBar.jsx';
 import { Tag } from '../../parts/Tag.jsx';
-import { ago, amt, date, int, short } from '../../parts/format.js';
+import { ago, amt, date, int } from '../../parts/format.js';
 import entityStyles from '../../parts/entityHeader.module.css';
 import { PageState } from '../../shell/PageState.jsx';
 import {
@@ -75,8 +75,13 @@ function fieldLabel(key) {
 
 function AddressLink({ coin, value }) {
     return (
-        <a className={styles.address} href={`/${coin}/address/${encodeURIComponent(value)}`}>
-            <AddressText address={String(value)} fit={false} />
+        <a
+            className={styles.address}
+            href={`/${coin}/address/${encodeURIComponent(value)}`}
+            title={String(value)}
+            style={{ display: 'block', minWidth: 0 }}
+        >
+            <AddressText address={String(value)} />
         </a>
     );
 }
@@ -91,8 +96,13 @@ function RowValue({ coin, now, row }) {
     }
     if (row.kind === 'hash') {
         return (
-            <a className={styles.mono} href={`/${coin}/tx/${encodeURIComponent(row.value)}`}>
-                {short(row.value, 10, 8)}
+            <a
+                className={styles.mono}
+                href={`/${coin}/tx/${encodeURIComponent(row.value)}`}
+                title={String(row.value)}
+                style={{ display: 'block', minWidth: 0 }}
+            >
+                <AddressText address={String(row.value)} />
             </a>
         );
     }

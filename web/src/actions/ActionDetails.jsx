@@ -9,8 +9,9 @@
 // contact legal@dankest.llc.
 
 import { Fragment } from 'react';
+import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { Tag } from '../parts/Tag.jsx';
-import { amt, short } from '../parts/format.js';
+import { amt } from '../parts/format.js';
 import styles from './actionDetails.module.css';
 
 function has(segment, key) {
@@ -64,8 +65,9 @@ function renderSegment(segment, coin, key, badgeGap) {
                 key={key}
                 href={`/${coin}/address/${encodeURIComponent(address)}`}
                 title={address}
+                style={{ display: 'inline-flex', maxWidth: '100%', minWidth: 0 }}
             >
-                {short(address, 10, 8)}
+                <AddressText address={address} />
             </a>
         );
     }

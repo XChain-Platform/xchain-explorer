@@ -21,7 +21,7 @@ import { DataTable } from '../../parts/DataTable.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { Tag } from '../../parts/Tag.jsx';
-import { ago, amt, date, int, short } from '../../parts/format.js';
+import { ago, amt, date, int } from '../../parts/format.js';
 import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
@@ -43,8 +43,13 @@ function StatusTag({ value }) {
 function AddressLink({ coin, value }) {
     if (!value) return null;
     return (
-        <a className={styles.address} href={`/${coin}/address/${encodeURIComponent(value)}`}>
-            <AddressText address={String(value)} fit={false} />
+        <a
+            className={styles.address}
+            href={`/${coin}/address/${encodeURIComponent(value)}`}
+            title={String(value)}
+            style={{ display: 'block', minWidth: 0 }}
+        >
+            <AddressText address={String(value)} />
         </a>
     );
 }
@@ -88,7 +93,16 @@ function SummarySentence({ coin, tx, primary }) {
 
 function RowValue({ coin, network, now, row }) {
     if (row.kind === 'hash') {
-        return <a className={styles.mono} href={`/${coin}/tx/${row.value}`}>{short(row.value, 10, 8)}</a>;
+        return (
+            <a
+                className={styles.mono}
+                href={`/${coin}/tx/${row.value}`}
+                title={String(row.value)}
+                style={{ display: 'block', minWidth: 0 }}
+            >
+                <AddressText address={String(row.value)} />
+            </a>
+        );
     }
     if (row.kind === 'status') return <StatusTag value={row.value} />;
     if (row.kind === 'time') {

@@ -85,8 +85,9 @@ describe('ActionPage', () => {
         expect(screen.getByText('EXECUTE 566 on contract 563')).toBeTruthy();
         expect(screen.getByRole('link', { name: '163,736' }).getAttribute('href'))
             .toBe('/TBTC/block/163736');
-        expect(screen.getByRole('link', { name: '988a16dfdd…3cb099a9' }).getAttribute('href'))
-            .toBe(`/${COIN}/tx/${HASH}`);
+        const transaction = screen.getByRole('link', { name: HASH });
+        expect(transaction.getAttribute('href')).toBe(`/${COIN}/tx/${HASH}`);
+        expect(transaction.textContent).toBe('988a16…b099a9');
         expect(screen.getByText(recordedAction.tx_data).className).toContain('mono');
     });
 

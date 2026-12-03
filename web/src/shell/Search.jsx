@@ -171,7 +171,7 @@ function SearchCombobox({ model, network }) {
             type="search"
             role="combobox"
             value={model.query}
-            placeholder="Search address, token, tx or block"
+            placeholder="Address, token, tx or block"
             autoComplete="off"
             aria-autocomplete="list"
             aria-controls={`search-suggestions-${network}`}

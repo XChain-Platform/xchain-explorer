@@ -120,6 +120,10 @@
     flex: none;
 }
 
+.search + .settingsSlot {
+    margin-left: calc(var(--xc-space-2) - var(--xc-space-4));
+}
+
 .main {
     max-width: 1240px;
     margin: 0 auto;
@@ -313,6 +317,10 @@
 
     .settingsSlot {
         order: 3;
+        margin-left: 0;
+    }
+
+    .search + .settingsSlot {
         margin-left: 0;
     }
 }

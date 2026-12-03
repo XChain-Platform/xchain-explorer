@@ -32,4 +32,17 @@ describe('header search radius', () => {
         expect(declarations).toContain('border-radius: var(--xc-radius-md)');
         expect(declarations).not.toContain('--xc-radius-pill');
     });
+
+    it('uses an 8px search-to-settings gap only in the wide header', () => {
+        const compactHeaderStart = stylesheet.indexOf('@media (max-width: 1199px)');
+        const compactHeaderEnd = stylesheet.indexOf('@media (max-width: 720px)');
+        const wideHeader = stylesheet.slice(0, compactHeaderStart);
+        const compactHeader = stylesheet.slice(compactHeaderStart, compactHeaderEnd);
+        const searchToSettingsRule = /\.search\s*\+\s*\.settingsSlot\s*\{([^}]*)\}/;
+
+        expect(wideHeader.match(searchToSettingsRule)?.[1]).toContain(
+            'margin-left: calc(var(--xc-space-2) - var(--xc-space-4))',
+        );
+        expect(compactHeader.match(searchToSettingsRule)?.[1]).toContain('margin-left: 0');
+    });
 });

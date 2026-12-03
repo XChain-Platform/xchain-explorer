@@ -17,16 +17,6 @@ import { Header } from '../../src/shell/Header.jsx';
 
 afterEach(cleanup);
 
-function pressKey(input, key) {
-    const event = new KeyboardEvent('keydown', {
-        key,
-        bubbles: true,
-        cancelable: true,
-    });
-    const allowed = input.dispatchEvent(event);
-    if (allowed && key === 'Enter') input.form?.requestSubmit();
-}
-
 describe('header search', () => {
     it('uses the same visible search form on every page', () => {
         const home = render(<Header network="testnet" page="home" />);
@@ -67,7 +57,7 @@ describe('header search', () => {
         const searchbox = screen.getByRole('searchbox');
 
         fireEvent.change(searchbox, { target: { value: 'tx hash' } });
-        pressKey(searchbox, 'Enter');
+        fireEvent.keyDown(searchbox, { key: 'Enter' });
 
         expect(navigate).toHaveBeenCalledWith('/testnet/search/tx%20hash');
     });

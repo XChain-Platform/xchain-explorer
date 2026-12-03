@@ -34,6 +34,12 @@ export function Search({ network, query = '', navigate = goTo, className = '' })
         if (value) navigate(`/${network}/search/${encodeURIComponent(value)}`);
     }
 
+    function submitOnEnter(event) {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        event.currentTarget.form?.requestSubmit();
+    }
+
     return (
         <form
             className={`${styles.search} ${className}`.trim()}
@@ -54,6 +60,7 @@ export function Search({ network, query = '', navigate = goTo, className = '' })
                 defaultValue={query}
                 placeholder="Search address, token, tx or block"
                 autoComplete="off"
+                onKeyDown={submitOnEnter}
             />
         </form>
     );

@@ -72,7 +72,7 @@
 .column h2 {
     margin: 0 0 10px;
     color: var(--xc-text);
-    font-size: var(--xc-text-sm);
+    font-size: var(--xc-text-md);
     font-weight: 700;
 }
 

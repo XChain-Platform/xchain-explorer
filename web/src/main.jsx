@@ -11,6 +11,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@xchain-wallet/core/ui/tokens.css';
+import './explorerType.css';
 import { App } from './App.jsx';
 import { loadConfig } from './appConfig.js';
 import { NETWORKS } from './api/networks.js';

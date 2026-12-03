@@ -55,11 +55,13 @@ function renderSegment(segment, coin, key, badgeGap) {
         if (segment.tick == null || segment.tick === '') return text;
         const amount = amountText(segment.amount, null);
         return (
-            <a key={key} href={`/${coin}/token/${encodeURIComponent(segment.tick)}`}>
+            <Fragment key={key}>
                 {amount === '' ? null : `${amount} `}
-                <TokenIcon coin={coin} tick={segment.tick} />
-                {segment.tick}
-            </a>
+                <a href={`/${coin}/token/${encodeURIComponent(segment.tick)}`}>
+                    <TokenIcon coin={coin} tick={segment.tick} />
+                    {segment.tick}
+                </a>
+            </Fragment>
         );
     }
     if (has(segment, 'address')) {

@@ -17,18 +17,18 @@ import { tokenCell } from '../../src/lists/cells.jsx';
 afterEach(cleanup);
 
 describe('token icons', () => {
-    it('renders an amount, icon, and token name in order inside one link', () => {
+    it('renders a plain amount before the linked icon and token name', () => {
         const view = render(
             <ActionDetails
                 coin="TBTC"
                 segments={[{ amount: '5', tick: 'DOGE.BRIDGEQA' }]}
             />,
         );
-        const link = view.getByRole('link', { name: '5 DOGE.BRIDGEQA' });
-        const [amount, icon, tick] = link.childNodes;
+        const link = view.getByRole('link', { name: 'DOGE.BRIDGEQA' });
+        const [icon, tick] = link.childNodes;
 
-        expect(link.textContent).toBe('5 DOGE.BRIDGEQA');
-        expect(amount.textContent).toBe('5 ');
+        expect(link.textContent).toBe('DOGE.BRIDGEQA');
+        expect(link.previousSibling.textContent).toBe('5 ');
         expect(icon.tagName).toBe('IMG');
         expect(icon.getAttribute('src')).toBe('/icon/BTC/testnet/DOGE.BRIDGEQA.png');
         expect(icon.getAttribute('alt')).toBe('');

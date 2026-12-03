@@ -159,8 +159,12 @@ describe('actionDetails', () => {
 
         expect(view.container.firstElementChild.textContent).toBe(sendText);
         expect(view.container.firstElementChild.getAttribute('title')).toBe(sendText);
-        expect(view.getByRole('link', { name: '10 TESTTOK' }).getAttribute('href'))
-            .toBe('/TBTC/token/TESTTOK');
+        const tokenLink = view.getByRole('link', { name: 'TESTTOK' });
+        const amount = tokenLink.previousSibling;
+        expect(tokenLink.getAttribute('href')).toBe('/TBTC/token/TESTTOK');
+        expect(tokenLink.textContent).toBe('TESTTOK');
+        expect(amount.textContent).toBe('10 ');
+        expect(amount.parentElement.closest('a')).toBeNull();
         expect(view.getByRole('link', { name: 'source-address' }).getAttribute('href'))
             .toBe('/TBTC/address/source-address');
         expect(view.getByRole('link', { name: 'destination-address' }).getAttribute('href'))

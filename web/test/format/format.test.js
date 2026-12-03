@@ -33,8 +33,12 @@ describe('amt', () => {
 });
 
 describe('int', () => {
-    it.each([null, ''])('returns a dash for %j', (value) => {
-        expect(int(value)).toBe(DASH);
+    it('returns a dash for null', () => {
+        expect(int(null)).toBe(DASH);
+    });
+
+    it('preserves an empty string', () => {
+        expect(int('')).toBe('');
     });
 
     it('groups digits', () => {
@@ -43,8 +47,8 @@ describe('int', () => {
 });
 
 describe('short', () => {
-    it.each([null, ''])('returns a dash for %j', (value) => {
-        expect(short(value)).toBe(DASH);
+    it.each([null, ''])('returns an empty string for %j', (value) => {
+        expect(short(value)).toBe('');
     });
 
     it('shortens a 64-character hash around a horizontal ellipsis', () => {

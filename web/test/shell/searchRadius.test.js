@@ -45,4 +45,26 @@ describe('header search radius', () => {
         );
         expect(compactHeader.match(searchToSettingsRule)?.[1]).toContain('margin-left: 0');
     });
+
+    it('uses a 300px flexible basis in the wide header', () => {
+        const compactHeaderStart = stylesheet.indexOf('@media (max-width: 1199px)');
+        const wideHeader = stylesheet.slice(0, compactHeaderStart);
+        const searchRule = wideHeader.match(/\.search\s*\{([^}]*)\}/)?.[1] || '';
+
+        expect(searchRule).toContain('flex: 0 1 300px');
+        expect(searchRule).toContain('min-width: 200px');
+        expect(searchRule).toContain('margin-left: auto');
+    });
+
+    it('styles the submit control as a muted icon button with accent interaction states', () => {
+        const button = declarationsFor('.search button');
+        const hover = declarationsFor('.search button:hover');
+        const focus = declarationsFor('.search button:focus-visible');
+
+        expect(button).toContain('border: 0');
+        expect(button).toContain('background: transparent');
+        expect(button).toContain('color: var(--xc-text-muted)');
+        expect(hover).toContain('color: var(--xc-accent-text)');
+        expect(focus).toContain('color: var(--xc-accent-text)');
+    });
 });

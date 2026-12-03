@@ -9,8 +9,10 @@
 // contact legal@dankest.llc.
 
 import { readFileSync } from 'node:fs';
-import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import {
+    cleanup, fireEvent, render, screen, within,
+} from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Header } from '../../src/shell/Header.jsx';
 
 afterEach(cleanup);
@@ -20,7 +22,14 @@ describe('header search', () => {
         const home = render(<Header network="testnet" page="home" />);
         const homeSearch = screen.getByRole('search');
 
-        expect(within(homeSearch).getByRole('button', { name: 'Search' })).toBeTruthy();
+        const submitButtons = within(homeSearch).getAllByRole('button', { name: 'Search' });
+        expect(submitButtons).toHaveLength(1);
+        expect(submitButtons[0].getAttribute('type')).toBe('submit');
+        expect(submitButtons[0].textContent).toBe('');
+        expect(submitButtons[0].querySelector('svg')).toBeTruthy();
+        expect(within(homeSearch).getByRole('searchbox').getAttribute('placeholder')).toBe(
+            'Search address, token, tx or block',
+        );
         const homeClassName = homeSearch.className;
         home.unmount();
 
@@ -40,5 +49,16 @@ describe('header search', () => {
 
         expect(header).not.toMatch(/homeSearch|hideSearch/);
         expect(shellCss).not.toContain('.homeSearch');
+    });
+
+    it('navigates through the search form when Enter submits a query', () => {
+        const navigate = vi.fn();
+        render(<Header network="testnet" page="home" navigate={navigate} />);
+        const searchbox = screen.getByRole('searchbox');
+
+        fireEvent.change(searchbox, { target: { value: 'tx hash' } });
+        fireEvent.keyDown(searchbox, { key: 'Enter' });
+
+        expect(navigate).toHaveBeenCalledWith('/testnet/search/tx%20hash');
     });
 });

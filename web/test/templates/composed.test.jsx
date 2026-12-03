@@ -9,24 +9,23 @@ import {
     composedConfig,
     configs,
 } from '../../src/templates/composed.js';
+import endpoints from '../../src/api/endpoints.json';
 import { resolveLocation } from '../../src/shell/legacy.js';
+import openapiLock from '../../openapi.lock.json';
 import { schemaFixture } from '../helpers/schemaFixture.js';
 
 afterEach(cleanup);
 
 function mempoolFixture() {
-    const fixture = schemaFixture('history');
-    return {
-        ...fixture,
-        total: 1,
-        data: [{
-            action: 'SEND',
-            data: 'SEND:fixture payload',
-            first_seen: 1700000000,
-            source: 'tb1qfixture',
-            tx_hash: '0123456789abcdef',
-        }],
-    };
+    const path = '/{COIN}/api/mempool';
+    endpoints.mempool = path;
+    openapiLock.templates.mempool = path;
+    try {
+        return schemaFixture('mempool');
+    } finally {
+        delete endpoints.mempool;
+        delete openapiLock.templates.mempool;
+    }
 }
 
 function responseFor(endpoint) {

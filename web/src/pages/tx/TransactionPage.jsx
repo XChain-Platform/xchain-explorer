@@ -111,7 +111,12 @@ function RowValue({ coin, network, now, row }) {
     if (row.kind === 'address') return <AddressLink coin={coin} value={row.value} />;
     if (row.kind === 'fee') return <>{amt(row.value.amount)} {row.value.tick}</>;
     if (row.kind === 'gas') return <>{int(row.value.used)} of {int(row.value.limit)}</>;
-    if (row.kind === 'int') return int(row.value);
+    if (row.kind === 'int') {
+        if (row.label === 'Block') {
+            return <a href={`/${coin}/block/${encodeURIComponent(row.value)}`}>{int(row.value)}</a>;
+        }
+        return int(row.value);
+    }
     if (row.kind === 'amount' && row.label === 'Fee Native Coin Amount') {
         return (
             <Amount

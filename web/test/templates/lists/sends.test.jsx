@@ -15,21 +15,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Sends list', () => {
-    it('uses the old page XChain fields and sends endpoint', () => {
+    it('uses grouped shared cells and the sends endpoint', () => {
         expect(configs).toHaveLength(1);
         expect(configs[0]).toMatchObject({
             path: 'sends',
             endpoint: 'sends',
             title: 'Sends',
+            mapRows: expect.any(Function),
         });
-        expect(configs[0].columns.map(({ label, field }) => [label, field])).toEqual([
+        expect(configs[0].columns.map(({ label, key }) => [label, key])).toEqual([
             ['Block', 'block_index'],
             ['Time', 'timestamp'],
             ['Source', 'source'],
-            ['Token', 'tick'],
-            ['Amount', 'amount'],
-            ['Destination', 'destination'],
+            ['Details', 'details'],
         ]);
+        expect(configs[0].columns.every(({ render: renderCell }) => (
+            typeof renderCell === 'function'
+        ))).toBe(true);
     });
 
     it.each(configs)('renders $path against its endpoint schema', async (config) => {
@@ -50,7 +52,7 @@ describe('Sends list', () => {
         const table = await screen.findByRole('table');
         expect(table).toBeTruthy();
         expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(
-            config.columns.map(({ label }) => label),
+            [...config.columns.map(({ label }) => label), 'View'],
         );
         expect(client.read).toHaveBeenCalledWith(
             config.endpoint,
@@ -59,7 +61,7 @@ describe('Sends list', () => {
         );
 
         const [row] = fixture.data;
-        expect(screen.getByRole('link', { name: row.tick }).getAttribute('href'))
+        expect(screen.getByRole('link', { name: `${row.amount} ${row.tick}` }).getAttribute('href'))
             .toBe(`/TBTC/token/${encodeURIComponent(row.tick)}`);
         expect(screen.getByRole('link', { name: row.source }).getAttribute('href'))
             .toBe(`/TBTC/address/${encodeURIComponent(row.source)}`);

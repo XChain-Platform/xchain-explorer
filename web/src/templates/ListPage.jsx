@@ -159,6 +159,10 @@ export function ListPage({
     const Icon = pageConfig.icon;
     const total = result?.total ?? 0;
     const pager = pagerState(total, page, rowsPerPage);
+    const mappedRows = pageConfig.mapRows
+        ? pageConfig.mapRows(result?.rows ?? [])
+        : result?.rows ?? [];
+    const rows = mappedRows.slice(0, rowsPerPage);
     const columns = tableColumns(pageConfig.columns);
     if (hasTemplateViewColumn(pageConfig.path)) columns.push(viewCell());
     const selectBottomPage = (nextPage) => {
@@ -193,7 +197,7 @@ export function ListPage({
                             >
                                 <DataTable
                                     columns={columns}
-                                    rows={result.rows}
+                                    rows={rows}
                                     context={{ coin, list: path, meta: result.meta }}
                                 />
                             </div>

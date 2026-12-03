@@ -243,17 +243,18 @@
     flex: 0 0 auto;
     padding: 9px 12px;
     border: 0;
+    border-bottom: 1px solid transparent;
     border-radius: var(--xc-radius-md) var(--xc-radius-md) 0 0;
     background: transparent;
+    background-clip: padding-box;
     color: var(--xc-text-muted);
-    font: inherit;
     font-weight: 600;
     white-space: nowrap;
 }
 
 .moreButton:hover,
 .moreButton:focus-visible {
-    background: var(--xc-bg-muted);
+    background-color: var(--xc-bg-muted);
     color: var(--xc-text);
 }
 

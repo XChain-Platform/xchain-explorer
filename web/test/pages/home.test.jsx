@@ -132,13 +132,13 @@ describe('HomePage', () => {
         ]);
         expect(screen.getByRole('heading', { name: 'Latest Blocks' })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Latest Actions' })).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'View all blocks' }).href)
-            .toBe('https://legacy.example/TBTC/blocks');
-        expect(screen.getByRole('link', { name: 'View all actions' }).href)
-            .toBe('https://legacy.example/TBTC/actions');
+        expect(screen.getByRole('link', { name: 'View all blocks' }).getAttribute('href'))
+            .toBe('/TBTC/blocks');
+        expect(screen.getByRole('link', { name: 'View all actions' }).getAttribute('href'))
+            .toBe('/TBTC/actions');
     });
 
-    it('shows every available block in interleaved height order with legacy coin links', async () => {
+    it('shows every available block in interleaved height order with local coin links', async () => {
         const { client } = fixtureClient();
         render(<HomePage network="testnet" client={client} legacyBase="https://legacy.example" />);
 
@@ -149,7 +149,7 @@ describe('HomePage', () => {
             .toEqual(blockOrder.map(([, height]) => height));
         rows.slice(0, 8).forEach((row, index) => {
             expect(rowLinks(row)).toEqual([
-                `https://legacy.example/${blockOrder[index][0]}/block/${blockOrder[index][1].replaceAll(',', '')}`,
+                `/${blockOrder[index][0]}/block/${blockOrder[index][1].replaceAll(',', '')}`,
             ]);
         });
     });

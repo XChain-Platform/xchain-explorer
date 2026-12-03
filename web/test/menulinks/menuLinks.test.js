@@ -17,7 +17,7 @@ import { TASK_MENUS } from '../../src/shell/taskMenus.js';
 
 const LEGACY_BASE = 'https://explorer.xchain.io';
 
-function legacyHrefs(links) {
+function internalHrefs(links) {
     return [
         ...links.phoneNav.map(({ href }) => href),
         links.history.href,
@@ -41,8 +41,8 @@ describe('menu links', () => {
 
         expect(menuCoin({ network })).toBe(expectedCoin);
         expect(links.home).toBe(`/${network}`);
-        legacyHrefs(links).forEach((href) => {
-            expect(href).toContain(`/${expectedCoin}/`);
+        internalHrefs(links).forEach((href) => {
+            expect(href).toMatch(new RegExp(`^/${expectedCoin}/`));
         });
     });
 
@@ -54,8 +54,8 @@ describe('menu links', () => {
 
         expect(menuCoin({ coin, network: 'mainnet' })).toBe(coin);
         expect(links.home).toBe(`/${expectedNetwork}`);
-        legacyHrefs(links).forEach((href) => {
-            expect(href).toContain(`/${coin}/`);
+        internalHrefs(links).forEach((href) => {
+            expect(href).toMatch(new RegExp(`^/${coin}/`));
         });
     });
 
@@ -68,8 +68,8 @@ describe('menu links', () => {
 
         expect(menuCoin({ coin: 'XBTC', network: 'testnet' })).toBe('TBTC');
         expect(links.home).toBe('/testnet');
-        legacyHrefs(links).forEach((href) => {
-            expect(href).toContain('/TBTC/');
+        internalHrefs(links).forEach((href) => {
+            expect(href).toMatch(/^\/TBTC\//);
         });
     });
 
@@ -78,7 +78,7 @@ describe('menu links', () => {
         expect(menuLinks({ legacyBase: LEGACY_BASE, network: 'unknown' })).toBeNull();
     });
 
-    it('normalizes one trailing slash from the legacy base', () => {
+    it('does not depend on the legacy base', () => {
         const withoutSlash = menuLinks({ legacyBase: LEGACY_BASE, network: 'mainnet' });
         const withSlash = menuLinks({ legacyBase: `${LEGACY_BASE}/`, network: 'mainnet' });
 
@@ -134,20 +134,20 @@ describe('menu links', () => {
 
         taskLinks.forEach(({ label: itemLabel, href }) => {
             if (itemLabel === 'API') {
-                expect(href).toBe(`${LEGACY_BASE}/api`);
+                expect(href).toBe('/api');
             } else {
-                expect(href).toMatch(/^https:\/\/explorer\.xchain\.io\/TDOGE\//);
+                expect(href).toMatch(/^\/TDOGE\//);
             }
         });
     });
 
-    it('links API and About at the legacy root', () => {
+    it('links API and About at the new-site root', () => {
         const links = menuLinks({ legacyBase: LEGACY_BASE, network: 'mainnet' });
 
-        expect(links.api).toEqual({ label: 'API', href: 'https://explorer.xchain.io/api' });
+        expect(links.api).toEqual({ label: 'API', href: '/api' });
         expect(links.about).toEqual({
             label: 'About',
-            href: 'https://explorer.xchain.io/about',
+            href: '/about',
         });
     });
 

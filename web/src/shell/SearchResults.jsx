@@ -52,19 +52,18 @@ function rowIdentity(match) {
     return row.action_index;
 }
 
-export function matchHref(match, legacyBase = '') {
+export function matchHref(match) {
     const id = encodeURIComponent(String(rowIdentity(match) ?? ''));
     if (match.type === 'address') return `/${match.coin}/address/${id}`;
     if (match.type === 'token') return `/${match.coin}/token/${id}`;
     if (match.type === 'transaction') return `/${match.coin}/tx/${id}`;
     const page = match.type === 'broadcast' ? 'action' : 'contract';
-    return `${legacyBase.replace(/\/$/, '')}/${match.coin}/${page}/${id}`;
+    return `/${match.coin}/${page}/${id}`;
 }
 
-export function pageMatchHref(page, network, legacyBase = '') {
-    const base = legacyBase.replace(/\/$/, '');
-    if (page.root) return `${base}/${page.path}`;
-    return `${base}/${btcCoin(network)}/${page.path}`;
+export function pageMatchHref(page, network) {
+    if (page.root) return `/${page.path}`;
+    return `/${btcCoin(network)}/${page.path}`;
 }
 
 function resultText({ row, type }) {
@@ -112,7 +111,6 @@ export function SearchResults({
     network,
     query,
     client = apiClient,
-    legacyBase = '',
     navigate = replaceWith,
 }) {
     const [state, setState] = useState({ loading: true, matches: [], errors: [], error: null });
@@ -130,8 +128,8 @@ export function SearchResults({
 
     useEffect(() => {
         const only = singleMatch(state.matches);
-        if (!state.loading && pages.length === 0 && only) navigate(matchHref(only, legacyBase));
-    }, [legacyBase, navigate, pages.length, state.loading, state.matches]);
+        if (!state.loading && pages.length === 0 && only) navigate(matchHref(only));
+    }, [navigate, pages.length, state.loading, state.matches]);
 
     return (
         <main className={styles.main}>
@@ -150,7 +148,7 @@ export function SearchResults({
                                 return (
                                     <li key={`${page.group}:${page.path}`}>
                                         <Icon aria-hidden="true" width="20" height="20" />
-                                        <a href={pageMatchHref(page, network, legacyBase)}>
+                                        <a href={pageMatchHref(page, network)}>
                                             <span className={styles.resultType}>
                                                 {page.menu}, {page.group}
                                             </span>
@@ -172,7 +170,7 @@ export function SearchResults({
                         {state.matches.map((match, index) => (
                             <li key={`${match.coin}:${match.type}:${rowIdentity(match)}:${index}`}>
                                 <ChainBadge descriptor={chainDescriptor(match.coin)} showName />
-                                <a href={matchHref(match, legacyBase)}>
+                                <a href={matchHref(match)}>
                                     <span className={styles.resultType}>{TYPE_LABELS[match.type]}</span>
                                     <strong>{resultText(match)}</strong>
                                 </a>

@@ -15,6 +15,24 @@ const NETWORKS = new Set(['mainnet', 'testnet', 'regtest']);
 const STATIC_PAGES = new Set(['about', 'api', 'privacy', 'terms']);
 const COMPOSED_PAGES = new Set(['governance', 'mempool']);
 
+function selectedNetwork(ctx) {
+    return NETWORKS.has(ctx.rememberedNetwork)
+        ? ctx.rememberedNetwork
+        : ctx.defaultNetwork;
+}
+
+function searchRedirect(search, network) {
+    const params = new URLSearchParams(search);
+    const query = [params.get('q'), params.get('query')]
+        .find((value) => value?.trim().length > 0)
+        ?.trim();
+
+    return {
+        kind: 'redirect',
+        to: query ? `/${network}/search/${encodeURIComponent(query)}` : `/${network}`,
+    };
+}
+
 function legacyResult(pathname, search, { legacyBase, origin }) {
     let base;
 
@@ -46,11 +64,12 @@ export function resolveLocation({ pathname, search }, ctx) {
         return { kind: 'page', page: 'static', staticPath };
     }
 
+    if (routePath === '/search') {
+        return searchRedirect(search, selectedNetwork(ctx));
+    }
+
     if (routePath === '/') {
-        const network = NETWORKS.has(ctx.rememberedNetwork)
-            ? ctx.rememberedNetwork
-            : ctx.defaultNetwork;
-        return { kind: 'redirect', to: `/${network}` };
+        return { kind: 'redirect', to: `/${selectedNetwork(ctx)}` };
     }
 
     const parts = routePath.split('/').slice(1);
@@ -74,6 +93,10 @@ export function resolveLocation({ pathname, search }, ctx) {
 
     const coin = parts[0];
     const network = coin ? ctx.coinNetwork(coin) : null;
+
+    if (network !== null && parts.length === 2 && parts[1] === 'search') {
+        return searchRedirect(search, network);
+    }
 
     if (network !== null && parts.length === 1) {
         return { kind: 'redirect', to: `/${network}` };

@@ -33,12 +33,12 @@ describe('footer links', () => {
             .toEqual([
                 [
                     ['Home', '/testnet'],
-                    ['Tokens', 'https://old.example/TBTC/tokens'],
-                    ['Actions', 'https://old.example/TBTC/actions'],
-                    ['Markets', 'https://old.example/TBTC/markets'],
-                    ['Validators', 'https://old.example/TBTC/validators'],
-                    ['API', 'https://old.example/api'],
-                    ['About', 'https://old.example/about'],
+                    ['Tokens', '/TBTC/tokens'],
+                    ['Actions', '/TBTC/actions'],
+                    ['Markets', '/TBTC/markets'],
+                    ['Validators', '/TBTC/validators'],
+                    ['API', '/api'],
+                    ['About', '/about'],
                 ],
                 [
                     ['Open the wallet', 'https://wallet.xchain.io'],
@@ -49,8 +49,8 @@ describe('footer links', () => {
                     ['Run a node', 'https://xchain.io/run-a-node'],
                 ],
                 [
-                    ['Terms of Use', 'https://old.example/terms'],
-                    ['Privacy Policy', 'https://old.example/privacy'],
+                    ['Terms of Use', '/terms'],
+                    ['Privacy Policy', '/privacy'],
                     ['Licensing', 'https://docs.xchain.io/legal/'],
                     ['Trademark', 'https://docs.xchain.io/legal/trademark'],
                     ['Contact', 'https://xchain.io/contact/'],

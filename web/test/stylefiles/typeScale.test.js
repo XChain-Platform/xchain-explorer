@@ -42,8 +42,8 @@ describe('explorer type scale', () => {
     });
 
     it('uses medium text for footer links', () => {
-        const linkRule = footerSource.match(/^\.links a \{([^}]*)\}/m)?.[1] ?? '';
+        const footerRule = footerSource.match(/^\.footer \{([^}]*)\}/m)?.[1] ?? '';
 
-        expect(linkRule).toContain('font-size: var(--xc-text-md);');
+        expect(footerRule).toContain('font-size: var(--xc-text-md);');
     });
 });

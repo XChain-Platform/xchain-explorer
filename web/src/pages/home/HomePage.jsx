@@ -21,7 +21,6 @@ import {
     useState,
 } from 'react';
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
-import { ChevronRight } from 'lucide-react';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
 import { actionListPath } from '../../actions/actionListPath.js';
 import { actionDetails } from '../../actions/details/index.js';
@@ -235,11 +234,11 @@ function ActionList({ pageState, total, viewCoin, onPage }) {
                             {ago(row.timestamp)}
                         </span>
                         <a
-                            className={partStyles.headerAction}
+                            className={partStyles.viewButton}
                             href={`/${row.coin}/action/${encodeURIComponent(row.action_index)}`}
                             aria-label={`View action ${row.action_index}`}
                         >
-                            View <ChevronRight aria-hidden="true" size={16} />
+                            View
                         </a>
                     </div>
                 ))}

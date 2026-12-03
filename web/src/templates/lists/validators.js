@@ -81,7 +81,7 @@ function actionView(field) {
                 'a',
                 {
                     'aria-label': `View action ${value}`,
-                    className: partStyles.headerAction,
+                    className: partStyles.viewButton,
                     href: `/${encodeURIComponent(context.coin ?? '')}/action/${encodeURIComponent(value)}`,
                 },
                 'View',

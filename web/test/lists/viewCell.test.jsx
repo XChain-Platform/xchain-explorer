@@ -8,11 +8,19 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { viewCell } from '../../src/lists/viewCell.jsx';
 import { DataTable } from '../../src/parts/DataTable.jsx';
+import partStyles from '../../src/parts/parts.module.css';
+
+const partsSource = readFileSync(
+    resolve(process.cwd(), 'web/src/parts/parts.module.css'),
+    'utf8',
+);
 
 afterEach(cleanup);
 
@@ -21,12 +29,14 @@ function renderView(row, context = { coin: 'TBTC' }) {
 }
 
 describe('view cell', () => {
-    it('links an action and includes the chevron icon', () => {
+    it('links an action with the outlined View button', () => {
         renderView({ action_index: 593 });
 
         const link = screen.getByRole('link', { name: 'View action 593' });
         expect(link.getAttribute('href')).toBe('/TBTC/action/593');
-        expect(link.querySelector('svg')).not.toBeNull();
+        expect(link.classList).toContain(partStyles.viewButton);
+        expect(link.textContent).toBe('View');
+        expect(link.querySelector('svg')).toBeNull();
     });
 
     it('keeps action index zero', () => {
@@ -62,5 +72,12 @@ describe('view cell', () => {
             align: 'right',
             width: '7rem',
         });
+    });
+
+    it('keeps the View button outlined without a pill radius', () => {
+        const viewButtonRule = partsSource.match(/^\.viewButton \{([^}]*)\}/m)?.[1] ?? '';
+
+        expect(viewButtonRule).toContain('border-radius: var(--xc-radius-md);');
+        expect(viewButtonRule).not.toContain('--xc-radius-pill');
     });
 });

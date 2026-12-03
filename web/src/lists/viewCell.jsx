@@ -8,8 +8,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { ChevronRight } from 'lucide-react';
-
 import partStyles from '../parts/parts.module.css';
 
 function present(value) {
@@ -38,9 +36,8 @@ export function viewCell() {
             }
 
             return (
-                <a aria-label={label} className={partStyles.headerAction} href={href}>
+                <a aria-label={label} className={partStyles.viewButton} href={href}>
                     View
-                    <ChevronRight aria-hidden="true" size={16} />
                 </a>
             );
         },

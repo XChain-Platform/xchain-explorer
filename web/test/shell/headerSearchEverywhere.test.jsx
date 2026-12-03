@@ -30,7 +30,7 @@ describe('header search', () => {
         expect(within(homeSearch).getByRole('combobox', {
             name: 'Search the explorer',
         }).getAttribute('placeholder')).toBe(
-            'Search address, token, tx or block',
+            'Address, token, tx or block',
         );
         const homeClassName = homeSearch.className;
         home.unmount();

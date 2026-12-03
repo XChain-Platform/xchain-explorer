@@ -50,7 +50,7 @@ describe('Explorer style-guide rules', () => {
         const ids = new Set();
 
         for (const rule of explorerRules.rules) {
-            expect(Object.keys(rule).sort(), rule.id).toEqual([
+            const expectedKeys = [
                 'component',
                 'example',
                 'id',
@@ -59,7 +59,9 @@ describe('Explorer style-guide rules', () => {
                 'token',
                 'value',
                 'walletRule',
-            ]);
+            ];
+            if ('ruling' in rule) expectedKeys.push('ruling');
+            expect(Object.keys(rule).sort(), rule.id).toEqual(expectedKeys.sort());
             expect(ids.has(rule.id), rule.id).toBe(false);
             ids.add(rule.id);
             expect(COMPONENTS, rule.id).toContain(rule.component);
@@ -87,35 +89,14 @@ describe('Explorer style-guide rules', () => {
         }
     });
 
-    it('keeps differing page values in open rulings', () => {
-        const surveyedUrls = new Set(surveyData.urls);
-        const ids = new Set(explorerRules.rules.map(({ id }) => id));
+    it('records every overnight ruling with measured evidence', () => {
+        expect(explorerRules.openRulings).toEqual([]);
 
-        expect(explorerRules.openRulings.length).toBeGreaterThan(0);
-        for (const ruling of explorerRules.openRulings) {
-            expect(Object.keys(ruling).sort(), ruling.id).toEqual([
-                'component',
-                'id',
-                'property',
-                'values',
-            ]);
-            expect(ids.has(ruling.id), ruling.id).toBe(false);
-            ids.add(ruling.id);
-            expect(COMPONENTS, ruling.id).toContain(ruling.component);
-            expect(new Set(ruling.values.map(({ value }) => value)).size, ruling.id)
-                .toBeGreaterThan(1);
-            for (const entry of ruling.values) {
-                expect(Object.keys(entry).sort(), ruling.id).toEqual(['url', 'value']);
-                expect(surveyedUrls.has(entry.url), `${ruling.id}: ${entry.url}`).toBe(true);
-                expect(
-                    surveyData.measurements.some((measurement) => (
-                        measurement.url === entry.url
-                        && JSON.stringify(measurement.components[ruling.component] ?? [])
-                            .includes(JSON.stringify(entry.value))
-                    )),
-                    `${ruling.id}: ${entry.value} at ${entry.url}`,
-                ).toBe(true);
-            }
+        const ruled = explorerRules.rules.filter((rule) => 'ruling' in rule);
+        expect(ruled.length).toBeGreaterThan(0);
+        for (const rule of ruled) {
+            expect(rule.ruling.trim(), rule.id).not.toBe('');
+            expect(rule.measuredOn.length, rule.id).toBeGreaterThan(0);
         }
     });
 });

@@ -1,6 +1,6 @@
 # Explorer style guide
 
-This guide turns measurements from the five approved Explorer pages into reusable rules. The source survey is committed at `src/style-guide/surveyData.json`; machine-readable rules and unresolved page differences are in `src/style-guide/explorerRules.json`.
+This guide turns measurements from the five approved Explorer pages into reusable rules. The source survey is committed at `src/style-guide/surveyData.json`; machine-readable rules are in `src/style-guide/explorerRules.json`.
 
 ## Evidence
 
@@ -34,19 +34,19 @@ The machine-readable file is authoritative for rule IDs, exact values, evidence 
 
 ## Open rulings
 
-Measurements that differ between approved pages are not promoted to rules. Responsive values seen at more than one width remain listed separately for their URL so a later ruling can preserve or replace the breakpoint behavior deliberately.
-
-| Ruling | Component | Property | Values observed |
-| --- | --- | --- | --- |
-| `container-padding-top` | Container | Top padding | Home: 0px; detail pages: 8px |
-| `container-padding-bottom` | Container | Bottom padding | Home: 12px / 16px; detail pages: 8px / 16px |
-| `card-padding` | Card | Padding on all edges | Home: 8px / 12px / 16px; detail pages: 16px |
-| `panel-padding-top` | Panel | Top padding | Transaction: 0px; other detail pages: 8px |
-| `panel-padding-right` | Panel | Right padding | Transaction: 0px; other detail pages: 8px / 16px |
-| `panel-padding-bottom` | Panel | Bottom padding | Transaction: 0px; other detail pages: 8px / 16px |
-| `panel-padding-left` | Panel | Left padding | Transaction: 0px; other detail pages: 8px / 16px |
-| `heading-font-size` | Heading | Font size | 14px and 20px everywhere; 16px on home, token, and action; 18px on token |
+There are no open rulings. The 2026-12-03 overnight operator ruling promoted every surveyed difference into a role-specific rule.
 
 ## Applying the guide
 
-New pages should use wallet kit tokens for colors, typography, radius, and spacing. Reuse the wallet rule named by `walletRule`, render the component named by `example`, and retain every URL in `measuredOn` as regression evidence. Do not use an open ruling as a default until it has moved into `rules`.
+New pages should use wallet kit tokens for colors, typography, radius, and spacing. Reuse the wallet rule named by `walletRule`, render the component named by `example`, and retain every URL in `measuredOn` as regression evidence.
+
+## Rulings taken overnight
+
+- `container-padding-top`: chosen 0px for the home `main` and 8px for detail-page `main` elements. Rejected: none after separating the page roles.
+- `container-padding-bottom`: chosen 16px at 1280px and 1600px, 12px for the home `main` at 390px, and 8px for detail-page `main` elements at 390px. Rejected: none after separating widths and page roles.
+- `card-padding`: chosen 16px for default cards, 12px for home stat cards, and 8px for home list cards at 390px. Rejected: none after separating card classes and widths.
+- `panel-padding-top`: chosen 0px for `listPanel` and 8px for content panels. Rejected: none after separating panel classes.
+- `panel-padding-right`: chosen 0px for `listPanel`, 16px for content panels at 1280px and 1600px, and 8px for content panels at 390px. Rejected: none after separating panel classes and widths.
+- `panel-padding-bottom`: chosen 0px for `listPanel`, 16px for content panels at 1280px and 1600px, and 8px for content panels at 390px. Rejected: none after separating panel classes and widths.
+- `panel-padding-left`: chosen 0px for `listPanel`, 16px for content panels at 1280px and 1600px, and 8px for content panels at 390px. Rejected: none after separating panel classes and widths.
+- `heading-font-size`: chosen 20px for page-title `h1`, 16px for content-title `h2`, 18px for content `h3`, and 14px for footer `h2`. Rejected: none after separating heading roles.

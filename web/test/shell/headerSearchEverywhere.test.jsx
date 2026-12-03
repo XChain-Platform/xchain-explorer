@@ -27,7 +27,9 @@ describe('header search', () => {
         expect(submitButtons[0].getAttribute('type')).toBe('submit');
         expect(submitButtons[0].textContent).toBe('');
         expect(submitButtons[0].querySelector('svg')).toBeTruthy();
-        expect(within(homeSearch).getByRole('searchbox').getAttribute('placeholder')).toBe(
+        expect(within(homeSearch).getByRole('combobox', {
+            name: 'Search the explorer',
+        }).getAttribute('placeholder')).toBe(
             'Search address, token, tx or block',
         );
         const homeClassName = homeSearch.className;
@@ -54,7 +56,7 @@ describe('header search', () => {
     it('navigates through the search form when Enter submits a query', () => {
         const navigate = vi.fn();
         render(<Header network="testnet" page="home" navigate={navigate} />);
-        const searchbox = screen.getByRole('searchbox');
+        const searchbox = screen.getByRole('combobox', { name: 'Search the explorer' });
 
         fireEvent.change(searchbox, { target: { value: 'tx hash' } });
         fireEvent.keyDown(searchbox, { key: 'Enter' });

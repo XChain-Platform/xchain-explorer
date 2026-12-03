@@ -69,6 +69,7 @@
 }
 
 .search {
+    position: relative;
     flex: 0 1 300px;
     min-width: 200px;
     margin-left: auto;
@@ -90,6 +91,13 @@
     background: transparent;
     color: var(--xc-text);
     font: inherit;
+}
+
+.search input:focus,
+.search input:focus-visible {
+    /* Operator ruling 2026-12-03: remove the header search focus ring only. */
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 .search input::placeholder {

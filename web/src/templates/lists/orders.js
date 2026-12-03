@@ -112,7 +112,7 @@ const BLOCK = column(blockCell('Block'), {
     link: 'block',
     numeric: true,
 });
-const TIME = column(timeCell('Time'), { field: 'timestamp', format: 'ago' });
+const TIME = column(timeCell('Time', 'timestamp'), { field: 'timestamp', format: 'ago' });
 const SOURCE = column(addressCell('Source', 'source'), { field: 'source', link: 'address' });
 
 export const configs = Object.freeze([

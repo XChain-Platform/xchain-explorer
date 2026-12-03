@@ -10,12 +10,14 @@
 
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ActionDetails } from '../../src/actions/ActionDetails.jsx';
+import { detailsCell } from '../../src/lists/cells.jsx';
+import { DataTable } from '../../src/parts/DataTable.jsx';
 
 const ADDRESS = 'tb1qn0jnafa3uyf8qm3ycxfr2gqv8ud6tgr3ahml8c';
 const CHAR_WIDTH = 10;
 
 let availableWidth;
+let observed;
 let resize;
 
 class ResizeObserverStub {
@@ -23,15 +25,17 @@ class ResizeObserverStub {
         resize = callback;
     }
 
-    observe() {}
+    observe(element) {
+        observed = element;
+    }
 
     disconnect() {}
 }
 
-function dimensions(element) {
-    vi.spyOn(element, 'clientWidth', 'get').mockImplementation(() => availableWidth);
-    vi.spyOn(element, 'scrollWidth', 'get').mockImplementation(
-        () => element.textContent.length * CHAR_WIDTH,
+function dimensions(cell, sentence) {
+    vi.spyOn(cell, 'clientWidth', 'get').mockImplementation(() => availableWidth);
+    vi.spyOn(sentence, 'scrollWidth', 'get').mockImplementation(
+        () => sentence.textContent.length * CHAR_WIDTH,
     );
 }
 
@@ -39,6 +43,7 @@ afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    observed = undefined;
     resize = undefined;
 });
 
@@ -47,15 +52,24 @@ describe('fitted action sentences', () => {
         availableWidth = 1000;
         vi.stubGlobal('ResizeObserver', ResizeObserverStub);
         const view = render(
-            <ActionDetails
-                coin="TBTC"
-                segments={[{ text: 'From ' }, { address: ADDRESS }, { text: ' sent tokens' }]}
+            <DataTable
+                columns={[detailsCell('Details')]}
+                context={{ coin: 'TBTC' }}
+                rows={[{
+                    action: 'SEND',
+                    amount: '5',
+                    destination: 'recipient',
+                    source: ADDRESS,
+                    tick: 'TEST',
+                }]}
             />,
         );
-        const sentence = view.container.firstElementChild;
-        dimensions(sentence);
+        const cell = view.getByRole('cell');
+        const sentence = cell.querySelector('[data-fit-sentence]');
+        dimensions(cell, sentence);
 
         act(() => resize());
+        expect(observed).toBe(cell);
         let link = view.getByRole('link', { name: ADDRESS });
         expect(link.textContent).toBe(ADDRESS);
 

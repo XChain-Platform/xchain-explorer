@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { Fragment, useMemo } from 'react';
+import { Fragment } from 'react';
 import { Tag } from '../parts/Tag.jsx';
 import { amt } from '../parts/format.js';
 import { useFitSentence } from './useFitSentence.js';
@@ -91,18 +91,19 @@ function renderSegment(segment, coin, key, badgeGap) {
     return null;
 }
 
-export function ActionDetails({ segments, coin }) {
-    const safeSegments = Array.isArray(segments) ? segments : [];
-    const addresses = useMemo(() => (
-        safeSegments.filter((segment) => has(segment, 'address')).map(segmentText)
-    ), [segments]);
-    const sentenceRef = useFitSentence(addresses);
+export function ActionDetails({ segments, coin, fitManaged = false, sentenceRef = null }) {
+    const ownSentenceRef = useFitSentence({ disabled: fitManaged || sentenceRef !== null });
 
     if (!Array.isArray(segments)) return null;
 
     const title = detailText(segments);
     return (
-        <span className={styles.line} ref={sentenceRef} title={title}>
+        <span
+            className={styles.line}
+            data-fit-sentence=""
+            ref={sentenceRef ?? ownSentenceRef}
+            title={title}
+        >
             {segments.map((segment, index) => (
                 renderSegment(segment, coin, index, needsBadgeGap(segments, index))
             ))}

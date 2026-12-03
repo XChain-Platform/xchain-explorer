@@ -331,7 +331,7 @@
     font-size: var(--xc-text-lg);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1199px) {
     .phoneMenu {
         order: 4;
         margin-left: 0;

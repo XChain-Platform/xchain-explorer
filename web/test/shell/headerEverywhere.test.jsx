@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -23,10 +23,17 @@ function mediaBlock(css, width) {
     return css.slice(start, next < 0 ? css.length : next);
 }
 
+function sourceTree(path) {
+    return readdirSync(resolve(process.cwd(), path), { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => readFileSync(resolve(entry.parentPath, entry.name), 'utf8'))
+        .join('\n');
+}
+
 describe('header compact breakpoint', () => {
-    it('keeps all compact header rules under 1023px', () => {
+    it('keeps all compact header rules under 1199px', () => {
         const css = source('web/src/shell/shell.module.css');
-        const compact = mediaBlock(css, 1023);
+        const compact = mediaBlock(css, 1199);
 
         [
             '.headerInner',
@@ -49,10 +56,20 @@ describe('header compact breakpoint', () => {
         expect(phone).not.toContain('.headerInner');
     });
 
-    it('uses the 1023px compact query in TopMenu', () => {
+    it('uses the 1199px compact query in TopMenu', () => {
         const topMenu = source('web/src/shell/TopMenu.jsx');
 
-        expect(topMenu).toContain("const PHONE_QUERY = '(max-width: 1023px)';");
+        expect(topMenu).toContain("const PHONE_QUERY = '(max-width: 1199px)';");
         expect(topMenu).not.toContain('(max-width: 720px)');
+    });
+
+    it('rejects stale compact breakpoints across shell source and tests', () => {
+        const staleBreakpoint = ['1023', 'px'].join('');
+        const shellFiles = [
+            sourceTree('web/src/shell'),
+            sourceTree('web/test/shell'),
+        ].join('\n');
+
+        expect(shellFiles).not.toContain(staleBreakpoint);
     });
 });

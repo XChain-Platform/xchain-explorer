@@ -15,6 +15,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
+import { actionListPath } from '../../actions/actionListPath.js';
 import { actionDetails } from '../../actions/details/index.js';
 import { apiClient } from '../../api/client.js';
 import { baseOf, btcCoin, NETWORK_LABELS } from '../../api/networks.js';
@@ -29,6 +30,7 @@ import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import { blockHoldsPhrase } from './blockHolds.js';
 import { loadHome, newestAcross } from './loadHome.js';
 import { statCards } from './statCards.js';
+import badgeLinkStyles from './actionBadgeLink.module.css';
 import styles from './home.module.css';
 
 const CHAIN_NAMES = Object.freeze({ BTC: 'Bitcoin', DOGE: 'Dogecoin', LTC: 'Litecoin' });
@@ -103,6 +105,22 @@ function ListHead({ children }) {
     return <h2 className={styles.listTitle}>{children}</h2>;
 }
 
+function ActionBadge({ action, coin }) {
+    const path = actionListPath(action);
+    const badge = <Tag className={styles.actionBadge}>{action}</Tag>;
+
+    if (path === null) return badge;
+    return (
+        <a
+            className={badgeLinkStyles.link}
+            href={`/${coin}/${path}`}
+            aria-label={`${action} list`}
+        >
+            {badge}
+        </a>
+    );
+}
+
 function BlockList({ rows, legacyBase, viewCoin }) {
     return (
         <Card className={styles.listCard}>
@@ -145,9 +163,7 @@ function ActionList({ rows, legacyBase, viewCoin }) {
                         role="listitem"
                         key={`${row.coin}:${row.action_index}`}
                     >
-                        <Tag className={styles.actionBadge}>
-                            <a href={`/${row.coin}/tx/${row.tx_hash}`}>{row.action}</a>
-                        </Tag>
+                        <ActionBadge action={row.action} coin={row.coin} />
                         <span className={styles.actionDetails}>
                             <ActionDetails
                                 coin={row.coin}

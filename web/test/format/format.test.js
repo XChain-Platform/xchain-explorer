@@ -64,7 +64,7 @@ describe('short', () => {
 describe('ago', () => {
     const now = 1_800_000_000;
 
-    it.each([null, '', 0])('returns a dash for %j', (value) => {
+    it.each([null, '', 0, 'x'])('returns a dash for %j', (value) => {
         expect(ago(value, now)).toBe(DASH);
     });
 
@@ -82,11 +82,12 @@ describe('ago', () => {
 });
 
 describe('date', () => {
-    it.each([null, '', 0])('returns a dash for %j', (value) => {
+    it.each([null, '', 0, 'abc', '2025-10-23'])('returns a dash for %j', (value) => {
         expect(date(value)).toBe(DASH);
     });
 
     it('formats a timestamp in UTC', () => {
         expect(date(1764547200)).toBe('2025-12-01 00:00 UTC');
+        expect(date(1795834344)).toBe('2026-11-28 02:52 UTC');
     });
 });

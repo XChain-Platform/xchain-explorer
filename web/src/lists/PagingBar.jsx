@@ -58,7 +58,7 @@ export function PagingBar({ state, total, onPage, results = true }) {
                         />
                     </span>
                     <span className={styles.pageText} aria-current="page">
-                        Page {state.page} of {state.pages}
+                        Page {int(state.page)} of {int(state.pages)}
                     </span>
                     <span className={styles.pagerButtons}>
                         <PageButton

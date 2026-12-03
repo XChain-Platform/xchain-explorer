@@ -18,6 +18,7 @@ import {
     isValidElement,
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from 'react';
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
@@ -118,8 +119,15 @@ function Chain({ coin }) {
     return <ChainBadge descriptor={chainDescriptor(coin)} size="sm" />;
 }
 
-function ListHead({ children }) {
-    return <h2 className={styles.listTitle}>{children}</h2>;
+function ListHead({ children, href, label }) {
+    return (
+        <div className={styles.listHead}>
+            <h2 className={styles.listTitle}>{children}</h2>
+            <a className={partStyles.viewButton} href={href} aria-label={label}>
+                View all
+            </a>
+        </div>
+    );
 }
 
 function ActionBadge({ action, coin }) {
@@ -157,9 +165,29 @@ function CardPagingBar(props) {
 }
 
 function BlockList({ pageState, total, viewCoin, onPage }) {
+    const cardTop = useRef(null);
+    const selectBottomPage = (nextPage) => {
+        cardTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
+        onPage(nextPage);
+    };
+
     return (
         <Card className={styles.listCard}>
-            <ListHead>Latest Blocks</ListHead>
+            <span ref={cardTop} className={styles.cardTop} aria-hidden="true" />
+            <ListHead
+                href={pageHref(viewCoin, 'blocks')}
+                label="View all blocks"
+            >
+                Latest Blocks
+            </ListHead>
+            <div className={styles.pagingTop}>
+                <CardPagingBar
+                    state={pagingState(pageState.page, pageState.pages, pageState.loading)}
+                    total={total}
+                    onPage={onPage}
+                    results={false}
+                />
+            </div>
             {pageState.error ? <p role="alert">This list could not be loaded.</p> : null}
             <div
                 className={styles.latestRows}
@@ -186,14 +214,14 @@ function BlockList({ pageState, total, viewCoin, onPage }) {
                     </div>
                 ))}
             </div>
-            <CardPagingBar
-                state={pagingState(pageState.page, pageState.pages, pageState.loading)}
-                total={total}
-                onPage={onPage}
-            />
-            <a className={styles.viewAll} href={pageHref(viewCoin, 'blocks')}>
-                View all blocks
-            </a>
+            <div className={styles.pagingBottom}>
+                <CardPagingBar
+                    state={pagingState(pageState.page, pageState.pages, pageState.loading)}
+                    total={total}
+                    onPage={selectBottomPage}
+                    results={false}
+                />
+            </div>
         </Card>
     );
 }
@@ -212,9 +240,29 @@ function LatestActionDetails({ row }) {
 }
 
 function ActionList({ pageState, total, viewCoin, onPage }) {
+    const cardTop = useRef(null);
+    const selectBottomPage = (nextPage) => {
+        cardTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
+        onPage(nextPage);
+    };
+
     return (
         <Card className={styles.listCard}>
-            <ListHead>Latest Actions</ListHead>
+            <span ref={cardTop} className={styles.cardTop} aria-hidden="true" />
+            <ListHead
+                href={pageHref(viewCoin, 'actions')}
+                label="View all actions"
+            >
+                Latest Actions
+            </ListHead>
+            <div className={styles.pagingTop}>
+                <CardPagingBar
+                    state={pagingState(pageState.page, pageState.pages, pageState.loading)}
+                    total={total}
+                    onPage={onPage}
+                    results={false}
+                />
+            </div>
             {pageState.error ? <p role="alert">This list could not be loaded.</p> : null}
             <div
                 className={styles.latestRows}
@@ -243,14 +291,14 @@ function ActionList({ pageState, total, viewCoin, onPage }) {
                     </div>
                 ))}
             </div>
-            <CardPagingBar
-                state={pagingState(pageState.page, pageState.pages, pageState.loading)}
-                total={total}
-                onPage={onPage}
-            />
-            <a className={styles.viewAll} href={pageHref(viewCoin, 'actions')}>
-                View all actions
-            </a>
+            <div className={styles.pagingBottom}>
+                <CardPagingBar
+                    state={pagingState(pageState.page, pageState.pages, pageState.loading)}
+                    total={total}
+                    onPage={selectBottomPage}
+                    results={false}
+                />
+            </div>
         </Card>
     );
 }

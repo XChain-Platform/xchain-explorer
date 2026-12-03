@@ -8,10 +8,10 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { Fragment, createElement } from 'react'
-import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx'
+import { createElement } from 'react'
 
 import {
+    FittedDetails,
     actionCell,
     addressCell,
     amountCell,
@@ -22,7 +22,8 @@ import {
     timeCell,
     tokenCell,
 } from './cells.jsx'
-import { baseOf, coinsOfChain, networkOf } from '../api/networks.js'
+import { bridgeSegments } from './bridgeSegments.js'
+import { baseOf } from '../api/networks.js'
 import { amt } from '../parts/format.js'
 
 const DASH = '–'
@@ -72,15 +73,6 @@ function holderValue(row, rowIndex, context = {}) {
         : DASH
 }
 
-function bridgeAddress(value, chain, context) {
-    const coin = coinsOfChain(networkOf(context.coin), chain)[0]
-    return createElement(
-        'a',
-        { href: `/${encodeURIComponent(coin)}/address/${encodeURIComponent(value)}`, title: value },
-        createElement(AddressText, { address: value }),
-    )
-}
-
 const BRIDGE_BLOCK = blockCell('Block', 'snapshot_block')
 const BRIDGE_TIME = timeCell('Time', 'effective_time')
 const BRIDGE_ACTION = {
@@ -96,23 +88,11 @@ const BRIDGE_DETAILS = {
     wrap: true,
     render(row, rowIndex, context = {}) {
         return createElement(
-            Fragment,
-            null,
-            amt(row.amount),
-            ' ',
-            createElement(
-                'a',
-                { href: `/${encodeURIComponent(context.coin)}/token/${encodeURIComponent(row.tick)}` },
-                row.tick,
-            ),
-            ' from ',
-            row.src_chain,
-            ' ',
-            bridgeAddress(row.src_address, row.src_chain, context),
-            ' to ',
-            row.dest_chain,
-            ' ',
-            bridgeAddress(row.dest_address, row.dest_chain, context),
+            FittedDetails,
+            {
+                coin: context.coin,
+                segments: bridgeSegments(row, context.coin),
+            },
         )
     },
 }

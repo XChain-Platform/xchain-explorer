@@ -21,7 +21,7 @@ function tableCell(sentence) {
     return sentence.closest('td') ?? sentence;
 }
 
-function FittedDetails({ coin, segments }) {
+export function FittedDetails({ coin, segments }) {
     const sentenceRef = useFitSentence({ getCell: tableCell });
     return <ActionDetails coin={coin} segments={segments} sentenceRef={sentenceRef} />;
 }

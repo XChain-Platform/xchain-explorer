@@ -11,6 +11,7 @@ import {
 } from '../../src/templates/composed.js';
 import endpoints from '../../src/api/endpoints.json';
 import { resolveLocation } from '../../src/shell/legacy.js';
+import { Router } from '../../src/shell/Router.jsx';
 import openapiLock from '../../openapi.lock.json';
 import { schemaFixture } from '../helpers/schemaFixture.js';
 
@@ -95,5 +96,27 @@ describe('composed page configs', () => {
             network: 'testnet',
             path,
         });
+    });
+
+    it.each(configs)('registers $path with the Router default routes', async (pageConfig) => {
+        const client = {
+            read: vi.fn((endpoint) => Promise.resolve(responseFor(endpoint))),
+        };
+        window.history.replaceState(null, '', `/TBTC/${pageConfig.path}`);
+
+        render(
+            <Router
+                config={{
+                    defaultNetwork: 'testnet',
+                    legacyBase: 'https://legacy.example',
+                }}
+                client={client}
+            />,
+        );
+
+        expect(await screen.findByRole('heading', {
+            name: pageConfig.title,
+            level: 1,
+        })).toBeTruthy();
     });
 });

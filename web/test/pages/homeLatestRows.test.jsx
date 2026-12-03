@@ -15,7 +15,6 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HomePage } from '../../src/pages/home/HomePage.jsx';
-import { short } from '../../src/parts/format.js';
 import { setPreference } from '../../src/shell/preferences.js';
 
 const source = 'tb1qsource000000000000000000000000000000000';
@@ -87,8 +86,11 @@ describe('home latest rows', () => {
             `${source} sent 5 XCHAIN to ${destination}`,
         );
         expect(detail.textContent).toBe(
-            `${short(source, 10, 8)} sent 5 XCHAIN to ${short(destination, 10, 8)}`,
+            `${source.slice(0, 6)}…${source.slice(-6)} sent 5 XCHAIN to `
+            + `${destination.slice(0, 6)}…${destination.slice(-6)}`,
         );
+        expect(within(detail).getByRole('link', { name: source })).toBeTruthy();
+        expect(within(detail).getByRole('link', { name: destination })).toBeTruthy();
     });
 
     it('does not put a rows pill in either card head', async () => {

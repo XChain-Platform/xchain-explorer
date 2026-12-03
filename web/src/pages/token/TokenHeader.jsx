@@ -119,7 +119,11 @@ export function TokenHeader({ token, network, market = null, tis = null, imageUr
         },
         {
             label: 'Owner',
-            value: <AddressText address={token?.info?.owner} fit={false} />,
+            value: (
+                <span style={{ display: 'block', minWidth: 0 }}>
+                    <AddressText address={token?.info?.owner} />
+                </span>
+            ),
         },
     ];
 

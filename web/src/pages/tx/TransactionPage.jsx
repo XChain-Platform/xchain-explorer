@@ -8,12 +8,14 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
 import { actionDetails } from '../../actions/details/index.js';
 import { apiClient } from '../../api/client.js';
+import { listPageSize, pagerState } from '../../lists/listPaging.js';
+import { PagingBar } from '../../lists/PagingBar.jsx';
 import { Amount } from '../../money/Amount.jsx';
 import { Card } from '../../parts/Card.jsx';
 import { ChainChip } from '../../parts/ChainChip.jsx';
@@ -24,6 +26,7 @@ import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, date, int } from '../../parts/format.js';
 import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
+import { getPreference } from '../../shell/preferences.js';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import addressStyles from '../address/address.module.css';
 import { loadTransaction } from './loadTransaction.js';
@@ -163,21 +166,37 @@ function actionHref(coin, index) {
 
 function ActionsCard({ coin, primary, tx }) {
     const rows = actionRows(tx, primary);
+    const [page, setPage] = useState(1);
+    const cardTop = useRef(null);
+    const size = listPageSize(getPreference('rows'));
+    const state = pagerState(rows.length, page);
+    const selectBottomPage = (nextPage) => {
+        cardTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
+        setPage(nextPage);
+    };
     const columns = [
         {
-            label: 'Index', key: 'index', numeric: true, render: (row) => (
+            label: 'Index', key: 'index', numeric: true, width: '6rem', render: (row) => (
                 <a href={actionHref(coin, row.index)}>{int(row.index)}</a>
             ),
         },
-        { label: 'Action', key: 'action', render: (row) => <Tag>{row.action}</Tag> },
         {
-            label: 'Detail', key: 'detail', render: (row) => (
+            label: 'Action', key: 'action', width: '13rem', render: (row) => (
+                <Tag>{row.action}</Tag>
+            ),
+        },
+        {
+            label: 'Detail', key: 'detail', wrap: true, render: (row) => (
                 <ActionDetails coin={coin} segments={actionDetailSegments(row, coin)} />
             ),
         },
-        { label: 'Status', key: 'status', render: (row) => <StatusTag value={row.status} /> },
         {
-            label: 'View', key: 'view', align: 'right', render: (row) => (
+            label: 'Status', key: 'status', width: '7rem', render: (row) => (
+                <StatusTag value={row.status} />
+            ),
+        },
+        {
+            label: 'View', key: 'view', align: 'right', width: '7rem', render: (row) => (
                 <a className={partStyles.headerAction} href={actionHref(coin, row.index)}>
                     View
                     <ChevronRight aria-hidden="true" size={16} />
@@ -187,12 +206,15 @@ function ActionsCard({ coin, primary, tx }) {
     ];
     return (
         <Card title="Actions">
+            <span ref={cardTop} aria-hidden="true" />
+            <PagingBar state={state} total={rows.length} onPage={setPage} />
             <DataTable
                 className={styles.actionsTable}
                 columns={columns}
-                rows={rows}
+                rows={rows.slice((state.page - 1) * size, state.page * size)}
                 rowKey="index"
             />
+            <PagingBar state={state} total={rows.length} onPage={selectBottomPage} />
         </Card>
     );
 }

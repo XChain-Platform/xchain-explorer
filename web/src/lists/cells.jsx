@@ -29,14 +29,14 @@ export function blockCell(label, key = 'block_index') {
         label,
         key,
         width: '7rem',
-        render(row, index, context = {}) {
+        render(row, index, { coin } = {}) {
             const value = row[key];
             if (!present(value)) return DASH;
             const text = int(value);
-            if (!context.coin) return text;
-            const coin = encodeURIComponent(context.coin);
+            if (!coin) return text;
+            const coinPath = encodeURIComponent(coin);
             const block = encodeURIComponent(value);
-            return <a href={`/${coin}/block/${block}`}>{text}</a>;
+            return <a href={`/${coinPath}/block/${block}`}>{text}</a>;
         },
     };
 }

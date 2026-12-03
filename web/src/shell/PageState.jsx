@@ -10,8 +10,8 @@
 
 import { useEffect, useState } from 'react';
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
-import { Skeleton } from '@xchain-wallet/core/ui/Skeleton.jsx';
 import { StatusMessage } from '@xchain-wallet/core/ui/StatusMessage.jsx';
+import bootLogo from '@xchain-wallet/core/branding/images/xchain-boot-logo-228.png';
 import styles from './shell.module.css';
 
 function errorStatus(value) {
@@ -29,11 +29,30 @@ function retrySeconds(value) {
     return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 60;
 }
 
-export function LoadingState({ rows = 4 }) {
+export function LoadingState({ rows: _rows = 4 }) {
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+        const timer = setTimeout(() => setVisible(true), 250);
+        return () => clearTimeout(timer);
+    }, []);
+
     return (
-        <section className={styles.loadingState} aria-label="Loading page">
-            <Skeleton shape="title" width="40%" ariaLabel="Loading" />
-            <Skeleton.List rows={rows} avatar={false} />
+        <section className={styles.bootLoader} aria-busy="true" aria-label="Loading page">
+            {visible ? (
+                <div className={styles.boot}>
+                    <img
+                        className={styles.bootLogo}
+                        src={bootLogo}
+                        alt=""
+                        width="152"
+                        height="94"
+                    />
+                    <div className={styles.bootBar} role="progressbar" aria-label="Loading">
+                        <span className={styles.bootBarFill} />
+                    </div>
+                </div>
+            ) : null}
         </section>
     );
 }

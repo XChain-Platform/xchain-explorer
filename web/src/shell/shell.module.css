@@ -204,13 +204,61 @@
     font-size: var(--xc-text-xs);
 }
 
-.loadingState {
-    display: grid;
-    gap: var(--xc-space-4);
-    padding: var(--xc-space-4);
-    border: var(--xc-card-border);
-    border-radius: var(--xc-card-radius);
-    background: var(--xc-card-bg);
+.bootLoader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+}
+
+.boot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.bootLogo {
+    display: block;
+    width: 152px;
+    height: 94px;
+    object-fit: contain;
+    animation: bootFade 0.8s ease-out both;
+}
+
+.bootBar {
+    position: relative;
+    overflow: hidden;
+    inline-size: 152px;
+    block-size: var(--xc-space-1);
+    margin-block-start: var(--xc-space-4);
+    border-radius: var(--xc-space-1);
+    background: var(--xc-border);
+}
+
+.bootBarFill {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 40%;
+    border-radius: var(--xc-space-1);
+    background: var(--xc-brand-blue);
+    animation: bootSlide 1.2s ease-in-out infinite;
+}
+
+@keyframes bootSlide {
+    from { inset-inline-start: -40%; }
+    to { inset-inline-start: 100%; }
+}
+
+@keyframes bootFade {
+    from { opacity: 0.1; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bootLogo { animation: none; }
+    .bootBarFill { animation: none; inline-size: 100%; }
 }
 
 .visuallyHidden {

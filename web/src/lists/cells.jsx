@@ -9,12 +9,14 @@
 // contact legal@dankest.llc.
 
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
+import { ChevronRight } from 'lucide-react';
 
 import { ActionDetails } from '../actions/ActionDetails.jsx';
 import { TokenIcon } from '../actions/TokenIcon.jsx';
 import { actionDetails } from '../actions/details/index.js';
 import { useFitSentence } from '../actions/useFitSentence.js';
 import { ago, amt, date, int } from '../parts/format.js';
+import partStyles from '../parts/parts.module.css';
 
 const DASH = '–';
 
@@ -155,6 +157,40 @@ export function textCell(label, key) {
         label,
         key,
         render: (row) => valueOrDash(row[key]),
+    };
+}
+
+export function viewCell() {
+    return {
+        label: 'View',
+        key: 'view',
+        align: 'right',
+        width: '7rem',
+        render(row, index, { coin } = {}) {
+            if (present(row.action_index)) {
+                return (
+                    <a
+                        className={partStyles.headerAction}
+                        href={`/${coin}/action/${encodeURIComponent(row.action_index)}`}
+                        aria-label={`View action ${row.action_index}`}
+                    >
+                        View <ChevronRight aria-hidden="true" size={16} />
+                    </a>
+                );
+            }
+            if (present(row.tx_hash)) {
+                return (
+                    <a
+                        className={partStyles.headerAction}
+                        href={`/${coin}/tx/${encodeURIComponent(row.tx_hash)}`}
+                        aria-label="View transaction"
+                    >
+                        View <ChevronRight aria-hidden="true" size={16} />
+                    </a>
+                );
+            }
+            return null;
+        },
     };
 }
 

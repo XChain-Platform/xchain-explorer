@@ -10,7 +10,7 @@
 
 import { ADDRESS_COLUMNS } from './addressColumns.js'
 import { TOKEN_COLUMNS } from './tokenColumns.js'
-import { viewCell } from './viewCell.jsx'
+import { viewCell } from './cells.jsx'
 import { VIEW_LISTS, hasViewColumn } from './viewLists.js'
 
 export { ADDRESS_COLUMNS, TOKEN_COLUMNS, VIEW_LISTS }

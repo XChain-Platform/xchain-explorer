@@ -40,7 +40,9 @@ export function Search({ network, query = '', navigate = goTo, className = '' })
             role="search"
             onSubmit={submit}
         >
-            <SearchIcon />
+            <button type="submit" aria-label="Search">
+                <SearchIcon />
+            </button>
             <label className={styles.visuallyHidden} htmlFor={`search-${network}`}>
                 Search the explorer
             </label>
@@ -50,12 +52,9 @@ export function Search({ network, query = '', navigate = goTo, className = '' })
                 name="query"
                 type="search"
                 defaultValue={query}
-                placeholder="Search address, token, transaction or block"
+                placeholder="Search address, token, tx or block"
                 autoComplete="off"
             />
-            <button type="submit" aria-label="Search">
-                Search
-            </button>
         </form>
     );
 }

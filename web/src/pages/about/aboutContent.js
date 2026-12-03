@@ -20,6 +20,12 @@ export function releaseAge(publishedAt, now = Date.now()) {
     return `${Math.floor(seconds / 86400)} days ago`;
 }
 
+export const CHAIN_LAG_ALLOWANCES = Object.freeze({
+    BTC: 1,
+    LTC: 4,
+    DOGE: 10,
+});
+
 export const ABOUT_CONTENT = Object.freeze({
     sidebar: Object.freeze({
         logo: '/images/xchain-color-500.png',

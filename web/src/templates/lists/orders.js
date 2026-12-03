@@ -19,7 +19,6 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
-import { amt } from '../../parts/format.js';
 
 function column(definition, options = {}) {
     return Object.freeze({
@@ -47,7 +46,7 @@ function assetLink(tickKey) {
 }
 
 function marketName(row) {
-    return `${row.tick1 ?? ''} / ${row.tick2 ?? ''}`;
+    return `${row.tick1 ?? ''}/${row.tick2 ?? ''}`;
 }
 
 function marketLink(_value, row, context) {
@@ -79,12 +78,16 @@ function matchOrderLink(coinKey, actionKey) {
     };
 }
 
-function amountOrOwnership(amountKey, ownershipKey) {
-    return (row) => Number(row[ownershipKey]) === 1 ? 'Ownership' : row[amountKey];
-}
-
-function formatAmountOrOwnership(value) {
-    return value === 'Ownership' ? value : amt(value);
+function amountOrOwnershipColumn(label, amountKey, ownershipKey) {
+    const amount = amountCell(label, amountKey);
+    return column(amount, {
+        numeric: true,
+        render(row, index, context) {
+            return Number(row[ownershipKey]) === 1
+                ? 'Ownership'
+                : amount.render(row, index, context);
+        },
+    });
 }
 
 function actionLinkColumn(label, field) {
@@ -94,15 +97,6 @@ function actionLinkColumn(label, field) {
         format: 'int',
         link: 'action',
         numeric: true,
-    });
-}
-
-function actionViewColumn() {
-    return Object.freeze({
-        label: 'View',
-        field: 'action_index',
-        format: () => 'View',
-        link: 'action',
     });
 }
 
@@ -128,7 +122,7 @@ export const configs = Object.freeze([
             column(amountCell('Bid', 'tick1_bid'), { field: 'tick1_bid', format: 'amount', numeric: true }),
             column(amountCell('24h Volume', 'tick2_24hr_volume'), { field: 'tick2_24hr_volume', format: 'amount', numeric: true }),
             column(amountCell('24h Change', 'tick1_24hr_change'), { field: 'tick1_24hr_change', format: 'amount', numeric: true }),
-            Object.freeze({ label: 'View', field: marketName, format: () => 'View', link: marketLink }),
+            Object.freeze({ label: 'Market', field: marketName, link: marketLink }),
         ),
     }),
     Object.freeze({
@@ -144,21 +138,12 @@ export const configs = Object.freeze([
                 field: assetField('give_tick', 'give_coin'),
                 link: assetLink('give_tick'),
             }),
-            column(amountCell('Give Amount', 'give_amount'), {
-                field: amountOrOwnership('give_amount', 'give_ownership'),
-                format: formatAmountOrOwnership,
-                numeric: true,
-            }),
+            amountOrOwnershipColumn('Give Amount', 'give_amount', 'give_ownership'),
             column(tokenCell('Get Token', 'get_tick', 'get_coin'), {
                 field: assetField('get_tick', 'get_coin'),
                 link: assetLink('get_tick'),
             }),
-            column(amountCell('Get Amount', 'get_amount'), {
-                field: amountOrOwnership('get_amount', 'get_ownership'),
-                format: formatAmountOrOwnership,
-                numeric: true,
-            }),
-            actionViewColumn(),
+            amountOrOwnershipColumn('Get Amount', 'get_amount', 'get_ownership'),
         ),
     }),
     Object.freeze({
@@ -174,23 +159,14 @@ export const configs = Object.freeze([
                 field: matchOrderField('give_coin', 'give_action_index'),
                 link: matchOrderLink('give_coin', 'give_action_index'),
             }),
-            column(amountCell('Give Amount', 'give_amount'), {
-                field: amountOrOwnership('give_amount', 'give_ownership'),
-                format: formatAmountOrOwnership,
-                numeric: true,
-            }),
+            amountOrOwnershipColumn('Give Amount', 'give_amount', 'give_ownership'),
             Object.freeze({
                 label: 'Get Order',
                 field: matchOrderField('get_coin', 'get_action_index'),
                 link: matchOrderLink('get_coin', 'get_action_index'),
             }),
-            column(amountCell('Get Amount', 'get_amount'), {
-                field: amountOrOwnership('get_amount', 'get_ownership'),
-                format: formatAmountOrOwnership,
-                numeric: true,
-            }),
+            amountOrOwnershipColumn('Get Amount', 'get_amount', 'get_ownership'),
             column(textCell('Settlement', 'settlement_type')),
-            actionViewColumn(),
         ),
     }),
     Object.freeze({
@@ -203,7 +179,6 @@ export const configs = Object.freeze([
             TIME,
             SOURCE,
             actionLinkColumn('Order', 'order_action_index'),
-            actionViewColumn(),
         ),
     }),
     Object.freeze({
@@ -217,7 +192,6 @@ export const configs = Object.freeze([
             SOURCE,
             actionLinkColumn('Order', 'order_action_index'),
             column(textCell('Memo', 'memo')),
-            actionViewColumn(),
         ),
     }),
     Object.freeze({
@@ -234,7 +208,6 @@ export const configs = Object.freeze([
             column(textCell('Allow List', 'allow_list')),
             column(textCell('Block List', 'block_list')),
             column(textCell('Memo', 'memo')),
-            actionViewColumn(),
         ),
     }),
 ]);

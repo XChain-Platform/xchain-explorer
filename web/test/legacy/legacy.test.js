@@ -29,6 +29,7 @@ const baseContext = {
     rememberedNetwork: 'mainnet',
     defaultNetwork: 'testnet',
     coinNetwork: (code) => COIN_NETWORKS[code] ?? null,
+    listConfig: (path) => (['sends', 'cross_chain_matches'].includes(path) ? { path } : null),
 };
 
 function resolve(pathname, options = {}) {
@@ -128,6 +129,33 @@ describe('resolveLocation', () => {
         expect(resolve('/TBTC/transaction/abc')).toEqual({
             kind: 'redirect',
             to: '/TBTC/tx/abc',
+        });
+    });
+
+    it.each(['sends', 'cross_chain_matches'])('resolves the registered %s list', (path) => {
+        expect(resolve(`/TBTC/${path}`)).toEqual({
+            kind: 'page',
+            page: 'list',
+            coin: 'TBTC',
+            network: 'testnet',
+            path,
+        });
+    });
+
+    it('resolves the production History list without an injected registry', () => {
+        expect(resolve('/TBTC/history', { ctx: { listConfig: undefined } })).toEqual({
+            kind: 'page',
+            page: 'list',
+            coin: 'TBTC',
+            network: 'testnet',
+            path: 'history',
+        });
+    });
+
+    it('leaves an unregistered list on the old Explorer', () => {
+        expect(resolve('/TBTC/not_registered')).toEqual({
+            kind: 'legacy',
+            href: 'https://explorer.xchain.io/TBTC/not_registered',
         });
     });
 

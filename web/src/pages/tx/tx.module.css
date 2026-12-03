@@ -14,6 +14,10 @@
     overflow-wrap: anywhere;
 }
 
+.txIdentity h1 {
+    font-family: inherit;
+}
+
 .art svg {
     width: 42%;
     height: 42%;

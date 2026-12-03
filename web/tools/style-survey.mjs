@@ -232,6 +232,13 @@ async function runSurvey(inputs) {
                     try {
                         const page = await context.newPage();
                         await page.goto(url, { waitUntil: 'load' });
+                        if (url.startsWith('http://') || url.startsWith('https://')) {
+                            await page.waitForSelector(
+                                'main [class*="_card_"], main [class*="_panel_"], main table',
+                                { timeout: 60_000 },
+                            );
+                            await page.waitForTimeout(1_500);
+                        }
                         await page.evaluate(() => new Promise((done) => {
                             requestAnimationFrame(() => requestAnimationFrame(done));
                         }));

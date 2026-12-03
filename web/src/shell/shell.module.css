@@ -115,10 +115,6 @@
     stroke-linecap: round;
 }
 
-.homeSearch {
-    visibility: hidden;
-}
-
 .settingsSlot {
     margin-left: auto;
     flex: none;
@@ -313,10 +309,6 @@
 
     .searchIcon {
         pointer-events: none;
-    }
-
-    .homeSearch {
-        visibility: visible;
     }
 
     .settingsSlot {

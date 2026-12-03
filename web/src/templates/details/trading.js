@@ -1,0 +1,277 @@
+// Copyright © 2025-2026 Dankest, LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+    ChartCandlestick,
+    ChartNoAxesCombined,
+    Droplets,
+    ListOrdered,
+    Store,
+    Users,
+} from 'lucide-react';
+
+import {
+    addressCell,
+    amountCell,
+    blockCell,
+    numberCell,
+    textCell,
+    timeCell,
+    tokenCell,
+} from '../../lists/cells.jsx';
+import { amt, int } from '../../parts/format.js';
+
+const DASH = '–';
+
+function columns(...definitions) {
+    return Object.freeze(definitions.map(Object.freeze));
+}
+
+function value(value, format = String) {
+    return value === null || value === undefined || value === '' ? DASH : format(value);
+}
+
+function assetAmount(amount, tick, coin) {
+    const asset = tick ?? coin;
+    const quantity = value(amount, amt);
+    return asset ? `${quantity} ${asset}` : quantity;
+}
+
+function percent(valueToFormat) {
+    return valueToFormat === null || valueToFormat === undefined || valueToFormat === ''
+        ? DASH
+        : `${amt(valueToFormat, 4)}%`;
+}
+
+function marketParams(query) {
+    const [tick1, tick2] = String(query ?? '').split('/');
+    return { TICK1: tick1, TICK2: tick2 };
+}
+
+function marketHeader(market) {
+    return {
+        icon: ChartCandlestick,
+        title: `${value(market.tick1)} / ${value(market.tick2)} Market`,
+        sub: 'Market',
+        left: [
+            { label: 'Last Price', value: value(market.tick1_price, amt) },
+            { label: '24h High', value: value(market.tick1_24hr_high, amt) },
+            { label: '24h Low', value: value(market.tick1_24hr_low, amt) },
+        ],
+        right: [
+            { label: '24h Price', value: value(market.tick1_24hr_price, amt) },
+            { label: '24h Change', value: value(market.tick1_24hr_change, amt) },
+            { label: '24h Volume', value: value(market.tick1_24hr_volume, amt) },
+        ],
+    };
+}
+
+function marketHistoryRows(rows) {
+    return rows.map((row) => {
+        const amount = row.amount ?? row.give_amount;
+        const total = row.total ?? row.get_amount;
+        const ratio = Number(total) / Number(amount);
+        return {
+            ...row,
+            type: row.type ?? 'Trade',
+            price: row.price ?? (Number.isFinite(ratio) ? String(ratio) : null),
+            amount,
+            total,
+        };
+    });
+}
+
+function dispenserHeader(dispenser) {
+    const state = dispenser.state ?? {};
+    return {
+        icon: Store,
+        title: `Dispenser #${value(dispenser.action_index, int)}`,
+        sub: value(dispenser.action),
+        left: [
+            { label: 'Status', value: value(state.status ?? dispenser.status) },
+            { label: 'Owner', value: value(dispenser.source) },
+            { label: 'Pay-to address', value: value(dispenser.get_address) },
+        ],
+        right: [
+            {
+                label: 'Selling',
+                value: assetAmount(dispenser.give_amount, dispenser.give_tick, dispenser.give_coin),
+            },
+            {
+                label: 'Price per fill',
+                value: assetAmount(dispenser.get_amount, dispenser.get_tick, dispenser.get_coin),
+            },
+            {
+                label: 'Left in escrow',
+                value: assetAmount(
+                    state.give_remaining ?? dispenser.give_remaining,
+                    dispenser.give_tick,
+                    dispenser.give_coin,
+                ),
+            },
+        ],
+    };
+}
+
+function earnedFees(fees) {
+    if (!Array.isArray(fees) || fees.length === 0) return 'None yet';
+    return fees.map((fee) => assetAmount(fee.amount, fee.tick)).join(', ');
+}
+
+function publishedPairs(price) {
+    if (price === null) return 'Unavailable on this node';
+    const pairs = Array.isArray(price?.pairs) ? price.pairs : [];
+    if (pairs.length === 0) return 'None';
+    return pairs.map((pair) => `${pair.coin}/${pair.tick}/${pair.fiat}`).join(', ');
+}
+
+function oracleHeader(oracle) {
+    const counts = oracle.counts ?? {};
+    return {
+        icon: ChartNoAxesCombined,
+        title: `Oracle ${value(oracle.address)}`,
+        sub: 'Per-address record with no bonding',
+        left: [
+            { label: 'Markets Created', value: value(oracle.total_feeds, int) },
+            { label: 'Still Active', value: value(oracle.active_feeds, int) },
+            { label: 'Fees Earned', value: earnedFees(oracle.fees_earned) },
+        ],
+        right: [
+            { label: 'Resolved', value: value(counts.resolved, int) },
+            { label: 'Cancelled', value: value(counts.cancelled, int) },
+            { label: 'Pairs Published', value: publishedPairs(oracle.price) },
+        ],
+    };
+}
+
+function richListHeader(list) {
+    return {
+        icon: Users,
+        title: `${value(list.tick)} Rich List`,
+        sub: 'Supply and largest holders',
+        left: [
+            { label: 'Circulating supply', value: value(list.supply, amt) },
+            { label: 'Maximum supply', value: value(list.max_supply, amt) },
+            { label: 'Holders', value: value(list.holder_count, int) },
+        ],
+        right: [
+            { label: 'Largest holder', value: percent(list.top_holder_percent) },
+            { label: 'Top 10 holders', value: percent(list.top_ten_percent) },
+            { label: 'Ranked holders', value: value(list.ranked_count, int) },
+        ],
+    };
+}
+
+function rankedHolders(rows) {
+    return rows.map((row, index) => ({ ...row, rank: row.rank ?? index + 1 }));
+}
+
+export const configs = Object.freeze([
+    Object.freeze({
+        type: 'market',
+        endpoint: 'market',
+        params: marketParams,
+        header: marketHeader,
+        tabs: Object.freeze([
+            Object.freeze({
+                key: 'history',
+                label: 'History',
+                icon: ListOrdered,
+                endpoint: 'tokenOrderMatches',
+                params: ({ COIN, TICK1 }) => ({ COIN, QUERY: TICK1 }),
+                mapRows: marketHistoryRows,
+                columns: columns(
+                    numberCell('#', 'action_index'),
+                    blockCell('Block'),
+                    timeCell('Time'),
+                    textCell('Type', 'type'),
+                    amountCell('Price', 'price'),
+                    amountCell('Amount', 'amount'),
+                    amountCell('Total', 'total'),
+                ),
+            }),
+        ]),
+    }),
+    Object.freeze({
+        type: 'dispenser',
+        endpoint: 'dispenser',
+        params: (query) => ({ QUERY: query }),
+        header: dispenserHeader,
+        tabs: Object.freeze([
+            Object.freeze({
+                key: 'dispenses',
+                label: 'Dispenses',
+                icon: Droplets,
+                endpoint: 'dispenses',
+                columns: columns(
+                    numberCell('#', 'action_index'),
+                    blockCell('Block'),
+                    timeCell('Time'),
+                    addressCell('Destination', 'destination'),
+                    amountCell('Dispensed', 'give_amount'),
+                    amountCell('Paid', 'get_amount'),
+                ),
+            }),
+        ]),
+    }),
+    Object.freeze({
+        type: 'oracle',
+        endpoint: 'oracle',
+        params: (query) => ({ QUERY: query }),
+        header: oracleHeader,
+        tabs: Object.freeze([
+            Object.freeze({
+                key: 'oracle_prices',
+                label: 'Price Publishes',
+                icon: ChartNoAxesCombined,
+                endpoint: 'oraclePrices',
+                columns: columns(
+                    numberCell('#', 'id'),
+                    timeCell('Time', 'block_time'),
+                    textCell('Chain', 'source_chain'),
+                    addressCell('Source', 'source_address'),
+                    tokenCell('Token', 'tick'),
+                    textCell('Fiat', 'fiat'),
+                    amountCell('Value', 'value'),
+                ),
+            }),
+            Object.freeze({
+                key: 'bet_feeds',
+                label: 'Markets',
+                icon: ChartCandlestick,
+                endpoint: 'betFeeds',
+                columns: columns(
+                    numberCell('#', 'action_index'),
+                    blockCell('Block'),
+                    timeCell('Time'),
+                    addressCell('Oracle', 'source'),
+                    tokenCell('Token', 'tick'),
+                    textCell('Market', 'label'),
+                    textCell('Status', 'feed_status'),
+                    timeCell('Closes', 'deadline'),
+                ),
+            }),
+        ]),
+    }),
+    Object.freeze({
+        type: 'rich_list',
+        endpoint: 'richList',
+        params: (query) => ({ QUERY: query }),
+        header: richListHeader,
+        tabs: Object.freeze([
+            Object.freeze({
+                key: 'holders',
+                label: 'Largest Holders',
+                icon: Users,
+                endpoint: 'tokenHolders',
+                mapRows: rankedHolders,
+                columns: columns(
+                    numberCell('#', 'rank'),
+                    addressCell('Address', 'address'),
+                    amountCell('Balance', 'amount'),
+                    textCell('Share', 'percent'),
+                ),
+            }),
+        ]),
+    }),
+]);

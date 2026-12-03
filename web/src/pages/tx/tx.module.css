@@ -1,21 +1,10 @@
 .main {
     display: grid;
-    gap: var(--xc-space-2);
     width: 100%;
     min-width: 0;
 }
 
-.headerCard {
-    display: grid;
-    gap: var(--xc-space-3);
-}
-
-.headerCard header {
-    margin: 0;
-}
-
 .hash,
-.mono,
 .technical dd {
     font-family: var(--xc-font-mono);
     font-size: var(--xc-text-sm);
@@ -25,15 +14,10 @@
     overflow-wrap: anywhere;
 }
 
-.summary {
-    margin: 0;
-    overflow-wrap: anywhere;
-    color: var(--xc-text);
-    font-size: var(--xc-text-md);
-}
-
-.summary strong {
-    font-weight: 700;
+.art svg {
+    width: 42%;
+    height: 42%;
+    stroke-width: 1.5;
 }
 
 .address {
@@ -46,22 +30,6 @@
     color: var(--xc-text-muted);
 }
 
-.detailGrid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--xc-space-2);
-}
-
 .actionsTable {
     min-width: 680px;
-}
-
-@media (max-width: 720px) {
-    .summary {
-        font-size: var(--xc-text-sm);
-    }
-
-    .detailGrid {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }

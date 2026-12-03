@@ -28,6 +28,7 @@ const tx = {
   tx_hash: '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9',
   block_index: '163736',
   timestamp: '1795834344',
+  network_fee: 1234,
   source,
   tx_index: '427',
   tx_data: ['EXECUTE', '0', '563', 'withdraw', 'DOGE.BRIDGEQA'].join('|'),
@@ -81,24 +82,32 @@ describe('transaction card rows', () => {
     const rows = overviewRows(tx, primary);
 
     expect(rows.map(row => row.label)).toEqual([
-      'Transaction hash',
       'Status',
       'Block',
       'Time',
       'Source',
       'Actions',
-      'Fee',
+      'Protocol fee',
+      'Network fee',
       'Gas used',
     ]);
-    expect(rows.at(-2)?.value).toEqual({ amount: '0.01399', tick: 'XCHAIN' });
+    expect(rows.at(-3)?.value).toEqual({ amount: '0.01399', tick: 'XCHAIN' });
+    expect(rows.at(-2)?.value).toBe(1234);
     expect(rows.at(-1)?.value).toEqual({ used: '1399', limit: '1000000' });
   });
 
   it('leaves unavailable Overview values out', () => {
     const rows = overviewRows(tx);
 
-    expect(rows.map(row => row.label)).not.toContain('Fee');
+    expect(rows.map(row => row.label)).not.toContain('Protocol fee');
     expect(rows.map(row => row.label)).not.toContain('Gas used');
+  });
+
+  it('only includes numeric Network fee values', () => {
+    expect(overviewRows({ ...tx, network_fee: '1234' }, primary)
+      .map(row => row.label)).not.toContain('Network fee');
+    expect(overviewRows({ ...tx, network_fee: null }, primary)
+      .map(row => row.label)).not.toContain('Network fee');
   });
 
   it('builds Technical data rows in body order', () => {

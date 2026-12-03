@@ -9,30 +9,39 @@
 // contact legal@dankest.llc.
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ArrowRightLeft, ChevronRight, Cpu, List } from 'lucide-react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
 import { actionDetails } from '../../actions/details/index.js';
 import { apiClient } from '../../api/client.js';
+import { baseOf } from '../../api/networks.js';
 import { listPageSize, pagerState } from '../../lists/listPaging.js';
 import { PagingBar } from '../../lists/PagingBar.jsx';
+import listStyles from '../../lists/listTab.module.css';
 import { Amount } from '../../money/Amount.jsx';
 import { Card } from '../../parts/Card.jsx';
 import { ChainChip } from '../../parts/ChainChip.jsx';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
+import { Panel } from '../../parts/Panel.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
+import { TabBar } from '../../parts/TabBar.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, date, int } from '../../parts/format.js';
+import entityStyles from '../../parts/entityHeader.module.css';
 import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
 import { getPreference } from '../../shell/preferences.js';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import addressStyles from '../address/address.module.css';
 import { loadTransaction } from './loadTransaction.js';
-import { sentenceParts } from './sentence.js';
 import { actionRows, overviewRows, technicalRows } from './txCards.js';
 import styles from './tx.module.css';
+
+const TABS = Object.freeze([
+    { key: 'actions', label: 'Actions', icon: List },
+    { key: 'technical', label: 'Technical data', icon: Cpu },
+]);
 
 function label(value) {
     const text = String(value ?? '');
@@ -57,62 +66,14 @@ function AddressLink({ coin, value }) {
     );
 }
 
-function emittedSends(tx, primary) {
-    const indexes = new Set((primary?.emissions ?? []).map((item) => String(item.action_index)));
-    return (tx?.actions ?? [])
-        .filter((item) => indexes.has(String(item.action_index)) && item.action === 'SEND')
-        .map((item) => item.details)
-        .filter(Boolean);
-}
-
-function sentenceSubject(tx, primary) {
-    return {
-        ...primary,
-        source: primary?.source ?? tx?.source,
-        method: primary?.method ?? primary?.method_name,
-        contractName: primary?.contractName ?? primary?.contract_meta_name,
-        contractVersion: primary?.contractVersion ?? primary?.contract_meta_version,
-        sends: primary?.sends ?? emittedSends(tx, primary),
-    };
-}
-
-function SummarySentence({ coin, tx, primary }) {
-    const parts = sentenceParts(sentenceSubject(tx, primary));
-    return (
-        <p className={styles.summary}>
-            {parts.map((part, index) => {
-                if (part.kind === 'address') {
-                    return <AddressLink coin={coin} value={part.value} key={index} />;
-                }
-                if (part.kind === 'strong') return <strong key={index}>{part.value}</strong>;
-                if (part.kind === 'amount') {
-                    return <strong key={index}>{amt(part.amount)} {part.tick}</strong>;
-                }
-                return <span key={index}>{part.value}</span>;
-            })}
-        </p>
-    );
-}
-
 function RowValue({ coin, network, now, row }) {
-    if (row.kind === 'hash') {
-        return (
-            <a
-                className={styles.mono}
-                href={`/${coin}/tx/${row.value}`}
-                title={String(row.value)}
-                style={{ display: 'block', minWidth: 0 }}
-            >
-                <AddressText address={String(row.value)} />
-            </a>
-        );
-    }
     if (row.kind === 'status') return <StatusTag value={row.value} />;
     if (row.kind === 'time') {
         return <>{date(row.value)} <span className={styles.muted}>({ago(row.value, now)})</span></>;
     }
     if (row.kind === 'address') return <AddressLink coin={coin} value={row.value} />;
     if (row.kind === 'fee') return <>{amt(row.value.amount)} {row.value.tick}</>;
+    if (row.kind === 'networkFee') return <>{amt(row.value / 1e8)} {baseOf(coin)}</>;
     if (row.kind === 'gas') return <>{int(row.value.used)} of {int(row.value.limit)}</>;
     if (row.kind === 'int') {
         if (row.label === 'Block') {
@@ -133,21 +94,44 @@ function RowValue({ coin, network, now, row }) {
     return String(row.value ?? '');
 }
 
-function DetailCards({ coin, network, now, primary, tx }) {
+function renderedRows(rows, coin, network, now) {
     const context = { coin, network, now };
-    const toRows = (rows) => rows.map((row) => ({
+    return rows.map((row) => ({
         label: row.label,
         value: <RowValue {...context} row={row} />,
     }));
+}
+
+function TransactionHeader({ coin, network, now, primary, tx, confirmations }) {
+    const rows = overviewRows(tx, primary);
+    const leftLabels = new Set(['Status', 'Block', 'Time', 'Source']);
+    const left = rows.filter((row) => leftLabels.has(row.label));
+    const right = rows.filter((row) => !leftLabels.has(row.label));
+    const tags = [
+        <ChainChip descriptor={chainDescriptor(coin)} key="chain" />,
+        <StatusTag value={primary.status} key="status" />,
+        <Tag key="confirmations">{int(confirmations)} confirmations</Tag>,
+    ];
     return (
-        <div className={styles.detailGrid}>
-            <Card title="Overview">
-                <SheetRows rows={toRows(overviewRows(tx, primary))} />
-            </Card>
-            <Card title="Technical data" className={styles.technical}>
-                <SheetRows rows={toRows(technicalRows(tx, primary))} />
-            </Card>
-        </div>
+        <Card className={entityStyles.card}>
+            <div className={entityStyles.shell}>
+                <div className={`${entityStyles.art} ${styles.art}`} role="img" aria-label="Transaction">
+                    <ArrowRightLeft aria-hidden="true" />
+                </div>
+                <div className={entityStyles.main}>
+                    <HeaderLine
+                        title="Transaction"
+                        tags={tags}
+                        sub={<span className={styles.hash}>{tx.tx_hash}</span>}
+                        className={entityStyles.identity}
+                    />
+                    <div className={entityStyles.sheet}>
+                        <SheetRows rows={renderedRows(left, coin, network, now)} />
+                        <SheetRows rows={renderedRows(right, coin, network, now)} />
+                    </div>
+                </div>
+            </div>
+        </Card>
     );
 }
 
@@ -164,7 +148,7 @@ function actionHref(coin, index) {
     return `/${coin}/action/${encodeURIComponent(index)}`;
 }
 
-function ActionsCard({ coin, primary, tx }) {
+function ActionsPanel({ coin, primary, tx }) {
     const rows = actionRows(tx, primary);
     const [page, setPage] = useState(1);
     const cardTop = useRef(null);
@@ -205,39 +189,63 @@ function ActionsCard({ coin, primary, tx }) {
         },
     ];
     return (
-        <Card title="Actions">
-            <span ref={cardTop} aria-hidden="true" />
+        <Panel id="tx-panel" labelledBy="tx-tabs" className={listStyles.listPanel}>
+            <span ref={cardTop} className={listStyles.panelTop} aria-hidden="true" />
             <PagingBar state={state} total={rows.length} onPage={setPage} />
-            <DataTable
-                className={styles.actionsTable}
-                columns={columns}
-                rows={rows.slice((state.page - 1) * size, state.page * size)}
-                rowKey="index"
-            />
+            <div className={listStyles.tableWrapper}>
+                <DataTable
+                    className={styles.actionsTable}
+                    columns={columns}
+                    rows={rows.slice((state.page - 1) * size, state.page * size)}
+                    rowKey="index"
+                />
+            </div>
             <PagingBar state={state} total={rows.length} onPage={selectBottomPage} />
-        </Card>
+        </Panel>
+    );
+}
+
+function TechnicalPanel({ coin, network, now, primary, tx }) {
+    return (
+        <Panel id="tx-panel" labelledBy="tx-tabs" className={styles.technical}>
+            <SheetRows rows={renderedRows(technicalRows(tx, primary), coin, network, now)} />
+        </Panel>
+    );
+}
+
+function TransactionTabs({ coin, network, now, primary, tx }) {
+    const [selected, setSelected] = useState('actions');
+    const counts = { actions: tx.actions?.length ?? 0 };
+    return (
+        <>
+            <TabBar
+                id="tx-tabs"
+                panelId="tx-panel"
+                items={TABS}
+                value={selected}
+                onChange={setSelected}
+                counts={counts}
+            />
+            {selected === 'actions'
+                ? <ActionsPanel coin={coin} primary={primary} tx={tx} />
+                : <TechnicalPanel coin={coin} network={network} now={now} primary={primary} tx={tx} />}
+        </>
     );
 }
 
 function TransactionContent({ coin, data, now }) {
     const { confirmations, network, primary, tx } = data;
-    const tags = [
-        <ChainChip descriptor={chainDescriptor(coin)} key="chain" />,
-        <StatusTag value={primary.status} key="status" />,
-        <Tag key="confirmations">{int(confirmations)} confirmations</Tag>,
-    ];
     return (
         <>
-            <Card className={styles.headerCard}>
-                <HeaderLine
-                    title="Transaction"
-                    tags={tags}
-                    sub={<span className={styles.hash}>{tx.tx_hash}</span>}
-                />
-                <SummarySentence coin={coin} tx={tx} primary={primary} />
-            </Card>
-            <DetailCards coin={coin} network={network} now={now} primary={primary} tx={tx} />
-            <ActionsCard coin={coin} primary={primary} tx={tx} />
+            <TransactionHeader
+                coin={coin}
+                network={network}
+                now={now}
+                primary={primary}
+                tx={tx}
+                confirmations={confirmations}
+            />
+            <TransactionTabs coin={coin} network={network} now={now} primary={primary} tx={tx} />
         </>
     );
 }

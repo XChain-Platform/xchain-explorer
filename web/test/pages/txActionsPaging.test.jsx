@@ -46,7 +46,7 @@ function transactionData(count) {
 }
 
 function actionsTable() {
-    return screen.getByRole('heading', { name: 'Actions' }).parentElement.querySelector('table');
+    return screen.getByRole('tabpanel').querySelector('table');
 }
 
 function actionRows() {

@@ -114,12 +114,12 @@ describe('trading detail configs', () => {
     it('declares every assigned detail type and parses the market pair', () => {
         expect(configs.map(({ type, endpoint }) => ({ type, endpoint }))).toEqual([
             { type: 'market', endpoint: 'market' },
-            { type: 'dispenser', endpoint: 'dispenser' },
+            { type: 'dispenser', endpoint: 'action' },
             { type: 'oracle', endpoint: 'oracle' },
             { type: 'rich_list', endpoint: 'richList' },
         ]);
         expect(configs[0].params('XCHAIN/BTC')).toEqual({ TICK1: 'XCHAIN', TICK2: 'BTC' });
-        expect(configs[1].endpoint).toBe('dispenser');
+        expect(configs[1].endpoint).toBe('action');
     });
 
     it.each(configs)('renders $type header and first tab against its schemas', async (pageConfig) => {

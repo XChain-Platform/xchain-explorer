@@ -196,7 +196,7 @@ export const configs = Object.freeze([
     }),
     Object.freeze({
         type: 'dispenser',
-        endpoint: 'dispenser',
+        endpoint: 'action',
         params: (query) => ({ QUERY: query }),
         header: dispenserHeader,
         tabs: Object.freeze([

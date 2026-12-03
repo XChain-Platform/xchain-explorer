@@ -99,7 +99,7 @@ export function ListTab({
     };
 
     return (
-        <Panel id={id} labelledBy={labelledBy}>
+        <Panel id={id} labelledBy={labelledBy} className={styles.listPanel}>
             <span ref={panelTop} className={styles.panelTop} aria-hidden="true" />
             {error ? <p role="alert">This list could not be loaded.</p> : null}
             {loading && !result ? <p role="status">Loading {label.toLowerCase()}...</p> : null}

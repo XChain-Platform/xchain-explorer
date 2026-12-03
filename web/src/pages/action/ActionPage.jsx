@@ -29,6 +29,8 @@ import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 import { StatusMessage } from '@xchain-wallet/core/ui/StatusMessage.jsx';
 import { apiClient } from '../../api/client.js';
+import { addressHref } from '../../lists/addressHref.js';
+import cellStyles from '../../lists/cells.module.css';
 import { Card } from '../../parts/Card.jsx';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
@@ -77,11 +79,11 @@ function AddressLink({ coin, value }) {
     return (
         <a
             className={styles.address}
-            href={`/${coin}/address/${encodeURIComponent(value)}`}
+            href={addressHref(String(value), coin)}
             title={String(value)}
             style={{ display: 'block', minWidth: 0 }}
         >
-            <AddressText address={String(value)} />
+            <AddressText address={String(value)} className={cellStyles.linkedAddress} />
         </a>
     );
 }

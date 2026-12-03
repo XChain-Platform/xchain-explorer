@@ -331,12 +331,14 @@
     font-size: var(--xc-text-lg);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1023px) {
     .phoneMenu {
         order: 4;
         margin-left: 0;
     }
+}
 
+@media (max-width: 720px) {
     .columns {
         columns: 1;
     }

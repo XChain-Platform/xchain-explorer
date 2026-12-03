@@ -19,7 +19,7 @@ const originalMatchMedia = window.matchMedia;
 function stubPhone(matches = true) {
     window.matchMedia = vi.fn(() => ({
         matches,
-        media: '(max-width: 720px)',
+        media: '(max-width: 1023px)',
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
     }));
@@ -52,12 +52,17 @@ describe('phone header fit', () => {
             resolve(process.cwd(), 'web/src/shell/topMenu.module.css'),
             'utf8',
         );
-        const phone = shellCss.match(/@media \(max-width: 720px\) \{([\s\S]*)\}\s*$/)?.[1] || '';
+        const phone = shellCss.match(
+            /@media \(max-width: 1023px\) \{([\s\S]*?)(?=\n@media |\s*$)/,
+        )?.[1] || '';
 
         expect(phone).toMatch(/\.headerInner\s*\{[^}]*flex-wrap:\s*nowrap/s);
         expect(phone).toMatch(/\.search\s*\{[^}]*order:\s*2/s);
         expect(phone).toMatch(/\.settingsSlot\s*\{[^}]*order:\s*3/s);
-        expect(menuCss).toMatch(/\.phoneMenu\s*\{[^}]*order:\s*4/s);
+        const phoneMenu = menuCss.match(
+            /@media \(max-width: 1023px\) \{([\s\S]*?)(?=\n@media |\s*$)/,
+        )?.[1] || '';
+        expect(phoneMenu).toMatch(/\.phoneMenu\s*\{[^}]*order:\s*4/s);
 
         stubPhone();
         render(<Header network="testnet" page="home" />);

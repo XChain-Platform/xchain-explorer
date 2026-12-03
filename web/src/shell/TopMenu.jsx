@@ -17,7 +17,7 @@ import { TASK_MENUS } from './taskMenus.js';
 import styles from './topMenu.module.css';
 import { useDismiss } from './useDismiss.js';
 
-const PHONE_QUERY = '(max-width: 720px)';
+const PHONE_QUERY = '(max-width: 1023px)';
 
 function phoneMedia() {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {

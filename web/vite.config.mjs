@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { releaseFacts } from './tools/releaseFacts.mjs';
 import { buildThemeFiles } from './tools/themeBuild.mjs';
 
 const webDir = dirname(fileURLToPath(import.meta.url));
@@ -34,6 +35,7 @@ const explorerCommit = execFileSync('git', ['rev-parse', 'HEAD'], {
     cwd: explorerDir,
     encoding: 'utf8',
 }).trim();
+const facts = await releaseFacts();
 
 const coinCodes = ['BTC', 'DOGE', 'LTC', 'TBTC', 'TDOGE', 'TLTC', 'RBTC', 'RDOGE', 'RLTC'];
 const proxyTarget = { target: 'https://explorer.xchain.io', changeOrigin: true };
@@ -100,5 +102,6 @@ export default {
     },
     preview: { proxy: previewProxy },
     cacheDir: '.vite',
+    define: { __XCHAIN_RELEASE__: JSON.stringify(facts) },
     build: { outDir: 'dist', emptyOutDir: true },
 };

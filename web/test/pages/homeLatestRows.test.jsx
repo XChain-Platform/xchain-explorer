@@ -115,9 +115,9 @@ describe('home latest rows', () => {
 
         await waitFor(() => {
             expect(limits).toEqual([
-                ['blocks', 25],
-                ['history', 25],
-                ['actions', 25],
+                ['blocks', 10],
+                ['history', 10],
+                ['actions', 10],
             ]);
         });
         limits.length = 0;

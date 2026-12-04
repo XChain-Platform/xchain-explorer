@@ -15,13 +15,19 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Footer } from '../../src/shell/Footer.jsx';
+import { listConfig } from '../../src/templates/listRegistry.js';
+
+function listHref(network, coin, path) {
+    const root = listConfig(path)?.multiChain === true ? network : coin;
+    return `/${root}/${path}`;
+}
 
 const EXPLORER_LINKS = [
     ['Home', '/testnet'],
-    ['Tokens', '/TBTC/tokens'],
-    ['Actions', '/TBTC/actions'],
-    ['Markets', '/TBTC/markets'],
-    ['Validators', '/TBTC/validators'],
+    ['Tokens', listHref('testnet', 'TBTC', 'tokens')],
+    ['Actions', listHref('testnet', 'TBTC', 'actions')],
+    ['Markets', listHref('testnet', 'TBTC', 'markets')],
+    ['Validators', listHref('testnet', 'TBTC', 'validators')],
     ['API', '/api'],
     ['About', '/about'],
 ];

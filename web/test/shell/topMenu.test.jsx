@@ -18,6 +18,7 @@ import { menuLinks } from '../../src/shell/menuLinks.js';
 import { TASK_MENUS } from '../../src/shell/taskMenus.js';
 import { TopMenu } from '../../src/shell/TopMenu.jsx';
 import styles from '../../src/shell/topMenu.module.css';
+import { listConfig } from '../../src/templates/listRegistry.js';
 
 const templatePath = resolve(process.cwd(), 'src/content/components/nav/template.html');
 const template = readFileSync(templatePath, 'utf8');
@@ -25,6 +26,11 @@ const originalMatchMedia = window.matchMedia;
 
 function label(text) {
     return text.replaceAll('&amp;', '&').trim();
+}
+
+function listHref(network, coin, path) {
+    const root = listConfig(path)?.multiChain === true ? network : coin;
+    return `/${root}/${path}`;
 }
 
 function item(anchor) {
@@ -126,7 +132,7 @@ describe('top menu', () => {
             .getAttribute('aria-controls');
         const panel = within(document.getElementById(menuId));
         expect(panel.getByRole('link', { name: 'History' }).getAttribute('href')).toBe(
-            '/TDOGE/history',
+            listHref('testnet', 'TDOGE', 'history'),
         );
         panel.getAllByRole('link').forEach((link) => {
             expect(link.querySelector('svg'), link.textContent).toBeTruthy();
@@ -138,7 +144,7 @@ describe('top menu', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Blockchain' }));
         expect(screen.getByRole('link', { name: 'History' }).getAttribute('href')).toBe(
-            '/RBTC/history',
+            listHref('regtest', 'RBTC', 'history'),
         );
     });
 

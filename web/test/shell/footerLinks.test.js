@@ -18,8 +18,14 @@ import {
     footerColumns,
     SOCIAL_LINKS,
 } from '../../src/shell/footerLinks.js';
+import { listConfig } from '../../src/templates/listRegistry.js';
 
 const LEGACY_BASE = 'https://old.example/';
+
+function listHref(network, coin, path) {
+    const root = listConfig(path)?.multiChain === true ? network : coin;
+    return `/${root}/${path}`;
+}
 
 describe('footer links', () => {
     it('builds the footer columns in design order', () => {
@@ -34,10 +40,10 @@ describe('footer links', () => {
             .toEqual([
                 [
                     ['Home', '/testnet'],
-                    ['Tokens', '/TBTC/tokens'],
-                    ['Actions', '/TBTC/actions'],
-                    ['Markets', '/TBTC/markets'],
-                    ['Validators', '/TBTC/validators'],
+                    ['Tokens', listHref('testnet', 'TBTC', 'tokens')],
+                    ['Actions', listHref('testnet', 'TBTC', 'actions')],
+                    ['Markets', listHref('testnet', 'TBTC', 'markets')],
+                    ['Validators', listHref('testnet', 'TBTC', 'validators')],
                     ['API', '/api'],
                     ['About', '/about'],
                 ],

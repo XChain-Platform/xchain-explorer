@@ -89,7 +89,7 @@ describe('Router', () => {
     });
 
     it('does not expose an unflagged list at a network route', () => {
-        open('/testnet/collectibles');
+        open('/testnet/validators');
         expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
     });
 

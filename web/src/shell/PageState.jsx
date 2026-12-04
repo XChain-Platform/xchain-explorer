@@ -13,6 +13,7 @@ import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 import { StatusMessage } from '@xchain-wallet/core/ui/StatusMessage.jsx';
 import bootLogo from '@xchain-wallet/core/branding/images/xchain-boot-logo-228.png';
 import { HeaderLine } from '../parts/HeaderLine.jsx';
+import { NotFoundActions } from './NotFound.jsx';
 import styles from './shell.module.css';
 
 function errorStatus(value) {
@@ -124,6 +125,7 @@ export function PageState({
                     actionLabel={onRetry ? 'Try again' : undefined}
                     onAction={onRetry}
                 />
+                <NotFoundActions />
             </>
         );
     }

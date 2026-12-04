@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NotFound } from '../../src/shell/NotFound.jsx';
 import { PageState } from '../../src/shell/PageState.jsx';
+import { Search } from '../../src/shell/Search.jsx';
 import { DetailPage } from '../../src/templates/DetailPage.jsx';
 
 afterEach(cleanup);
@@ -26,15 +27,33 @@ const detailConfig = {
 };
 
 describe('page state headers', () => {
-    it('renders the not-found state with one page header inside main', () => {
+    it('renders the not-found state with one page header and the shared actions', () => {
+        const notFound = render(<NotFound />);
+        const expectedHrefs = {
+            home: screen.getByRole('link', { name: 'Go to the home page' }).getAttribute('href'),
+            search: screen.getByRole('link', { name: 'Search the explorer' }).getAttribute('href'),
+        };
+        notFound.unmount();
+
         const { container } = render(
             <main>
+                <Search network="testnet" navigate={() => {}} />
                 <PageState notFound />
             </main>,
         );
 
         expectPageHeader(container, 'Page not found');
         expect(screen.getByText('The requested record does not exist on this chain.')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Go to the home page' }).getAttribute('href'))
+            .toBe(expectedHrefs.home);
+        expect(screen.getByRole('link', { name: 'Search the explorer' }).getAttribute('href'))
+            .toBe(expectedHrefs.search);
+
+        fireEvent.click(screen.getByRole('link', { name: 'Search the explorer' }));
+
+        expect(document.activeElement).toBe(
+            screen.getByRole('combobox', { name: 'Search the explorer' }),
+        );
     });
 
     it('renders the error state with one page header inside main and retries', () => {

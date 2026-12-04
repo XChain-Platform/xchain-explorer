@@ -1,7 +1,6 @@
 <!-- Line Chart -->
 <!-- Markup only, deliberately. This fragment is fetched and injected at
-     runtime; an inline script block here would be handed to jQuery.globalEval
-     (window.eval of a string), which a Content-Security-Policy without
-     'unsafe-eval' refuses, losing the chart silently. The drawing code lives
-     in renderMarketChartLine() in src/content/js/xchain.js. -->
+     runtime; jQuery runs any script block it finds in injected markup, so a
+     script here would turn fetched markup into executed code. The drawing
+     code lives in renderMarketChartLine() in src/content/js/xchain.js. -->
 <div id="market-chart-line"></div>

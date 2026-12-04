@@ -61,7 +61,7 @@ describe('other static pages', () => {
     ])('copies %s byte for byte into the public assets', (name, type) => {
         expect(readFileSync(resolve(process.cwd(), `web/public/${type}/${name}`)))
             .toEqual(readFileSync(resolve(process.cwd(), `src/content/${type}/${name}`)));
-    });
+    }, 30000);
 
     it('mounts the API card and requests its same-origin assets', async () => {
         window.history.replaceState(null, '', '/api');

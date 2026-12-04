@@ -9,8 +9,10 @@
 
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 import { StatusMessage } from '@xchain-wallet/core/ui/StatusMessage.jsx';
-import { NotFound } from '../../shell/NotFound.jsx';
-import { PageState } from '../../shell/PageState.jsx';
+import { NotFound, NotFoundActions } from '../../shell/NotFound.jsx';
+import {
+    ChainErrors, LoadingState, PageState, RateLimitCountdown,
+} from '../../shell/PageState.jsx';
 import explorerRules from '../explorerRules.json';
 import {
     Guidance, LiveExample, Markup, Section,

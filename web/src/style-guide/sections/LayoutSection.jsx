@@ -12,6 +12,7 @@ import { useState } from 'react';
 import {
     CircleDollarSign, FileText, LayoutGrid, List, ScrollText, WalletCards,
 } from 'lucide-react';
+import { FittedDetails } from '../../lists/cells.jsx';
 import { Card } from '../../parts/Card.jsx';
 import { MorePanel } from '../../parts/MorePanel.jsx';
 import { Panel } from '../../parts/Panel.jsx';

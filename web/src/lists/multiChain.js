@@ -275,7 +275,15 @@ function multiChainRows(reads) {
         .map(({ row }) => row);
 }
 
-export async function loadMultiChainPage(client, chains, resource, page, size, sortField) {
+export async function loadMultiChainPage(
+    client,
+    chains,
+    resource,
+    page,
+    size,
+    sortField,
+    mapRows,
+) {
     const normalizedPage = normalizedWhole(page, 1);
     const normalizedSize = normalizedWhole(size, homeRowLimit());
     const windowSize = normalizedPage * normalizedSize;
@@ -284,7 +292,12 @@ export async function loadMultiChainPage(client, chains, resource, page, size, s
         const body = await client.read(resource, { COIN: coin }, {
             query: pageQuery(1, windowSize),
         });
-        return { body, coin };
+        const rows = (Array.isArray(body.data) ? body.data : [])
+            .map((row) => ({ ...row, coin }));
+        return {
+            body: { ...body, data: typeof mapRows === 'function' ? mapRows(rows) : rows },
+            coin,
+        };
     }));
     const total = reads.reduce((sum, { body }) => {
         const value = Number(body.total);

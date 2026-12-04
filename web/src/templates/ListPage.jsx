@@ -185,6 +185,7 @@ export function ListPage({
                 page,
                 rowsPerPage,
                 pageConfig.multiChainSort,
+                pageConfig.mapRows,
             )
             : client.read(endpoint, { COIN: coin }, { query: listQuery(page, rowsPerPage) });
         request.then(
@@ -213,7 +214,7 @@ export function ListPage({
     const Icon = pageConfig.icon;
     const total = result?.total ?? 0;
     const pager = pagerState(total, page, rowsPerPage);
-    const mappedRows = pageConfig.mapRows
+    const mappedRows = !multiChain && pageConfig.mapRows
         ? pageConfig.mapRows(result?.rows ?? [])
         : result?.rows ?? [];
     const rows = mappedRows.slice(0, rowsPerPage);

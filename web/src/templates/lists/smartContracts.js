@@ -29,6 +29,7 @@ export const configs = Object.freeze([
     Object.freeze({
         path: 'contracts',
         endpoint: 'contracts',
+        multiChain: true,
         icon: Code2,
         title: 'Contracts',
         columns: columns(
@@ -44,6 +45,7 @@ export const configs = Object.freeze([
     Object.freeze({
         path: 'deploy_chunks',
         endpoint: 'deployChunks',
+        multiChain: true,
         icon: PackageOpen,
         title: 'Deploy Chunks',
         columns: columns(
@@ -58,6 +60,7 @@ export const configs = Object.freeze([
     Object.freeze({
         path: 'executions',
         endpoint: 'executions',
+        multiChain: true,
         icon: Play,
         title: 'Contract Executions',
         columns: columns(
@@ -72,6 +75,7 @@ export const configs = Object.freeze([
     Object.freeze({
         path: 'deposits',
         endpoint: 'deposits',
+        multiChain: true,
         icon: ArrowDownToLine,
         title: 'Contract Deposits',
         columns: columns(
@@ -86,6 +90,7 @@ export const configs = Object.freeze([
     Object.freeze({
         path: 'withdrawals',
         endpoint: 'withdrawals',
+        multiChain: true,
         icon: ArrowUpFromLine,
         title: 'Contract Withdrawals',
         columns: columns(

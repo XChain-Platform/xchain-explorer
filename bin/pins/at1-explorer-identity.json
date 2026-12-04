@@ -12496,6 +12496,10 @@
         "swap action-detail SQL exports exactly the documented statements",
         "swap action-detail SQL limits detail reads but leaves the edits list unlimited"
       ],
+      "f0aa9f9835f29e21": [
+        "explorer request replies respect the backpressure cap for every dispatched action never queues unbounded reply bytes on a socket that stops reading",
+        "explorer request replies respect the backpressure cap for every dispatched action reads a non-empty action table from the production dispatcher"
+      ],
       "f0b26372a9bde02a": [
         "XBRIDGE detail on a replica WITHOUT it (no bridge migration) @regression OMITS every bridge key rather than nulling it",
         "XBRIDGE detail on a replica WITHOUT it (no bridge migration) @regression answers the action instead of failing the page",
@@ -13531,8 +13535,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 581,
-        "titleCount": 8842,
+        "fileCount": 582,
+        "titleCount": 8844,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14104,6 +14108,7 @@
           "test/unit/ws/serialize.test.js": "ddb2427d6ae835b0",
           "test/unit/ws/websocket_requests/catch_up_cursor_hostile.test.js": "b38ff8fd98115d13",
           "test/unit/ws/websocket_requests/missing_action_id_echo.test.js": "6d27a0ab01ec255b",
+          "test/unit/ws/websocket_requests/reply_backpressure_registry.test.js": "f0aa9f9835f29e21",
           "test/unit/ws/websocket_server.test.js": "7825031ee77c4762",
           "test/unit/ws/websocket_shutdown/terminate_lingering_clients.test.js": "3e122db8c612115f",
           "test/unit/ws/websocket_welcome/coin_resolution.test.js": "c86cf01c12b323bd",

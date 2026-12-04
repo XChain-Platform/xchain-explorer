@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -80,12 +80,19 @@ describe('list cells', () => {
         expect(addressLink.getAttribute('title')).toBe(address);
         expect(addressLink.querySelector(`.${cellStyles.linkedAddress}`)).not.toBeNull();
 
-        expect(within(cells[5]).getByRole('link', { name: 'XCHAIN' }).getAttribute('href'))
-            .toBe('/TBTC/token/XCHAIN');
+        const tokenLink = within(cells[5]).getByRole('link', { name: 'XCHAIN' });
+        expect(tokenLink.getAttribute('href')).toBe('/TBTC/token/XCHAIN');
+        const tokenIcon = tokenLink.querySelector('img');
+        expect(tokenIcon).not.toBeNull();
+        expect(tokenIcon.nextSibling.textContent).toBe('XCHAIN');
+        expect(tokenIcon.getAttribute('src')).toBe('/icon/BTC/testnet/XCHAIN.png');
+        fireEvent.error(tokenIcon);
+        expect(tokenIcon.getAttribute('src')).toBe('/icon/default.png');
         expect(cells[6].textContent).toBe('5');
         expect(cells[7].textContent).toBe('1,234');
         expect(cells[8].textContent).toBe('–');
-        expect(cells[9].textContent).toBe('max supply');
+        expect(within(cells[9]).getByLabelText('Max supply locked').classList.contains('lucide-coins'))
+            .toBe(true);
     });
 
     it('links a contract caller to the contract chain on the current network', () => {
@@ -138,5 +145,53 @@ describe('list cells', () => {
         expect(cells[0].textContent).toBe('TBTC');
         expect(cells[0].querySelector('a')).toBeNull();
         for (const cell of cells.slice(1)) expect(cell.textContent).toBe('–');
+    });
+
+    it('renders set lock icons in the canonical order with accessible names', () => {
+        const lockNames = [
+            'Max supply locked',
+            'Mint locked',
+            'Mint supply locked',
+            'Max mint locked',
+            'Description locked',
+            'Sleep locked',
+            'Callback locked',
+        ];
+        const lockClasses = [
+            'lucide-coins',
+            'lucide-printer',
+            'lucide-landmark',
+            'lucide-gauge',
+            'lucide-info',
+            'lucide-bed',
+            'lucide-recycle',
+        ];
+        const cell = locksCell('Locks');
+        const view = render(cell.render({
+            lock_callback: '1',
+            lock_sleep: true,
+            lock_description: 1,
+            lock_max_mint: '1',
+            lock_mint_supply: true,
+            lock_mint: 1,
+            lock_max_supply: '1',
+        }));
+        const icons = [...view.container.querySelectorAll('svg')];
+
+        expect(icons.map((icon) => icon.getAttribute('aria-label'))).toEqual(lockNames);
+        expect(icons.map((icon) => icon.getAttribute('title'))).toEqual(lockNames);
+        expect(icons.map((icon) => lockClasses.find((name) => icon.classList.contains(name))))
+            .toEqual(lockClasses);
+        expect(icons.map((icon) => icon.getAttribute('width'))).toEqual(Array(7).fill('15'));
+        expect(view.container.firstChild.style.gap).toBe('8px');
+        expect(view.container.firstChild.style.color).toBe('var(--xc-text-muted)');
+    });
+
+    it('renders None when no supported lock is set', () => {
+        const cell = locksCell('Locks');
+        const view = render(cell.render({ lock_mint: 0, lock_unknown: 1 }));
+
+        expect(view.container.textContent).toBe('None');
+        expect(view.container.querySelector('svg')).toBeNull();
     });
 });

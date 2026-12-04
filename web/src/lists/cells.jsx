@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
+import { Bed, Coins, Gauge, Info, Landmark, Printer, Recycle } from 'lucide-react';
 import { ActionDetails } from '../actions/ActionDetails.jsx';
 import { TokenIcon } from '../actions/TokenIcon.jsx';
 import { actionDetails } from '../actions/details/index.js';
@@ -210,15 +211,36 @@ export function viewCell() {
 
 export function locksCell(label) {
     const key = 'locks';
+    const lockIcons = [
+        ['lock_max_supply', Coins, 'Max supply locked'],
+        ['lock_mint', Printer, 'Mint locked'],
+        ['lock_mint_supply', Landmark, 'Mint supply locked'],
+        ['lock_max_mint', Gauge, 'Max mint locked'],
+        ['lock_description', Info, 'Description locked'],
+        ['lock_sleep', Bed, 'Sleep locked'],
+        ['lock_callback', Recycle, 'Callback locked'],
+    ];
     return {
         label,
         key,
         width: '9rem',
         render(row) {
-            const locks = Object.entries(row)
-                .filter(([name, value]) => name.startsWith('lock_') && (value === true || value === 1))
-                .map(([name]) => name.slice(5).replaceAll('_', ' '));
-            return locks.length > 0 ? locks.join(', ') : 'None';
+            const locks = lockIcons.filter(([name]) => (
+                row[name] === true || Number(row[name]) === 1
+            ));
+            if (locks.length === 0) return 'None';
+            return (
+                <span style={{ display: 'inline-flex', gap: '8px', color: 'var(--xc-text-muted)' }}>
+                    {locks.map(([name, Icon, lockLabel]) => (
+                        <Icon
+                            key={name}
+                            size={15}
+                            title={lockLabel}
+                            aria-label={lockLabel}
+                        />
+                    ))}
+                </span>
+            );
         },
     };
 }

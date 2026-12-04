@@ -10,7 +10,9 @@
 
 import { apiClient } from '../api/client.js';
 import { baseOf, networkOf } from '../api/networks.js';
-import styles from './actionDetails.module.css';
+import styles from './tokenIcon.module.css';
+
+const DEFAULT_TOKEN_ICON = '/icon/default.png';
 
 export function tokenIconUrl(coin, tick) {
     const base = baseOf(coin);
@@ -25,10 +27,16 @@ export function tokenIconUrl(coin, tick) {
 export function TokenIcon({ coin, tick }) {
     const url = tokenIconUrl(coin, tick);
     if (url === null) return null;
+    function useDefaultIcon(event) {
+        if (event.currentTarget.getAttribute('src') !== DEFAULT_TOKEN_ICON) {
+            event.currentTarget.src = DEFAULT_TOKEN_ICON;
+        }
+    }
     return (
         <img
             className={styles.tokenIcon}
             src={url}
+            onError={useDefaultIcon}
             alt=""
             width="16"
             height="16"

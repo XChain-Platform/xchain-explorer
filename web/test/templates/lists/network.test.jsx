@@ -54,7 +54,7 @@ describe('Network list configs', () => {
         expect(client.read).toHaveBeenCalledWith(
             page.endpoint,
             { COIN: 'TBTC' },
-            { query: { limit: 25 } },
+            { query: { limit: 10 } },
         );
     });
 

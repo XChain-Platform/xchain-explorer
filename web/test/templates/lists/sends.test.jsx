@@ -57,11 +57,11 @@ describe('Sends list', () => {
         expect(client.read).toHaveBeenCalledWith(
             config.endpoint,
             { COIN: 'TBTC' },
-            { query: { limit: 25 } },
+            { query: { limit: 10 } },
         );
 
         const [row] = fixture.data;
-        expect(screen.getByRole('link', { name: `${row.amount} ${row.tick}` }).getAttribute('href'))
+        expect(screen.getByRole('link', { name: row.tick }).getAttribute('href'))
             .toBe(`/TBTC/token/${encodeURIComponent(row.tick)}`);
         expect(screen.getByRole('link', { name: row.source }).getAttribute('href'))
             .toBe(`/TBTC/address/${encodeURIComponent(row.source)}`);

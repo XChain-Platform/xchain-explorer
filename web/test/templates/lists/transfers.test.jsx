@@ -108,7 +108,7 @@ describe('Transfers list configs', () => {
         expect(client.read).toHaveBeenCalledWith(
             expected.endpoint,
             { COIN: 'TBTC' },
-            { query: { limit: 25 } },
+            { query: { limit: 10 } },
         );
     });
 });

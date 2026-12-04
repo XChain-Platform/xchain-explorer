@@ -1,5 +1,5 @@
-// Copyright © 2025-2026 Dankest, LLC
-// Based on XChain Platform by Dankest, LLC - https://dankest.llc
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
@@ -22,18 +22,10 @@ const productionSectionModules = import.meta.glob('../../src/style-guide/section
     eager: true,
 });
 
-const fixtureModules = {
-    './sections/LaterSection.jsx': {
-        order: 20,
-        sections: [{ id: 'later', title: 'Later section' }],
-        default: () => <section id="later" data-testid="later-section">Later fixture</section>,
-    },
-    './sections/FirstSection.jsx': {
-        order: 10,
-        sections: [{ id: 'first', title: 'First section' }],
-        default: () => <section id="first" data-testid="first-section">First fixture</section>,
-    },
-};
+const fixtureSectionModules = import.meta.glob(
+    '../../src/style-guide/sections/{SpacingSection,TokensSection}.jsx',
+    { eager: true },
+);
 
 afterEach(() => {
     cleanup();
@@ -64,7 +56,7 @@ describe('StyleGuidePage', () => {
 
     it('shows the three preview widths and reads and writes the view query', () => {
         window.history.replaceState(null, '', '/styleguide?view=tablet');
-        render(<StyleGuidePage sectionModules={fixtureModules} />);
+        render(<StyleGuidePage sectionModules={fixtureSectionModules} />);
 
         const viewBar = screen.getByRole('group', { name: 'Preview width' });
         const phone = within(viewBar).getByRole('button', { name: 'Phone 390px' });
@@ -85,27 +77,32 @@ describe('StyleGuidePage', () => {
     });
 
     it('builds the picker and linked index from fixture glob metadata in order', () => {
-        const view = render(<StyleGuidePage sectionModules={fixtureModules} />);
-        const groups = styleGuideGroups(fixtureModules);
+        const view = render(<StyleGuidePage sectionModules={fixtureSectionModules} />);
+        const groups = styleGuideGroups(fixtureSectionModules);
 
         expect(screen.getByRole('button', { name: 'Desktop 1280px' })
             .getAttribute('aria-pressed')).toBe('true');
-        expect(groups.map(({ order }) => order)).toEqual([10, 20]);
-        expect(screen.getByTestId('first-section').compareDocumentPosition(
-            screen.getByTestId('later-section'),
+        expect(Object.keys(fixtureSectionModules).sort()).toEqual([
+            '../../src/style-guide/sections/SpacingSection.jsx',
+            '../../src/style-guide/sections/TokensSection.jsx',
+        ]);
+        expect(groups.map(({ order }) => order)).toEqual([10, 12]);
+        expect(view.container.querySelector('#design-tokens').compareDocumentPosition(
+            view.container.querySelector('#spacing'),
         ) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
         const picker = screen.getByRole('combobox', { name: 'Jump to section' });
         expect(picker).toBeTruthy();
         const index = screen.getByRole('navigation', { name: 'Style guide sections' });
         const links = within(index).getAllByRole('link');
-        expect(links.map((link) => link.textContent)).toEqual(['First section', 'Later section']);
-        expect(links.map((link) => link.getAttribute('href'))).toEqual(['#first', '#later']);
+        expect(links.map((link) => link.textContent)).toEqual(['Design tokens', 'Spacing & radii']);
+        expect(links.map((link) => link.getAttribute('href')))
+            .toEqual(['#design-tokens', '#spacing']);
 
         fireEvent.click(picker);
-        fireEvent.click(screen.getByRole('option', { name: 'Later section' }));
-        expect(window.location.hash).toBe('#later');
-        expect(view.container.querySelector('#first')).not.toBeNull();
-        expect(view.container.querySelector('#later')).not.toBeNull();
+        fireEvent.click(screen.getByRole('option', { name: 'Spacing & radii' }));
+        expect(window.location.hash).toBe('#spacing');
+        expect(view.container.querySelector('#design-tokens')).not.toBeNull();
+        expect(view.container.querySelector('#spacing')).not.toBeNull();
     });
 });

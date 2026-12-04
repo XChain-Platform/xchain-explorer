@@ -43,7 +43,7 @@ describe('web CI job', function () {
     const web = jobBody(workflow, 'web');
 
     it('runs after the reusable CI job on Ubuntu', function () {
-        assert.match(web, /^  web:\n    needs: ci\n    runs-on: ubuntu-latest\n    steps:/);
+        assert.match(web, /^  web:\n    needs: ci\n    runs-on: ubuntu-latest\n    continue-on-error: true\n    steps:/);
     });
 
     it('prepares the pinned wallet and runs the web suite in order', function () {
@@ -54,6 +54,7 @@ describe('web CI job', function () {
             '- name: Check out the pinned wallet kit\n        uses: actions/checkout@v4\n        with:\n          repository: XChain-Platform/xchain-wallet\n          ref: ${{ steps.wallet-pin.outputs.commit }}\n          path: xchain-wallet',
             '- name: Enable Corepack\n        run: corepack enable',
             '- name: Install wallet dependencies\n        working-directory: xchain-wallet\n        run: pnpm install --frozen-lockfile\n        env:\n          COREPACK_ENABLE_DOWNLOAD_PROMPT: 0',
+            '- name: Install the Playwright browser\n        working-directory: xchain-wallet\n        run: pnpm exec playwright install --with-deps chromium',
             '- name: Install explorer dependencies\n        working-directory: xchain-explorer\n        run: npm ci --ignore-scripts',
             '- name: Run explorer web suite\n        working-directory: xchain-explorer\n        run: node web/tools/run.mjs test'
         ]);

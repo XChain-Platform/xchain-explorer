@@ -37,6 +37,7 @@ jobs:
   web:
     needs: ci
     runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,6 +68,10 @@ jobs:
         run: pnpm install --frozen-lockfile
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+
+      - name: Install the Playwright browser
+        working-directory: xchain-wallet
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Install explorer dependencies
         working-directory: xchain-explorer

@@ -253,8 +253,8 @@ function normalizedWhole(value, fallback) {
 function multiChainRows(reads) {
     let order = 0;
     return reads
-        .flatMap(({ coin, body }, chainOrder) => (
-            (Array.isArray(body.data) ? body.data : []).map((row) => ({
+        .flatMap(({ coin, rows }, chainOrder) => (
+            (Array.isArray(rows) ? rows : []).map((row) => ({
                 chainOrder,
                 order: order++,
                 row: { ...row, coin },
@@ -292,11 +292,12 @@ export async function loadMultiChainPage(
         const body = await client.read(resource, { COIN: coin }, {
             query: pageQuery(1, windowSize),
         });
-        const rows = (Array.isArray(body.data) ? body.data : [])
+        const taggedRows = (Array.isArray(body.data) ? body.data : [])
             .map((row) => ({ ...row, coin }));
         return {
-            body: { ...body, data: typeof mapRows === 'function' ? mapRows(rows) : rows },
+            body,
             coin,
+            rows: typeof mapRows === 'function' ? mapRows(taggedRows) : taggedRows,
         };
     }));
     const total = reads.reduce((sum, { body }) => {
@@ -305,7 +306,7 @@ export async function loadMultiChainPage(
     }, 0);
     const offset = (normalizedPage - 1) * normalizedSize;
     const merged = typeof sortField === 'string' && sortField.length > 0
-        ? mergeNewestBy(reads.map(({ coin, body }) => ({ coin, rows: body.data })), sortField)
+        ? mergeNewestBy(reads, sortField)
         : multiChainRows(reads);
     const rows = merged.slice(offset, offset + normalizedSize);
 

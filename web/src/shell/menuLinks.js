@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { btcCoin, isCoin, networkOf } from '../ap\x69/networks.js';
+import { listConfig } from '../templates/listRegistry.js';
 import { DATA_MENU } from './dataMenu.js';
 import { TASK_MENUS } from './taskMenus.js';
 
@@ -32,6 +33,9 @@ export function menuCoin({ coin, network, preferredCoin }) {
 }
 
 function localHref(coin, path) {
+    if (listConfig(path)?.multiChain === true) {
+        return `/${networkOf(coin)}/${path}`;
+    }
     return `/${coin}/${path}`;
 }
 

@@ -23,6 +23,7 @@ import { ComposedPage } from '../templates/composed.js';
 import { DetailPage } from '../templates/DetailPage.jsx';
 import { ListPage } from '../templates/ListPage.jsx';
 import { StaticPage } from '../templates/StaticPage.jsx';
+import { listConfig } from '../templates/listRegistry.js';
 import { resolveLocation } from './legacy.js';
 import { NotFound } from './NotFound.jsx';
 import { SearchResults } from './SearchResults.jsx';
@@ -143,6 +144,17 @@ function storedNetwork(storage) {
 }
 
 function currentRoute(location, config, storage) {
+    const routePath = location.pathname.length > 1
+        ? location.pathname.replace(/\/$/, '')
+        : location.pathname;
+    const [network, path, extra] = routePath.split('/').slice(1);
+    const networkList = extra === undefined && btcCoin(network) !== null
+        ? listConfig(path)
+        : null;
+    if (networkList?.multiChain === true) {
+        return { kind: 'page', page: 'list', network, path };
+    }
+
     return resolveLocation(location, {
         coinNetwork: networkOf,
         defaultNetwork: config.defaultNetwork,

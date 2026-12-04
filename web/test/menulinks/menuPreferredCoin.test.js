@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { menuCoin, menuLinks } from '../../src/shell/menuLinks.js';
+import { listConfig } from '../../src/templates/listRegistry.js';
 
 const LEGACY_BASE = 'https://old.example';
 
@@ -20,6 +21,14 @@ function internalHrefs(links) {
         links.history.href,
         ...links.groups.flatMap(({ items }) => items.map(({ href }) => href)),
     ];
+}
+
+function expectInternalHrefs(links, coin, network) {
+    internalHrefs(links).forEach((href) => {
+        const path = href.split('/').at(-1);
+        const root = listConfig(path)?.multiChain === true ? network : coin;
+        expect(href).toBe(`/${root}/${path}`);
+    });
 }
 
 describe('preferred menu coin', () => {
@@ -32,12 +41,10 @@ describe('preferred menu coin', () => {
 
         expect(links.home).toBe('/testnet');
         expect(links.phoneNav.find(({ label }) => label === 'Tokens').href).toBe(
-            '/TDOGE/tokens',
+            '/testnet/tokens',
         );
-        expect(links.history.href).toBe('/TDOGE/history');
-        internalHrefs(links).forEach((href) => {
-            expect(href).toMatch(/^\/TDOGE\//);
-        });
+        expect(links.history.href).toBe('/testnet/history');
+        expectInternalHrefs(links, 'TDOGE', 'testnet');
     });
 
     it.each(['DOGE', 'XYZ'])(
@@ -49,9 +56,7 @@ describe('preferred menu coin', () => {
                 preferredCoin,
             });
 
-            internalHrefs(links).forEach((href) => {
-                expect(href).toMatch(/^\/TBTC\//);
-            });
+            expectInternalHrefs(links, 'TBTC', 'testnet');
         },
     );
 
@@ -63,9 +68,7 @@ describe('preferred menu coin', () => {
             preferredCoin: 'TDOGE',
         });
 
-        internalHrefs(links).forEach((href) => {
-            expect(href).toMatch(/^\/TLTC\//);
-        });
+        expectInternalHrefs(links, 'TLTC', 'testnet');
     });
 
     it('selects a preferred coin directly', () => {

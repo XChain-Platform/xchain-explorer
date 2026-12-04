@@ -13,8 +13,14 @@ import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { Footer } from '../../shell/Footer.jsx';
 import { Header } from '../../shell/Header.jsx';
 import { PhoneTaskMenu } from '../../shell/PhoneTaskMenu.jsx';
+import { Search } from '../../shell/Search.jsx';
+import { SearchResults } from '../../shell/SearchResults.jsx';
+import { SearchSuggest } from '../../shell/SearchSuggest.jsx';
+import { SettingsMenu } from '../../shell/SettingsMenu.jsx';
+import { TopMenu } from '../../shell/TopMenu.jsx';
 import { DATA_MENU } from '../../shell/dataMenu.js';
 import { navIcon } from '../../shell/navIcons.js';
+import { PREFERENCES } from '../../shell/preferences.js';
 import { TASK_MENUS } from '../../shell/taskMenus.js';
 import {
     Guidance, LiveExample, Markup, Section,

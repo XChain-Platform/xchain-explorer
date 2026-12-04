@@ -10,6 +10,7 @@
 
 import { Fragment } from 'react';
 import { Card } from '../parts/Card.jsx';
+import { HeaderLine } from '../parts/HeaderLine.jsx';
 
 const modules = import.meta.glob('./static/*.js', { eager: true });
 const pages = new Map(Object.values(modules)
@@ -66,7 +67,8 @@ export function StaticPage({ staticPath, page: suppliedPage }) {
 
     return (
         <main style={pageStyle}>
-            <Card title={page.title}>
+            <HeaderLine title={page.title} />
+            <Card>
                 {' '}
                 {page.blocks.map((block, index) => (
                     <Fragment key={index}>

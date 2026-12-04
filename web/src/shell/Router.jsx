@@ -17,18 +17,17 @@ import { HomePage } from '../pages/home/HomePage.jsx';
 import { TokenPage } from '../pages/token/TokenPage.jsx';
 import { TransactionPage } from '../pages/tx/TransactionPage.jsx';
 import { Card } from '../parts/Card.jsx';
+import { HeaderLine } from '../parts/HeaderLine.jsx';
 import { StyleGuidePage } from '../style-guide/StyleGuidePage.jsx';
 import { ComposedPage } from '../templates/composed.js';
 import { DetailPage } from '../templates/DetailPage.jsx';
 import { ListPage } from '../templates/ListPage.jsx';
 import { StaticPage } from '../templates/StaticPage.jsx';
-import { configs as otherStaticPages } from '../templates/static/others.js';
 import { resolveLocation } from './legacy.js';
 import { NotFound } from './NotFound.jsx';
 import { SearchResults } from './SearchResults.jsx';
 
 export const NETWORK_STORAGE_KEY = 'xchain-explorer-network';
-const API_PAGE = otherStaticPages.find(({ path }) => path === 'api');
 const STATIC_PAGE_STYLE = { padding: 'var(--xc-space-5) 0' };
 
 function addStylesheet(href) {
@@ -103,7 +102,8 @@ function ApiPage() {
 
     return (
         <main style={STATIC_PAGE_STYLE}>
-            <Card title={API_PAGE.title}>
+            <HeaderLine title="API" />
+            <Card>
                 <div id="swagger-ui" />
             </Card>
         </main>

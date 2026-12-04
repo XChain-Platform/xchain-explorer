@@ -29,6 +29,10 @@ describe('StaticPage', () => {
         const { container } = render(<StaticPage staticPath="terms" />);
 
         expect(normalized(container.textContent)).toBe(expected);
+        const headings = container.querySelectorAll('h1');
+        expect(headings).toHaveLength(1);
+        expect(headings[0].textContent).toBe('Terms of Use');
+        expect(headings[0].closest('header')).toBeTruthy();
     });
 
     it('renders links, strong text, images, and ordered-list numbering styles', () => {
@@ -56,6 +60,10 @@ describe('StaticPage', () => {
 
         const { container } = render(<StaticPage page={page} />);
 
+        const headings = container.querySelectorAll('h1');
+        expect(headings).toHaveLength(1);
+        expect(headings[0].textContent).toBe(page.title);
+        expect(headings[0].closest('header')).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Heading', level: 3 })).toBeTruthy();
         expect(screen.getByRole('strong')).toBeTruthy();
         expect(screen.getByRole('link', { name: 'linked' }).getAttribute('href')).toBe('/privacy');

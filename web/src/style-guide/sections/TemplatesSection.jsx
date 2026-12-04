@@ -71,8 +71,8 @@ const DETAIL_CONFIG = {
         icon: List,
         endpoint: 'fixture-events',
         columns: [
-            { label: 'Event', key: 'event' },
-            { label: 'Value', key: 'value' },
+            { label: 'Event', key: 'event', icon: List },
+            { label: 'Value', key: 'value', icon: FileText },
         ],
     }],
 };

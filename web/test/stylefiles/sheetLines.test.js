@@ -19,23 +19,24 @@ describe('sheet lines', () => {
     it('keeps entity header T lines at row-line strength', () => {
         const sheetRule = ruleBody(topLevelSource, '.sheet');
 
-        expect(sheetRule).toContain(`--xc-sheet-line: ${lineValue};`);
-        expect(sheetRule).toContain('border-top: 1px solid var(--xc-sheet-line);');
+        expect(sheetRule).toContain(`--xc-entity-sheet-line: ${lineValue};`);
+        expect(sheetRule).toContain('border-top: 1px solid var(--xc-entity-sheet-line);');
         expect(ruleBody(topLevelSource, '.sheet > dl + dl')).toContain(
-            'border-left: 1px solid var(--xc-sheet-line);',
+            'border-left: 1px solid var(--xc-entity-sheet-line);',
         );
         expect(ruleBody(mobileSource, '.sheet > dl + dl')).toContain(
-            'border-top: 1px solid var(--xc-sheet-line);',
+            'border-top: 1px solid var(--xc-entity-sheet-line);',
         );
     });
 
     it('matches the shared sheet row line', () => {
         const border = ruleBody(partsSource, '.sheetRow')
             .match(/border-bottom:\s*([^;]+);/)?.[1]
-            ?.replace(/\s+/g, ' ');
+            ?.replace(/\s+/g, ' ')
+            .replace(/var\(\s+/g, 'var(');
 
         expect(
-            border?.includes('var(--xc-sheet-line') || border === `1px solid ${lineValue}`,
+            border?.includes('var(--xc-entity-sheet-line') || border === `1px solid ${lineValue}`,
         ).toBe(true);
     });
 });

@@ -1,5 +1,5 @@
 .page {
-    padding: var(--xc-space-5) 0;
+    min-width: 0;
 }
 
 .layout {
@@ -96,28 +96,6 @@
     margin-top: 2px;
 }
 
-.health {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--xc-space-1);
-}
-
-.healthyDot,
-.warningDot {
-    width: 8px;
-    height: 8px;
-    flex: 0 0 auto;
-    border-radius: 50%;
-}
-
-.healthyDot {
-    background: #22a447;
-}
-
-.warningDot {
-    background: #d58a00;
-}
-
 .buttons {
     display: grid;
     gap: var(--xc-space-2);
@@ -145,7 +123,7 @@
 
 .primaryButton {
     background: var(--xc-accent-text);
-    color: #fff;
+    color: var(--xc-on-accent);
 }
 
 .button:hover,
@@ -288,10 +266,6 @@ a.tile:active {
 }
 
 @media (max-width: 720px) {
-    .page {
-        padding: var(--xc-space-3) 0;
-    }
-
     .card {
         padding: var(--xc-space-3);
     }

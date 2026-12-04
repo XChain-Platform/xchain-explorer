@@ -80,7 +80,7 @@ describe('block detail config', () => {
         expect(client.read).toHaveBeenCalledWith(
             'blockHistory',
             { COIN: 'TBTC', QUERY: '163736' },
-            { query: { limit: 25 } },
+            { query: { limit: 10 } },
         );
     });
 });

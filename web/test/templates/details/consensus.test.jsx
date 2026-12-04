@@ -166,7 +166,7 @@ describe('consensus detail configs', () => {
         expect(client.read).toHaveBeenCalledWith(
             pageConfig.tabs[0].endpoint,
             { COIN: 'TBTC', QUERY: 'detail-key' },
-            { query: { limit: 25 } },
+            { query: { limit: 10 } },
         );
     });
 

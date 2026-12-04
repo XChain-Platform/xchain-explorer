@@ -193,7 +193,7 @@ describe('token data tabs', () => {
         await waitFor(() => expect(client.read).toHaveBeenCalledWith(
             'tokenHolders',
             { COIN: 'TDOGE', QUERY: 'VELVETDUCK', TICK: 'VELVETDUCK' },
-            { query: { limit: 25 } },
+            { query: { limit: 10 } },
         ));
         expect(screen.getAllByText('2 results')).toHaveLength(2);
     });

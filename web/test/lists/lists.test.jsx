@@ -199,7 +199,7 @@ describe('ListTab', () => {
         expect(client.read).not.toHaveBeenCalled();
     });
 
-    it('reads 25 rows, reports the total, and pages', async () => {
+    it('reads 10 rows, reports the total, and pages', async () => {
         const first = { total: 26, data: [['A', '1', '1%', '$1']] };
         const second = { total: 26, data: [['B', '2', '2%', '$2']] };
         const client = { read: vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(second) };
@@ -213,7 +213,7 @@ describe('ListTab', () => {
         );
 
         await screen.findByText('A');
-        expect(client.read).toHaveBeenNthCalledWith(1, 'tokenHolders', params, { query: { limit: 25 } });
+        expect(client.read).toHaveBeenNthCalledWith(1, 'tokenHolders', params, { query: { limit: 10 } });
         expect(screen.getAllByText('26 results')).toHaveLength(2);
         expect(screen.getByRole('columnheader', { name: 'Estimated Value' })).toBeTruthy();
 
@@ -223,9 +223,9 @@ describe('ListTab', () => {
             2,
             'tokenHolders',
             params,
-            { query: { limit: 25, page: 2 } },
+            { query: { limit: 10, page: 2 } },
         );
-        expect(screen.getAllByText('Page 2 of 2')).toHaveLength(2);
+        expect(screen.getAllByText('Page 2 of 3')).toHaveLength(2);
     });
 
     it('reuses an unpaged Bridge transfers response', () => {

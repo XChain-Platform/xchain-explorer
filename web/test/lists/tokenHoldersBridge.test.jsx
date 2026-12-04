@@ -52,7 +52,7 @@ describe('token holder and bridge list values', () => {
 
         expect(await screen.findByText('25%')).toBeTruthy()
         expect(screen.getByText('25 BTC')).toBeTruthy()
-        expect(client.read).toHaveBeenCalledWith('tokenHolders', params, { query: { limit: 25 } })
+        expect(client.read).toHaveBeenCalledWith('tokenHolders', params, { query: { limit: 10 } })
     })
 
     it('does not estimate holder value from a zero coin price', async () => {

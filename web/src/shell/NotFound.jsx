@@ -11,22 +11,30 @@
 import { HeaderLine } from '../parts/HeaderLine.jsx';
 import partStyles from '../parts/parts.module.css';
 
-export function NotFound({ network, doc = globalThis.document }) {
+export function NotFoundActions({ network, doc = globalThis.document }) {
     const focusSearch = (event) => {
         event.preventDefault();
         doc.querySelector('form[role="search"] input[type="search"]')?.focus();
     };
 
     return (
-        <main>
-            <HeaderLine title="Page not found" />
-            <p>This page does not exist on the XChain Explorer.</p>
+        <>
             <a className={partStyles.viewButton} href={network ? `/${network}` : '/'}>
                 Go to the home page
             </a>
             <a className={partStyles.viewButton} href="#search" onClick={focusSearch}>
                 Search the explorer
             </a>
+        </>
+    );
+}
+
+export function NotFound({ network, doc = globalThis.document }) {
+    return (
+        <main>
+            <HeaderLine title="Page not found" />
+            <p>This page does not exist on the XChain Explorer.</p>
+            <NotFoundActions network={network} doc={doc} />
         </main>
     );
 }

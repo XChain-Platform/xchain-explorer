@@ -29,6 +29,7 @@ const TYPE_LABELS = Object.freeze({
     address: 'Address', broadcast: 'Broadcast', contract: 'Contract',
     token: 'Token', transaction: 'Transaction',
 });
+const SEARCH_RESULT_LIMIT = 25;
 
 function baseCoin(coin) {
     return coin.replace(/^[TR]/, '');
@@ -81,7 +82,7 @@ async function typedReads(client, plans, query) {
             const data = await client.read(
                 'typedSearch',
                 { COIN: coin, QUERY: query, TYPE: type },
-                { query: { limit: 25 } },
+                { query: { limit: SEARCH_RESULT_LIMIT } },
             );
             return { coin, type, ok: true, data };
         } catch (error) {

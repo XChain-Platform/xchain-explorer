@@ -87,8 +87,8 @@ describe('Router', () => {
 
     it.each([
         ['about', 'h1', 'About XChain'],
-        ['privacy', 'h2', 'Privacy Policy'],
-        ['terms', 'h2', 'Terms of Use'],
+        ['privacy', 'h1', 'Privacy Policy'],
+        ['terms', 'h1', 'Terms of Use'],
     ])('renders the %s static page content', (staticPath, selector, text) => {
         window.history.replaceState(null, '', `/${staticPath}`);
         render(<Router config={config} />);

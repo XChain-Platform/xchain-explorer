@@ -10,6 +10,8 @@
 
 import { missFromError } from '../detailMiss.js';
 
+const INITIAL_BALANCES_LIMIT = 25;
+
 export async function loadAddress(client, coin, address) {
     const routeParams = { COIN: coin, QUERY: address };
     let loaded;
@@ -18,7 +20,7 @@ export async function loadAddress(client, coin, address) {
             client.read('address', routeParams),
             client.readNetwork(coin),
             client.read('addressBalances', routeParams, {
-                query: { limit: 25 },
+                query: { limit: INITIAL_BALANCES_LIMIT },
             }),
             client.readCount('addressHistory', routeParams),
         ]);

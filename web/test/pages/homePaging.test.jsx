@@ -61,7 +61,7 @@ function pagingClient() {
         read: async (resource, _params, options = {}) => {
             if (resource === 'token') return { market: {} };
             const rows = rowsFor(resource);
-            const limit = Number(options.query?.limit ?? 25);
+            const limit = Number(options.query?.limit ?? 10);
             const page = Number(options.query?.page ?? 1);
             return {
                 data: rows.slice((page - 1) * limit, page * limit),
@@ -129,7 +129,7 @@ describe('home paging arithmetic', () => {
 describe('home card paging', () => {
     it('renders paired pagers and a single header link without result counts', async () => {
         localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
-        localStorage.setItem('xchain-explorer.pref.rows', '25');
+        localStorage.setItem('xchain-explorer.pref.rows', '10');
         render(<HomePage network="testnet" client={pagingClient()} />);
 
         await screen.findByRole('heading', { name: 'Latest Blocks' });
@@ -152,7 +152,7 @@ describe('home card paging', () => {
 
     it('returns blocks to page 1 after Next and Previous', async () => {
         localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
-        localStorage.setItem('xchain-explorer.pref.rows', '25');
+        localStorage.setItem('xchain-explorer.pref.rows', '10');
         render(<HomePage network="testnet" client={pagingClient()} />);
 
         await screen.findByRole('heading', { name: 'Latest Blocks' });
@@ -160,21 +160,21 @@ describe('home card paging', () => {
         fireEvent.click(
             within(cardFor('Latest Blocks')).getAllByRole('button', { name: 'Next' })[0],
         );
-        expect(await within(cardFor('Latest Blocks')).findAllByText('Page 2 of 3'))
+        expect(await within(cardFor('Latest Blocks')).findAllByText('Page 2 of 6'))
             .toHaveLength(2);
-        expect(rowIndexes('Latest Blocks').slice(0, 2)).toEqual(['26', '25']);
+        expect(rowIndexes('Latest Blocks').slice(0, 2)).toEqual(['41', '40']);
 
         fireEvent.click(
             within(cardFor('Latest Blocks')).getAllByRole('button', { name: 'Previous' })[0],
         );
-        expect(await within(cardFor('Latest Blocks')).findAllByText('Page 1 of 3'))
+        expect(await within(cardFor('Latest Blocks')).findAllByText('Page 1 of 6'))
             .toHaveLength(2);
         expect(rowIndexes('Latest Blocks').slice(0, 2)).toEqual(['51', '50']);
     });
 
     it('scrolls the card to its top after the bottom pager changes the page', async () => {
         localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
-        localStorage.setItem('xchain-explorer.pref.rows', '25');
+        localStorage.setItem('xchain-explorer.pref.rows', '10');
         render(<HomePage network="testnet" client={pagingClient()} />);
 
         const heading = await screen.findByRole('heading', { name: 'Latest Blocks' });
@@ -185,13 +185,13 @@ describe('home card paging', () => {
         fireEvent.click(within(pagers[1]).getByRole('button', { name: 'Next' }));
 
         expect(card.scrollIntoView).not.toHaveBeenCalled();
-        expect(await within(card).findAllByText('Page 2 of 3')).toHaveLength(2);
+        expect(await within(card).findAllByText('Page 2 of 6')).toHaveLength(2);
         expect(card.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
     });
 
     it('shows the oldest action row on Last', async () => {
         localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
-        localStorage.setItem('xchain-explorer.pref.rows', '25');
+        localStorage.setItem('xchain-explorer.pref.rows', '10');
         render(<HomePage network="testnet" client={pagingClient()} />);
 
         await screen.findByRole('heading', { name: 'Latest Actions' });
@@ -199,7 +199,7 @@ describe('home card paging', () => {
             within(cardFor('Latest Actions')).getAllByRole('button', { name: 'Last' })[0],
         );
         await waitFor(() => {
-            expect(within(cardFor('Latest Actions')).getAllByText('Page 3 of 3'))
+            expect(within(cardFor('Latest Actions')).getAllByText('Page 6 of 6'))
                 .toHaveLength(2);
             expect(rowIndexes('Latest Actions')).toEqual(['1']);
         });

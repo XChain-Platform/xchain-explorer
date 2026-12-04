@@ -20,24 +20,24 @@ import {
 
 describe('list paging', () => {
     it('calculates the last page allowed by the row ceiling', () => {
-        expect(maxListPage()).toBe(4000);
+        expect(maxListPage()).toBe(10000);
         expect(maxListPage(100)).toBe(1000);
     });
 
     it.each([1, 0, -3, 1.5, 'x', undefined])(
         'normalizes opening page %s to a limit-only query',
         (page) => {
-            expect(listQuery(page)).toEqual({ limit: 25 });
+            expect(listQuery(page)).toEqual({ limit: 10 });
         },
     );
 
     it('includes normalized later pages after the limit', () => {
-        expect(listQuery(2)).toEqual({ limit: 25, page: 2 });
-        expect(listQuery('3')).toEqual({ limit: 25, page: 3 });
+        expect(listQuery(2)).toEqual({ limit: 10, page: 2 });
+        expect(listQuery('3')).toEqual({ limit: 10, page: 3 });
     });
 
     it('caps queries at the deepest supported page', () => {
-        expect(listQuery(5000)).toEqual({ limit: 25, page: 4000 });
+        expect(listQuery(5000)).toEqual({ limit: 10, page: 5000 });
     });
 
     it.each([
@@ -45,10 +45,10 @@ describe('list paging', () => {
         [null, 0],
         ['abc', 0],
         [-5, 0],
-        [25, 1],
-        [26, 2],
-        ['51', 3],
-        [10000000, 4000],
+        [25, 3],
+        [26, 3],
+        ['51', 6],
+        [10000000, 10000],
     ])('calculates pageCount(%s) as %s', (total, pages) => {
         expect(pageCount(total)).toBe(pages);
     });
@@ -56,13 +56,13 @@ describe('list paging', () => {
     it('describes middle, capped, and empty pager states', () => {
         expect(pagerState(60, 2)).toEqual({
             page: 2,
-            pages: 3,
+            pages: 6,
             hasPrev: true,
             hasNext: true,
         });
         expect(pagerState(60, 9)).toEqual({
-            page: 3,
-            pages: 3,
+            page: 6,
+            pages: 6,
             hasPrev: true,
             hasNext: false,
         });
@@ -81,7 +81,7 @@ describe('list paging', () => {
         });
         const params = { COIN: 'TBTC', QUERY: 'XCHAIN', TYPE: 'token' };
 
-        expect(client.url('sends', params, listQuery(1))).toMatch(/\?limit=25$/);
-        expect(client.url('sends', params, listQuery(2))).toMatch(/\?limit=25&page=2$/);
+        expect(client.url('sends', params, listQuery(1))).toMatch(/\?limit=10$/);
+        expect(client.url('sends', params, listQuery(2))).toMatch(/\?limit=10&page=2$/);
     });
 });

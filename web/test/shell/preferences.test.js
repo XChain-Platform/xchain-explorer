@@ -80,9 +80,11 @@ describe('PREFERENCES', () => {
     expect(preference('media').options.map(({ label }) => label)).toEqual([
       'Click to load', 'Always', 'Never',
     ]);
-    expect(preference('rows').options.map(({ value }) => value)).toEqual([25, 50, 100]);
+    expect(preference('rows').options.map(({ value }) => value)).toEqual([
+      10, 20, 30, 40, 50, 60, 70, 80, 90, 100,
+    ]);
     expect(PREFERENCES.map(({ fallback }) => fallback)).toEqual([
-      'mainnet', 'all', 'system', 'en', 'USD', 'relative', 'click', 25,
+      'mainnet', 'all', 'system', 'en', 'USD', 'relative', 'click', 10,
     ]);
     expect(PREFERENCES.every(({ icon }) => icon)).toBe(true);
   });
@@ -104,7 +106,7 @@ describe('PREFERENCES', () => {
   it('falls back when a stored value is unknown', () => {
     const storage = memoryStorage({ 'xchain-explorer.pref.rows': '500' });
 
-    expect(getPreference('rows', storage)).toBe(25);
+    expect(getPreference('rows', storage)).toBe(100);
   });
 
   it('uses the network helper key, existing theme key, and preference keys', () => {

@@ -16,6 +16,8 @@ import { Router } from '../../../src/shell/Router.jsx';
 import { StaticPage } from '../../../src/templates/StaticPage.jsx';
 import { configs } from '../../../src/templates/static/others.js';
 
+const STATIC_PAGE_CONFIGS = configs.filter(({ path }) => !['about', 'api'].includes(path));
+
 function normalized(value) {
     return value.replace(/\s+/g, ' ').trim();
 }
@@ -43,6 +45,15 @@ describe('other static pages', () => {
         expect(normalized(container.textContent)).toBe(sourceText(page.path));
     });
 
+    it.each(STATIC_PAGE_CONFIGS)('renders the $path title once in the page header', (page) => {
+        const { container } = render(<StaticPage page={page} />);
+
+        const headings = container.querySelectorAll('h1');
+        expect(headings).toHaveLength(1);
+        expect(headings[0].textContent).toBe(page.title);
+        expect(headings[0].closest('header')).toBeTruthy();
+    });
+
     it.each([
         ['swagger-ui-bundle.js', 'js'],
         ['swagger-ui-standalone-preset.js', 'js'],
@@ -56,7 +67,11 @@ describe('other static pages', () => {
         window.history.replaceState(null, '', '/api');
         render(<Router config={{ defaultNetwork: 'testnet', legacyBase: '/legacy' }} />);
 
-        expect(screen.getByRole('heading', { name: 'XChain Platform APIs' })).toBeTruthy();
+        const headings = document.querySelectorAll('main h1');
+        expect(headings).toHaveLength(1);
+        expect(headings[0].textContent).toBe('API');
+        expect(headings[0].closest('header')).toBeTruthy();
+        expect(screen.queryByRole('heading', { name: 'XChain Platform APIs' })).toBeNull();
         expect(document.getElementById('swagger-ui')).toBeTruthy();
         expect(document.head.querySelector('link[href="/css/swagger-ui.css"]')).toBeTruthy();
 

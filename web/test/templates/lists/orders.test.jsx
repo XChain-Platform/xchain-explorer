@@ -79,7 +79,7 @@ describe('Orders list configs', () => {
         );
     });
 
-    it('shows market pairs in Market columns linked to their detail page', async () => {
+    it("shows the market pair and its View link both open the market's detail page", async () => {
         renderPage('markets', {
             id: 1,
             tick1: 'XCHAIN',
@@ -92,12 +92,14 @@ describe('Orders list configs', () => {
         });
 
         await screen.findByRole('table');
-        expect(screen.getAllByRole('columnheader', { name: 'Market' })).toHaveLength(2);
-        const marketLinks = screen.getAllByRole('link', { name: 'XCHAIN/BTC' });
-        expect(marketLinks).toHaveLength(2);
-        for (const link of marketLinks) {
-            expect(link.getAttribute('href')).toBe('/TBTC/market/XCHAIN/BTC');
-        }
+        expect(screen.getAllByRole('columnheader', { name: 'Market' })).toHaveLength(1);
+        expect(screen.getAllByRole('columnheader', { name: 'View' })).toHaveLength(1);
+        expect(screen.getByRole('link', { name: 'XCHAIN/BTC' }).getAttribute('href')).toBe(
+            '/TBTC/market/XCHAIN/BTC',
+        );
+        expect(screen.getByRole('link', { name: 'View' }).getAttribute('href')).toBe(
+            '/TBTC/market/XCHAIN/BTC',
+        );
     });
 
     it.each(configs.filter(({ path }) => path !== 'markets'))(

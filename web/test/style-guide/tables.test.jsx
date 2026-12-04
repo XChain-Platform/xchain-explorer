@@ -117,7 +117,7 @@ describe('tables style guide section', () => {
         const rendererView = within(rendererCells[10])
             .getByRole('link', { name: 'View action 567' });
         expect(rendererView.getAttribute('href')).toBe('/TBTC/action/567');
-        expect(rendererCells[11].textContent).toBe('max supply');
+        expect(within(rendererCells[11]).getByTitle('Max supply locked')).toBeTruthy();
 
         const viewLink = within(bodies.get('view-button'))
             .getByRole('link', { name: 'View action 567' });

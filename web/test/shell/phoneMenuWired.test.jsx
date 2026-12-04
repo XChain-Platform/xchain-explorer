@@ -41,6 +41,6 @@ describe('wired phone task menu', () => {
 
         expect(startHereTiles).toHaveLength(16);
         expect(dropdown.lastElementChild.lastElementChild).toBe(about);
-        expect(about.getAttribute('href')).toBe('/legacy/about');
+        expect(about.getAttribute('href')).toBe('/about');
     });
 });

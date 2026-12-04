@@ -32,12 +32,14 @@ describe('header brand', () => {
         expect(brand.parentElement.classList.contains(styles.headerInner)).toBe(true);
     });
 
-    it('keeps the network choice in settings without a language label', () => {
+    it('keeps the network and language choices in settings', () => {
         render(<Header network="testnet" navigate={vi.fn()} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
         const settings = within(screen.getByRole('dialog', { name: 'Settings' }));
         expect(settings.getByRole('combobox', { name: 'Network' })).toBeTruthy();
-        expect(screen.queryByText('EN')).toBeNull();
+        const language = settings.getByRole('combobox', { name: 'Language' });
+        expect(language.value).toBe('en');
+        expect(settings.getByText('EN')).toBeTruthy();
     });
 });

@@ -63,7 +63,7 @@ describe('action status and send source', () => {
 
         const sendsTable = screen.getByRole('table');
         const sourceLink = within(sendsTable).getByRole('link', { name: SEND_SOURCE });
-        expect(sourceLink.getAttribute('href')).toBe('/TBTC/address/C%3ABTC%3A563');
+        expect(sourceLink.getAttribute('href')).toBe('/TBTC/contract/563');
     });
 
     it('falls back to the action source when a send has no source', () => {

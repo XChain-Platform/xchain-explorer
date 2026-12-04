@@ -114,11 +114,7 @@ export function ValidatorSetProof({ coin, client = apiClient }) {
     const [loading, setLoading] = useState(false);
 
     if (coin !== 'BTC') {
-        return createElement(
-            'span',
-            { className: partStyles.headerAction },
-            'Validator-set proofs are BTC-only',
-        );
+        return null;
     }
 
     async function requestProof(event) {

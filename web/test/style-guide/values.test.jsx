@@ -20,6 +20,37 @@ import ValuesSection, {
 const GUIDANCE_TERMS = [
     'What', 'When', 'When not', 'Sizing', 'Variants', 'Do', "Don't",
 ];
+const TEST_ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
+
+const COMPONENT_ASSERTIONS = {
+    amount: (root) => {
+        expect(root.querySelector('.xe-amount')).not.toBeNull();
+    },
+    'token-icon': (root) => {
+        expect(root.querySelector('img[width="16"][height="16"][loading="lazy"]'))
+            .not.toBeNull();
+    },
+    'address-text': (root) => {
+        expect(root.querySelector(`span[aria-label="${TEST_ADDRESS}"][dir="ltr"]`))
+            .not.toBeNull();
+    },
+    'chain-chip': (root) => {
+        const chip = root.firstElementChild;
+        expect(chip?.tagName).toBe('SPAN');
+        expect(chip?.textContent).toContain('Bitcoin');
+        expect(chip?.querySelector('img[width="16"][height="16"]')).not.toBeNull();
+    },
+    'chain-badge': (root) => {
+        expect(root.querySelector('[role="img"][aria-label="Bitcoin"]')).not.toBeNull();
+    },
+    'asset-mark': (root) => {
+        expect(root.querySelector('[data-asset-mark]')).not.toBeNull();
+    },
+    tag: (root) => {
+        const tag = [...root.children].find((child) => child.textContent === 'Pending');
+        expect(tag?.tagName).toBe('SPAN');
+    },
+};
 
 afterEach(() => {
     cleanup();
@@ -91,6 +122,7 @@ describe('ValuesSection', () => {
                     `[data-style-guide-component="${item.id}"]`,
                 );
                 expect(framed).not.toBeNull();
+                COMPONENT_ASSERTIONS[item.id](framed);
             }
         });
         expect(fetchSpy).not.toHaveBeenCalled();

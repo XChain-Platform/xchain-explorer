@@ -88,7 +88,7 @@ describe('data and cross-chain list configs', () => {
         expect(client.read).toHaveBeenCalledWith(
             config.endpoint,
             { COIN: 'TBTC' },
-            { query: { limit: 25 } },
+            { query: { limit: 10 } },
         );
     });
 });

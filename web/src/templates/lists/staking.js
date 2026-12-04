@@ -41,6 +41,7 @@ export const configs = Object.freeze([
         endpoint: 'stakes',
         icon: LockKeyhole,
         title: 'Stakes',
+        multiChain: true,
         columns: columns(
             BLOCK(),
             TIME(),
@@ -55,6 +56,7 @@ export const configs = Object.freeze([
         endpoint: 'unstakes',
         icon: Undo2,
         title: 'Unstakes',
+        multiChain: true,
         columns: columns(
             BLOCK(),
             TIME(),
@@ -69,6 +71,7 @@ export const configs = Object.freeze([
         endpoint: 'delegations',
         icon: Users,
         title: 'Delegations',
+        multiChain: true,
         columns: columns(BLOCK(), TIME(), SOURCE(), PUBKEY()),
     }),
     Object.freeze({
@@ -76,6 +79,7 @@ export const configs = Object.freeze([
         endpoint: 'contractDelegations',
         icon: Code2,
         title: 'Contract Delegations',
+        multiChain: true,
         columns: columns(
             BLOCK(),
             TIME(),
@@ -92,6 +96,7 @@ export const configs = Object.freeze([
         endpoint: 'delegationRevocations',
         icon: FileX2,
         title: 'Delegation Revocations',
+        multiChain: true,
         columns: columns(
             BLOCK(),
             TIME(),
@@ -105,6 +110,7 @@ export const configs = Object.freeze([
         endpoint: 'collects',
         icon: Gift,
         title: 'Reward Claims',
+        multiChain: true,
         columns: columns(BLOCK(), TIME(), SOURCE(), AMOUNT()),
     }),
     Object.freeze({
@@ -112,6 +118,7 @@ export const configs = Object.freeze([
         endpoint: 'contractStakes',
         icon: LockKeyhole,
         title: 'Contract Stakes',
+        multiChain: true,
         columns: columns(
             BLOCK(),
             TIME(),
@@ -127,6 +134,7 @@ export const configs = Object.freeze([
         endpoint: 'contractUnstakes',
         icon: Undo2,
         title: 'Contract Unstakes',
+        multiChain: true,
         columns: columns(
             BLOCK(),
             TIME(),

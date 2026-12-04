@@ -191,10 +191,22 @@ describe('validator-set proof request', () => {
         expect(client.read).not.toHaveBeenCalled();
     });
 
-    it('explains that validator-set proofs are unavailable on other coins', () => {
-        render(<ValidatorSetProof coin="TBTC" />);
+    it('omits validator-set proof controls from the TBTC validators header', () => {
+        window.history.replaceState({}, '', '/TBTC/validators');
+        const config = configs.find(({ path }) => path === 'validators');
+        const client = { read: vi.fn().mockResolvedValue(schemaFixture(config.endpoint)) };
 
-        expect(screen.getByText('Validator-set proofs are BTC-only')).toBeTruthy();
+        render(
+            <ListPage
+                coin="TBTC"
+                network="testnet"
+                path={config.path}
+                client={client}
+                pageConfig={config}
+            />,
+        );
+
+        expect(screen.queryByText('Validator-set proofs are BTC-only')).toBeNull();
         expect(screen.queryByRole('button', { name: 'Request Proof' })).toBeNull();
     });
 });

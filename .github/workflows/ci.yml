@@ -50,7 +50,7 @@ jobs:
       - name: Read the pinned wallet commit
         id: wallet-pin
         working-directory: xchain-explorer
-        run: echo "commit=$(node -p \"require('./web/wallet-pin.json').commit\")" >> "$GITHUB_OUTPUT"
+        run: node -e "require('fs').appendFileSync(process.env.GITHUB_OUTPUT, 'commit=' + require('./web/wallet-pin.json').commit + '\n')"
 
       - name: Check out the pinned wallet kit
         uses: actions/checkout@v4

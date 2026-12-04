@@ -11,8 +11,11 @@
 'use strict';
 
 const assert = require('node:assert');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const yaml = require('js-yaml');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const WORKFLOW_PATH = path.join(ROOT, '.github', 'workflows', 'ci.yml');
@@ -47,12 +50,31 @@ describe('web CI job', function () {
         assertOrdered(web, [
             '- uses: actions/checkout@v4\n        with:\n          path: xchain-explorer',
             '- name: Use Node.js 22\n        uses: actions/setup-node@v4\n        with:\n          node-version: "22.23.4"',
-            '- name: Read the pinned wallet commit\n        id: wallet-pin\n        working-directory: xchain-explorer\n        run: echo "commit=$(node -p \\"require(\'./web/wallet-pin.json\').commit\\")" >> "$GITHUB_OUTPUT"',
+            '- name: Read the pinned wallet commit\n        id: wallet-pin\n        working-directory: xchain-explorer\n        run: node -e "require(\'fs\').appendFileSync(process.env.GITHUB_OUTPUT, \'commit=\' + require(\'./web/wallet-pin.json\').commit + \'\\n\')"',
             '- name: Check out the pinned wallet kit\n        uses: actions/checkout@v4\n        with:\n          repository: XChain-Platform/xchain-wallet\n          ref: ${{ steps.wallet-pin.outputs.commit }}\n          path: xchain-wallet',
             '- name: Enable Corepack\n        run: corepack enable',
             '- name: Install wallet dependencies\n        working-directory: xchain-wallet\n        run: pnpm install --frozen-lockfile\n        env:\n          COREPACK_ENABLE_DOWNLOAD_PROMPT: 0',
             '- name: Install explorer dependencies\n        working-directory: xchain-explorer\n        run: npm ci --ignore-scripts',
             '- name: Run explorer web suite\n        working-directory: xchain-explorer\n        run: node web/tools/run.mjs test'
         ]);
+    });
+
+    it('executes the parsed wallet pin command and writes the pinned commit', function () {
+        const parsed = yaml.load(workflow);
+        const walletPinStep = parsed.jobs.web.steps.find((step) => step.id === 'wallet-pin');
+        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xchain-explorer-web-ci-'));
+        const outputPath = path.join(tempDir, 'github-output');
+        const walletPin = JSON.parse(fs.readFileSync(path.join(ROOT, 'web', 'wallet-pin.json'), 'utf8'));
+
+        try {
+            execFileSync('bash', ['-e', '-c', walletPinStep.run], {
+                cwd: ROOT,
+                env: { ...process.env, GITHUB_OUTPUT: outputPath }
+            });
+            assert.strictEqual(fs.readFileSync(outputPath, 'utf8'), `commit=${walletPin.commit}\n`);
+            assert.match(walletPin.commit, /^[0-9a-f]{40}$/);
+        } finally {
+            fs.rmSync(tempDir, { recursive: true, force: true });
+        }
     });
 });

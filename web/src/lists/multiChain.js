@@ -13,6 +13,7 @@
  ********************************************************************/
 
 import { CHAINS, baseOf } from '../api/networks.js';
+import { mergeNewestBy } from './multiChainSort.js';
 import { getPreference } from '../shell/preferences.js';
 import {
     actionWindowPlan,
@@ -274,7 +275,7 @@ function multiChainRows(reads) {
         .map(({ row }) => row);
 }
 
-export async function loadMultiChainPage(client, chains, resource, page, size) {
+export async function loadMultiChainPage(client, chains, resource, page, size, sortField) {
     const normalizedPage = normalizedWhole(page, 1);
     const normalizedSize = normalizedWhole(size, homeRowLimit());
     const windowSize = normalizedPage * normalizedSize;
@@ -290,7 +291,10 @@ export async function loadMultiChainPage(client, chains, resource, page, size) {
         return sum + (Number.isFinite(value) ? value : 0);
     }, 0);
     const offset = (normalizedPage - 1) * normalizedSize;
-    const rows = multiChainRows(reads).slice(offset, offset + normalizedSize);
+    const merged = typeof sortField === 'string' && sortField.length > 0
+        ? mergeNewestBy(reads.map(({ coin, body }) => ({ coin, rows: body.data })), sortField)
+        : multiChainRows(reads);
+    const rows = merged.slice(offset, offset + normalizedSize);
 
     return { rows, total, pages: homePageCount([total], normalizedSize) };
 }

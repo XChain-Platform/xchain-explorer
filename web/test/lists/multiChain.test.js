@@ -30,6 +30,10 @@ function countedClient(fixtures) {
     };
 }
 
+function market(id, lastUpdated) {
+    return { id, last_updated: lastUpdated, tick1: id, tick2: 'XCHAIN' };
+}
+
 describe('loadMultiChainPage', () => {
     it('merges by timestamp, block index, and then chain order', async () => {
         const { client } = countedClient({
@@ -122,6 +126,57 @@ describe('loadMultiChainPage', () => {
             { limit: 50 },
             { limit: 50 },
             { limit: 50 },
+        ]);
+    });
+});
+
+describe('multiChainSort', () => {
+    const fixtures = {
+        TBTC: [market('btc-new', '1796061939'), market('btc-tie', '1796061934')],
+        TDOGE: [
+            market('doge-new', '1796061938'),
+            market('doge-mid', '1796061935'),
+            market('doge-tie', '1796061934'),
+        ],
+        TLTC: [
+            market('ltc-new', '1796061937'),
+            market('ltc-mid', '1796061936'),
+            market('ltc-tie', '1796061934'),
+        ],
+    };
+
+    it('pages newest-first rows across chains with chain-ordered ties', async () => {
+        const first = countedClient(fixtures);
+        const second = countedClient(fixtures);
+        const page1 = await loadMultiChainPage(
+            first.client, ['TBTC', 'TDOGE', 'TLTC'], 'markets', 1, 8, 'last_updated',
+        );
+        const page2 = await loadMultiChainPage(
+            second.client, ['TBTC', 'TDOGE', 'TLTC'], 'markets', 2, 3, 'last_updated',
+        );
+
+        expect(page1.rows.map(({ id, coin }) => [id, coin])).toEqual([
+            ['btc-new', 'TBTC'], ['doge-new', 'TDOGE'], ['ltc-new', 'TLTC'],
+            ['ltc-mid', 'TLTC'], ['doge-mid', 'TDOGE'], ['btc-tie', 'TBTC'],
+            ['doge-tie', 'TDOGE'], ['ltc-tie', 'TLTC'],
+        ]);
+        expect(page2.rows.map(({ id, coin }) => [id, coin])).toEqual([
+            ['ltc-mid', 'TLTC'], ['doge-mid', 'TDOGE'], ['btc-tie', 'TBTC'],
+        ]);
+        expect([first.reads.length, second.reads.length]).toEqual([3, 3]);
+        expect(first.reads.map(({ query }) => query)).toEqual(Array(3).fill({ limit: 8 }));
+        expect(second.reads.map(({ query }) => query)).toEqual(Array(3).fill({ limit: 6 }));
+    });
+
+    it('keeps the existing merge when no sort field is passed', async () => {
+        const { client } = countedClient(fixtures);
+        const result = await loadMultiChainPage(
+            client, ['TBTC', 'TDOGE', 'TLTC'], 'markets', 1, 8,
+        );
+
+        expect(result.rows.map(({ id }) => id)).toEqual([
+            'btc-new', 'btc-tie', 'doge-new', 'doge-mid',
+            'doge-tie', 'ltc-new', 'ltc-mid', 'ltc-tie',
         ]);
     });
 });

@@ -115,6 +115,8 @@ export const configs = Object.freeze([
         endpoint: 'markets',
         icon: ChartCandlestick,
         title: 'Markets',
+        multiChain: true,
+        multiChainSort: 'last_updated',
         columns: columns(
             Object.freeze({ label: 'Market', field: marketName, link: marketLink }),
             column(amountCell('Last Price', 'tick1_price'), { field: 'tick1_price', format: 'amount', numeric: true }),
@@ -122,7 +124,13 @@ export const configs = Object.freeze([
             column(amountCell('Bid', 'tick1_bid'), { field: 'tick1_bid', format: 'amount', numeric: true }),
             column(amountCell('24h Volume', 'tick2_24hr_volume'), { field: 'tick2_24hr_volume', format: 'amount', numeric: true }),
             column(amountCell('24h Change', 'tick1_24hr_change'), { field: 'tick1_24hr_change', format: 'amount', numeric: true }),
-            Object.freeze({ label: 'Market', field: marketName, link: marketLink }),
+            Object.freeze({
+                label: 'View',
+                field: marketName,
+                format: () => 'View',
+                link: marketLink,
+                numeric: true,
+            }),
         ),
     }),
     Object.freeze({

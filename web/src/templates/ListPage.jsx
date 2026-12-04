@@ -178,7 +178,14 @@ export function ListPage({
         setError(null);
         setLoading(true);
         const request = multiChain
-            ? loadMultiChainPage(client, coins, endpoint, page, rowsPerPage)
+            ? loadMultiChainPage(
+                client,
+                coins,
+                endpoint,
+                page,
+                rowsPerPage,
+                pageConfig.multiChainSort,
+            )
             : client.read(endpoint, { COIN: coin }, { query: listQuery(page, rowsPerPage) });
         request.then(
             (response) => {

@@ -150,11 +150,18 @@ export const PREFERENCES = Object.freeze([
     line: 'Choose how many rows appear per page.',
     icon: Rows3,
     options: [
-      option(25, '25', Rows3),
+      option(10, '10', Rows3),
+      option(20, '20', Rows3),
+      option(30, '30', Rows3),
+      option(40, '40', Rows3),
       option(50, '50', Rows3),
+      option(60, '60', Rows3),
+      option(70, '70', Rows3),
+      option(80, '80', Rows3),
+      option(90, '90', Rows3),
       option(100, '100', Rows3),
     ],
-    fallback: 25,
+    fallback: 10,
   },
 ]);
 
@@ -184,6 +191,12 @@ function storedValue(preference, storage) {
 }
 
 function canonicalValue(preference, value) {
+  if (preference.key === 'rows') {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return undefined;
+    const normalized = Math.min(100, Math.max(10, Math.round(number / 10) * 10));
+    return preference.options.find((candidate) => candidate.value === normalized)?.value;
+  }
   return preference.options.find((candidate) => String(candidate.value) === String(value))?.value;
 }
 

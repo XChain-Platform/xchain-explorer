@@ -14,8 +14,8 @@
 
 import { getPreference } from '../shell/preferences.js';
 
-export const LIST_PAGE_SIZE = 25;
-export const LIST_PAGE_SIZES = Object.freeze([25, 50, 100]);
+export const LIST_PAGE_SIZE = 10;
+export const LIST_PAGE_SIZES = Object.freeze([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
 export const LIST_ROW_CEILING = 100000;
 
 export function listPageSize(value) {
@@ -23,9 +23,15 @@ export function listPageSize(value) {
         return LIST_PAGE_SIZE;
     }
 
-    const number = Number(value);
+    let number;
+    try {
+        number = Number(value);
+    } catch {
+        return LIST_PAGE_SIZE;
+    }
+    if (!Number.isFinite(number)) return LIST_PAGE_SIZE;
 
-    return LIST_PAGE_SIZES.includes(number) ? number : LIST_PAGE_SIZE;
+    return Math.min(100, Math.max(10, Math.round(number / 10) * 10));
 }
 
 export function maxListPage(size = LIST_PAGE_SIZE) {

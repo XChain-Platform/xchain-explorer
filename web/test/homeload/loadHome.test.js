@@ -24,9 +24,9 @@ const COINS = ['TBTC', 'TDOGE', 'TLTC'];
 const EXPECTED_URLS = [
     ...COINS.flatMap((coin) => [
         `/${coin}/api/network`,
-        `/${coin}/api/blocks?limit=25`,
-        `/${coin}/api/history?limit=25`,
-        `/${coin}/api/actions?limit=25`,
+        `/${coin}/api/blocks?limit=10`,
+        `/${coin}/api/history?limit=10`,
+        `/${coin}/api/actions?limit=10`,
     ]),
     '/TBTC/api/token/XCHAIN',
 ];
@@ -88,16 +88,16 @@ describe('loadHome', () => {
         expect(result.xchain).toMatchObject({ ok: true });
     });
 
-    it('keeps the request plan constant for 25 or 100 list rows', async () => {
-        localStorage.setItem('xchain-explorer.pref.rows', '25');
-        const small = await run(25);
+    it('keeps the request plan constant for 10 or 100 list rows', async () => {
+        localStorage.setItem('xchain-explorer.pref.rows', '10');
+        const small = await run(10);
         localStorage.setItem('xchain-explorer.pref.rows', '100');
         const large = await run(100);
 
         expect(small.counter.urls()).toEqual(EXPECTED_URLS);
         expect(large.counter.urls().filter((url) => url.includes('?')))
             .toEqual(EXPECTED_URLS.filter((url) => url.includes('?'))
-                .map((url) => url.replace('limit=25', 'limit=100')));
+                .map((url) => url.replace('limit=10', 'limit=100')));
         expect(checkPageLoad({
             page: 'Home',
             expected: 13,
@@ -108,12 +108,12 @@ describe('loadHome', () => {
 
     it('isolates a twice-failed TDOGE blocks read', async () => {
         const { counter, result } = await run(2, (url) => (
-            url === '/TDOGE/api/blocks?limit=25'
+            url === '/TDOGE/api/blocks?limit=10'
                 ? { status: 500, body: { error: 'failed' } }
                 : { body: bodyFor(url) }
         ));
 
-        expect(counter.urls().filter((url) => url === '/TDOGE/api/blocks?limit=25'))
+        expect(counter.urls().filter((url) => url === '/TDOGE/api/blocks?limit=10'))
             .toHaveLength(2);
         expect(result.chains.map(({ coin, ok }) => ({ coin, ok }))).toEqual([
             { coin: 'TBTC', ok: true },

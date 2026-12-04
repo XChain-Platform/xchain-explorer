@@ -22,13 +22,13 @@ import {
     windowPlan,
 } from './homePaging.js';
 
-const DEFAULT_ROW_LIMIT = 25;
+const DEFAULT_ROW_LIMIT = 10;
 const MAX_ROW_LIMIT = 100;
 
 export function homeRowLimit() {
     const preferred = Number(getPreference('rows'));
     if (!Number.isFinite(preferred)) return DEFAULT_ROW_LIMIT;
-    return Math.min(MAX_ROW_LIMIT, Math.max(1, Math.trunc(preferred)));
+    return Math.min(MAX_ROW_LIMIT, Math.max(DEFAULT_ROW_LIMIT, Math.round(preferred / 10) * 10));
 }
 
 function actionKey(coin, actionIndex) {

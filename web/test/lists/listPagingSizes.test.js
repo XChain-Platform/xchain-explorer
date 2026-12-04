@@ -19,23 +19,26 @@ import {
 
 describe('list paging sizes', () => {
     it('exports the supported frozen page sizes', () => {
-        expect(LIST_PAGE_SIZES).toEqual([25, 50, 100]);
+        expect(LIST_PAGE_SIZES).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
         expect(Object.isFrozen(LIST_PAGE_SIZES)).toBe(true);
     });
 
     it('uses supported page sizes in list queries', () => {
         expect(listQuery(1, 50)).toEqual({ limit: 50 });
         expect(listQuery(3, 100)).toEqual({ limit: 100, page: 3 });
-        expect(listQuery(2)).toEqual({ limit: 25, page: 2 });
+        expect(listQuery(2)).toEqual({ limit: 10, page: 2 });
     });
 
     it('normalizes page sizes to supported values', () => {
         expect(listPageSize('50')).toBe(50);
-        expect(listPageSize(40)).toBe(25);
-        expect(listPageSize('abc')).toBe(25);
-        expect(listPageSize(undefined)).toBe(25);
-        expect(listPageSize([50])).toBe(25);
-        expect(listPageSize(Symbol('50'))).toBe(25);
+        expect(listPageSize(25)).toBe(30);
+        expect(listPageSize(75)).toBe(80);
+        expect(listPageSize(0)).toBe(10);
+        expect(listPageSize('abc')).toBe(10);
+        expect(listPageSize(500)).toBe(100);
+        expect(listPageSize(undefined)).toBe(10);
+        expect(listPageSize([50])).toBe(10);
+        expect(listPageSize(Symbol('50'))).toBe(10);
     });
 
     it('uses the normalized page size in pager state', () => {
@@ -47,7 +50,7 @@ describe('list paging sizes', () => {
         });
         expect(pagerState(120, 1)).toEqual({
             page: 1,
-            pages: 5,
+            pages: 12,
             hasPrev: false,
             hasNext: true,
         });

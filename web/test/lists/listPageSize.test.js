@@ -25,6 +25,6 @@ describe('list page size preference', () => {
     });
 
     it('uses the default page size when no preference is stored', () => {
-        expect(listQuery(1)).toEqual({ limit: 25 });
+        expect(listQuery(1)).toEqual({ limit: 10 });
     });
 });

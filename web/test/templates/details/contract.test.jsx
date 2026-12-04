@@ -148,7 +148,7 @@ describe('contract detail config', () => {
             expect(client.read).toHaveBeenCalledWith(
                 endpoint,
                 { COIN: 'TBTC', QUERY: '42', TYPE: 'contract' },
-                { query: { limit: 25 } },
+                { query: { limit: 10 } },
             );
         }
     });

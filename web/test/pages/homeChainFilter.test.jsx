@@ -30,16 +30,16 @@ const fixtures = new Map(manifest.files.map((entry) => [
 ]));
 const homeReads = (coin) => [
     `/${coin}/api/network`,
-    `/${coin}/api/blocks?limit=25`,
-    `/${coin}/api/history?limit=25`,
-    `/${coin}/api/actions?limit=25`,
+    `/${coin}/api/blocks?limit=10`,
+    `/${coin}/api/history?limit=10`,
+    `/${coin}/api/actions?limit=10`,
 ];
 
 function fixtureBody(url) {
     const direct = fixtures.get(url);
     if (direct) return direct;
 
-    const match = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/(blocks|history|actions)\?limit=25$/);
+    const match = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/(blocks|history|actions)\?limit=10$/);
     if (!match) return null;
     const [, coin, resource] = match;
     if (resource === 'blocks') return fixtures.get(`/${coin}/api/blocks?limit=8`);

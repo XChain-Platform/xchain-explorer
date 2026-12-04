@@ -75,7 +75,7 @@ describe('Orders list configs', () => {
         expect(client.read).toHaveBeenCalledWith(
             pageConfig.endpoint,
             { COIN: 'TBTC' },
-            { query: { limit: 25 } },
+            { query: { limit: 10 } },
         );
     });
 

@@ -183,6 +183,7 @@ export const configs = [
         endpoint: 'blocks',
         icon: Blocks,
         title: 'Blocks',
+        multiChain: true,
         columns: [
             blockCell('Block'),
             timeCell('Time'),
@@ -194,6 +195,7 @@ export const configs = [
         endpoint: 'history',
         icon: Activity,
         title: 'All Actions',
+        multiChain: true,
         columns: [
             blockCell('Block'),
             timeCell('Time'),
@@ -206,6 +208,7 @@ export const configs = [
         endpoint: 'addresses',
         icon: MapPin,
         title: 'Addresses',
+        multiChain: true,
         columns: [
             blockCell('Block'),
             timeCell('Time'),
@@ -219,6 +222,7 @@ export const configs = [
         endpoint: 'lists',
         icon: List,
         title: 'Lists',
+        multiChain: true,
         columns: [
             blockCell('Block'),
             timeCell('Time'),
@@ -232,6 +236,7 @@ export const configs = [
         endpoint: 'links',
         icon: Link,
         title: 'Links',
+        multiChain: true,
         columns: [
             blockCell('Block'),
             timeCell('Time'),
@@ -246,6 +251,7 @@ export const configs = [
         endpoint: 'batches',
         icon: Combine,
         title: 'Batches',
+        multiChain: true,
         columns: [
             blockCell('Block'),
             timeCell('Time'),
@@ -257,6 +263,7 @@ export const configs = [
         endpoint: 'sleeps',
         icon: Moon,
         title: 'Sleeps',
+        multiChain: true,
         columns: [
             blockCell('Block'),
             timeCell('Time'),
@@ -271,6 +278,7 @@ export const configs = [
         endpoint: 'fees',
         icon: Banknote,
         title: 'Fees',
+        multiChain: true,
         aboveTable: FeeQuoteCard,
         feeQuoteEndpoint: FEE_QUOTE_ENDPOINT,
         columns: [
@@ -288,6 +296,7 @@ export const configs = [
         endpoint: 'controllers',
         icon: Settings2,
         title: 'Controller Bindings',
+        multiChain: true,
         columns: [
             blockCell('Block'),
             timeCell('Time'),
@@ -317,6 +326,7 @@ export const configs = [
         endpoint: 'betFeeds',
         icon: ChartCandlestick,
         title: 'Betting Markets',
+        multiChain: true,
         columns: [
             blockCell('Block'),
             timeCell('Time'),
@@ -332,6 +342,7 @@ export const configs = [
         endpoint: 'bets',
         icon: CircleDollarSign,
         title: 'Bets',
+        multiChain: true,
         columns: [
             blockCell('Block'),
             timeCell('Time'),
@@ -354,6 +365,7 @@ export const configs = [
         endpoint: 'history',
         icon: History,
         title: 'History',
+        multiChain: true,
         columns: [
             blockCell('Block'),
             timeCell('Time'),

@@ -86,7 +86,7 @@ async function run(rows) {
 afterEach(() => localStorage.clear());
 
 describe('home latest data', () => {
-    it.each([25, 100])('uses the %i-row preference without losing a chain', async (rows) => {
+    it.each([10, 100])('uses the %i-row preference without losing a chain', async (rows) => {
         const { blocks, counter } = await run(rows);
 
         expect(blocks).toHaveLength(rows);
@@ -100,9 +100,9 @@ describe('home latest data', () => {
     });
 
     it('interleaves actions by chain and attaches the sender', async () => {
-        const { actions } = await run(25);
+        const { actions } = await run(10);
 
-        expect(actions).toHaveLength(25);
+        expect(actions).toHaveLength(10);
         expect(actions.slice(0, 3).map(({ action_index }) => action_index))
             .toEqual(['3000', '2000', '1000']);
         expect(actions[0]).toMatchObject({
@@ -113,8 +113,8 @@ describe('home latest data', () => {
         });
     });
 
-    it('keeps the fixed read count at 25 and 100 rows', async () => {
-        const small = await run(25);
+    it('keeps the fixed read count at 10 and 100 rows', async () => {
+        const small = await run(10);
         const large = await run(100);
 
         expect(checkPageLoad({

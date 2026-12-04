@@ -81,10 +81,12 @@ describe('home latest row sizing', () => {
         lists.forEach((list) => {
             within(list).getAllByRole('listitem').forEach((row) => {
                 expect(row.classList.contains(styles.latestRow)).toBe(true);
-                expect(row.lastElementChild.classList.contains(styles.nowrap)).toBe(true);
+                const [age] = row.getElementsByClassName(styles.age);
+                expect(age).toBeTruthy();
+                expect(age.classList.contains(styles.nowrap)).toBe(true);
             });
         });
-        expect(css).toMatch(/\.actionRow\s*{[^}]*grid-template-areas:[^}]*"badge age"[^}]*"details details";/s);
+        expect(css).toMatch(/\.actionRow\s*{[^}]*grid-template-areas:[^}]*"badge age view"[^}]*"details details details";/s);
         expect(css).toMatch(/\.blockRow\s*{[^}]*grid-template-columns:[^}]*minmax\(0, 1fr\)/s);
     });
 });

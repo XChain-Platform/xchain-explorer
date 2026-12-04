@@ -100,6 +100,7 @@ export const configs = Object.freeze([
         endpoint: 'swaps',
         icon: Repeat2,
         title: 'Swaps',
+        multiChain: true,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),
@@ -115,6 +116,7 @@ export const configs = Object.freeze([
         endpoint: 'swapMatches',
         icon: Handshake,
         title: 'Swap Matches',
+        multiChain: true,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),
@@ -127,6 +129,7 @@ export const configs = Object.freeze([
         endpoint: 'swapExpires',
         icon: Clock3,
         title: 'Swap Expirations',
+        multiChain: true,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),
@@ -139,6 +142,7 @@ export const configs = Object.freeze([
         endpoint: 'swapCancels',
         icon: BadgeX,
         title: 'Swap Cancellations',
+        multiChain: true,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),
@@ -152,6 +156,7 @@ export const configs = Object.freeze([
         endpoint: 'swapEdits',
         icon: Pencil,
         title: 'Swap Edits',
+        multiChain: true,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),
@@ -184,6 +189,7 @@ export const configs = Object.freeze([
         endpoint: 'coinpays',
         icon: BadgeDollarSign,
         title: 'Coinpay Settlements',
+        multiChain: true,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),
@@ -200,6 +206,7 @@ export const configs = Object.freeze([
         endpoint: 'coinpayExpires',
         icon: Clock3,
         title: 'Coinpay Expirations',
+        multiChain: true,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),

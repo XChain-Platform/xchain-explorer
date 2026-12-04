@@ -60,6 +60,7 @@ export const configs = Object.freeze([
         endpoint: 'polls',
         icon: ListChecks,
         title: 'Polls',
+        multiChain: true,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),
@@ -77,6 +78,7 @@ export const configs = Object.freeze([
         endpoint: 'votes',
         icon: Vote,
         title: 'Ballots',
+        multiChain: true,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),
@@ -91,6 +93,7 @@ export const configs = Object.freeze([
         endpoint: 'voteDelegations',
         icon: Users,
         title: 'Vote Delegations',
+        multiChain: true,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),
@@ -104,6 +107,7 @@ export const configs = Object.freeze([
         endpoint: 'governanceProposals',
         icon: FileCheck2,
         title: 'Governance Proposals',
+        multiChain: true,
         columns: columns(
             { label: 'Proposal', field: 'proposal_id', link: proposalHref },
             textCell('Parameter', 'parameter'),
@@ -120,6 +124,7 @@ export const configs = Object.freeze([
         endpoint: 'governanceVotes',
         icon: Vote,
         title: 'Governance Votes',
+        multiChain: true,
         columns: columns(
             timeCell('Time', 'created_at'),
             { label: 'Proposal', field: 'proposal_id', link: proposalHref },

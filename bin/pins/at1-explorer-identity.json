@@ -10283,6 +10283,9 @@
         "XChainHubConnector hub-vs-bundle consensus-hash cross-check says nothing when every served hash matches the bundle",
         "XChainHubConnector hub-vs-bundle consensus-hash cross-check says nothing when the hub predates the field"
       ],
+      "acebb61c3a17b03d": [
+        "Pattern 9 formatter production registries drives every browser-global and exported formatter without reaching an HTML sink"
+      ],
       "ad08471c2f023941": [
         "market chart views render against the vendored Chart.js stack destroys the previous chart when a view is swapped into the same container",
         "market chart views render against the vendored Chart.js stack draws the candlestick view with a live price and volume scale",
@@ -12698,6 +12701,15 @@
         "hub-mirror-migrate derived columns covers every twin table and every column a populated table can gain",
         "hub-mirror-migrate derived columns flags the hub-stamped columns for a rebuild note"
       ],
+      "f5d34dc046d3e8e8": [
+        "Hub mirror prototype wire-table class guard @security never carries a dispatched table through this storage into a prototype member",
+        "Hub mirror prototype wire-table class guard @security refuses a hostile table at every table-taking HubDbSync method",
+        "Hub mirror wire-table class guard @security applies a mirrored table frame, so the sink is reachable",
+        "Hub mirror wire-table class guard @security derives the frame types from the dispatcher itself",
+        "Hub mirror wire-table class guard @security keeps every mirrored table on the canonical allowlist",
+        "Hub mirror wire-table class guard @security never carries a hostile table from one dispatched frame into the next",
+        "Hub mirror wire-table class guard @security never writes or names a hostile table for any dispatched frame type"
+      ],
       "f683b54e4c9a9768": [
         "Database#getMaxMethodResults returns 100 for an unknown method string",
         "Database#getMaxMethodResults returns 100 for getActions (default)",
@@ -13519,8 +13531,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 579,
-        "titleCount": 8834,
+        "fileCount": 581,
+        "titleCount": 8842,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13609,6 +13621,7 @@
           "test/unit/content/components/content_charts.test.js": "67d00a741bbb219a",
           "test/unit/content/components/content_charts_render.test.js": "ad08471c2f023941",
           "test/unit/content/components/formatters_livestamp_attribute.test.js": "b1cd00f83bb69b86",
+          "test/unit/content/components/p9_formatter_registry_sinks.test.js": "acebb61c3a17b03d",
           "test/unit/content/components/theme_parity_baselines.test.js": "1a4345be92e23232",
           "test/unit/content/components/theme_parity_probe.test.js": "8221053e98b564df",
           "test/unit/content/components/theme_parity_probe.test/custom_property_rules.test.js": "0e8947cdf8b32ecf",
@@ -13984,6 +13997,7 @@
           "test/unit/hub/hub_db_sync/mirror_scope.test.js": "6fe4fb7059b13c2d",
           "test/unit/hub/hub_db_sync/mirror_write.test.js": "4dc758af703cc0b5",
           "test/unit/hub/hub_db_sync/row_upserts.test.js": "2e37a415a4011e31",
+          "test/unit/hub/hub_db_sync/security_pattern/wire_table_sinks.test.js": "f5d34dc046d3e8e8",
           "test/unit/icons/fontawesome_icons.test.js": "1b777a38219b5e9a",
           "test/unit/icons/icon_downloader.test.js": "2662d8945228f62c",
           "test/unit/icons/icon_resolver.test.js": "67ff8a3f3daae937",

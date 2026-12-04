@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { DATA_MENU } from '../../src/shell/dataMenu.js';
 import { menuLinks } from '../../src/shell/menuLinks.js';
 import { taskMenuLinks } from '../../src/shell/taskMenuLinks.js';
+import { listConfig } from '../../src/templates/listRegistry.js';
 
 const TASK_MENUS = [
     {
@@ -54,6 +55,11 @@ const LEGACY_BASE = 'https://explorer.xchain.io';
 
 function linksFor(network) {
     return menuLinks({ legacyBase: LEGACY_BASE, network });
+}
+
+function listHref(network, coin, path) {
+    const root = listConfig(path)?.multiChain === true ? network : coin;
+    return `/${root}/${path}`;
 }
 
 function dataGroup(label) {
@@ -131,7 +137,8 @@ describe('taskMenuLinks', () => {
 
         expect(groupItems.length).toBeGreaterThan(0);
         groupItems.forEach(({ href }) => {
-            expect(href).toMatch(/^\/BTC\//);
+            const path = href.split('/').at(-1);
+            expect(href).toBe(listHref('mainnet', 'BTC', path));
         });
     });
 

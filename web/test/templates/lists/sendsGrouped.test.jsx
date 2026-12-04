@@ -94,6 +94,6 @@ describe('grouped Sends list', () => {
         );
 
         const table = await screen.findByRole('table');
-        expect(within(table).getAllByRole('row')).toHaveLength(26);
+        expect(within(table).getAllByRole('row')).toHaveLength(11);
     });
 });

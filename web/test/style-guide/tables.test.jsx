@@ -20,20 +20,6 @@ import TablesSection, {
 afterEach(cleanup);
 
 const guidanceTerms = ['What', 'When', 'When not', 'Sizing', 'Variants', 'Do', "Don't"];
-const rendererNames = [
-    'block',
-    'time',
-    'action',
-    'details',
-    'address',
-    'contract',
-    'token',
-    'amount',
-    'number',
-    'text',
-    'view',
-    'locks',
-];
 
 class ResizeObserverStub {
     observe() {}
@@ -104,9 +90,34 @@ describe('tables style guide section', () => {
 
         expect(within(bodies.get('list-tab')).getByRole('table')).toBeTruthy();
 
-        const renderedNames = [...bodies.get('cell-renderers').querySelectorAll('[data-cell-renderer]')]
-            .map((label) => label.dataset.cellRenderer);
-        expect(renderedNames).toEqual(rendererNames);
+        const rendererCells = [...bodies.get('cell-renderers').querySelectorAll('tbody td')];
+        expect(rendererCells).toHaveLength(12);
+
+        const block = within(rendererCells[0]).getByRole('link', { name: '1,234,567' });
+        expect(block.getAttribute('href')).toBe('/TBTC/block/1234567');
+        expect(rendererCells[1].querySelector('time').getAttribute('title'))
+            .toBe('2024-01-01 00:00 UTC');
+        expect(rendererCells[2].textContent).toBe('SEND');
+        expect(rendererCells[3].querySelector('[data-fit-sentence]').getAttribute('title'))
+            .toBe('tb1qsource sent 25 XCHAIN to tb1qdestination');
+
+        const address = within(rendererCells[4]).getByRole('link');
+        expect(address.getAttribute('href'))
+            .toBe('/TBTC/address/tb1qabcdefghijklmnopqrstuvwx12345678');
+        expect(address.getAttribute('title')).toBe('tb1qabcdefghijklmnopqrstuvwx12345678');
+
+        const contract = within(rendererCells[5]).getByRole('link', { name: '89' });
+        expect(contract.getAttribute('href')).toBe('/TBTC/contract/89');
+        const token = within(rendererCells[6]).getByRole('link', { name: 'XCHAIN' });
+        expect(token.getAttribute('href')).toBe('/TBTC/token/XCHAIN');
+        expect(rendererCells[7].textContent).toBe('12,345.67');
+        expect(rendererCells[8].textContent).toBe('4,321');
+        expect(rendererCells[9].textContent).toBe('Fixture value');
+
+        const rendererView = within(rendererCells[10])
+            .getByRole('link', { name: 'View action 567' });
+        expect(rendererView.getAttribute('href')).toBe('/TBTC/action/567');
+        expect(rendererCells[11].textContent).toBe('max supply');
 
         const viewLink = within(bodies.get('view-button'))
             .getByRole('link', { name: 'View action 567' });

@@ -97,23 +97,19 @@ const cellRow = {
     timestamp: 1704067200,
 };
 
-function rendererLabel(name, title) {
-    return <span data-cell-renderer={name}>{title}</span>;
-}
-
 const cellColumns = [
-    blockCell(rendererLabel('block', 'Block')),
-    timeCell(rendererLabel('time', 'Time')),
-    actionCell(rendererLabel('action', 'Action')),
-    detailsCell(rendererLabel('details', 'Details')),
-    addressCell(rendererLabel('address', 'Address'), 'owner'),
-    contractCell(rendererLabel('contract', 'Contract'), 'contract_index'),
-    tokenCell(rendererLabel('token', 'Token'), 'tick', 'coin'),
-    amountCell(rendererLabel('amount', 'Amount'), 'amount'),
-    numberCell(rendererLabel('number', 'Number'), 'count'),
-    textCell(rendererLabel('text', 'Text'), 'note'),
-    { ...viewCell(), label: rendererLabel('view', 'View') },
-    locksCell(rendererLabel('locks', 'Locks')),
+    blockCell('Block'),
+    timeCell('Time'),
+    actionCell('Action'),
+    detailsCell('Details'),
+    addressCell('Address', 'owner'),
+    contractCell('Contract', 'contract_index'),
+    tokenCell('Token', 'tick', 'coin'),
+    amountCell('Amount', 'amount'),
+    numberCell('Number', 'count'),
+    textCell('Text', 'note'),
+    viewCell(),
+    locksCell('Locks'),
 ];
 
 function TableGuide({ what, when, whenNot, variants, doRule, dontRule, sizing = tableSizing }) {

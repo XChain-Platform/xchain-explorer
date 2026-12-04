@@ -12,8 +12,9 @@ import { FileText, List } from 'lucide-react';
 import { DetailPage } from '../../templates/DetailPage.jsx';
 import { ListPage } from '../../templates/ListPage.jsx';
 import { StaticPage } from '../../templates/StaticPage.jsx';
+import { ViewContext, WidthTriptych } from '../frames.jsx';
 import {
-    Guidance, Markup, Section, TemplateExample,
+    Guidance, LiveExample, Markup, Section,
 } from '../kit.jsx';
 
 export const order = 20;
@@ -162,10 +163,20 @@ export default function TemplatesSection() {
     pageConfig={pageConfig}
 />`}
                 </Markup>
-                <TemplateExample
-                    label="List page template"
+                <WidthTriptych
+                    title="List page template"
                     minHeight={360}
-                    render={() => <ListPageExample />}
+                    render={(view) => (
+                        <ViewContext.Provider value={view.id}>
+                            <LiveExample
+                                label="List page template"
+                                minHeight={360}
+                                padded={false}
+                            >
+                                <ListPageExample />
+                            </LiveExample>
+                        </ViewContext.Provider>
+                    )}
                 />
             </Section>
 
@@ -193,10 +204,20 @@ export default function TemplatesSection() {
     pageConfig={pageConfig}
 />`}
                 </Markup>
-                <TemplateExample
-                    label="Detail page template"
+                <WidthTriptych
+                    title="Detail page template"
                     minHeight={430}
-                    render={() => <DetailPageExample />}
+                    render={(view) => (
+                        <ViewContext.Provider value={view.id}>
+                            <LiveExample
+                                label="Detail page template"
+                                minHeight={430}
+                                padded={false}
+                            >
+                                <DetailPageExample />
+                            </LiveExample>
+                        </ViewContext.Provider>
+                    )}
                 />
             </Section>
 
@@ -223,10 +244,20 @@ export default function TemplatesSection() {
     }}
 />`}
                 </Markup>
-                <TemplateExample
-                    label="Static page template"
+                <WidthTriptych
+                    title="Static page template"
                     minHeight={300}
-                    render={() => <StaticPageExample />}
+                    render={(view) => (
+                        <ViewContext.Provider value={view.id}>
+                            <LiveExample
+                                label="Static page template"
+                                minHeight={300}
+                                padded={false}
+                            >
+                                <StaticPageExample />
+                            </LiveExample>
+                        </ViewContext.Provider>
+                    )}
                 />
             </Section>
         </>

@@ -68,13 +68,23 @@ describe('page template style-guide sections', () => {
         ];
 
         for (const { label, heading } of examples) {
-            const frames = screen.getAllByTitle(new RegExp(`^${label}, (Phone|Tablet|Desktop)`));
-            expect(frames.map((frame) => frame.getAttribute('width'))).toEqual([
+            const triptychFrames = screen.getAllByTitle(
+                new RegExp(`^${label}, (Phone|Tablet|Desktop)`),
+            );
+            expect(triptychFrames.map((frame) => frame.getAttribute('width'))).toEqual([
                 '390', '768', '1280',
             ]);
-            for (const frame of frames) {
-                const frameDocument = loadFrame(frame);
-                expect(await within(frameDocument.body).findByRole('heading', { name: heading }))
+            for (const triptychFrame of triptychFrames) {
+                const triptychDocument = loadFrame(triptychFrame);
+                const view = triptychFrame.title.match(/(Phone|Tablet|Desktop) (\d+)px$/);
+                const liveFrame = await within(triptychDocument.body).findByTitle(
+                    `${label}, ${view[1]} ${view[2]}px`,
+                );
+                expect(within(triptychDocument.body).getByText(label)).toBeTruthy();
+                expect(liveFrame.getAttribute('width')).toBe(view[2]);
+
+                const liveDocument = loadFrame(liveFrame);
+                expect(await within(liveDocument.body).findByRole('heading', { name: heading }))
                     .toBeTruthy();
             }
         }

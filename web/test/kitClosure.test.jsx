@@ -8,11 +8,13 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { readFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Tabs } from '@xchain-wallet/core/ui/Tabs.jsx';
 import { SegmentedControl } from '@xchain-wallet/core/ui/SegmentedControl.jsx';
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
@@ -26,10 +28,20 @@ import { Input } from '@xchain-wallet/core/ui/Input.jsx';
 
 const testDir = dirname(fileURLToPath(import.meta.url));
 const webDir = join(testDir, '..');
+let buildDir;
 
 afterEach(cleanup);
 
 describe('wallet kit closure', () => {
+    beforeAll(async () => {
+        buildDir = await mkdtemp(join(tmpdir(), 'explorer-kit-closure-'));
+        execFileSync(
+            process.execPath,
+            [join(webDir, 'tools/run.mjs'), 'build', '--outDir', buildDir, '--emptyOutDir'],
+            { cwd: join(webDir, '..'), stdio: 'pipe' },
+        );
+    }, 300000);
+
     it('mounts every kit component the explorer uses by per-file import', () => {
         const onChange = vi.fn();
         const descriptor = {
@@ -63,7 +75,7 @@ describe('wallet kit closure', () => {
     });
 
     it('keeps registry, crypto, and flows modules out of the build', async () => {
-        const buildInfo = JSON.parse(await readFile(join(webDir, 'dist/build-info.json'), 'utf8'));
+        const buildInfo = JSON.parse(await readFile(join(buildDir, 'build-info.json'), 'utf8'));
         expect(buildInfo.kitModules).toEqual(expect.any(Array));
         expect(buildInfo.kitModules).not.toContain('ui/index.js');
         expect(buildInfo.kitModules.filter((path) => /(^|\/)(registry|crypto|flows)\//.test(path)))

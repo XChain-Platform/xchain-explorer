@@ -39,6 +39,8 @@ describe('API client', () => {
     it('contains every fixed request-plan endpoint and both exceptions', () => {
         expect(endpoints).toEqual({
             network: '/{COIN}/api/network',
+            status: '/{COIN}/api/status',
+            mempool: '/{COIN}/api/mempool',
             blocks: '/{COIN}/api/blocks',
             actions: '/{COIN}/api/actions',
             history: '/{COIN}/api/history',

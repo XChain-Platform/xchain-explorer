@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { configs } from '../../src/templates/lists/tokenLifecycle.js';
 
-const MULTI_CHAIN_PATHS = ['collectibles', 'issues', 'mints', 'destroys', 'callbacks'];
+const MULTI_CHAIN_PATHS = ['tokens', 'collectibles', 'issues', 'mints', 'destroys', 'callbacks'];
 
 describe('token lifecycle list multi-chain configuration', () => {
     it('enables exactly the token lifecycle lists with chain-specific data', () => {

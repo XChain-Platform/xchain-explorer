@@ -96,7 +96,7 @@ export const configs = Object.freeze([
         amount('Max Supply', 'max_supply'),
         amount('Max Mint', 'max_mint'),
         locks(),
-    )),
+    ), { multiChain: true }),
     config('collectibles', Gem, 'Collectibles', columns(
         token('Token', 'tick'),
         edition(),

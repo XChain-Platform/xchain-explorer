@@ -202,7 +202,7 @@ describe('activity detail configs', () => {
         expect(client.read).toHaveBeenCalledWith(
             tab.endpoint,
             { COIN: 'TBTC', QUERY: '73' },
-            { query: { limit: 25 } },
+            { query: { limit: 10 } },
         );
     });
 

@@ -42,9 +42,9 @@ const actionListPaths = Object.freeze({ ISSUE: 'issues', MINT: 'mints', SEND: 's
 const expectedHomeUrls = [
     ...coins.flatMap((coin) => [
         `/${coin}/api/network`,
-        `/${coin}/api/blocks?limit=25`,
-        `/${coin}/api/history?limit=25`,
-        `/${coin}/api/actions?limit=25`,
+        `/${coin}/api/blocks?limit=10`,
+        `/${coin}/api/history?limit=10`,
+        `/${coin}/api/actions?limit=10`,
     ]),
     '/TBTC/api/token/XCHAIN',
 ];
@@ -53,7 +53,7 @@ function fixtureBody(url) {
     const direct = fixtures.get(url);
     if (direct) return direct;
 
-    const match = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/(blocks|history|actions)\?limit=25$/);
+    const match = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/(blocks|history|actions)\?limit=10$/);
     if (!match) return null;
     const [, coin, resource] = match;
     if (resource === 'blocks') return fixtures.get(`/${coin}/api/blocks?limit=8`);
@@ -66,7 +66,7 @@ function fixtureBody(url) {
 }
 
 const actionOrder = coins.flatMap((coin, chainOrder) => (
-    fixtureBody(`/${coin}/api/history?limit=25`).body.data.map((action) => ({
+    fixtureBody(`/${coin}/api/history?limit=10`).body.data.map((action) => ({
         ...action,
         coin,
         chainOrder,
@@ -77,7 +77,7 @@ const actionOrder = coins.flatMap((coin, chainOrder) => (
     || (left.coin === right.coin
         ? Number(right.action_index) - Number(left.action_index)
         : 0)
-)).slice(0, 25).map(({ coin, action, action_index: actionIndex }) => (
+)).slice(0, 10).map(({ coin, action, action_index: actionIndex }) => (
     [coin, action, actionIndex]
 ));
 
@@ -138,13 +138,13 @@ describe('HomePage', () => {
             .toBe('/TBTC/actions');
     });
 
-    it('shows every available block in interleaved height order with local coin links', async () => {
+    it('shows 10 newest blocks in interleaved height order with local coin links', async () => {
         const { client } = fixtureClient();
         render(<HomePage network="testnet" client={client} legacyBase="https://legacy.example" />);
 
         const list = await screen.findByRole('list', { name: 'Latest Blocks' });
         const rows = within(list).getAllByRole('listitem');
-        expect(rows).toHaveLength(24);
+        expect(rows).toHaveLength(10);
         expect(rows.slice(0, 8).map((row) => within(row).getByRole('link').textContent.trim()))
             .toEqual(blockOrder.map(([, height]) => height));
         rows.slice(0, 8).forEach((row, index) => {
@@ -154,13 +154,13 @@ describe('HomePage', () => {
         });
     });
 
-    it('shows 25 newest actions in time order and scopes every row link to its coin', async () => {
+    it('shows 10 newest actions in time order and scopes every row link to its coin', async () => {
         const { client } = fixtureClient();
         render(<HomePage network="testnet" client={client} legacyBase="https://legacy.example" />);
 
         const list = await screen.findByRole('list', { name: 'Latest Actions' });
         const rows = within(list).getAllByRole('listitem');
-        expect(rows).toHaveLength(25);
+        expect(rows).toHaveLength(10);
         expect(rows.map((row) => (
             row.firstElementChild.textContent
         ))).toEqual(actionOrder.map(([, action]) => action));

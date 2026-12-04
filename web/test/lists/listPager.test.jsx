@@ -109,9 +109,9 @@ describe('ListTab pager', () => {
             2,
             'addressCredits',
             { COIN: 'TBTC' },
-            { query: { limit: 25, page: 18 } },
+            { query: { limit: 10, page: 44 } },
         ));
-        expect(screen.getAllByText('Page 18 of 18')).toHaveLength(2);
+        expect(screen.getAllByText('Page 44 of 44')).toHaveLength(2);
         for (const name of ['Next', 'Last']) {
             screen.getAllByRole('button', { name })
                 .forEach((button) => expect(button.disabled).toBe(true));
@@ -122,8 +122,8 @@ describe('ListTab pager', () => {
             3,
             'addressCredits',
             { COIN: 'TBTC' },
-            { query: { limit: 25 } },
+            { query: { limit: 10 } },
         ));
-        expect(screen.getAllByText('Page 1 of 18')).toHaveLength(2);
+        expect(screen.getAllByText('Page 1 of 44')).toHaveLength(2);
     });
 });

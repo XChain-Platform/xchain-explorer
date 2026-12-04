@@ -60,18 +60,18 @@ afterEach(() => {
 
 describe('transaction Actions paging', () => {
     it('pages a large client-side action list using the rows preference', () => {
-        localStorage.setItem('xchain-explorer.pref.rows', '25');
+        localStorage.setItem('xchain-explorer.pref.rows', '10');
         render(<TransactionPage coin={COIN} data={transactionData(60)} now={2} />);
 
         expect(screen.getAllByRole('navigation', { name: 'List pages' })).toHaveLength(2);
-        expect(screen.getAllByText('Page 1 of 3')).toHaveLength(2);
+        expect(screen.getAllByText('Page 1 of 6')).toHaveLength(2);
         expect(screen.getAllByText('60 results')).toHaveLength(2);
-        expect(actionRows()).toHaveLength(25);
+        expect(actionRows()).toHaveLength(10);
         expect(within(actionRows()[0]).getByRole('link', { name: '1' })).toBeTruthy();
 
         fireEvent.click(screen.getAllByRole('button', { name: 'Next' })[0]);
-        expect(actionRows()).toHaveLength(25);
-        expect(within(actionRows()[0]).getByRole('link', { name: '26' })).toBeTruthy();
+        expect(actionRows()).toHaveLength(10);
+        expect(within(actionRows()[0]).getByRole('link', { name: '11' })).toBeTruthy();
 
         fireEvent.click(screen.getAllByRole('button', { name: 'Last' })[0]);
         expect(actionRows()).toHaveLength(10);
@@ -79,7 +79,7 @@ describe('transaction Actions paging', () => {
     });
 
     it('renders one-page bars and leaves the Detail column unconstrained', () => {
-        localStorage.setItem('xchain-explorer.pref.rows', '25');
+        localStorage.setItem('xchain-explorer.pref.rows', '10');
         render(<TransactionPage coin={COIN} data={transactionData(2)} now={2} />);
 
         expect(screen.getAllByRole('navigation', { name: 'List pages' })).toHaveLength(2);

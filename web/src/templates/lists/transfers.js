@@ -29,8 +29,15 @@ function escrowCell() {
     };
 }
 
-function config(path, icon, title, pageColumns) {
-    return Object.freeze({ path, endpoint: path, icon, title, columns: pageColumns });
+function config(path, icon, title, pageColumns, multiChain = false) {
+    return Object.freeze({
+        path,
+        endpoint: path,
+        icon,
+        title,
+        columns: pageColumns,
+        ...(multiChain ? { multiChain: true } : {}),
+    });
 }
 
 export const configs = Object.freeze([
@@ -42,7 +49,7 @@ export const configs = Object.freeze([
         textCell('Balances', 'balances'),
         textCell('Ownerships', 'ownerships'),
         escrowCell(),
-    )),
+    ), true),
     config('airdrops', Gift, 'Airdrops', columns(
         blockCell('Block'),
         timeCell('Time'),
@@ -50,7 +57,7 @@ export const configs = Object.freeze([
         tokenCell('Token', 'tick'),
         amountCell('Amount', 'amount'),
         textCell('Memo', 'memo'),
-    )),
+    ), true),
     config('dividends', HandCoins, 'Dividends', columns(
         blockCell('Block'),
         timeCell('Time'),
@@ -58,5 +65,5 @@ export const configs = Object.freeze([
         tokenCell('Token', 'tick'),
         tokenCell('Dividend Token', 'dividend_tick'),
         amountCell('Amount Per Unit', 'amount'),
-    )),
+    ), true),
 ]);

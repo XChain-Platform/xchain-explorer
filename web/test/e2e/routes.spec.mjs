@@ -100,12 +100,12 @@ const ROUTES = [
         name: 'TBTC transaction', path: `/TBTC/tx/${TRANSACTION}`, ready: 'Transaction',
         labelRules: [
             {
-                selector: 'h2', exact: true,
-                labels: ['Overview', 'Technical data', 'Actions'],
+                selector: '[role="tab"]', exact: true,
+                labels: ['Actions', 'Technical data'],
             },
             {
-                heading: 'Overview', selector: 'dt',
-                labels: ['Transaction hash', 'Status', 'Block', 'Time', 'Source', 'Actions'],
+                selector: 'dt',
+                labels: ['Status', 'Block', 'Time', 'Source', 'Actions', 'Protocol fee', 'Network fee'],
             },
         ],
     },

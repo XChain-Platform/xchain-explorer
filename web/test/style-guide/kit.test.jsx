@@ -14,6 +14,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 import {
     DEFAULT_VIEW,
+    fitScale,
     readViewFromUrl,
     VIEWS,
     ViewContext,
@@ -27,6 +28,15 @@ afterEach(() => {
 });
 
 describe('style guide kit', () => {
+    it.each([
+        [1280, 1000, 0.78125],
+        [390, 1000, 1],
+        [390, 0, 1],
+        [390, -1, 1],
+    ])('fits a %ipx view into %ipx at scale %s', (viewWidth, availableWidth, expected) => {
+        expect(fitScale(viewWidth, availableWidth)).toBe(expected);
+    });
+
     it('defines the phone, tablet, and desktop views', () => {
         expect(VIEWS).toEqual({
             phone: { id: 'phone', label: 'Phone', width: 390, note: 'phone' },

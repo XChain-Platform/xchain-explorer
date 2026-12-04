@@ -21,6 +21,12 @@ export const VIEWS = {
 };
 export const DEFAULT_VIEW = 'desktop';
 
+export function fitScale(viewWidth, availableWidth) {
+    if (!Number.isFinite(viewWidth) || viewWidth <= 0) return 1;
+    if (!Number.isFinite(availableWidth) || availableWidth <= 0) return 1;
+    return Math.min(1, availableWidth / viewWidth);
+}
+
 export function readViewFromUrl(search = window.location.search) {
     const view = new URLSearchParams(search).get('view');
     return view && VIEWS[view] ? view : DEFAULT_VIEW;
@@ -69,12 +75,23 @@ function portraitFloor(width) {
 }
 
 export function ViewportFrame({
-    width, minHeight: requestedMinHeight = 0, padded = true, title, theme, children,
+    width,
+    minHeight: requestedMinHeight = 0,
+    padded = true,
+    title,
+    theme,
+    scale = 1,
+    onHeightChange,
+    children,
 }) {
     const ref = useRef(/** @type {HTMLIFrameElement | null} */ (null));
     const [body, setBody] = useState(/** @type {HTMLElement | null} */ (null));
     const minHeight = Math.max(requestedMinHeight, portraitFloor(width));
     const [height, setHeight] = useState(Math.max(minHeight, 120));
+
+    useLayoutEffect(() => {
+        onHeightChange?.(height);
+    }, [height, onHeightChange]);
 
     useEffect(() => {
         const iframe = ref.current;
@@ -135,9 +152,69 @@ export function ViewportFrame({
                 sandbox="allow-same-origin"
                 referrerPolicy="no-referrer"
                 width={width}
-                style={{ width: `${width}px`, height: `${height}px` }}
+                style={{
+                    width: `${width}px`,
+                    height: `${height}px`,
+                    transform: scale < 1 ? `scale(${scale})` : undefined,
+                }}
             />
             {body ? createPortal(children, body) : null}
+        </>
+    );
+}
+
+function FittedViewportFrame({
+    view, minHeight = 0, padded, title, caption = false, children,
+}) {
+    const wrapRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+    const [availableWidth, setAvailableWidth] = useState(0);
+    const [frameHeight, setFrameHeight] = useState(Math.max(
+        minHeight,
+        portraitFloor(view.width),
+        120,
+    ));
+    const scale = fitScale(view.width, availableWidth);
+
+    useLayoutEffect(() => {
+        const wrapper = wrapRef.current;
+        if (!wrapper) return undefined;
+        const measure = (width) => setAvailableWidth(width);
+        measure(wrapper.getBoundingClientRect().width);
+
+        const ResizeObserverClass = wrapper.ownerDocument.defaultView?.ResizeObserver;
+        if (!ResizeObserverClass) return undefined;
+        const observer = new ResizeObserverClass((entries) => {
+            const entry = entries[0];
+            if (entry) measure(entry.contentRect.width);
+        });
+        observer.observe(wrapper);
+        return () => observer.disconnect();
+    }, []);
+
+    const Label = caption ? 'figcaption' : 'p';
+    const scaledLabel = scale < 1 ? ` · shown at ${Math.round(scale * 100)}%` : '';
+
+    return (
+        <>
+            <Label className={styles.frameLabel}>
+                {view.label} · {view.width}px {view.note}{scaledLabel}
+            </Label>
+            <div
+                ref={wrapRef}
+                className={styles.frameScroll}
+                style={{ height: `${frameHeight * scale}px` }}
+            >
+                <ViewportFrame
+                    width={view.width}
+                    minHeight={minHeight}
+                    padded={padded}
+                    title={title}
+                    scale={scale}
+                    onHeightChange={setFrameHeight}
+                >
+                    {children}
+                </ViewportFrame>
+            </div>
         </>
     );
 }
@@ -146,19 +223,14 @@ export function ViewFrame({ minHeight, padded, title, children }) {
     const view = VIEWS[useView()];
     return (
         <div className={styles.frameWrap}>
-            <p className={styles.frameLabel}>
-                {view.label} · {view.width}px {view.note}
-            </p>
-            <div className={styles.frameScroll}>
-                <ViewportFrame
-                    width={view.width}
-                    minHeight={minHeight}
-                    padded={padded}
-                    title={`${title || 'Example'}, ${view.label} ${view.width}px`}
-                >
-                    {children}
-                </ViewportFrame>
-            </div>
+            <FittedViewportFrame
+                view={view}
+                minHeight={minHeight}
+                padded={padded}
+                title={`${title || 'Example'}, ${view.label} ${view.width}px`}
+            >
+                {children}
+            </FittedViewportFrame>
         </div>
     );
 }
@@ -168,17 +240,15 @@ export function WidthTriptych({ render, minHeight, padded = false, title }) {
         <div className={styles.triptych}>
             {Object.values(VIEWS).map((view) => (
                 <figure key={view.id} className={styles.triptychCell}>
-                    <figcaption className={styles.frameLabel}>
-                        {view.label} · {view.width}px {view.note}
-                    </figcaption>
-                    <ViewportFrame
-                        width={view.width}
+                    <FittedViewportFrame
+                        view={view}
                         minHeight={minHeight}
                         padded={padded}
                         title={`${title}, ${view.label} ${view.width}px`}
+                        caption
                     >
                         {render(view)}
-                    </ViewportFrame>
+                    </FittedViewportFrame>
                 </figure>
             ))}
         </div>

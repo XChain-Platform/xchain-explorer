@@ -3,8 +3,6 @@
     display: grid;
     width: 100%;
     min-width: 0;
-    max-width: 1120px;
-    margin: 0 auto;
     padding: var(--xc-space-5) 0 var(--xc-space-8);
 }
 
@@ -223,12 +221,16 @@
 }
 
 .frameScroll {
+    width: 100%;
+    min-width: 0;
     max-width: 100%;
-    overflow-x: auto;
+    overflow: hidden;
 }
 
 .frame {
     display: block;
+    max-width: none;
+    transform-origin: top left;
     border: 1px solid var(--xc-border-strong, var(--xc-border));
     border-radius: var(--xc-radius-md);
     background: var(--xc-bg);
@@ -256,9 +258,11 @@
 }
 
 .triptychCell {
+    flex: 1 1 0;
+    min-width: 0;
     max-width: 100%;
     margin: 0;
-    overflow-x: auto;
+    overflow: hidden;
 }
 
 @media (max-width: 600px) {

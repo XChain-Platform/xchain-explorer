@@ -20,6 +20,13 @@ const guidanceTerms = [
     'What', 'When', 'When not', 'Sizing', 'Variants', 'Do', "Don't",
 ];
 
+const requiredTaskMenus = [
+    { label: 'Blockchain', group: 'Token Lifecycle' },
+    { label: 'Trade', group: 'Orders' },
+    { label: 'Network', group: 'Validators & Consensus' },
+    { label: 'Developers', group: 'Smart Contracts' },
+];
+
 class ResizeObserverStub {
     observe() {}
     disconnect() {}
@@ -74,9 +81,31 @@ describe('shell style-guide sections', () => {
 
         const menu = await loadFrame('App header, task menu open');
         expect(menu.getByRole('img', { name: 'XChain Explorer' })).toBeTruthy();
-        expect(menu.getByRole('button', { name: 'Blockchain' }).getAttribute('aria-expanded'))
-            .toBe('true');
-        expect(menu.getByRole('heading', { name: 'Start here' })).toBeTruthy();
+        requiredTaskMenus.forEach(({ label }) => {
+            expect(menu.getByRole('button', { name: label }).querySelector('svg')).toBeTruthy();
+        });
+        const about = menu.getByRole('link', { name: 'About' });
+        expect(about.querySelector('svg')).toBeTruthy();
+
+        for (const { label, group } of requiredTaskMenus) {
+            const trigger = menu.getByRole('button', { name: label });
+            if (trigger.getAttribute('aria-expanded') !== 'true') fireEvent.click(trigger);
+            await waitFor(() => expect(trigger.getAttribute('aria-expanded')).toBe('true'));
+
+            const panel = trigger.ownerDocument.getElementById(
+                trigger.getAttribute('aria-controls'),
+            );
+            const dropdown = within(panel);
+            expect(dropdown.getByRole('heading', { name: 'Start here' })).toBeTruthy();
+            expect(dropdown.getByRole('heading', { name: group })).toBeTruthy();
+            dropdown.getAllByRole('heading').forEach((heading) => {
+                expect(heading.querySelector('svg'), `${label}: ${heading.textContent}`)
+                    .toBeTruthy();
+            });
+            dropdown.getAllByRole('link').forEach((link) => {
+                expect(link.querySelector('svg'), `${label}: ${link.textContent}`).toBeTruthy();
+            });
+        }
 
         const search = await loadFrame('App header, search suggestions open');
         await waitFor(() => expect(search.getByRole('combobox').getAttribute('aria-expanded'))

@@ -45,6 +45,7 @@ export const configs = Object.freeze([
     config({
         path: 'broadcasts',
         endpoint: 'broadcasts',
+        multiChain: true,
         icon: Radio,
         title: 'Broadcasts',
         columns: columns(
@@ -59,6 +60,7 @@ export const configs = Object.freeze([
     config({
         path: 'messages',
         endpoint: 'messages',
+        multiChain: true,
         icon: MessageSquare,
         title: 'Messages',
         columns: columns(
@@ -73,6 +75,7 @@ export const configs = Object.freeze([
     config({
         path: 'files',
         endpoint: 'files',
+        multiChain: true,
         icon: Files,
         title: 'Files',
         columns: columns(
@@ -87,6 +90,7 @@ export const configs = Object.freeze([
     config({
         path: 'xcalls',
         endpoint: 'xcalls',
+        multiChain: true,
         icon: Cable,
         title: 'Cross-Chain Calls',
         columns: columns(
@@ -137,6 +141,7 @@ export const configs = Object.freeze([
     config({
         path: 'cross_chain_settlements',
         endpoint: 'crossChainSettlements',
+        multiChain: true,
         icon: Handshake,
         title: 'Cross-Chain Settlements',
         columns: columns(

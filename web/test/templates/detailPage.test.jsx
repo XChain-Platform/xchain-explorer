@@ -95,7 +95,7 @@ describe('DetailPage', () => {
         expect(client.read).toHaveBeenCalledWith(
             'thingRows',
             { COIN: 'TBTC', QUERY: 'abc' },
-            { query: { limit: 25 } },
+            { query: { limit: 10 } },
         );
     });
 

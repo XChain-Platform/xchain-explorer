@@ -27,7 +27,9 @@
     display: block;
     width: 100px;
     height: auto;
+    margin-right: auto;
     margin-bottom: var(--xc-space-4);
+    margin-left: auto;
 }
 
 .sidebar h2,

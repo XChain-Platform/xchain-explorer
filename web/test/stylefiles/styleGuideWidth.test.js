@@ -17,5 +17,6 @@ describe('style guide width', () => {
         const pageRule = source.match(/^\.page \{([^}]*)\}/m)?.[1] ?? '';
 
         expect(pageRule).not.toMatch(/\bmax-width\s*:/);
+        expect(pageRule).toMatch(/\bgrid-template-columns\s*:\s*minmax\(0, 1fr\)/);
     });
 });

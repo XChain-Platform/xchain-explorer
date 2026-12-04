@@ -15,6 +15,7 @@ export const configs = Object.freeze([
         path: 'history',
         endpoint: 'history',
         icon: History,
+        multiChain: true,
         title: 'History',
         columns: Object.freeze([
             Object.freeze(blockCell('Block')),

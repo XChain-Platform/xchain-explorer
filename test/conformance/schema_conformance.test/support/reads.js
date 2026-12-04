@@ -15,7 +15,8 @@
 
 'use strict';
 
-const { expect, makeConfig, PROBE_ARGS, isSchemaError } = require('../../schema_conformance.test.js');
+const { expect, makeConfig, PROBE_ARGS, isSchemaError, INDEXER_DB } =
+    require('../../schema_conformance.test.js');
 const { probeCoin } = require('./plan_capture.js');
 
 function registerRoutedReadPaths(runtime) {
@@ -140,6 +141,25 @@ function registerDetailReads(runtime) {
             }
         }
         expect(failures, failures.join('\n')).to.deep.equal([]);
+    });
+
+    it('runs address balance pages against the real addr_tick schema', async function () {
+        const { db } = runtime.state;
+        const config = makeConfig({ coin: 'RBTC' });
+        const address = 'bcrt1qg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyeshlhn';
+
+        const ceiling = await db.getAddressBalanceCeiling(config, address);
+        const page = await db.getAddressBalancesPage(config, address, '0', '100');
+        expect(ceiling).to.equal('0');
+        expect(page).to.deep.equal({ balances: [], nextCursor: null, done: true });
+
+        const indexes = await runtime.adminQuery(
+            'SHOW INDEX FROM `' + INDEXER_DB + '`.balances WHERE Key_name=\'addr_tick\'');
+        const columns = indexes.sort((a, b) => Number(a.Seq_in_index) - Number(b.Seq_in_index))
+            .map((row) => row.Column_name);
+        expect(columns, 'real balances schema must keep the cursor index').to.deep.equal([
+            'address_id', 'tick_id'
+        ]);
     });
 }
 

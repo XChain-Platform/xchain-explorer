@@ -28,14 +28,15 @@
  * floods requests mid-replay is shed instead of growing the queue.
  *
  * A SNAPSHOT fan-out is the other producer that answers one request with many
- * frames, and an address SNAPSHOT alone can pass the cap. It paces the socket
- * the same way while it holds its own latch: before each read it waits for the
- * queue to empty and the socket to drain (pacedBoundary), and before it releases
- * the latch it makes that wait once more, so an honest slow link gets every
- * SNAPSHOT and any ping it sends meanwhile instead of a 4008. While a replay
- * holds the latch the replay owns the socket and the queue, so the fan-out only
- * waits, with no clock of its own, until the replay has flushed the queue; each
- * SNAPSHOT then goes out or queues alone behind the replay's next flush.
+ * frames. Address balances use bounded pages and frames below the cap. The
+ * fan-out paces the socket while it holds its own latch: before each read it
+ * waits for the queue to empty and the socket to drain (pacedBoundary). Before
+ * it releases the latch it makes that wait once more, so an honest slow link
+ * gets every SNAPSHOT and any ping it sends meanwhile instead of a 4008. While
+ * a replay holds the latch the replay owns the socket and the queue, so the
+ * fan-out only waits, with no clock of its own, until the replay has flushed
+ * the queue. Each SNAPSHOT then goes out or queues alone behind the replay's
+ * next flush.
  *
  * Plain functions over the server; `server` is the WebSocketServer.
  *

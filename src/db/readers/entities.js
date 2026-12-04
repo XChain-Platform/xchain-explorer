@@ -46,6 +46,8 @@
  *   - entities/rich_list.js  the per-token rich list and its supply helpers
  *   - entities/lookups.js    the FILE byte readers and the single-row snapshots
  *                            the WebSocket layer reads on subscribe
+ *   - entities/balance_snapshot_pages.js
+ *                            bounded address-balance pages for WebSocket snapshots
  *   - entities/files_multipart.js
  *                            one multipart FILE part and its valid manifest
  *
@@ -70,7 +72,7 @@
 
 const { composeReaderParts } = require('../reader_parts.js');
 
-// The ten method parts. composeReaderParts throws at require time if two of them
+// The eleven method parts. composeReaderParts throws at require time if two
 // declare the same name, so a method moved between parts cannot shadow another.
 const actionMethods   = require('./entities/actions.js');
 const blockMethods    = require('./entities/blocks.js');
@@ -81,6 +83,8 @@ const statusMethods   = require('./entities/status.js');
 const tokenMethods    = require('./entities/tokens.js');
 const richListMethods  = require('./entities/rich_list.js');
 const lookupMethods    = require('./entities/lookups.js');
+const balanceSnapshotMethods = require('./entities/balance_snapshot_pages.js');
 const multipartMethods = require('./entities/files_multipart.js');
 
-module.exports = composeReaderParts(actionMethods, blockMethods, addressMethods, resolverMethods, networkMethods, statusMethods, tokenMethods, richListMethods, lookupMethods, multipartMethods);
+module.exports = composeReaderParts(actionMethods, blockMethods, addressMethods, resolverMethods, networkMethods,
+    statusMethods, tokenMethods, richListMethods, lookupMethods, balanceSnapshotMethods, multipartMethods);

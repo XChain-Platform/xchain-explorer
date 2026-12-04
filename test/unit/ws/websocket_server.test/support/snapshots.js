@@ -38,10 +38,13 @@ const ENTITY_SUB = {
 };
 
 function serverWithEntityDb() {
+    const emptyPage = sinon.stub().resolves({ balances: [], nextCursor: null, done: true });
     return new WebSocketServer({ broadcaster: null, explorer: { db: {
         getMaxBlockIndex:   sinon.stub().resolves(880123),
         getMaxActionIndex:  sinon.stub().resolves(4567890),
         getAddressBalances: sinon.stub().resolves([]),
+        getAddressBalanceCeiling: sinon.stub().resolves('0'),
+        getAddressBalancesPage: emptyPage,
         getTokenInfo:       sinon.stub().resolves({ tick: 'XCP', supply: '21' }),
         getMarketInfo:      sinon.stub().resolves({ last_price: '1.5' }),
         getDispenserInfo:   sinon.stub().resolves({ action_index: '7', status: 'open' }),
@@ -202,14 +205,14 @@ describe('WS SNAPSHOT: a key repeated inside one subscribe batch is snapshotted 
         expect(framesOf(client, 'SUBSCRIBED')).to.have.lengthOf(1);
         expect(fanout.callCount).to.equal(1);
         expect(fanout.firstCall.args[1]).to.have.lengthOf(1);
-        expect(s.explorer.db.getAddressBalances.callCount).to.equal(1);
+        expect(s.explorer.db.getAddressBalancesPage.callCount).to.equal(1);
         expect(s.explorer.db.getMaxActionIndex.callCount).to.equal(1);
 
         // Re-sending once the key is held yields no fresh key.
         s.handleSubscribe(client, { ...msg });
         await new Promise((r) => setImmediate(r));
         expect(fanout.callCount).to.equal(1);
-        expect(s.explorer.db.getAddressBalances.callCount).to.equal(1);
+        expect(s.explorer.db.getAddressBalancesPage.callCount).to.equal(1);
     });
 });
 
@@ -219,22 +222,22 @@ describe('WS SNAPSHOT: live delivery cannot overtake an older address snapshot',
     it('reads the address cursor before its balances', async function () {
         const s = serverWithEntityDb();
         await s.sendSnapshots(spyClient(), [ENTITY_SUB.address]);
-        expect(s.explorer.db.getMaxActionIndex.calledBefore(s.explorer.db.getAddressBalances)).to.equal(true);
+        expect(s.explorer.db.getMaxActionIndex.calledBefore(s.explorer.db.getAddressBalancesPage)).to.equal(true);
     });
 
     it('re-reads when a live address update arrives during the balance read', async function () {
         const h = liveAddressHarness();
         let release;
         h.server.explorer.db.getMaxActionIndex.onFirstCall().resolves(1).onSecondCall().resolves(2);
-        h.server.explorer.db.getAddressBalances.onFirstCall()
+        h.server.explorer.db.getAddressBalancesPage.onFirstCall()
             .returns(new Promise(resolve => { release = resolve; }));
-        h.server.explorer.db.getAddressBalances.onSecondCall()
-            .resolves([{ tick: 'XCP', amount: '2' }]);
+        h.server.explorer.db.getAddressBalancesPage.onSecondCall()
+            .resolves({ balances: [{ tick: 'XCP', amount: '2' }], nextCursor: '1', done: true });
 
         const pending = h.server.sendSnapshots(h.client, [ENTITY_SUB.address]);
         await new Promise(resolve => setImmediate(resolve));
         emitAddressUpdate(h, '2');
-        release([{ tick: 'XCP', amount: '1' }]);
+        release({ balances: [{ tick: 'XCP', amount: '1' }], nextCursor: '1', done: true });
         await pending;
 
         const sent = h.client.ws.send.getCalls().map(c => JSON.parse(c.args[0]));
@@ -246,9 +249,9 @@ describe('WS SNAPSHOT: live delivery cannot overtake an older address snapshot',
     it('sends an explicit error after three overtaken reads', async function () {
         const h = liveAddressHarness();
         h.server.explorer.db.getMaxActionIndex.resolves(2);
-        h.server.explorer.db.getAddressBalances.callsFake(async () => {
+        h.server.explorer.db.getAddressBalancesPage.callsFake(async () => {
             emitAddressUpdate(h, '2');
-            return [{ tick: 'XCP', amount: '1' }];
+            return { balances: [{ tick: 'XCP', amount: '1' }], nextCursor: '1', done: true };
         });
 
         await h.server.sendSnapshots(h.client, [ENTITY_SUB.address]);
@@ -257,6 +260,25 @@ describe('WS SNAPSHOT: live delivery cannot overtake an older address snapshot',
         const errors = framesOf(h.client, 'error');
         expect(errors).to.have.lengthOf(1);
         expect(errors[0].data.code).to.equal('SNAPSHOT_OVERTAKEN');
-        expect(h.server.explorer.db.getAddressBalances.callCount).to.equal(3);
+        expect(h.server.explorer.db.getAddressBalancesPage.callCount).to.equal(3);
+    });
+
+    it('does not restart from page one after a live update follows an emitted chunk', async function () {
+        const h = liveAddressHarness();
+        h.server.explorer.db.getAddressBalanceCeiling.resolves('2');
+        h.server.explorer.db.getAddressBalancesPage.callsFake(async (config, address, cursor) => {
+            if (cursor === '0') {
+                return { balances: [{ tick: 'A', amount: '1' }], nextCursor: '1', done: false };
+            }
+            emitAddressUpdate(h, '2');
+            return { balances: [{ tick: 'B', amount: '1' }], nextCursor: '2', done: true };
+        });
+
+        await h.server.sendSnapshots(h.client, [ENTITY_SUB.address]);
+
+        const sent = h.client.ws.send.getCalls().map((call) => JSON.parse(call.args[0]));
+        expect(sent.map((frame) => frame.type)).to.deep.equal(['SNAPSHOT', 'ADDRESS_UPDATE']);
+        expect(sent[0].data.balances).to.deep.equal([{ tick: 'A', amount: '1' }]);
+        expect(h.server.explorer.db.getAddressBalancesPage.callCount).to.equal(2);
     });
 });

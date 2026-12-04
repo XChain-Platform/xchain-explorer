@@ -70,4 +70,35 @@ describe('Token Lifecycle list configs', () => {
         expect(within(table).getAllByRole('row')).toHaveLength(2);
         expect(client.read.mock.calls[0][0]).toBe(config.endpoint);
     });
+
+    it('renders token icons and named lock icons in lifecycle rows', async () => {
+        const config = configs.find(({ path }) => path === 'tokens');
+        const fixture = schemaFixture(config.endpoint);
+        fixture.data[0] = {
+            ...fixture.data[0],
+            tick: 'XCHAIN',
+            lock_max_supply: 1,
+            lock_mint: 1,
+        };
+        const client = { read: vi.fn().mockResolvedValue(fixture) };
+
+        render(
+            <ListPage
+                coin="TBTC"
+                network="testnet"
+                path={config.path}
+                client={client}
+                pageConfig={config}
+            />,
+        );
+
+        const table = await screen.findByRole('table');
+        const tokenLink = within(table).getByRole('link', { name: 'XCHAIN' });
+        expect(tokenLink.querySelector('img')?.getAttribute('src'))
+            .toBe('/icon/BTC/testnet/XCHAIN.png');
+        expect(within(table).getByLabelText('Max supply locked').classList.contains('lucide-coins'))
+            .toBe(true);
+        expect(within(table).getByLabelText('Mint locked').classList.contains('lucide-printer'))
+            .toBe(true);
+    });
 });

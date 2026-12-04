@@ -10,6 +10,7 @@
 
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { TOKEN_COLUMNS } from '../../src/lists/columns.js'
@@ -116,5 +117,33 @@ describe('token column fields', () => {
         const row = { address: 'holder', amount: '123' }
         expect(TOKEN_COLUMNS.holders[2].render(row)).toBe('\u2013')
         expect(TOKEN_COLUMNS.holders[3].render(row)).toBe('\u2013')
+    })
+
+    it('reads every supported lock field and renders lock icons in fixed order', () => {
+        const column = TOKEN_COLUMNS.issues.at(-1)
+        const fields = [
+            'lock_callback',
+            'lock_sleep',
+            'lock_description',
+            'lock_max_mint',
+            'lock_mint_supply',
+            'lock_mint',
+            'lock_max_supply',
+        ]
+        const rendered = renderedFields(column, fields, true)
+        const view = render(column.render(Object.fromEntries(fields.map((field) => [field, '1']))))
+
+        expect(rendered).toEqual(new Set(fields))
+        expect([...view.container.querySelectorAll('svg')].map((icon) => (
+            icon.getAttribute('aria-label')
+        ))).toEqual([
+            'Max supply locked',
+            'Mint locked',
+            'Mint supply locked',
+            'Max mint locked',
+            'Description locked',
+            'Sleep locked',
+            'Callback locked',
+        ])
     })
 })

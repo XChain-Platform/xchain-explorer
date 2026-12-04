@@ -138,6 +138,7 @@ export const configs = Object.freeze([
         endpoint: 'orders',
         icon: ShoppingCart,
         title: 'Orders',
+        multiChain: true,
         columns: columns(
             BLOCK,
             TIME,
@@ -159,6 +160,7 @@ export const configs = Object.freeze([
         endpoint: 'orderMatches',
         icon: Handshake,
         title: 'Order Matches',
+        multiChain: true,
         columns: columns(
             BLOCK,
             TIME,
@@ -182,6 +184,7 @@ export const configs = Object.freeze([
         endpoint: 'orderExpires',
         icon: Clock3,
         title: 'Order Expirations',
+        multiChain: true,
         columns: columns(
             BLOCK,
             TIME,
@@ -194,6 +197,7 @@ export const configs = Object.freeze([
         endpoint: 'orderCancels',
         icon: CircleX,
         title: 'Order Cancellations',
+        multiChain: true,
         columns: columns(
             BLOCK,
             TIME,
@@ -207,6 +211,7 @@ export const configs = Object.freeze([
         endpoint: 'orderEdits',
         icon: Pencil,
         title: 'Order Edits',
+        multiChain: true,
         columns: columns(
             BLOCK,
             TIME,

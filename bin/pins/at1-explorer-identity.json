@@ -5164,7 +5164,8 @@
         "@p2 @consistency Transaction-Send cross-reference regression transaction actions array includes all actions in that tx",
         "@p2 @icon Icon endpoint regression nonexistent icon redirects to default"
       ],
-      "3e52b555c98cc826": [
+      "27af7f30ad47e647": [
+        "web CI job executes the parsed wallet pin command and writes the pinned commit",
         "web CI job prepares the pinned wallet and runs the web suite in order",
         "web CI job runs after the reusable CI job on Ubuntu"
       ],
@@ -13540,7 +13541,7 @@
       },
       "test": {
         "fileCount": 583,
-        "titleCount": 8846,
+        "titleCount": 8847,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14067,7 +14068,7 @@
           "test/unit/security/configuration/dependency_advisories.test.js": "88d02f3eb79e7a61",
           "test/unit/theme/theme_resolution.test.js": "9ee09614469dece3",
           "test/unit/web/web_api_freeze.test.js": "b42b2bde3299800f",
-          "test/unit/web/web_ci_job.test.js": "3e52b555c98cc826",
+          "test/unit/web/web_ci_job.test.js": "27af7f30ad47e647",
           "test/unit/ws/bet_frame_keys.test.js": "8f07c8b4794b7a91",
           "test/unit/ws/broadcaster.test.js": "8c59c7fa405c0345",
           "test/unit/ws/broadcaster/action_routes.test.js": "6afecb1770d12000",

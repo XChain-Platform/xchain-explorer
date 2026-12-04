@@ -96,14 +96,14 @@ export const configs = Object.freeze([
         amount('Max Supply', 'max_supply'),
         amount('Max Mint', 'max_mint'),
         locks(),
-    ), { multiChain: true }),
+    )),
     config('collectibles', Gem, 'Collectibles', columns(
         token('Token', 'tick'),
         edition(),
         mint(),
         text('Description', 'description'),
         address('Owner', 'owner'),
-    )),
+    ), { multiChain: true }),
     config('issues', CirclePlus, 'Issues', columns(
         block(),
         time(),
@@ -112,7 +112,7 @@ export const configs = Object.freeze([
         amount('Max Supply', 'max_supply'),
         amount('Max Mint', 'max_mint'),
         locks(),
-    )),
+    ), { multiChain: true }),
     config('mints', Hammer, 'Mints', columns(
         block(),
         time(),
@@ -120,14 +120,14 @@ export const configs = Object.freeze([
         token('Token', 'tick'),
         amount('Amount', 'amount'),
         address('Destination', 'destination'),
-    )),
+    ), { multiChain: true }),
     config('destroys', Flame, 'Destroys', columns(
         block(),
         time(),
         address('Source', 'source'),
         token('Token', 'tick'),
         amount('Quantity', 'amount'),
-    )),
+    ), { multiChain: true }),
     config('callbacks', Undo2, 'Callbacks', columns(
         block(),
         time(),
@@ -135,5 +135,5 @@ export const configs = Object.freeze([
         token('Token', 'tick'),
         token('Callback Token', 'callback_tick'),
         amount('Quantity', 'callback_amount'),
-    )),
+    ), { multiChain: true }),
 ]);

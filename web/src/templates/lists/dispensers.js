@@ -103,12 +103,13 @@ function amountToken(label, amountKey, tokenKey, fallbackKey) {
     });
 }
 
-function config(path, endpoint, icon, title, columns) {
+function config(path, endpoint, icon, title, columns, options = {}) {
     return Object.freeze({
         path,
         endpoint,
         icon,
         title,
+        ...options,
         columns: Object.freeze(columns),
     });
 }
@@ -120,14 +121,14 @@ export const configs = Object.freeze([
         address('Source', 'source'),
         amountToken('Dispensing', 'give_amount', 'give_tick', 'give_coin'),
         amountToken('Cost', 'get_amount', 'get_tick', 'get_coin'),
-    ]),
+    ], { multiChain: true }),
     config('dispenses', 'dispenses', Droplets, 'Dispenses', [
         block(),
         time(),
         address('Destination', 'destination'),
         amountToken('Dispensed', 'give_amount', 'give_tick', 'give_coin'),
         amountToken('Paid', 'get_amount', 'get_tick', 'get_coin'),
-    ]),
+    ], { multiChain: true }),
     config(
         'dispenser_expires',
         'dispenserExpires',

@@ -4,6 +4,7 @@
 import { createElement, useEffect, useState } from 'react';
 
 import { apiClient, createClient } from '../api/client.js';
+import endpoints from '../api/endpoints.json';
 import { baseOf, CHAIN_LABELS, isCoin, NETWORK_LABELS } from '../api/networks.js';
 import {
     actionCell,
@@ -68,7 +69,7 @@ export function composedConfig(path, pageConfigs = configs) {
 }
 
 const mempoolClient = createClient({
-    templates: { mempool: '/{COIN}/api/mempool' },
+    templates: { mempool: endpoints.mempool },
     isCoin,
     fetch: (...args) => globalThis.fetch(...args),
     sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),

@@ -75,10 +75,10 @@ describe('legacy page inventory', () => {
     it('has 86 list pages: 85 menu items plus History', () => {
         expect(inventory.filter(({ type }) => type === 'list')).toHaveLength(86);
         expect(inventory.find(({ path }) => path === '/{COIN}/governance')).toMatchObject({
-            type: 'composed', apiPath: null, composed: true,
+            type: 'composed', apiEndpoint: null, composed: true,
         });
         expect(inventory.find(({ path }) => path === '/{COIN}/mempool')).toMatchObject({
-            type: 'composed', apiPath: null, composed: true,
+            type: 'composed', apiEndpoint: null, composed: true,
         });
     });
 });

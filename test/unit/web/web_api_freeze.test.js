@@ -148,7 +148,7 @@ function registerPassingCases() {
 
     it('stays green when an unused OpenAPI path changes', function () {
         const changed = clone(openapi);
-        changed.paths['/{COIN}/api/mempool'].get.summary = 'Changed unused summary';
+        changed.paths['/{COIN}/api/mempool/{QUERY}/{TYPE}'].get.summary = 'Changed unused summary';
         assertTemplatesLocked(endpoints, changed, lock, api);
         assertNoApiLiterals(sources);
         assertUsedHashes(endpoints, changed, lock, api);

@@ -301,6 +301,10 @@ const TRANSACTION = {
                 { details: SUMMARY_DETAILS, status_reason: STATUS_REASON }),
         },
         block_index: COLUMN_TYPES.D,
+        network_fee: {
+            type: ['integer', 'null'],
+            description: 'Miner fee paid by the transaction, in satoshis',
+        },
         runtime: RUNTIME,
         source: NULLABLE_STRING,
         timestamp: COLUMN_TYPES.D,

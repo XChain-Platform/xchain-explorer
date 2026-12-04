@@ -21,6 +21,10 @@ const explorerRoot = resolve(dirname(toolFile), '../..');
 const require = createRequire(import.meta.url);
 const legacyRoutes = require(resolve(explorerRoot, 'src/explorer/routes/static_and_html.js'));
 const dataMenuSource = readFileSync(resolve(explorerRoot, 'web/src/shell/dataMenu.js'), 'utf8');
+const endpoints = JSON.parse(readFileSync(
+    resolve(explorerRoot, 'web/src/api/endpoints.json'),
+    'utf8',
+));
 
 export const PAGE_TYPES = Object.freeze([
     'core', 'redirect', 'special', 'static', 'composed', 'list', 'detail',
@@ -85,6 +89,22 @@ function apiPath(path, type) {
     return null;
 }
 
+function templateShape(template) {
+    return template.replace(/\{[^{}]+\}/g, '{}');
+}
+
+function apiEndpoint(path, template) {
+    if (template === null) return null;
+
+    const matches = Object.entries(endpoints).filter(([, candidate]) => (
+        typeof candidate === 'string' && templateShape(candidate) === templateShape(template)
+    ));
+    const routeName = path.split('/')[2];
+    const match = matches.find(([name]) => name === routeName) ?? matches[0];
+    if (!match) throw new Error(`route ${path} has no endpoint registry entry for ${template}`);
+    return match[0];
+}
+
 function materialize(path) {
     return path.replace('{COIN}', 'TBTC').replace('{QUERY}', 'inventory-query');
 }
@@ -111,7 +131,7 @@ export async function buildInventory() {
         if (endpoint !== null && !openapi.paths[endpoint]) {
             throw new Error(`route ${path} reads an undocumented API path: ${endpoint}`);
         }
-        const entry = { path, type, apiPath: endpoint };
+        const entry = { path, type, apiEndpoint: apiEndpoint(path, endpoint) };
         if (type === 'composed') entry.composed = true;
         entry.status = pageStatus(path);
         return entry;

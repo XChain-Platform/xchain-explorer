@@ -61,6 +61,10 @@ function chainDb() {
             if (hook) { delete db.hooks.afterMaxAction; await hook(); }
             return tip;
         },
+        async getAddressBalancesPage() {
+            return { balances: [], nextCursor: null, done: true };
+        },
+        async getAddressBalanceCeiling() { return '0'; },
         async getBlocksSince(config, since, limit) {
             return db.blocks.filter((b) => b.block_index > Number(since)).slice(0, limit).map((b) => ({
                 ...b, action_count: BigInt(db.actions.filter((a) => a.block_index === b.block_index).length)

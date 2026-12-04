@@ -212,6 +212,7 @@ describe('API client', () => {
             contractStateProof: '/{COIN}/api/proof/contract-state/{CONTRACT_INDEX}/{KEY}',
             contractCall: '/{COIN}/api/contract/{CONTRACT_INDEX}/call',
             exceptions: {
+                iconDefault: '/icon/default.png',
                 icon: '/icon/{BASE}/{network}/{tick}.png',
                 relay: '/relay',
             },

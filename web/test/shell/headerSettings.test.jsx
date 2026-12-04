@@ -12,6 +12,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Header } from '../../src/shell/Header.jsx';
 import styles from '../../src/shell/topMenu.module.css';
+import { listConfig } from '../../src/templates/listRegistry.js';
 
 const originalMatchMedia = window.matchMedia;
 
@@ -63,8 +64,12 @@ describe('header settings design', () => {
         const trigger = screen.getByRole('button', { name: 'Blockchain' });
         fireEvent.click(trigger);
         const panel = within(document.getElementById(trigger.getAttribute('aria-controls')));
-        panel.getAllByRole('link', { name: 'Tokens' }).forEach((link) => {
-            expect(link.getAttribute('href')).toBe('/TDOGE/tokens');
+        expect(panel.getAllByRole('link', { name: 'Tokens' }).length).toBeGreaterThan(0);
+        panel.getAllByRole('link').forEach((link) => {
+            const match = link.getAttribute('href').match(/^\/([^/]+)\/([^/]+)$/);
+            if (!match) return;
+            const [, root, path] = match;
+            expect(root).toBe(listConfig(path)?.multiChain === true ? 'testnet' : 'TDOGE');
         });
     });
 

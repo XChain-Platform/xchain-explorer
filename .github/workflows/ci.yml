@@ -34,6 +34,48 @@ jobs:
     # Override the Node version for a repo if ever needed:
     #   node-version: "20"
 
+  web:
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: xchain-explorer
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.4"
+
+      - name: Read the pinned wallet commit
+        id: wallet-pin
+        working-directory: xchain-explorer
+        run: echo "commit=$(node -p \"require('./web/wallet-pin.json').commit\")" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the pinned wallet kit
+        uses: actions/checkout@v4
+        with:
+          repository: XChain-Platform/xchain-wallet
+          ref: ${{ steps.wallet-pin.outputs.commit }}
+          path: xchain-wallet
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install wallet dependencies
+        working-directory: xchain-wallet
+        run: pnpm install --frozen-lockfile
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+
+      - name: Install explorer dependencies
+        working-directory: xchain-explorer
+        run: npm ci --ignore-scripts
+
+      - name: Run explorer web suite
+        working-directory: xchain-explorer
+        run: node web/tools/run.mjs test
+
   # Dedicated perf job with a real MariaDB. A caller cannot inject a `services:`
   # container into the reusable (workflow_call) `ci` job above, so the perf suite
   # (which boots the explorer against MariaDB on 3307) runs here instead. Same

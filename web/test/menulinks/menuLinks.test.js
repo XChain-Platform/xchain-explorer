@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { DATA_MENU } from '../../src/shell/dataMenu.js';
 import { menuCoin, menuLinks } from '../../src/shell/menuLinks.js';
 import { TASK_MENUS } from '../../src/shell/taskMenus.js';
+import { listConfig } from '../../src/templates/listRegistry.js';
 
 const LEGACY_BASE = 'https://explorer.xchain.io';
 
@@ -32,6 +33,16 @@ function dataHrefs(links) {
     ];
 }
 
+function expectListHref(href, coin, network) {
+    const path = href.split('/').at(-1);
+    const root = listConfig(path)?.multiChain === true ? network : coin;
+    expect(href).toBe(`/${root}/${path}`);
+}
+
+function expectInternalHrefs(links, coin, network) {
+    internalHrefs(links).forEach((href) => expectListHref(href, coin, network));
+}
+
 describe('menu links', () => {
     it.each([
         ['testnet', 'TBTC'],
@@ -41,9 +52,7 @@ describe('menu links', () => {
 
         expect(menuCoin({ network })).toBe(expectedCoin);
         expect(links.home).toBe(`/${network}`);
-        internalHrefs(links).forEach((href) => {
-            expect(href).toMatch(new RegExp(`^/${expectedCoin}/`));
-        });
+        expectInternalHrefs(links, expectedCoin, network);
     });
 
     it.each([
@@ -54,9 +63,7 @@ describe('menu links', () => {
 
         expect(menuCoin({ coin, network: 'mainnet' })).toBe(coin);
         expect(links.home).toBe(`/${expectedNetwork}`);
-        internalHrefs(links).forEach((href) => {
-            expect(href).toMatch(new RegExp(`^/${coin}/`));
-        });
+        expectInternalHrefs(links, coin, expectedNetwork);
     });
 
     it('falls back from an unknown detail coin to the network BTC coin', () => {
@@ -68,9 +75,7 @@ describe('menu links', () => {
 
         expect(menuCoin({ coin: 'XBTC', network: 'testnet' })).toBe('TBTC');
         expect(links.home).toBe('/testnet');
-        internalHrefs(links).forEach((href) => {
-            expect(href).toMatch(/^\/TBTC\//);
-        });
+        expectInternalHrefs(links, 'TBTC', 'testnet');
     });
 
     it('returns null when neither the coin nor network is known', () => {
@@ -136,7 +141,7 @@ describe('menu links', () => {
             if (itemLabel === 'API') {
                 expect(href).toBe('/api');
             } else {
-                expect(href).toMatch(/^\/TDOGE\//);
+                expectListHref(href, 'TDOGE', 'testnet');
             }
         });
     });

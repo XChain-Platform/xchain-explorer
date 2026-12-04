@@ -1,7 +1,8 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 
 import { apiClient } from '../api/client.js';
@@ -9,6 +10,7 @@ import { CHAIN_LABELS, NETWORK_LABELS, baseOf } from '../api/networks.js';
 import { viewCell } from '../lists/cells.jsx';
 import { VIEW_LISTS } from '../lists/columns.js';
 import { listQuery, pagerState } from '../lists/listPaging.js';
+import { loadMultiChainPage } from '../lists/multiChain.js';
 import { PagingBar } from '../lists/PagingBar.jsx';
 import { countFromResponse, rowsFromResponse } from '../lists/useTabCounts.js';
 import { DataTable } from '../parts/DataTable.jsx';
@@ -16,7 +18,8 @@ import { HeaderLine } from '../parts/HeaderLine.jsx';
 import { Panel } from '../parts/Panel.jsx';
 import { ago, amt, date, int, short } from '../parts/format.js';
 import { PageState } from '../shell/PageState.jsx';
-import { usePreference } from '../shell/preferences.js';
+import { chainCoins, usePreference } from '../shell/preferences.js';
+import { chainDescriptor } from '../shell/SearchResults.jsx';
 import listStyles from '../lists/listTab.module.css';
 import { listConfig } from './listRegistry.js';
 import styles from './listPage.module.css';
@@ -82,10 +85,27 @@ function linkHref(link, value, row, context) {
     return `/${coin}/${page}/${encoded}`;
 }
 
-export function tableColumns(columns = []) {
-    return columns.map((column) => {
-        if (typeof column.render === 'function') return column;
-        return {
+function rowCoinContext(context, row) {
+    return { ...context, coin: row.coin ?? context.coin, network: context.network };
+}
+
+function chainMarked(value, row) {
+    if (!row.coin) return value;
+    return (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <ChainBadge descriptor={chainDescriptor(row.coin)} size="sm" />
+            {value}
+        </span>
+    );
+}
+
+export function tableColumns(columns = [], { multiChain = false } = {}) {
+    const chainColumn = multiChain
+        ? Math.max(0, columns.findIndex(({ label }) => label === 'Block'))
+        : -1;
+
+    return columns.map((column, columnIndex) => {
+        const rendered = typeof column.render === 'function' ? column : {
             key: typeof column.field === 'string' ? column.field : column.label,
             label: column.label,
             numeric: column.numeric === true,
@@ -94,6 +114,15 @@ export function tableColumns(columns = []) {
                 const shown = formattedValue(column, value, row);
                 const href = linkHref(column.link, value, row, context);
                 return href ? <a href={href}>{shown}</a> : shown;
+            },
+        };
+
+        if (!multiChain) return rendered;
+        return {
+            ...rendered,
+            render(row, index, context) {
+                const value = rendered.render(row, index, rowCoinContext(context, row));
+                return columnIndex === chainColumn ? chainMarked(value, row) : value;
             },
         };
     });
@@ -105,6 +134,15 @@ function chainLine(coin, network) {
     return `${chain} (${coin}) · ${networkName}`;
 }
 
+function multiChainLine(coins, network) {
+    const networkName = NETWORK_LABELS[network] ?? network;
+    if (coins.length !== 1) return `All chains · ${networkName}`;
+
+    const base = baseOf(coins[0]);
+    const chain = CHAIN_LABELS[base] ?? base ?? coins[0];
+    return `${chain} ${base ?? coins[0]} · ${networkName}`;
+}
+
 export function ListPage({
     coin,
     network,
@@ -114,31 +152,40 @@ export function ListPage({
     pageConfig = config?.path ? config : listConfig(path),
 }) {
     const rowsPerPage = usePreference('rows');
+    const chainPreference = usePreference('chain');
     const [page, setPage] = useState(1);
     const [result, setResult] = useState(null);
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(Boolean(pageConfig));
     const panelTop = useRef(null);
     const endpoint = pageConfig?.endpoint;
+    const multiChain = pageConfig?.multiChain === true && !coin;
+    const coins = useMemo(
+        () => (multiChain ? chainCoins(network) : []),
+        [chainPreference, multiChain, network],
+    );
 
     useEffect(() => {
         setPage(1);
         setResult(null);
         setError(null);
         setLoading(Boolean(endpoint));
-    }, [coin, endpoint]);
+    }, [chainPreference, coin, endpoint, multiChain, network]);
 
     useEffect(() => {
         if (!endpoint) return undefined;
         let active = true;
         setError(null);
         setLoading(true);
-        client.read(endpoint, { COIN: coin }, { query: listQuery(page, rowsPerPage) }).then(
+        const request = multiChain
+            ? loadMultiChainPage(client, coins, endpoint, page, rowsPerPage)
+            : client.read(endpoint, { COIN: coin }, { query: listQuery(page, rowsPerPage) });
+        request.then(
             (response) => {
                 if (active) {
                     setResult({
-                        rows: rowsFromResponse(response),
-                        total: countFromResponse(response),
+                        rows: multiChain ? response.rows : rowsFromResponse(response),
+                        total: multiChain ? response.total : countFromResponse(response),
                         meta: response?.meta,
                     });
                     setLoading(false);
@@ -152,7 +199,7 @@ export function ListPage({
             },
         );
         return () => { active = false; };
-    }, [client, coin, endpoint, page, rowsPerPage]);
+    }, [client, coin, coins, endpoint, multiChain, page, rowsPerPage]);
 
     if (!pageConfig) return null;
 
@@ -163,8 +210,9 @@ export function ListPage({
         ? pageConfig.mapRows(result?.rows ?? [])
         : result?.rows ?? [];
     const rows = mappedRows.slice(0, rowsPerPage);
-    const columns = tableColumns(pageConfig.columns);
-    if (hasTemplateViewColumn(pageConfig.path)) columns.push(viewCell());
+    const sourceColumns = [...pageConfig.columns];
+    if (hasTemplateViewColumn(pageConfig.path)) sourceColumns.push(viewCell());
+    const columns = tableColumns(sourceColumns, { multiChain });
     const tableContext = { coin, list: path, meta: result?.meta };
     Object.defineProperty(tableContext, 'network', { value: network });
     const selectBottomPage = (nextPage) => {
@@ -178,7 +226,7 @@ export function ListPage({
                 <HeaderLine
                     mark={Icon ? <Icon className={styles.icon} aria-hidden="true" /> : null}
                     title={pageConfig.title}
-                    sub={chainLine(coin, network)}
+                    sub={multiChain ? multiChainLine(coins, network) : chainLine(coin, network)}
                 />
             </div>
             <PageState loading={loading && result === null} error={error}>

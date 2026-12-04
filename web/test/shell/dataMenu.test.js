@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import legacyRoutes from '../../../src/explorer/routes/static_and_html.js';
 import { DATA_MENU } from '../../src/shell/dataMenu.js';
+import { listConfig } from '../../src/templates/listRegistry.js';
 
 describe('DATA_MENU', () => {
     it('covers every current Data menu entry with icons and legacy routes', () => {
@@ -30,5 +31,14 @@ describe('DATA_MENU', () => {
             });
         });
         expect(legacyRoutes.html).toHaveProperty(`/{COIN}/${DATA_MENU.history.path}`);
+    });
+
+    it('gets multi-chain behavior from the registered list config', () => {
+        const tokens = DATA_MENU.groups
+            .flatMap(({ items }) => items)
+            .find(({ path }) => path === 'tokens');
+
+        expect(tokens).toMatchObject({ label: 'Tokens', path: 'tokens' });
+        expect(listConfig(tokens.path)).toHaveProperty('multiChain', true);
     });
 });

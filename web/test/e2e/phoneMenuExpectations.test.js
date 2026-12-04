@@ -27,6 +27,12 @@ import {
 const links = menuLinks({ legacyBase: 'https://explorer.xchain.io', network: 'testnet' });
 
 describe('phone menu expectations', () => {
+  it('uses the network route for flagged list links', () => {
+    expect(links.phoneNav.find(({ label }) => label === 'Tokens').href).toBe(
+      '/testnet/tokens',
+    );
+  });
+
   it('describes every resolved task menu in order', () => {
     const expected = phoneMenuExpectations(links.menus);
     const taskMenus = taskMenuLinks(TASK_MENUS, links);

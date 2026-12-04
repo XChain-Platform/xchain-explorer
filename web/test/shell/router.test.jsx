@@ -25,6 +25,7 @@ const routes = {
     action: RouteView,
     address: RouteView,
     home: RouteView,
+    list: RouteView,
     search: RouteView,
     static: RouteView,
     token: RouteView,
@@ -66,6 +67,30 @@ describe('Router', () => {
     it.each(['mainnet', 'testnet', 'regtest'])('renders the %s home route', (network) => {
         open(`/${network}`);
         expect(renderedRoute()).toMatchObject({ page: 'home', network });
+    });
+
+    it('renders flagged lists at the network route and keeps their coin route', () => {
+        open('/testnet/tokens');
+        expect(renderedRoute()).toMatchObject({
+            page: 'list',
+            network: 'testnet',
+            path: 'tokens',
+        });
+        expect(renderedRoute()).not.toHaveProperty('coin');
+
+        cleanup();
+        open('/TDOGE/tokens');
+        expect(renderedRoute()).toMatchObject({
+            page: 'list',
+            coin: 'TDOGE',
+            network: 'testnet',
+            path: 'tokens',
+        });
+    });
+
+    it('does not expose an unflagged list at a network route', () => {
+        open('/testnet/collectibles');
+        expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
     });
 
     it('renders a decoded search route', () => {

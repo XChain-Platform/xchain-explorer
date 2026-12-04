@@ -43,6 +43,7 @@ export const TOKEN_VALUES = Object.freeze([
     ),
     same('--xc-icon-size', '22px'),
     themed('--xc-link', '#156690', '#4AA8D8'),
+    same('--xc-on-accent', '#FFFFFF', true),
     same('--xc-radius-lg', '12px'),
     same('--xc-radius-md', '8px'),
     same('--xc-radius-pill', '9999px'),

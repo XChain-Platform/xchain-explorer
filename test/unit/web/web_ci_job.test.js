@@ -43,7 +43,7 @@ describe('web CI job', function () {
     const web = jobBody(workflow, 'web');
 
     it('runs after the reusable CI job on Ubuntu', function () {
-        assert.match(web, /^  web:\n    needs: ci\n    runs-on: ubuntu-latest\n    continue-on-error: true\n    steps:/);
+        assert.match(web, /^  web:\n    needs: ci\n    runs-on: ubuntu-24\.04\n    continue-on-error: true\n    steps:/);
     });
 
     it('prepares the pinned wallet and runs the web suite in order', function () {

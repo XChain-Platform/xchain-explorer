@@ -70,6 +70,7 @@ export const configs = Object.freeze([
     Object.freeze({
         path: 'sends',
         endpoint: 'sends',
+        multiChain: true,
         icon: Send,
         title: 'Sends',
         mapRows: groupSends,

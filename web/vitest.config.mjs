@@ -11,6 +11,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { configDefaults } from 'vitest/config';
 
 const webDir = dirname(fileURLToPath(import.meta.url));
 const explorerDir = resolve(webDir, '..');
@@ -36,5 +37,8 @@ export default {
         fs: { allow: [explorerDir, walletDir] },
     },
     cacheDir: '.vite',
-    test: { environment: 'jsdom' },
+    test: {
+        environment: 'jsdom',
+        exclude: [...configDefaults.exclude, 'test/e2e/**'],
+    },
 };

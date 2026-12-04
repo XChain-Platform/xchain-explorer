@@ -174,6 +174,7 @@
   "contractCall": "/{COIN}/api/contract/{CONTRACT_INDEX}/call",
   "exceptions": {
     "icon": "/icon/{BASE}/{network}/{tick}.png",
+    "iconDefault": "/icon/default.png",
     "relay": "/relay"
   }
 }

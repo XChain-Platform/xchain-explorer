@@ -12,7 +12,7 @@ import { apiClient } from '../api/client.js';
 import { baseOf, networkOf } from '../api/networks.js';
 import styles from './tokenIcon.module.css';
 
-const DEFAULT_TOKEN_ICON = '/icon/default.png';
+const DEFAULT_TOKEN_ICON = apiClient.url('iconDefault', {});
 
 export function tokenIconUrl(coin, tick) {
     const base = baseOf(coin);

@@ -22,7 +22,7 @@ describe('utility, betting, and History list configs', () => {
     it('registers every required path with its API endpoint', () => {
         expect(configs.map(({ path, endpoint }) => [path, endpoint])).toEqual([
             ['blocks', 'blocks'],
-            ['actions', 'actions'],
+            ['actions', 'history'],
             ['addresses', 'addresses'],
             ['lists', 'lists'],
             ['links', 'links'],
@@ -42,7 +42,7 @@ describe('utility, betting, and History list configs', () => {
             config.columns.map(({ label }) => label),
         ]))).toEqual({
             blocks: ['Block', 'Time', 'Actions'],
-            actions: ['Block', 'Time', 'Source', 'Action'],
+            actions: ['Block', 'Time', 'Action', 'Details'],
             addresses: ['Block', 'Time', 'Source', 'Fee Preference', 'Require Memo'],
             lists: ['Block', 'Time', 'Source', 'List Type', 'Edit Type'],
             links: ['Block', 'Time', 'Source', 'Action 1', 'Action 2', 'Memo'],
@@ -86,7 +86,7 @@ describe('utility, betting, and History list configs', () => {
             expect(client.read).toHaveBeenCalledWith(
                 config.endpoint,
                 { COIN: 'TBTC' },
-                { query: { limit: 25 } },
+                { query: { limit: 10 } },
             );
         });
     }

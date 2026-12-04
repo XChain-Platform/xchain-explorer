@@ -191,14 +191,14 @@ export const configs = [
     },
     {
         path: 'actions',
-        endpoint: 'actions',
+        endpoint: 'history',
         icon: Activity,
         title: 'All Actions',
         columns: [
             blockCell('Block'),
             timeCell('Time'),
-            addressCell('Source', 'source'),
             actionCell('Action'),
+            detailsCell('Details'),
         ],
     },
     {

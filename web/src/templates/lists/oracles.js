@@ -27,6 +27,7 @@ export const configs = Object.freeze([
         endpoint: 'prices',
         icon: DollarSign,
         title: 'Prices',
+        multiChain: true,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),
@@ -76,6 +77,7 @@ export const configs = Object.freeze([
         endpoint: 'attestations',
         icon: BadgeCheck,
         title: 'Attestations',
+        multiChain: true,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),

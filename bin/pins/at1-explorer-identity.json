@@ -2744,6 +2744,16 @@
         "getListShareMirrorInfo returns null when the replica does not have the mirror table",
         "getListShareMirrorInfo returns the home list and current contiguous version for a mirror"
       ],
+      "052b5820aeec09d8": [
+        "observability log shipper credential scrub rework closes credential shapes the baseline grammar ships",
+        "observability log shipper credential scrub rework keeps the baseline output for key values that end at a comma or brace",
+        "observability log shipper credential scrub rework leaves posture warnings, auth gate notes and prose readable",
+        "observability log shipper credential scrub rework matches the baseline inline pass exactly on seeded random text",
+        "observability log shipper credential scrub rework pins the baseline key grammar the scrubber builds on",
+        "observability log shipper credential scrub rework redacts every key name and value form the baseline grammar redacts",
+        "observability log shipper credential scrub rework scrubs adversarial 64 KiB strings in linear time on the message and field paths",
+        "observability log shipper credential scrub rework scrubs credential text carried in string fields"
+      ],
       "0581987f35af229d": [
         "cancel/edit list pages declares as many columns as the render branch fills",
         "cancel/edit list pages derives a REGISTERED /explorer endpoint for every one of the six actions",
@@ -13509,8 +13519,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 578,
-        "titleCount": 8826,
+        "fileCount": 579,
+        "titleCount": 8834,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14007,6 +14017,7 @@
           "test/unit/mirror/pool_sizing/query_timeout.test.js": "3afc43217b5456a4",
           "test/unit/mirror/sql_mode_pin.test.js": "e36205206a1b520e",
           "test/unit/mirror/validators_hub_registry.test.js": "6ba3113e0aba826f",
+          "test/unit/observability_log_shipper_rework.test.js": "052b5820aeec09d8",
           "test/unit/precision/client_decimal_precision.test.js": "8741b491d3481283",
           "test/unit/precision/decimal_tails.test.js": "f827b9a4c38a0806",
           "test/unit/protocol/anchor_fold_registry_rows.test.js": "77569f9496c15d6d",

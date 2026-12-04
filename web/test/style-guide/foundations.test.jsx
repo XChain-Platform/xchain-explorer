@@ -8,6 +8,8 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync, readdirSync } from 'node:fs';
+import { extname, join, resolve } from 'node:path';
 import {
     cleanup, fireEvent, render, screen, waitFor, within,
 } from '@testing-library/react';
@@ -35,6 +37,30 @@ import TypographySection, {
 
 afterEach(cleanup);
 
+const sourceRoot = resolve(process.cwd(), 'web/src');
+const sourceExtensions = new Set(['.css', '.js', '.jsx', '.mjs']);
+
+function explorerSourceFiles(directory = sourceRoot) {
+    return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(directory, entry.name);
+        if (entry.isDirectory()) {
+            return path === join(sourceRoot, 'style-guide') ? [] : explorerSourceFiles(path);
+        }
+        return sourceExtensions.has(extname(entry.name)) ? [path] : [];
+    });
+}
+
+const explorerSources = explorerSourceFiles().map((path) => readFileSync(path, 'utf8'));
+const expectedTokenNames = [...new Set(explorerSources.flatMap(
+    (source) => source.match(/--xc-[a-z0-9-]+/gu) ?? [],
+))].sort();
+const expectedIconNames = [...new Set(explorerSources.flatMap((source) => (
+    [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]lucide-react['"]/gu)]
+        .flatMap((match) => match[1].split(','))
+        .map((specifier) => specifier.trim().split(/\s+as\s+/u)[0])
+        .filter(Boolean)
+)))].sort();
+
 const foundations = [
     {
         Component: TokensSection,
@@ -45,7 +71,8 @@ const foundations = [
         frameLabel: 'Explorer design tokens',
         preview: 'design-tokens',
         itemSelector: '[data-token-name]',
-        itemCount: 45,
+        itemAttribute: 'data-token-name',
+        expectedItems: expectedTokenNames,
     },
     {
         Component: TypographySection,
@@ -65,7 +92,8 @@ const foundations = [
         frameLabel: 'Explorer spacing and radii',
         preview: 'spacing-radii',
         itemSelector: '[data-spacing-token]',
-        itemCount: 7,
+        itemAttribute: 'data-spacing-token',
+        expectedItems: SPACING_STEPS.map((step) => step.token),
     },
     {
         Component: IconsSection,
@@ -76,7 +104,8 @@ const foundations = [
         frameLabel: 'Explorer Lucide icons',
         preview: 'icons',
         itemSelector: '[data-icon-name]',
-        itemCount: 128,
+        itemAttribute: 'data-icon-name',
+        expectedItems: expectedIconNames,
     },
 ];
 
@@ -127,16 +156,21 @@ describe('style guide foundations', () => {
             )).not.toBeNull();
         });
         if (foundation.itemSelector) {
-            expect(frameDocument.body.querySelectorAll(foundation.itemSelector))
-                .toHaveLength(foundation.itemCount);
+            const items = [...frameDocument.body.querySelectorAll(foundation.itemSelector)];
+            expect(items.map((item) => item.getAttribute(foundation.itemAttribute)))
+                .toEqual(foundation.expectedItems);
         }
     });
 
-    it('covers every token, type role, spacing step, and Lucide label once', () => {
-        expect(TOKEN_VALUES).toHaveLength(45);
-        expect(new Set(TOKEN_VALUES.map((token) => token.name)).size).toBe(TOKEN_VALUES.length);
+    it('covers every Explorer-used token and imported Lucide icon exactly once', () => {
+        expect(TOKEN_VALUES.map((token) => token.name)).toEqual(expectedTokenNames);
         expect(TOKEN_VALUES.every((token) => token.light && token.dark)).toBe(true);
 
+        const iconNames = EXPLORER_ICONS.map(([name]) => name);
+        expect(iconNames).toEqual(expectedIconNames);
+    });
+
+    it('covers the canonical type roles and spacing steps', () => {
         expect(TYPE_SCALE.map(({ role, size }) => [role, size])).toEqual([
             ['Page title', '20px'],
             ['Content title', '16px'],
@@ -145,10 +179,5 @@ describe('style guide foundations', () => {
             ['Footer heading', '14px'],
         ]);
         expect(SPACING_STEPS.map((step) => step.value)).toEqual([4, 8, 12, 16, 20, 24, 32]);
-
-        const iconNames = EXPLORER_ICONS.map(([name]) => name);
-        expect(iconNames).toHaveLength(128);
-        expect(new Set(iconNames).size).toBe(iconNames.length);
-        expect(iconNames).toEqual([...iconNames].sort());
     });
 });

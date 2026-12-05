@@ -161,6 +161,7 @@ describe('API client', () => {
             anchors: '/{COIN}/api/anchors',
             anchor: '/{COIN}/api/anchor/{QUERY}',
             checkpoints: '/{COIN}/api/checkpoints',
+            checkpointsRange: '/{COIN}/api/checkpoints/range',
             checkpoint: '/{COIN}/api/checkpoint/{QUERY}',
             priceSnapshots: '/{COIN}/api/price_snapshots',
             capabilitySnapshots: '/{COIN}/api/capability_snapshots',

@@ -10,19 +10,10 @@ import {
 } from 'lucide-react';
 
 import { apiClient } from '../../api/client.js';
-import {
-    addressCell,
-    blockCell,
-    numberCell,
-    textCell,
-    timeCell,
-    viewCell,
-} from '../../lists/cells.jsx';
+import { nearbyCheckpointsTab } from '../../pages/checkpoint/nearbyCheckpointsTab.js';
 import { amt, date, int } from '../../parts/format.js';
 
 const DASH = '–';
-
-const columns = (...definitions) => Object.freeze(definitions.map(Object.freeze));
 
 function value(value, format = String) {
     return value === null || value === undefined || value === '' ? DASH : format(value);
@@ -36,13 +27,6 @@ function checkpointTimestamp(createdAt) {
     }
     const milliseconds = Date.parse(createdAt);
     return Number.isNaN(milliseconds) ? null : Math.floor(milliseconds / 1000);
-}
-
-function checkpointRows(rows) {
-    return rows.map((row) => ({
-        ...row,
-        created_at: checkpointTimestamp(row.created_at),
-    }));
 }
 
 function routeCoin() {
@@ -184,97 +168,39 @@ function validatorHeader(validator) {
     };
 }
 
+const checkpointTab = Object.freeze({
+    ...nearbyCheckpointsTab,
+    params: ({ COIN }) => ({ COIN }),
+});
+
 const configsList = [
     {
         type: 'anchor',
         endpoint: 'anchor',
         params: (query) => ({ QUERY: query }),
         header: anchorHeader,
-        tabs: [{
-            key: 'anchors',
-            label: 'Anchors',
-            icon: Anchor,
-            endpoint: 'anchors',
-            columns: columns(
-                numberCell('Action', 'action_index'),
-                blockCell('Block'),
-                timeCell('Time'),
-                textCell('Chain', 'chain'),
-                textCell('Network', 'network'),
-                numberCell('Version', 'version'),
-                numberCell('Checkpoint Seq', 'checkpoint_seq'),
-                blockCell('Snapshot Block', 'snapshot_block'),
-                numberCell('Matches', 'match_count'),
-                viewCell(),
-            ),
-        }],
+        tabs: [],
     },
     {
         type: 'attestation',
         endpoint: 'attestation',
         params: (query) => ({ QUERY: query }),
         header: attestationHeader,
-        tabs: [{
-            key: 'attestations',
-            label: 'Attestation Legs',
-            icon: BadgeCheck,
-            endpoint: 'attestations',
-            columns: columns(
-                numberCell('Action', 'action_index'),
-                blockCell('Block'),
-                timeCell('Time'),
-                addressCell('Source', 'source'),
-                numberCell('Version', 'version'),
-                textCell('Provider', 'provider_id'),
-                textCell('Request ID', 'request_id'),
-                textCell('Recorded State', 'response_status'),
-                textCell('Status', 'status'),
-                viewCell(),
-            ),
-        }],
+        tabs: [],
     },
     {
         type: 'checkpoint',
         endpoint: 'checkpoint',
         params: (query) => ({ QUERY: query }),
         header: checkpointHeader,
-        tabs: [{
-            key: 'checkpoints',
-            label: 'Checkpoints',
-            icon: CheckCircle2,
-            endpoint: 'checkpoints',
-            mapRows: checkpointRows,
-            columns: columns(
-                blockCell('Block'),
-                timeCell('Time', 'created_at'),
-                numberCell('Checkpoint Seq', 'checkpoint_seq'),
-                blockCell('Snapshot Block', 'snapshot_block'),
-                textCell('State Root', 'state_root'),
-                textCell('Block Merkle Root', 'block_merkle_root'),
-                numberCell('Signers', 'signer_count'),
-            ),
-        }],
+        tabs: [checkpointTab],
     },
     {
         type: 'validator',
         endpoint: 'validator',
         params: (query) => ({ QUERY: query }),
         header: validatorHeader,
-        tabs: [{
-            key: 'capabilities',
-            label: 'Capabilities',
-            icon: ShieldCheck,
-            endpoint: 'validatorCapabilities',
-            columns: columns(
-                timeCell('Updated', 'updated_at'),
-                textCell('Signing Key', 'signing_pubkey'),
-                textCell('Capability', 'capability'),
-                textCell('Qualified', 'qualified'),
-                textCell('Self-Test', 'self_test_ok'),
-                textCell('Enabled', 'enabled'),
-                blockCell('Qualified At', 'qualified_at_block'),
-            ),
-        }],
+        tabs: [],
     },
 ];
 

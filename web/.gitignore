@@ -11,3 +11,4 @@ dist/
 .vite/
 .wallet-kit/
 node_modules
+test/e2e/results/

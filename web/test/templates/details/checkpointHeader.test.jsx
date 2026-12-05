@@ -20,14 +20,20 @@ const checkpoint = {
 };
 
 const verifiedResponse = {
-    anchored: false,
+    anchored: true,
     final: true,
+    quorum_verified: true,
+    verification_status: 'verified',
     validators: ['validator-1', 'validator-2', 'validator-3', 'validator-4', 'validator-5'],
     quorum: 3,
     valid_sigs: 4,
     valid_signers: ['validator-1', 'validator-2', 'validator-3', 'validator-4'],
     verified: true,
 };
+const unanchoredDetail = [
+    'Unanchored. Signatures meet quorum against the hub-mirrored validator set,',
+    'but neither that set nor the checkpoint is independently anchored here.',
+].join(' ');
 
 function fact(label) {
     return screen.getByText(label).closest('div').querySelector('dd');
@@ -63,9 +69,9 @@ describe('CheckpointHeader', () => {
         expect(screen.getByText('#82')).toBeTruthy();
         expect(fact('Final').textContent).toBe('Yes');
         expect(fact('Final').firstElementChild.classList).toContain(partStyles.success);
-        expect(fact('Anchored to Bitcoin').textContent).toBe('Not yet');
+        expect(fact('Anchored to Bitcoin').textContent).toBe('Yes');
         expect(fact('Anchored to Bitcoin').firstElementChild.classList)
-            .not.toContain(partStyles.success);
+            .toContain(partStyles.success);
         expect(client.read).toHaveBeenCalledTimes(1);
         expect(client.read).toHaveBeenCalledWith('checkpointVerify', {
             COIN: 'TBTC',
@@ -75,8 +81,35 @@ describe('CheckpointHeader', () => {
         expect(onVerify).toHaveBeenCalledWith(verifiedResponse);
     });
 
+    it('warns when quorum is met without independent anchors', async () => {
+        const response = {
+            ...verifiedResponse,
+            anchored: false,
+            verification_status: 'unanchored',
+            verified: true,
+        };
+        const client = { read: vi.fn().mockResolvedValue(response) };
+
+        render(
+            <CheckpointHeader data={checkpoint} coin="TBTC" client={client} onVerify={vi.fn()} />,
+        );
+
+        const warning = await screen.findByRole('status');
+        expect(warning.textContent).toBe('Quorum met, not anchored');
+        expect(warning.className).toContain('alert-warning');
+        expect(warning.getAttribute('title')).toBe(unanchoredDetail);
+        expect(screen.queryByText('Verified')).toBeNull();
+        expect(screen.queryByText('signatures checked on load')).toBeNull();
+    });
+
     it('shows a muted failure when verification does not meet quorum', async () => {
-        const response = { ...verifiedResponse, verified: false };
+        const response = {
+            ...verifiedResponse,
+            anchored: false,
+            quorum_verified: false,
+            verification_status: 'unverified',
+            verified: false,
+        };
         const client = { read: vi.fn().mockResolvedValue(response) };
 
         render(
@@ -174,8 +207,10 @@ describe('checkpoint page through DetailPage', () => {
             { pubkey: `02${'5'.repeat(64)}`, weight: '5000', source: 'tb1qvalidator5' },
         ];
         const verification = {
-            anchored: false,
+            anchored: true,
             final: true,
+            quorum_verified: true,
+            verification_status: 'verified',
             validators,
             quorum: 3,
             valid_sigs: 4,
@@ -208,7 +243,7 @@ describe('checkpoint page through DetailPage', () => {
         expect(await screen.findByText('Verified')).toBeTruthy();
         expect(screen.getByText('4 of 5 validators signed')).toBeTruthy();
         expect(screen.getByText('3 needed')).toBeTruthy();
-        expect(screen.getByText('Not yet')).toBeTruthy();
+        expect(fact('Anchored to Bitcoin').textContent).toBe('Yes');
         expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
             'Signatures',
             'Nearby checkpoints',

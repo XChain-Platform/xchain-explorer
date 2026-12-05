@@ -108,9 +108,10 @@ const cases = [
 ];
 
 const checkpointVerification = {
-    anchored: false,
+    anchored: true,
     final: true,
     quorum: 2,
+    quorum_verified: true,
     valid_sigs: 3,
     valid_signers: ['checkpoint-key-1', 'checkpoint-key-2', 'checkpoint-key-3'],
     validators: [
@@ -118,6 +119,7 @@ const checkpointVerification = {
         { pubkey: 'checkpoint-key-2', source: 'validator-2', weight: 1 },
         { pubkey: 'checkpoint-key-3', source: 'validator-3', weight: 1 },
     ],
+    verification_status: 'verified',
     verified: true,
 };
 

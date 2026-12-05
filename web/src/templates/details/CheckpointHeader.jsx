@@ -11,6 +11,10 @@ import { Tag } from '../../parts/Tag.jsx';
 import styles from './checkpointHeader.module.css';
 
 const DASH = '–';
+const UNANCHORED_DETAIL = [
+    'Unanchored. Signatures meet quorum against the hub-mirrored validator set,',
+    'but neither that set nor the checkpoint is independently anchored here.',
+].join(' ');
 
 function present(value) {
     return value === null || value === undefined || value === '' ? DASH : String(value);
@@ -66,7 +70,10 @@ export function CheckpointHeader({ data, coin, client, onVerify }) {
     }, [blockIndex, client, coin]);
 
     const { loading, response } = verification;
-    const verified = response?.verified === true;
+    const verified = Boolean(response?.verified && response?.anchored === true
+        && response?.verification_status === 'verified');
+    const unanchored = Boolean(response?.quorum_verified
+        && response?.verification_status === 'unanchored');
     const validators = Array.isArray(response?.validators) ? response.validators.length : null;
     const validSignatures = response?.valid_sigs ?? null;
     const quorum = response?.quorum ?? null;
@@ -94,7 +101,16 @@ export function CheckpointHeader({ data, coin, client, onVerify }) {
                 </h1>
                 <div className={styles.statusLine}>
                     {verified ? <Tag ok>Verified</Tag> : null}
-                    {!verified && !loading ? (
+                    {unanchored ? (
+                        <span
+                            className="alert alert-warning"
+                            role="status"
+                            title={UNANCHORED_DETAIL}
+                        >
+                            Quorum met, not anchored
+                        </span>
+                    ) : null}
+                    {!verified && !unanchored && !loading ? (
                         <span className={styles.failed}>Could not verify</span>
                     ) : null}
                     {verified ? (

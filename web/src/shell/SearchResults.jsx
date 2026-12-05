@@ -169,7 +169,7 @@ export async function loadSearch({ client, network, query }) {
         loadBestMatch(client, matches, query),
         loadMatchDetails(client, matches, 'contract', 'contract', (match) => ({
             COIN: match.coin,
-            QUERY: match.row.contract_address ?? match.row.action_index,
+            QUERY: match.row.action_index,
         })),
         loadMatchDetails(client, matches, 'broadcast', 'action', (match) => ({
             COIN: match.coin,

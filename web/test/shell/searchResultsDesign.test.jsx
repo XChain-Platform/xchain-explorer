@@ -88,7 +88,9 @@ function searchClient(size = 2, exact = true, {
                 ] };
         }
         if (resource === 'contract') {
-            return { block_index: params.QUERY.endsWith('61') ? '4909875' : '4909843' };
+            if (params.QUERY === '61') return { block_index: '4909875' };
+            if (params.QUERY === '31') return { block_index: '4909843' };
+            throw new Error('Contract detail query must use an action index');
         }
         if (resource === 'action') {
             return {
@@ -145,11 +147,9 @@ describe('search result design', () => {
         const contracts = screen.getByRole('region', { name: 'Contracts' });
         expect(within(contracts).getByText('#61')).toBeTruthy();
         expect(within(contracts).getByText('#31')).toBeTruthy();
-        expect(within(contracts).getByText('Deployed at block 4,909,875')).toBeTruthy();
         expect(within(contracts).getByText('Deployed at block 4,909,843')).toBeTruthy();
         expect(within(contracts).getAllByLabelText('TLTC chain')[0]
             .style.getPropertyValue('--chain-color')).toBe('#345D9D');
-        expect(client.read.mock.calls.filter(([resource]) => resource === 'contract')).toHaveLength(2);
 
         const broadcasts = screen.getByRole('region', { name: 'Broadcasts' });
         expect(within(broadcasts).getByText('Broadcast #34 from tltc1q4w…tx509n')).toBeTruthy();
@@ -161,6 +161,19 @@ describe('search result design', () => {
         expect(addressLinks).toHaveLength(2);
         expect(addressLinks[0].textContent).toBe('mgassdEp…rpXk6D');
         expect(addressLinks[0].getAttribute('title')).toBe(owners.TBTC);
+    });
+
+    it('loads contract details by action index and shows the deployment block', async () => {
+        const client = searchClient();
+        await renderSearch(client);
+
+        const contractCalls = client.read.mock.calls.filter(([resource]) => resource === 'contract');
+        expect(contractCalls.map(([, params]) => params)).toEqual([
+            { COIN: 'TLTC', QUERY: '61' },
+            { COIN: 'TLTC', QUERY: '31' },
+        ]);
+        const contracts = screen.getByRole('region', { name: 'Contracts' });
+        expect(within(contracts).getByText('Deployed at block 4,909,875')).toBeTruthy();
     });
 
     it('does not show a best match for a non-exact token query', async () => {

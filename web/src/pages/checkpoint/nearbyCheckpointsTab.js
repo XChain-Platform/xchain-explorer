@@ -38,6 +38,15 @@ function checkpointRows(rows) {
     }));
 }
 
+function blockIndex(record) {
+    const value = record?.block_index;
+    if (typeof value !== 'number' && typeof value !== 'string') return null;
+    if (typeof value === 'string' && value.trim() === '') return null;
+
+    const index = Number(value);
+    return Number.isFinite(index) ? index : null;
+}
+
 const columns = Object.freeze([
     blockCell('Block'),
     timeCell('Time', 'created_at'),
@@ -57,5 +66,10 @@ export const nearbyCheckpointsTab = Object.freeze({
     query: (params, record) => nearbyCheckpointQuery(record) ?? {},
     mapResponse: checkpointListResponse,
     mapRows: checkpointRows,
+    currentRow: (row, record) => {
+        const rowIndex = blockIndex(row);
+        const recordIndex = blockIndex(record);
+        return rowIndex !== null && recordIndex !== null && rowIndex === recordIndex;
+    },
     columns,
 });

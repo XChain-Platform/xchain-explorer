@@ -58,6 +58,16 @@ describe('nearbyCheckpointsTab', () => {
         ]);
     });
 
+    it('identifies the checkpoint row for the current record', () => {
+        const record = { block_index: 164616 };
+
+        expect(nearbyCheckpointsTab.currentRow({ block_index: 164616 }, record)).toBe(true);
+        expect(nearbyCheckpointsTab.currentRow({ block_index: '164616' }, record)).toBe(true);
+        expect(nearbyCheckpointsTab.currentRow({ block_index: 164615 }, record)).toBe(false);
+        expect(nearbyCheckpointsTab.currentRow({ block_index: 164616 }, null)).toBe(false);
+        expect(nearbyCheckpointsTab.currentRow({ block_index: 164616 }, {})).toBe(false);
+    });
+
     it('defines the checkpoint columns in display order', () => {
         expect(nearbyCheckpointsTab.columns.map(column => column.label)).toEqual([
             'Block',

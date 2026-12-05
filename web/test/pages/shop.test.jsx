@@ -1,6 +1,8 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { readFileSync } from 'node:fs';
+
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,7 +19,7 @@ function machine(overrides = {}) {
         give_escrow: '100',
         state: { status: 'open', give_remaining: '100' },
         give_ownership: 0,
-        get_coin: COIN,
+        get_coin: 'DOGE',
         get_address: ADDRESS,
         get_tick: null,
         give_tick: 'SN1CKERS',
@@ -57,6 +59,15 @@ describe('ShopPage', () => {
         expect(screen.getByRole('img', { name: 'Address QR code' })).toBeTruthy();
         expect(screen.getByRole('textbox', { name: 'Amount to send' }).value)
             .toBe('0.00001929');
+        const picker = screen.getByRole('combobox', { name: 'Pay with' });
+        expect(picker.selectedOptions[0].textContent).toBe('DOGE');
+
+        const stylesheet = readFileSync('web/src/pages/shop/shop.module.css', 'utf8');
+        const pickerRule = stylesheet.match(
+            /(?:^|\})\s*\.paymentInput select\s*\{([^}]*)\}/,
+        )?.[1] ?? '';
+        expect(pickerRule).toMatch(/min-width:\s*max-content/);
+        expect(pickerRule).not.toMatch(/(?:^|;)\s*width:\s*\d/);
         expect(screen.getByText('1 *TW1ZZLERS*', { selector: 'span' })).toBeTruthy();
 
         const receipt = screen.getByRole('complementary');

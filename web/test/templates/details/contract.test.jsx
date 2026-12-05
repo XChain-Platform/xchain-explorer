@@ -12,7 +12,7 @@ import { schemaFixture } from '../../helpers/schemaFixture.js';
 const timestamp = '1767225600';
 
 const tabRows = Object.freeze({
-    executions: {
+    contractExecutions: {
         action_index: '43',
         block_index: '100',
         timestamp,
@@ -21,7 +21,7 @@ const tabRows = Object.freeze({
         method_name: 'balanceOf',
         gas_used: '21000',
     },
-    contractStakes: {
+    contractStakesOf: {
         action_index: '44',
         block_index: '101',
         timestamp,
@@ -31,7 +31,7 @@ const tabRows = Object.freeze({
         tick: 'XCHAIN',
         amount: '25.5',
     },
-    emissions: {
+    contractEmissions: {
         id: '45',
         block_index: '102',
         timestamp,
@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe('contract detail config', () => {
-    it('declares the contract endpoint and legacy detail tabs', () => {
+    it('declares the contract endpoint and filtered detail tabs', () => {
         expect(configs.map(({ type, endpoint }) => ({ type, endpoint }))).toEqual([
             { type: 'contract', endpoint: 'contract' },
         ]);
@@ -62,17 +62,17 @@ describe('contract detail config', () => {
         }))).toEqual([
             {
                 key: 'executions',
-                endpoint: 'executions',
+                endpoint: 'contractExecutions',
                 labels: ['#', 'Block', 'Time', 'Contract', 'Caller', 'Method', 'Gas Used'],
             },
             {
                 key: 'stakes',
-                endpoint: 'contractStakes',
+                endpoint: 'contractStakesOf',
                 labels: ['#', 'Block', 'Time', 'Source', 'Signing Pubkey', 'Contract', 'Token', 'Amount'],
             },
             {
                 key: 'emissions',
-                endpoint: 'emissions',
+                endpoint: 'contractEmissions',
                 labels: ['#', 'Block', 'Time', 'Execution', 'Contract', 'Position', 'Emitted Action', 'Child Action', 'Status'],
             },
         ]);

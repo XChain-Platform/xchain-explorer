@@ -37,6 +37,12 @@
       "fetchedAt": "2026-12-01T22:11:54.154Z"
     },
     {
+      "url": "/TBTC/api/balances/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl?limit=500",
+      "file": "TBTC_api_balances_tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl_limit_500-241ac65a268b.json",
+      "status": 200,
+      "fetchedAt": "2026-12-01T22:11:54.154Z"
+    },
+    {
       "url": "/TBTC/api/blocks?limit=8",
       "file": "TBTC_api_blocks_limit_8-90d8e53c85df.json",
       "status": 200,

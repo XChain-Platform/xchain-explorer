@@ -100,6 +100,7 @@ function addressPlan() {
         requestPath('address', params),
         requestPath('network', params),
         requestPath('addressBalances', params, { limit: 25 }),
+        requestPath('addressBalances', params, { limit: 500 }),
         ...ADDRESS_COUNTS.map((name) => requestPath(name, params, { limit: 1 })),
     ];
 }

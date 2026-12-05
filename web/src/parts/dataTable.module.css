@@ -23,3 +23,7 @@
 .fixed .details {
     white-space: normal;
 }
+
+.current td {
+    background: var(--xc-bg-muted);
+}

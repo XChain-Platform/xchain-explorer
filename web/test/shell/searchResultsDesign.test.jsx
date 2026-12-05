@@ -149,7 +149,11 @@ describe('search result design', () => {
         expect(within(contracts).getByText('Deployed at block 4,909,843')).toBeTruthy();
         expect(within(contracts).getAllByLabelText('TLTC chain')[0]
             .style.getPropertyValue('--chain-color')).toBe('#345D9D');
-        expect(client.read.mock.calls.filter(([resource]) => resource === 'contract')).toHaveLength(2);
+        const contractCalls = client.read.mock.calls.filter(([resource]) => resource === 'contract');
+        expect(contractCalls.map(([, params]) => params)).toEqual([
+            { COIN: 'TLTC', QUERY: '61' },
+            { COIN: 'TLTC', QUERY: '31' },
+        ]);
 
         const broadcasts = screen.getByRole('region', { name: 'Broadcasts' });
         expect(within(broadcasts).getByText('Broadcast #34 from tltc1q4w…tx509n')).toBeTruthy();

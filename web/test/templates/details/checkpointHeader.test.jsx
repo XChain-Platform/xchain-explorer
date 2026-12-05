@@ -96,7 +96,7 @@ describe('CheckpointHeader', () => {
 
         const warning = await screen.findByRole('status');
         expect(warning.textContent).toBe('Quorum met, not anchored');
-        expect(warning.className).toContain('alert-warning');
+        expect(warning.firstElementChild.className).toMatch(/warning/);
         expect(warning.getAttribute('title')).toBe(unanchoredDetail);
         expect(screen.queryByText('Verified')).toBeNull();
         expect(screen.queryByText('signatures checked on load')).toBeNull();

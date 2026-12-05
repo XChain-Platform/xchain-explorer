@@ -102,12 +102,8 @@ export function CheckpointHeader({ data, coin, client, onVerify }) {
                 <div className={styles.statusLine}>
                     {verified ? <Tag ok>Verified</Tag> : null}
                     {unanchored ? (
-                        <span
-                            className="alert alert-warning"
-                            role="status"
-                            title={UNANCHORED_DETAIL}
-                        >
-                            Quorum met, not anchored
+                        <span role="status" title={UNANCHORED_DETAIL}>
+                            <Tag tone="warning">Quorum met, not anchored</Tag>
                         </span>
                     ) : null}
                     {!verified && !unanchored && !loading ? (

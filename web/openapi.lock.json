@@ -214,7 +214,7 @@
     "/{COIN}/api/callbacks/{QUERY}/{TYPE}": "df8f8a8318d1d5a0aa70639d9fdd4eef6f7541176daf856949cbc8eaedcc17ec",
     "/{COIN}/api/capability_slash_events": "dc4105fbef4f275bccc1b7565abc93cb201ec2aeb45b2f4660ed5f578825068f",
     "/{COIN}/api/capability_snapshots": "f976e079299bf5c8bcaac3984f10a092106f5bff3edb96107d7209a6ada3aec0",
-    "/{COIN}/api/checkpoint/{BLOCK_INDEX}/verify": "abf0a098a02a820434e469b4a0ce82765b845f12c8c6fa37e35bf1e4368f2cee",
+    "/{COIN}/api/checkpoint/{BLOCK_INDEX}/verify": "b70301dda2af2cbbf506699ee564f688efc0a0b95b4a1b61dde05603b33860a9",
     "/{COIN}/api/checkpoint/{QUERY}": "6e0db49c427a312d0179e6195b6dc077988aa371fb9581b7b2bd2728837bf46c",
     "/{COIN}/api/checkpoints": "f774d532ee2ef66de8073a09144b2f8d648176a490cc12087ea53ff3d398afcc",
     "/{COIN}/api/checkpoints/range": "8c3548d9e4fb4a3a3def39e2b8ec6aab3f6e223728f8c7fd02d2fec935ffd8c8",

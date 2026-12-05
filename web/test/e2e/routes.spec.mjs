@@ -91,9 +91,9 @@ const ROUTES = [
         ],
     },
     {
-        name: 'search XCHAIN', path: '/testnet/search/XCHAIN', ready: 'Search results for',
+        name: 'search XCHAIN', path: '/testnet/search/XCHAIN', ready: 'Results for',
         labelRules: [{
-            selector: 'ul[aria-label="Search results"] strong',
+            selector: 'section[aria-label="Best match"] h2',
             labels: ['XCHAIN'],
         }],
     },

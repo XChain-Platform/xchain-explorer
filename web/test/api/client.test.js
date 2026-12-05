@@ -221,6 +221,7 @@ describe('API client', () => {
                 iconDefault: '/icon/default.png',
                 icon: '/icon/{BASE}/{network}/{tick}.png',
                 relay: '/relay',
+                addressMempool: '/{COIN}/api/mempool/{QUERY}/address',
             },
         });
     });

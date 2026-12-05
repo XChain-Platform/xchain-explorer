@@ -476,8 +476,8 @@ test.describe('Explorer routes', () => {
         const violations = [];
 
         for (const path of GAP_PATHS) {
-            await waitForRateGate(page);
             await page.goto(path);
+            await waitForRateGate(page);
             const main = page.locator('main');
             await expect(main).toBeVisible({ timeout: READY_TIMEOUT_MS });
             await expect(main.getByLabel('Loading page', { exact: true }))

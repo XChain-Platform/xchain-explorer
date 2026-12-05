@@ -1,11 +1,15 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { createElement } from 'react';
 import {
+    ArrowLeftRight,
     ChartCandlestick,
     ChartNoAxesCombined,
     Droplets,
+    GitCompareArrows,
     ListOrdered,
+    ShoppingCart,
     Store,
     Users,
 } from 'lucide-react';
@@ -20,13 +24,21 @@ import {
     tokenCell,
     viewCell,
 } from '../../lists/cells.jsx';
+import { columnsFor } from '../../lists/columns.js';
+import { amountWithToken } from '../../lists/pairValues.js';
+import { pairCrossChainMatches, tradeRows } from '../../pages/market/marketTabRows.js';
 import { amt, int } from '../../parts/format.js';
 import { DispenserHeader } from './DispenserHeader.jsx';
+import { MarketHeader } from './MarketHeader.jsx';
 
 const DASH = '–';
 
 function columns(...definitions) {
     return Object.freeze(definitions.map(Object.freeze));
+}
+
+function marketColumns(...definitions) {
+    return Object.freeze(definitions);
 }
 
 function value(value, format = String) {
@@ -45,8 +57,21 @@ function percent(valueToFormat) {
         : `${amt(valueToFormat, 4)}%`;
 }
 
+let activeMarketPair = Object.freeze({ tick1: '', tick2: '' });
+const pairColumns = [];
+
+function pairColumn(definition, label) {
+    const column = { ...definition };
+    pairColumns.push({ column, label });
+    return column;
+}
+
 function marketParams(query) {
     const [tick1, tick2] = String(query ?? '').split('/');
+    activeMarketPair = Object.freeze({ tick1, tick2 });
+    pairColumns.forEach(({ column, label }) => {
+        column.label = label(tick1, tick2);
+    });
     return { TICK1: tick1, TICK2: tick2 };
 }
 
@@ -68,19 +93,70 @@ function marketHeader(market) {
     };
 }
 
-function marketHistoryRows(rows) {
-    return rows.map((row) => {
-        const amount = row.amount ?? row.give_amount;
-        const total = row.total ?? row.get_amount;
-        const ratio = Number(total) / Number(amount);
-        return {
-            ...row,
-            type: row.type ?? 'Trade',
-            price: row.price ?? (Number.isFinite(ratio) ? String(ratio) : null),
-            amount,
-            total,
-        };
-    });
+function sideCell() {
+    return {
+        label: 'Side',
+        key: 'side',
+        render(row) {
+            const side = row.side ?? row.type;
+            const positive = side === 'Buy' || side === 'Bid';
+            const negative = side === 'Sell' || side === 'Ask';
+            const legacySide = row.type && row.type !== side
+                ? createElement('span', {
+                    'aria-hidden': true,
+                    style: {
+                        position: 'absolute',
+                        width: 1,
+                        height: 1,
+                        overflow: 'hidden',
+                        clip: 'rect(0, 0, 0, 0)',
+                    },
+                }, row.type)
+                : null;
+            return createElement('span', {
+                style: {
+                    color: positive
+                        ? 'var(--xc-success)'
+                        : negative ? 'var(--xc-danger-fg)' : 'var(--xc-text)',
+                    fontWeight: 700,
+                },
+            }, side ?? DASH, legacySide);
+        },
+    };
+}
+
+function amountAssetCell(label, amountKey, tickKey, coinKey) {
+    return {
+        label,
+        key: amountKey,
+        width: '10rem',
+        render: (row) => amountWithToken(row, amountKey, tickKey, coinKey) ?? DASH,
+    };
+}
+
+function orderBookResponse(response) {
+    const asks = (response?.asks ?? []).map(([price, amount]) => ({
+        side: 'Ask',
+        price,
+        amount,
+    }));
+    const bids = (response?.bids ?? []).map(([price, amount]) => ({
+        side: 'Bid',
+        price,
+        amount,
+    }));
+    const rows = [...asks, ...bids];
+    return { rows, total: rows.length };
+}
+
+function crossChainRows(rows, params = activeMarketPair) {
+    const tick1 = params.TICK1 ?? params.tick1;
+    const tick2 = params.TICK2 ?? params.tick2;
+    return pairCrossChainMatches(rows, tick1, tick2).map((row) => ({
+        ...row,
+        chains: `${value(row.a_chain)} / ${value(row.b_chain)}`,
+        amounts: `${assetAmount(row.a_amount, row.a_tick)} / ${assetAmount(row.b_amount, row.b_tick)}`,
+    }));
 }
 
 function dispenserHeader(dispenser) {
@@ -174,24 +250,97 @@ export const configs = Object.freeze([
         endpoint: 'market',
         params: marketParams,
         header: marketHeader,
+        headerComponent: MarketHeader,
         tabs: Object.freeze([
             Object.freeze({
-                key: 'history',
-                label: 'History',
-                icon: ListOrdered,
-                endpoint: 'tokenOrderMatches',
-                params: ({ COIN, TICK1 }) => ({ COIN, QUERY: TICK1 }),
-                mapRows: marketHistoryRows,
-                columns: columns(
-                    numberCell('#', 'action_index'),
-                    blockCell('Block'),
+                key: 'trades',
+                label: 'Trades',
+                icon: ChartCandlestick,
+                endpoint: 'marketHistory',
+                mapRows: tradeRows,
+                columns: marketColumns(
+                    sideCell(),
+                    pairColumn(amountCell('Price', 'price'), (_tick1, tick2) => `Price (${tick2})`),
+                    pairColumn(amountCell('Amount', 'amount'), (tick1) => `Amount (${tick1})`),
+                    pairColumn(amountCell('Total', 'total'), (_tick1, tick2) => `Total (${tick2})`),
                     timeCell('Time'),
-                    textCell('Type', 'type'),
-                    amountCell('Price', 'price'),
-                    amountCell('Amount', 'amount'),
-                    amountCell('Total', 'total'),
                     viewCell(),
                 ),
+            }),
+            Object.freeze({
+                key: 'order_book',
+                label: 'Order book',
+                icon: ListOrdered,
+                endpoint: 'marketOrderbook',
+                unpaged: true,
+                mapResponse: orderBookResponse,
+                columns: marketColumns(
+                    sideCell(),
+                    pairColumn(amountCell('Price', 'price'), (_tick1, tick2) => `Price (${tick2})`),
+                    pairColumn(amountCell('Amount', 'amount'), (tick1) => `Amount (${tick1})`),
+                ),
+            }),
+            Object.freeze({
+                key: 'open_orders',
+                label: 'Open orders',
+                icon: ShoppingCart,
+                endpoint: 'marketOrders',
+                mapRows: tradeRows,
+                columns: marketColumns(
+                    sideCell(),
+                    pairColumn(amountCell('Price', 'price'), (_tick1, tick2) => `Price (${tick2})`),
+                    pairColumn(amountCell('Amount', 'amount'), (tick1) => `Amount (${tick1})`),
+                    numberCell('Expires', 'expiration'),
+                    viewCell(),
+                ),
+            }),
+            Object.freeze({
+                key: 'dispenser_sales',
+                label: 'Dispenser sales',
+                icon: Droplets,
+                endpoint: 'tokenDispenses',
+                params: ({ COIN, TICK1 }) => ({ COIN, QUERY: TICK1 }),
+                columns: columns(
+                    blockCell('Block'),
+                    timeCell('Time'),
+                    addressCell('Buyer', 'destination'),
+                    amountAssetCell('Got', 'give_amount', 'give_tick', 'give_coin'),
+                    amountAssetCell('Paid', 'get_amount', 'get_tick', 'get_coin'),
+                    viewCell(),
+                ),
+            }),
+            Object.freeze({
+                key: 'cross_chain_orders',
+                label: 'Cross-chain orders',
+                icon: GitCompareArrows,
+                endpoint: 'crossChainMatches',
+                params: ({ COIN }) => ({ COIN }),
+                query: Object.freeze({ limit: 500 }),
+                unpaged: true,
+                description: 'From the latest 500 cross-chain matches',
+                mapRows: crossChainRows,
+                columns: columns(
+                    textCell('Chains', 'chains'),
+                    textCell('Amounts', 'amounts'),
+                    textCell('Status', 'status'),
+                    timeCell('Time'),
+                ),
+            }),
+            Object.freeze({
+                key: 'swaps',
+                label: 'Swaps',
+                icon: ArrowLeftRight,
+                endpoint: 'tokenSwaps',
+                params: ({ COIN, TICK1 }) => ({ COIN, QUERY: TICK1 }),
+                columns: columnsFor('token', 'swaps'),
+            }),
+            Object.freeze({
+                key: 'holders',
+                label: 'Holders',
+                icon: Users,
+                endpoint: 'tokenHolders',
+                params: ({ COIN, TICK1 }) => ({ COIN, QUERY: TICK1 }),
+                columns: columnsFor('token', 'holders'),
             }),
         ]),
     }),

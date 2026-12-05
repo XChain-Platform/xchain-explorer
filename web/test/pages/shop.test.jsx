@@ -63,6 +63,11 @@ describe('ShopPage', () => {
         expect(within(receipt).getByText('RECEIPT PREVIEW')).toBeTruthy();
         expect(within(receipt).getByText('+1')).toBeTruthy();
         expect(within(receipt).getByText('1 of 2 machines trigger.')).toBeTruthy();
+        expect(within(receipt).getByText(/Raise the amount to include SN1CKERS/)).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'SN1CKERS' }).getAttribute('href'))
+            .toBe(`/${COIN}/token/SN1CKERS`);
+        expect(screen.getByRole('link', { name: 'machine #3018' }).getAttribute('href'))
+            .toBe(`/${COIN}/dispenser/3018`);
         expect(client.read.mock.calls).toEqual([[
             'addressDispensers',
             { COIN, QUERY: ADDRESS },
@@ -79,6 +84,41 @@ describe('ShopPage', () => {
 
         expect(screen.getByText('2 SN1CKERS', { selector: 'span' })).toBeTruthy();
         expect(within(screen.getByRole('complementary')).getByText('+2')).toBeTruthy();
+        expect(client.read).toHaveBeenCalledTimes(1);
+    });
+
+    it('lists native coin first and re-plans token payments at token decimals', async () => {
+        const client = stubClient([
+            machine({ get_coin: 'DOGE' }),
+            machine({
+                action_index: 3040,
+                get_coin: 'DOGE',
+                get_tick: 'PAY',
+                get_decimals: '3',
+                get_amount: '0.125',
+                give_tick: 'BACON',
+            }),
+            machine({
+                action_index: 3050,
+                get_coin: 'DOGE',
+                get_tick: 'PAY',
+                get_decimals: '3',
+                get_amount: '0.250',
+                give_tick: 'EGGS',
+                state: { status: 'cancelling', give_remaining: '100' },
+            }),
+        ]);
+        render(<ShopPage coin={COIN} id={ADDRESS} client={client} />);
+
+        const select = await screen.findByRole('combobox', { name: 'Pay with' });
+        expect(within(select).getAllByRole('option').map((option) => option.value))
+            .toEqual(['DOGE', 'PAY']);
+
+        fireEvent.change(select, { target: { value: 'PAY' } });
+
+        expect(screen.getByRole('textbox', { name: 'Amount to send' }).value).toBe('0.125');
+        expect(screen.getByText('1 BACON', { selector: 'span' })).toBeTruthy();
+        expect(screen.getByRole('article', { name: 'Machine 3050' })).toBeTruthy();
         expect(client.read).toHaveBeenCalledTimes(1);
     });
 
@@ -112,5 +152,19 @@ describe('ShopPage', () => {
         const link = screen.getByRole('link', { name: 'View address details →' });
         expect(link.getAttribute('href')).toBe(`/${COIN}/address/${ADDRESS}`);
         await waitFor(() => expect(client.read).toHaveBeenCalledTimes(1));
+    });
+
+    it('normalizes flat API status and renders large stock counts exactly', async () => {
+        const row = machine({
+            state: undefined,
+            current_status: 'CANCELLING',
+            give_escrow: '9007199254740993',
+            escrow_remaining: '9007199254740993',
+        });
+        const client = stubClient([row]);
+        render(<ShopPage coin={COIN} id={ADDRESS} client={client} />);
+
+        expect(await screen.findByText('9007199254740993 left')).toBeTruthy();
+        expect(screen.getByText(/1 machine open/)).toBeTruthy();
     });
 });

@@ -124,11 +124,13 @@
 }
 
 .resultChip {
+    min-width: 0;
     padding: var(--xc-space-1) var(--xc-space-2);
     border-radius: var(--xc-radius-pill);
     background: var(--xc-success-bg);
     color: var(--xc-success);
     font-weight: 700;
+    overflow-wrap: anywhere;
 }
 
 .noResult {
@@ -203,6 +205,10 @@
     font-size: var(--xc-text-sm);
 }
 
+.machineCopy span {
+    overflow-wrap: anywhere;
+}
+
 .priceLine,
 .receiptTotal,
 .changeLine,
@@ -257,6 +263,11 @@
 .receiptLine {
     display: grid;
     grid-template-columns: 24px minmax(0, 1fr) auto;
+}
+
+.receiptLine span {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .receiptIcon {
@@ -329,6 +340,21 @@
 
     .machineCard,
     .receipt {
+        min-width: 0;
         max-width: 100%;
+    }
+}
+
+@media (max-width: 390px) {
+    .headerCard,
+    .calculator,
+    .machineCard,
+    .receipt {
+        border-radius: var(--xc-radius-md);
+    }
+
+    .paymentInput input {
+        flex: 1 1 auto;
+        width: 1px;
     }
 }

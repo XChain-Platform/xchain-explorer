@@ -68,8 +68,13 @@ function compareIndex(left, right) {
 }
 
 function active(machine) {
-    const status = machine.state?.status ?? machine.status;
+    const status = String(machine.state?.status ?? machine.current_status ?? machine.status ?? '')
+        .toLowerCase();
     return status === 'open' || status === 'cancelling';
+}
+
+function paymentCode(machine) {
+    return machine.get_tick || machine.get_coin || '';
 }
 
 function fiatPriced(machine) {
@@ -79,8 +84,9 @@ function fiatPriced(machine) {
 }
 
 export function planPayment(machines, amount, payWith) {
-    const decimals = Number.isInteger(payWith?.decimals) && payWith.decimals >= 0
-        ? payWith.decimals
+    const requestedDecimals = Number(payWith?.decimals);
+    const decimals = Number.isInteger(requestedDecimals) && requestedDecimals >= 0
+        ? requestedDecimals
         : 0;
     const payment = atScale(amount, decimals) ?? 0n;
     const code = payWith?.code;
@@ -88,7 +94,7 @@ export function planPayment(machines, amount, payWith) {
     const candidates = [];
 
     for (const machine of Array.isArray(machines) ? machines : []) {
-        if (!machine || !active(machine) || (machine.get_tick ?? machine.get_coin) !== code) {
+        if (!machine || !active(machine) || paymentCode(machine) !== code) {
             continue;
         }
         if (fiatPriced(machine)) {

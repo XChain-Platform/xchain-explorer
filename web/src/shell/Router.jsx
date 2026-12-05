@@ -14,6 +14,7 @@ import { ActionPage } from '../pages/action/ActionPage.jsx';
 import { AddressPage } from '../pages/address/AddressPage.jsx';
 import { AboutPage } from '../pages/about/AboutPage.jsx';
 import { HomePage } from '../pages/home/HomePage.jsx';
+import { ShopPage } from '../pages/shop/ShopPage.jsx';
 import { TokenPage } from '../pages/token/TokenPage.jsx';
 import { TransactionPage } from '../pages/tx/TransactionPage.jsx';
 import { Card } from '../parts/Card.jsx';
@@ -129,6 +130,7 @@ const DEFAULT_ROUTES = Object.freeze({
     home: HomePage,
     list: ListPage,
     search: SearchResults,
+    shop: ShopPage,
     static: StaticRoute,
     styleguide: StyleGuidePage,
     token: TokenPage,

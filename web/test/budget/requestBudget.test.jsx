@@ -96,8 +96,8 @@ const PAGE_PLANS = Object.freeze([
     {
         page: 'search XCHAIN',
         path: '/testnet/search/XCHAIN',
-        heading: 'Search results for “XCHAIN”',
-        expected: SEARCH_SUMMARIES.length + nonZeroSearchTotals(),
+        heading: 'Results for “XCHAIN”',
+        expected: SEARCH_SUMMARIES.length + nonZeroSearchTotals() + 9,
         sizes: [10, 50],
     },
 ]);
@@ -106,6 +106,7 @@ function scaleFixtureBody(url, body, listRows, actionRows) {
     if (url.includes(`/api/transaction/${TRANSACTION}/`)) {
         return scaleActions(body, actionRows);
     }
+    if (url.includes('/api/search/')) return structuredClone(body);
     if (Array.isArray(body?.data) && body.data.length > 0) {
         const scaled = scaleList(body, listRows);
         const seed = [...url].reduce(
@@ -138,6 +139,22 @@ function fixtureAnswer(url, listRows, actionRows) {
 
     if (url.endsWith('?limit=1') || url.includes('/api/bridge-transfers/')) {
         return { body: { data: [], total: 0 } };
+    }
+
+    if (url.includes('/api/token/XCHAIN')) {
+        return { body: { info: {}, supply: {} } };
+    }
+
+    if (url.includes('/api/markets/XCHAIN')) {
+        return { body: { data: [], total: 0 } };
+    }
+
+    if (url.includes('/TLTC/api/contract/')) {
+        return { body: { block_index: '0' } };
+    }
+
+    if (url.includes('/TLTC/api/action/34')) {
+        return { body: { block_index: '0', source: '' } };
     }
 
     if (url.endsWith('?limit=25')) {
@@ -202,10 +219,10 @@ async function renderPlan(plan, size, interaction = null) {
 afterEach(cleanup);
 
 describe('request budgets across rendered fixture sizes', () => {
-    it('derives seven search reads from three summaries and four non-zero totals', () => {
+    it('derives sixteen bounded search reads', () => {
         expect(SEARCH_SUMMARIES).toHaveLength(3);
         expect(nonZeroSearchTotals()).toBe(4);
-        expect(PAGE_PLANS.find(({ page }) => page === 'search XCHAIN').expected).toBe(7);
+        expect(PAGE_PLANS.find(({ page }) => page === 'search XCHAIN').expected).toBe(16);
     });
 
     it.each(PAGE_PLANS)('$page keeps its exact $expected-request plan', async (plan) => {

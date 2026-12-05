@@ -19,7 +19,14 @@ const tradedMarket = Object.freeze({
 });
 
 function stubClient(network = { coin: { price: { usd: 50000 } } }) {
-    return { readNetwork: vi.fn().mockResolvedValue(network) };
+    return {
+        readNetwork: vi.fn().mockResolvedValue(network),
+        read: vi.fn((endpoint) => Promise.resolve(
+            endpoint === 'marketHistory'
+                ? { data: [] }
+                : { asks: [], bids: [] },
+        )),
+    };
 }
 
 describe('MarketHeader', () => {
@@ -40,6 +47,10 @@ describe('MarketHeader', () => {
         expect(await screen.findByText('$1.00')).toBeTruthy();
         await waitFor(() => expect(client.readNetwork).toHaveBeenCalledTimes(1));
         expect(client.readNetwork).toHaveBeenCalledWith('TBTC');
+        await waitFor(() => expect(client.read).toHaveBeenCalledWith(
+            'marketOrderbook',
+            { COIN: 'TBTC', TICK1: 'CARDRARE', TICK2: 'BTC' },
+        ));
     });
 
     it('shows the empty market state and dashes for all stats', () => {
@@ -52,7 +63,7 @@ describe('MarketHeader', () => {
             />,
         );
 
-        expect(screen.getByText('No trades yet')).toBeTruthy();
+        expect(screen.getAllByText('No trades yet')).toHaveLength(2);
         for (const label of ['24h high', '24h low', '24h volume']) {
             const stat = screen.getByText(label).parentElement;
             expect(within(stat).getByText('–')).toBeTruthy();
@@ -77,7 +88,8 @@ describe('MarketHeader', () => {
     });
 
     it('omits the USD value when the network read fails', async () => {
-        const client = { readNetwork: vi.fn().mockRejectedValue(new Error('unavailable')) };
+        const client = stubClient();
+        client.readNetwork.mockRejectedValue(new Error('unavailable'));
         render(<MarketHeader data={tradedMarket} coin="TBTC" client={client} />);
 
         await waitFor(() => expect(client.readNetwork).toHaveBeenCalledTimes(1));

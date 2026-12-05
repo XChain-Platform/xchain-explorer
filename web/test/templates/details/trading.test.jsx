@@ -1,7 +1,7 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DetailPage } from '../../../src/templates/DetailPage.jsx';
@@ -121,6 +121,7 @@ describe('trading detail configs', () => {
         expect(configs[0].params('XCHAIN/BTC')).toEqual({ TICK1: 'XCHAIN', TICK2: 'BTC' });
         expect(configs[1].endpoint).toBe('action');
         expect(configs[1].params('39')).toEqual({ INDEX: '39' });
+        expect(configs.find(({ type }) => type === 'oracle').tabs).toEqual([]);
     });
 
     it('loads a dispenser action with its index path parameter', async () => {
@@ -147,21 +148,52 @@ describe('trading detail configs', () => {
         expect(client.read).toHaveBeenCalledWith('action', { COIN: 'TBTC', INDEX: '39' });
     });
 
-    it.each(configs)('renders $type header and first tab against its schemas', async (pageConfig) => {
-        const fixture = cases[pageConfig.type];
-        const tab = pageConfig.tabs[0];
-        const header = schemaFixture(pageConfig.endpoint, fixture.header);
-        const rows = schemaFixture(tab.endpoint, { total: 1, data: [fixture.row] });
+    it.each(configs.filter(({ tabs }) => tabs.length > 0))(
+        'renders $type header and first tab against its schemas',
+        async (pageConfig) => {
+            const fixture = cases[pageConfig.type];
+            const tab = pageConfig.tabs[0];
+            const header = schemaFixture(pageConfig.endpoint, fixture.header);
+            const rows = schemaFixture(tab.endpoint, { total: 1, data: [fixture.row] });
+            const client = {
+                read: vi.fn((endpoint) => Promise.resolve(
+                    endpoint === pageConfig.endpoint ? header : rows
+                )),
+            };
+
+            render(
+                <DetailPage
+                    coin="TBTC"
+                    type={pageConfig.type}
+                    query={fixture.query}
+                    client={client}
+                    pageConfig={pageConfig}
+                />,
+            );
+
+            expect(await screen.findByRole('heading', { name: fixture.heading })).toBeTruthy();
+            expect(screen.getByText(fixture.headerValue)).toBeTruthy();
+            const table = await screen.findByRole('table');
+            if (fixture.rowTitle) {
+                expect(within(table).getAllByTitle(fixture.rowTitle)).toHaveLength(2);
+            } else {
+                expect(within(table).getByText(fixture.rowValue)).toBeTruthy();
+            }
+            expect(within(table).getAllByRole('row')).toHaveLength(2);
+        },
+    );
+
+    it('renders the oracle header without reading unfiltered tabs', async () => {
+        const pageConfig = configs.find(({ type }) => type === 'oracle');
+        const fixture = cases.oracle;
         const client = {
-            read: vi.fn((endpoint) => Promise.resolve(
-                endpoint === pageConfig.endpoint ? header : rows
-            )),
+            read: vi.fn().mockResolvedValue(schemaFixture(pageConfig.endpoint, fixture.header)),
         };
 
         render(
             <DetailPage
                 coin="TBTC"
-                type={pageConfig.type}
+                type="oracle"
                 query={fixture.query}
                 client={client}
                 pageConfig={pageConfig}
@@ -169,14 +201,8 @@ describe('trading detail configs', () => {
         );
 
         expect(await screen.findByRole('heading', { name: fixture.heading })).toBeTruthy();
-        expect(screen.getByText(fixture.headerValue)).toBeTruthy();
-        const table = await screen.findByRole('table');
-        if (fixture.rowTitle) {
-            expect(within(table).getAllByTitle(fixture.rowTitle)).toHaveLength(2);
-        } else {
-            expect(within(table).getByText(fixture.rowValue)).toBeTruthy();
-        }
-        expect(within(table).getAllByRole('row')).toHaveLength(2);
+        expect(screen.queryByRole('tablist')).toBeNull();
+        expect(client.read).toHaveBeenCalledTimes(1);
     });
 
     it.each([
@@ -209,51 +235,4 @@ describe('trading detail configs', () => {
             .getAttribute('href')).toBe(`/TBTC/action/${actionIndex}`);
     });
 
-    it('renders the oracle Markets View column for action rows', async () => {
-        const pageConfig = configs.find((config) => config.type === 'oracle');
-        const fixture = cases.oracle;
-        const pricesTab = pageConfig.tabs[0];
-        const marketsTab = pageConfig.tabs[1];
-        const marketRow = {
-            action_index: '57',
-            block_index: '202',
-            timestamp: '1767225600',
-            source: 'tb1qoracle',
-            tick: 'XCHAIN',
-            label: 'Will XCHAIN rise?',
-            feed_status: 'open',
-            deadline: '1769904000',
-        };
-        const responses = {
-            [pageConfig.endpoint]: schemaFixture(pageConfig.endpoint, fixture.header),
-            [pricesTab.endpoint]: schemaFixture(pricesTab.endpoint, {
-                total: 1,
-                data: [fixture.row],
-            }),
-            [marketsTab.endpoint]: schemaFixture(marketsTab.endpoint, {
-                total: 1,
-                data: [marketRow],
-            }),
-        };
-
-        expect(marketsTab.columns.at(-1)).toMatchObject({ label: 'View', key: 'view' });
-
-        render(
-            <DetailPage
-                coin="TBTC"
-                type="oracle"
-                query={fixture.query}
-                client={{ read: vi.fn((endpoint) => Promise.resolve(responses[endpoint])) }}
-                pageConfig={pageConfig}
-            />,
-        );
-
-        await screen.findByText(fixture.rowTitle);
-        fireEvent.click(screen.getByRole('tab', { name: 'Markets' }));
-
-        const link = await screen.findByRole('link', { name: 'View action 57' });
-        const table = link.closest('table');
-        expect(within(table).getByRole('columnheader', { name: 'View' })).toBeTruthy();
-        expect(link.getAttribute('href')).toBe('/TBTC/action/57');
-    });
 });

@@ -19,6 +19,7 @@ const same = (name, value, paint = false) => ({ name, light: value, dark: value,
 const themed = (name, light, dark, paint = true) => ({ name, light, dark, paint });
 
 export const TOKEN_VALUES = Object.freeze([
+    same('--xc-accent-primary-hover', '#156690'),
     themed('--xc-accent-text', '#156690', '#4AA8D8'),
     same('--xc-badge-icon-size-sm', '16px'),
     themed('--xc-bg-muted', '#F5F6F8', '#121824'),
@@ -48,6 +49,7 @@ export const TOKEN_VALUES = Object.freeze([
     same('--xc-radius-lg', '12px'),
     same('--xc-radius-md', '8px'),
     same('--xc-radius-pill', '9999px'),
+    same('--xc-section-header-gap', '8px'),
     themed(
         '--xc-shadow-header-menu',
         '0 4px 12px rgba(15, 23, 42, 0.08)',
@@ -77,6 +79,7 @@ export const TOKEN_VALUES = Object.freeze([
     same('--xc-text-xs', '12px'),
     same('--xc-type-body-size', '16px'),
     same('--xc-type-card-title-size', '16px'),
+    same('--xc-type-card-title-weight', '600'),
     themed('--xc-warning-bg', 'rgba(217, 119, 6, 0.10)', 'rgba(252, 211, 77, 0.14)'),
     themed('--xc-warning-text', '#6E520A', '#FCD34D'),
 ]);

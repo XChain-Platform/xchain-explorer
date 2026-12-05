@@ -3,8 +3,10 @@
 
 import { createElement, useState } from 'react';
 import { FileCode, LockKeyhole, Play, Radio } from 'lucide-react';
+import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 
 import { apiClient } from '../../api/client.js';
+import { addressHref } from '../../lists/addressHref.js';
 import {
     actionCell,
     addressCell,
@@ -16,9 +18,53 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
+import cellStyles from '../../lists/cells.module.css';
+import { Tag } from '../../parts/Tag.jsx';
 import { int } from '../../parts/format.js';
 
 const DASH = '–';
+
+function present(value) {
+    return value !== null && value !== undefined && value !== '';
+}
+
+function contractStatusValue(status) {
+    if (!present(status)) return DASH;
+    const value = String(status);
+    return createElement(
+        Tag,
+        { ok: status === 'valid' },
+        value.charAt(0).toUpperCase() + value.slice(1),
+    );
+}
+
+function contractDeployerValue(source, coin) {
+    if (!present(source)) return DASH;
+    const address = String(source);
+    return createElement(
+        'a',
+        {
+            href: addressHref(address, coin),
+            title: address,
+            style: { display: 'block', minWidth: 0, whiteSpace: 'nowrap' },
+        },
+        createElement(AddressText, { address, className: cellStyles.linkedAddress }),
+    );
+}
+
+function contractCodeHashValue(hash) {
+    if (!present(hash)) return DASH;
+    const value = String(hash);
+    const text = value.length <= 24 ? value : `${value.slice(0, 12)}…${value.slice(-8)}`;
+    return createElement(
+        'span',
+        {
+            title: value,
+            style: { fontFamily: 'var(--xc-font-mono)', whiteSpace: 'nowrap' },
+        },
+        text,
+    );
+}
 
 function contractName(contract) {
     const name = String(contract.meta_name ?? '').trim();
@@ -175,7 +221,7 @@ function ContractProofRequest({ contractIndex }) {
     );
 }
 
-function header(contract) {
+function contractHeader(contract, coin) {
     const stakeable = contract.cooldown_blocks !== null && contract.cooldown_blocks !== undefined;
     const actions = [
         contract.vm_query_enabled
@@ -194,12 +240,12 @@ function header(contract) {
         actions,
         left: [
             { label: 'Contract', value: int(contract.action_index) },
-            { label: 'Deployer', value: contract.source ?? DASH },
-            { label: 'Code Hash', value: contract.code_hash ?? DASH },
+            { label: 'Deployer', value: contractDeployerValue(contract.source, coin) },
+            { label: 'Code Hash', value: contractCodeHashValue(contract.code_hash) },
             { label: 'Methods', value: methods(contract) },
             { label: 'Constructor Params', value: constructorParams(contract.constructor_params) },
             { label: 'API Version', value: contract.api_version ?? DASH },
-            { label: 'Status', value: contract.status ?? DASH },
+            { label: 'Status', value: contractStatusValue(contract.status) },
         ],
         right: [
             { label: 'Description', value: contract.meta_description ?? DASH },
@@ -227,13 +273,13 @@ export const configs = Object.freeze([
         type: 'contract',
         endpoint: 'contract',
         params: (query) => ({ QUERY: query }),
-        header,
+        header: contractHeader,
         tabs: Object.freeze([
             Object.freeze({
                 key: 'executions',
                 label: 'Executions',
                 icon: Play,
-                endpoint: 'executions',
+                endpoint: 'contractExecutions',
                 params: contractParams,
                 columns: columns(
                     numberCell('#', 'action_index'),
@@ -249,7 +295,7 @@ export const configs = Object.freeze([
                 key: 'stakes',
                 label: 'Stakes',
                 icon: LockKeyhole,
-                endpoint: 'contractStakes',
+                endpoint: 'contractStakesOf',
                 params: contractParams,
                 columns: columns(
                     numberCell('#', 'action_index'),
@@ -266,7 +312,7 @@ export const configs = Object.freeze([
                 key: 'emissions',
                 label: 'Emissions',
                 icon: Radio,
-                endpoint: 'emissions',
+                endpoint: 'contractEmissions',
                 params: contractParams,
                 columns: columns(
                     numberCell('#', 'id'),

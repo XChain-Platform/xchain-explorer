@@ -14,6 +14,7 @@ import { ActionPage } from '../pages/action/ActionPage.jsx';
 import { AddressPage } from '../pages/address/AddressPage.jsx';
 import { AboutPage } from '../pages/about/AboutPage.jsx';
 import { HomePage } from '../pages/home/HomePage.jsx';
+import { ShopPage } from '../pages/shop/ShopPage.jsx';
 import { TokenPage } from '../pages/token/TokenPage.jsx';
 import { TransactionPage } from '../pages/tx/TransactionPage.jsx';
 import { Card } from '../parts/Card.jsx';
@@ -27,6 +28,7 @@ import { listConfig } from '../templates/listRegistry.js';
 import { resolveLocation } from './legacy.js';
 import { NotFound } from './NotFound.jsx';
 import { SearchResults } from './SearchResults.jsx';
+import styles from './apiPage.module.css';
 
 export const NETWORK_STORAGE_KEY = 'xchain-explorer-network';
 const STATIC_PAGE_STYLE = { padding: 'var(--xc-space-5) 0' };
@@ -105,7 +107,9 @@ function ApiPage() {
         <main style={STATIC_PAGE_STYLE}>
             <HeaderLine title="API" />
             <Card>
-                <div id="swagger-ui" />
+                <div className={styles.apiDoc}>
+                    <div id="swagger-ui" />
+                </div>
             </Card>
         </main>
     );
@@ -129,6 +133,7 @@ const DEFAULT_ROUTES = Object.freeze({
     home: HomePage,
     list: ListPage,
     search: SearchResults,
+    shop: ShopPage,
     static: StaticRoute,
     styleguide: StyleGuidePage,
     token: TokenPage,

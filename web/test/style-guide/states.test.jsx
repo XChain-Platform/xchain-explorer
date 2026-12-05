@@ -109,8 +109,14 @@ describe('StatesSection', () => {
             .toBeTruthy();
 
         const siteMissing = within(bodies.get('site-page-not-found'));
-        expect(siteMissing.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
-        expect(siteMissing.getAllByRole('link')).toHaveLength(2);
+        expect(siteMissing.getByRole('heading', { level: 1, name: 'Page not found' })).toBeTruthy();
+        expect(siteMissing.getByRole('link', { name: 'Go to the home page' })).toBeTruthy();
+        expect(siteMissing.getByRole('link', { name: 'Search the explorer' })).toBeTruthy();
+        expect(siteMissing.getByRole('search', { name: 'Search this page' })).toBeTruthy();
+        for (const page of ['Tokens', 'Actions', 'Markets', 'Validators']) {
+            expect(siteMissing.getByRole('link', { name: page }).getAttribute('href'))
+                .toBe(`/testnet/${page.toLowerCase()}`);
+        }
 
         const empty = within(bodies.get('empty-state'));
         expect(empty.getByText('No transactions found')).toBeTruthy();

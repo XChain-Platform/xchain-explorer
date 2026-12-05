@@ -120,7 +120,7 @@
 .facts {
     display: grid;
     grid-column: 2 / -1;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: var(--xc-space-3);
     min-width: 0;
     margin: 0;

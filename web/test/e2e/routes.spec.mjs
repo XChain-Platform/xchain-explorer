@@ -43,6 +43,28 @@ const endpoints = JSON.parse(await readFile(
     new URL('../../src/api/endpoints.json', import.meta.url),
     'utf8',
 ));
+const pageInventory = JSON.parse(await readFile(
+    new URL('../../src/legacy/pageInventory.json', import.meta.url),
+    'utf8',
+));
+const GAP_PATHS = [
+    ...pageInventory
+        .filter(({ status }) => status === 'new')
+        .map(({ path }) => path
+            .replaceAll('{COIN}', 'TBTC')
+            .replace(/\{[^}]+\}/g, ':parameter'))
+        .filter((path) => !path.includes(':')),
+    '/TBTC/block/163708',
+    '/TBTC/dispenser/39',
+    '/TBTC/market/XCHAIN/BTC',
+    '/TBTC/contract/563',
+    '/TBTC/checkpoint/164616',
+    '/TBTC/execution/1',
+    '/TBTC/action/567',
+    '/TBTC/token/XCHAIN',
+    `/TBTC/address/${ADDRESS}`,
+    `/TBTC/tx/${TRANSACTION}`,
+];
 const { exceptions: endpointExceptions, ...templates } = endpoints;
 const requestRules = {
     templates,
@@ -445,5 +467,51 @@ test.describe('Explorer routes', () => {
         await settle(page);
         await assertPageHealth(page, health, 1280);
         await page.screenshot({ path: testInfo.outputPath('midnight-theme.png'), fullPage: true });
+    });
+
+    test('every page keeps its first box at least 8px under the site header', async ({ page }, testInfo) => {
+        testInfo.setTimeout(30 * 60 * 1000);
+        await page.setViewportSize({ width: 1280, height: 900 });
+        beginHealth(page);
+        const violations = [];
+
+        for (const path of GAP_PATHS) {
+            await waitForRateGate(page);
+            await page.goto(path);
+            const main = page.locator('main');
+            await expect(main).toBeVisible({ timeout: READY_TIMEOUT_MS });
+            await expect(main.getByLabel('Loading page', { exact: true }))
+                .toHaveCount(0, { timeout: READY_TIMEOUT_MS });
+            await expect(main.locator(':scope > *').first())
+                .toBeVisible({ timeout: READY_TIMEOUT_MS });
+
+            const gap = await main.evaluate((mainElement) => {
+                const header = document.querySelector('header');
+                if (!header) throw new Error('Site header not found');
+                const hasVisibleColor = (color) => (
+                    color !== 'transparent'
+                    && !/^rgba\([^)]*,\s*0(?:\.0+)?\)$/.test(color)
+                );
+                const firstBox = [...mainElement.querySelectorAll('*')].find((element) => {
+                    const rect = element.getBoundingClientRect();
+                    const style = getComputedStyle(element);
+                    const visibleTopBorder = parseFloat(style.borderTopWidth) > 0
+                        && !['none', 'hidden'].includes(style.borderTopStyle)
+                        && hasVisibleColor(style.borderTopColor);
+                    return rect.height > 8
+                        && rect.width > 40
+                        && (visibleTopBorder
+                            || hasVisibleColor(style.backgroundColor)
+                            || ['H1', 'P'].includes(element.tagName));
+                });
+                if (!firstBox) throw new Error('First content box not found');
+                return firstBox.getBoundingClientRect().top
+                    - header.getBoundingClientRect().bottom;
+            });
+
+            if (gap < 8) violations.push(`${path}: ${gap.toFixed(2)}px`);
+        }
+
+        expect(violations, violations.join('\n')).toEqual([]);
     });
 });

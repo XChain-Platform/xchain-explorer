@@ -181,6 +181,7 @@
   "exceptions": {
     "icon": "/icon/{BASE}/{network}/{tick}.png",
     "iconDefault": "/icon/default.png",
-    "relay": "/relay"
+    "relay": "/relay",
+    "addressMempool": "/{COIN}/api/mempool/{QUERY}/address"
   }
 }

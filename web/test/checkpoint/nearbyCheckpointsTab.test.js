@@ -64,6 +64,11 @@ describe('nearbyCheckpointsTab', () => {
         expect(nearbyCheckpointsTab.currentRow({ block_index: 164616 }, record)).toBe(true);
         expect(nearbyCheckpointsTab.currentRow({ block_index: '164616' }, record)).toBe(true);
         expect(nearbyCheckpointsTab.currentRow({ block_index: 164615 }, record)).toBe(false);
+        expect(nearbyCheckpointsTab.currentRow({ block_index: '0x28308' }, record)).toBe(false);
+        expect(nearbyCheckpointsTab.currentRow({ block_index: '0o501410' }, record)).toBe(false);
+        expect(nearbyCheckpointsTab.currentRow({
+            block_index: '0b101000001100001000',
+        }, record)).toBe(false);
         expect(nearbyCheckpointsTab.currentRow({ block_index: 164616 }, null)).toBe(false);
         expect(nearbyCheckpointsTab.currentRow({ block_index: 164616 }, {})).toBe(false);
     });

@@ -4,7 +4,10 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { apiClient } from '../../../src/api/client.js';
+import { DetailPage } from '../../../src/templates/DetailPage.jsx';
 import { DispenserHeader } from '../../../src/templates/details/DispenserHeader.jsx';
+import { configs } from '../../../src/templates/details/trading.js';
 
 const machine = Object.freeze({
     action_index: '3032',
@@ -33,6 +36,27 @@ function stubClient({ machines = 2, pending = 0, rejectPending = false } = {}) {
 }
 
 describe('DispenserHeader', () => {
+    it('selects the ticket only for the dispenser detail config', async () => {
+        const dispenserConfig = configs.find(({ type }) => type === 'dispenser');
+        const otherConfig = {
+            type: 'fixture',
+            endpoint: 'fixture',
+            params: () => ({}),
+            header: (data) => ({ title: data.title }),
+            tabs: [],
+        };
+        const client = { read: vi.fn(() => Promise.resolve({ title: 'Shared detail header' })) };
+
+        expect(dispenserConfig.headerComponent).toBe(DispenserHeader);
+        expect(apiClient.url('addressMempool', {
+            COIN: 'TDOGE',
+            QUERY: machine.get_address,
+        })).toBe(`/TDOGE/api/mempool/${machine.get_address}/address`);
+        render(<DetailPage coin="TDOGE" query="fixture" pageConfig={otherConfig} client={client} />);
+
+        expect(await screen.findByRole('heading', { name: 'Shared detail header' })).toBeTruthy();
+    });
+
     it('renders machine 3032 as a ticket and loads both address counts', async () => {
         const client = stubClient();
 

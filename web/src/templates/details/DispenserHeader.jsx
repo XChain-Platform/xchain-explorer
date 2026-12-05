@@ -119,15 +119,15 @@ export function DispenserHeader({ data, coin, client }) {
     useEffect(() => {
         let current = true;
         const params = { COIN: coin, QUERY: data.get_address };
-        const machineRead = client.read(
-            'addressDispensers',
-            params,
-            { query: { limit: 1 } },
-        ).then((body) => body.total, () => null);
-        const pendingRead = client.read('addressMempool', params)
-            .then((body) => body.total, () => null);
-
-        Promise.all([machineRead, pendingRead]).then(([machines, pending]) => {
+        Promise.all([
+            client.read(
+                'addressDispensers',
+                params,
+                { query: { limit: 1 } },
+            ).then((body) => body?.total ?? null, () => null),
+            client.read('addressMempool', params)
+                .then((body) => body?.total ?? null, () => null),
+        ]).then(([machines, pending]) => {
             if (current) setCounts({ machines, pending });
         });
 
@@ -158,16 +158,24 @@ export function DispenserHeader({ data, coin, client }) {
                     <div className={styles.identity}>
                         <TokenArt coin={coin} tick={data.give_tick} />
                         <div className={styles.identityText}>
-                            <a
-                                className={styles.tokenLink}
-                                href={
-                                    `/${encodeURIComponent(coin)}/token/`
-                                    + encodeURIComponent(data.give_tick)
-                                }
+                            <h1
+                                className={styles.tokenTitle}
+                                aria-label={`Dispenser #${data.action_index}`}
                             >
-                                {giveTick || DASH}
-                            </a>
+                                <a
+                                    className={styles.tokenLink}
+                                    href={
+                                        `/${encodeURIComponent(coin)}/token/`
+                                        + encodeURIComponent(data.give_tick)
+                                    }
+                                >
+                                    {giveTick || DASH}
+                                </a>
+                            </h1>
                             <div className={styles.perVend}>
+                                <span className={styles.srOnly}>
+                                    {amt(data.give_amount)} {giveTick}
+                                </span>
                                 {amt(data.give_amount)} per vend
                                 {' · sold by '}
                                 <a

@@ -21,6 +21,7 @@ import {
     viewCell,
 } from '../../lists/cells.jsx';
 import { amt, int } from '../../parts/format.js';
+import { DispenserHeader } from './DispenserHeader.jsx';
 
 const DASH = '–';
 
@@ -199,6 +200,7 @@ export const configs = Object.freeze([
         endpoint: 'action',
         params: (query) => ({ INDEX: query }),
         header: dispenserHeader,
+        headerComponent: DispenserHeader,
         tabs: Object.freeze([
             Object.freeze({
                 key: 'dispenses',

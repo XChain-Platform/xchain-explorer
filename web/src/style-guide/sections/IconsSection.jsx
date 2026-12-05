@@ -11,9 +11,11 @@
 import {
     Activity,
     Anchor,
+    ArrowDown,
     ArrowDownToLine,
     ArrowLeftRight,
     ArrowRightLeft,
+    ArrowUp,
     ArrowUpFromLine,
     BadgeCheck,
     BadgeDollarSign,
@@ -152,9 +154,11 @@ export const sections = [{ id: 'icons', title: 'Icon catalog' }];
 export const EXPLORER_ICONS = Object.freeze([
     ['Activity', Activity],
     ['Anchor', Anchor],
+    ['ArrowDown', ArrowDown],
     ['ArrowDownToLine', ArrowDownToLine],
     ['ArrowLeftRight', ArrowLeftRight],
     ['ArrowRightLeft', ArrowRightLeft],
+    ['ArrowUp', ArrowUp],
     ['ArrowUpFromLine', ArrowUpFromLine],
     ['BadgeCheck', BadgeCheck],
     ['BadgeDollarSign', BadgeDollarSign],

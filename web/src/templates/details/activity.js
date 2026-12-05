@@ -161,7 +161,7 @@ export const configs = Object.freeze([
                 key: 'bets',
                 label: 'Bets',
                 icon: CircleDollarSign,
-                endpoint: 'bets',
+                endpoint: 'feedBets',
                 columns: columns(
                     numberCell('#', 'action_index'),
                     blockCell('Block'),
@@ -186,7 +186,7 @@ export const configs = Object.freeze([
                 key: 'ballots',
                 label: 'Ballots',
                 icon: Vote,
-                endpoint: 'votes',
+                endpoint: 'pollVotes',
                 columns: columns(
                     numberCell('#', 'action_index'),
                     blockCell('Block'),

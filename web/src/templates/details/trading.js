@@ -204,7 +204,8 @@ export const configs = Object.freeze([
                 key: 'dispenses',
                 label: 'Dispenses',
                 icon: Droplets,
-                endpoint: 'dispenses',
+                endpoint: 'dispenserDispenses',
+                params: ({ COIN, INDEX }) => ({ COIN, QUERY: INDEX }),
                 columns: columns(
                     numberCell('#', 'action_index'),
                     blockCell('Block'),

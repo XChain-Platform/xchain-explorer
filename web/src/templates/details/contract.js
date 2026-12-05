@@ -233,7 +233,7 @@ export const configs = Object.freeze([
                 key: 'executions',
                 label: 'Executions',
                 icon: Play,
-                endpoint: 'executions',
+                endpoint: 'contractExecutions',
                 params: contractParams,
                 columns: columns(
                     numberCell('#', 'action_index'),
@@ -249,7 +249,7 @@ export const configs = Object.freeze([
                 key: 'stakes',
                 label: 'Stakes',
                 icon: LockKeyhole,
-                endpoint: 'contractStakes',
+                endpoint: 'contractStakesOf',
                 params: contractParams,
                 columns: columns(
                     numberCell('#', 'action_index'),
@@ -266,7 +266,7 @@ export const configs = Object.freeze([
                 key: 'emissions',
                 label: 'Emissions',
                 icon: Radio,
-                endpoint: 'emissions',
+                endpoint: 'contractEmissions',
                 params: contractParams,
                 columns: columns(
                     numberCell('#', 'id'),

@@ -26,7 +26,7 @@ const cases = {
         },
         heading: 'Betting Market 73',
         headerValue: 'Will the launch succeed?',
-        tabEndpoint: 'bets',
+        tabEndpoint: 'feedBets',
         tabRow: {
             action_index: '81',
             block_index: '405',
@@ -56,7 +56,7 @@ const cases = {
         },
         heading: 'Poll 91',
         headerValue: 'Adopt proposal A?',
-        tabEndpoint: 'votes',
+        tabEndpoint: 'pollVotes',
         tabRow: {
             action_index: '93',
             block_index: '505',
@@ -151,8 +151,8 @@ describe('activity detail configs', () => {
             endpoint,
             tabs: tabs.map(({ key, endpoint: tabEndpoint }) => ({ key, endpoint: tabEndpoint })),
         }))).toEqual([
-            { type: 'bet_feed', endpoint: 'betFeed', tabs: [{ key: 'bets', endpoint: 'bets' }] },
-            { type: 'poll', endpoint: 'poll', tabs: [{ key: 'ballots', endpoint: 'votes' }] },
+            { type: 'bet_feed', endpoint: 'betFeed', tabs: [{ key: 'bets', endpoint: 'feedBets' }] },
+            { type: 'poll', endpoint: 'poll', tabs: [{ key: 'ballots', endpoint: 'pollVotes' }] },
             { type: 'xcall', endpoint: 'xcall', tabs: [{ key: 'calls', endpoint: 'xcalls' }] },
             {
                 type: 'execution',

@@ -66,7 +66,7 @@ function tabColumns(tab) {
     return tab.view === true || hasTarget ? [...columns, viewCell()] : columns;
 }
 
-function DetailTabs({ query, pageConfig, params, client }) {
+function DetailTabs({ query, pageConfig, params, client, record }) {
     const tabs = pageConfig.tabs ?? [];
     const [selected, setSelected] = useState(() => tabKey(tabs[0] ?? {}));
 
@@ -94,6 +94,7 @@ function DetailTabs({ query, pageConfig, params, client }) {
                 params={params}
                 columns={tabColumns(tab)}
                 client={client}
+                record={record}
                 mapRows={tab.mapRows}
                 emptyTitle={tab.emptyTitle}
                 emptyBody={tab.emptyBody}
@@ -133,7 +134,7 @@ export function DetailPage({
     }, [client, pageConfig, requestKey, revision]);
 
     if (!pageConfig) return null;
-    const model = state.data ? pageConfig.header(state.data) : null;
+    const model = state.data ? pageConfig.header(state.data, coin) : null;
 
     return (
         <main className={styles.main}>
@@ -144,12 +145,19 @@ export function DetailPage({
             >
                 {model ? (
                     <>
-                        <DetailHeader model={model} />
+                        {pageConfig.headerComponent
+                            ? createElement(pageConfig.headerComponent, {
+                                data: state.data,
+                                coin,
+                                client,
+                            })
+                            : <DetailHeader model={model} />}
                         <DetailTabs
                             query={query}
                             pageConfig={pageConfig}
                             params={params}
                             client={client}
+                            record={state.data}
                         />
                     </>
                 ) : null}

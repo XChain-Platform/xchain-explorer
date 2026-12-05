@@ -1,0 +1,74 @@
+/*
+ * Copyright (c) 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+.apiDoc {
+    color: var(--xc-text);
+}
+
+.apiDoc :global(.swagger-ui),
+.apiDoc :global(.swagger-ui) h1,
+.apiDoc :global(.swagger-ui) h2,
+.apiDoc :global(.swagger-ui) h3,
+.apiDoc :global(.swagger-ui) h4,
+.apiDoc :global(.swagger-ui) h5,
+.apiDoc :global(.swagger-ui) h6,
+.apiDoc :global(.info) :global(.title),
+.apiDoc :global(.opblock-tag),
+.apiDoc :global(.opblock-summary-path) {
+    color: var(--xc-text);
+}
+
+.apiDoc :global(.info) p,
+.apiDoc :global(.opblock-summary-description),
+.apiDoc :global(.opblock-tag) small {
+    color: var(--xc-text-muted);
+}
+
+.apiDoc :global(.scheme-container),
+.apiDoc :global(.opblock) :global(.opblock-section-header),
+.apiDoc :global(.dialog-ux) :global(.modal-ux),
+.apiDoc :global(.models),
+.apiDoc :global(.model-container),
+.apiDoc :global(.model-box) {
+    background: var(--xc-card-bg);
+    box-shadow: none;
+}
+
+.apiDoc :global(.swagger-ui) input,
+.apiDoc :global(.swagger-ui) select {
+    border-color: var(--xc-border);
+    background: var(--xc-surface);
+    color: var(--xc-text);
+}
+
+.apiDoc :global(.opblock) {
+    border-color: var(--xc-border);
+}
+
+.apiDoc :global(.swagger-ui) code,
+.apiDoc :global(.markdown) code {
+    background: var(--xc-bg-muted);
+}
+
+.apiDoc :global(.swagger-ui) a {
+    color: var(--xc-accent-text);
+}
+
+.apiDoc :global(.models) {
+    border-color: var(--xc-border);
+    color: var(--xc-text);
+}
+
+.apiDoc :global(.models) :global(.model-title),
+.apiDoc :global(.models) :global(.model),
+.apiDoc :global(.models) :global(.property) {
+    color: var(--xc-text);
+}
+
+.apiDoc :global(.models) :global(.prop-type) {
+    color: var(--xc-text-muted);
+}

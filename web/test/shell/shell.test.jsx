@@ -96,13 +96,24 @@ describe('explorer shell', () => {
 });
 
 describe('search results', () => {
-    it('lists the same tick once for each matching chain with chain badges', async () => {
+    it('groups an exact tick by chain and keeps other token matches separate', async () => {
         const read = vi.fn(async (name, params, options) => {
             if (name === 'search') {
-                return { totals: { tokens: params.COIN === 'TLTC' ? 0 : 1 } };
+                return { totals: { tokens: params.COIN === 'TLTC' ? 0 : 2 } };
             }
-            expect(options).toEqual({ query: { limit: 25 } });
-            return { data: [{ tick: 'XCHAIN', description: 'Gas token' }] };
+            if (name === 'typedSearch') {
+                expect(options).toEqual({ query: { limit: 25 } });
+                return { data: [
+                    { tick: 'XCHAIN', description: 'Gas token' },
+                    { tick: 'OTHER', description: 'Other token' },
+                ] };
+            }
+            if (name === 'token') {
+                return { info: { description: 'Gas token' }, supply: { current: '1000' } };
+            }
+            if (name === 'tokenHolders') return { data: [], total: 1 };
+            if (name === 'tokenMarkets') return { data: [] };
+            throw new Error(`Unexpected read ${name}`);
         });
 
         render(
@@ -114,14 +125,24 @@ describe('search results', () => {
             />,
         );
 
-        const links = await screen.findAllByRole('link', { name: /Token XCHAIN/ });
-        expect(links.map((link) => link.getAttribute('href'))).toEqual([
+        const best = await screen.findByRole('region', { name: 'Best match' });
+        const bestLinks = within(best).getAllByRole('link', { name: /Token XCHAIN, Open on/ });
+        expect(bestLinks.map((link) => link.getAttribute('href'))).toEqual([
             '/TBTC/token/XCHAIN',
             '/TDOGE/token/XCHAIN',
         ]);
-        expect(screen.getByText('TBTC')).toBeTruthy();
-        expect(screen.getByText('TDOGE')).toBeTruthy();
-        expect(read).toHaveBeenCalledTimes(5);
+        expect(within(best).getByText('TBTC')).toBeTruthy();
+        expect(within(best).getByText('TDOGE')).toBeTruthy();
+
+        const tokens = screen.getByRole('region', { name: 'Tokens' });
+        expect(within(tokens).getAllByRole('link', { name: 'OTHER' })
+            .map((link) => link.getAttribute('href'))).toEqual([
+            '/TBTC/token/OTHER',
+            '/TDOGE/token/OTHER',
+        ]);
+        expect(within(tokens).getByText('TBTC')).toBeTruthy();
+        expect(within(tokens).getByText('TDOGE')).toBeTruthy();
+        expect(read).toHaveBeenCalledTimes(11);
     });
 
     it('opens the page when all chains produce exactly one match', async () => {

@@ -28,6 +28,7 @@ import { listConfig } from '../templates/listRegistry.js';
 import { resolveLocation } from './legacy.js';
 import { NotFound } from './NotFound.jsx';
 import { SearchResults } from './SearchResults.jsx';
+import styles from './apiPage.module.css';
 
 export const NETWORK_STORAGE_KEY = 'xchain-explorer-network';
 const STATIC_PAGE_STYLE = { padding: 'var(--xc-space-5) 0' };
@@ -106,7 +107,9 @@ function ApiPage() {
         <main style={STATIC_PAGE_STYLE}>
             <HeaderLine title="API" />
             <Card>
-                <div id="swagger-ui" />
+                <div className={styles.apiDoc}>
+                    <div id="swagger-ui" />
+                </div>
             </Card>
         </main>
     );

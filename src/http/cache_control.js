@@ -70,6 +70,7 @@ const ROUTE_CLASSES = {
     '/:coin/tx/:query'                                    : null,
     '/:coin/api/file/:actionIndex/raw'                    : 'immutable',
     '/:coin/api/feequote'                                 : 'noStore',
+    '/:coin/api/feequoteexact'                            : 'noStore',
     '/:coin/api/oraclefeequote'                           : 'noStore',
     '/:coin/api/preflight'                                : 'noStore',
     '/:coin/api/feeschedule'                              : 'tip',

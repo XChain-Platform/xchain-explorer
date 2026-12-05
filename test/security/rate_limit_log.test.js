@@ -255,7 +255,7 @@ const blocks = [...rateLimitOptionBlocks(apiSource), ...rateLimitOptionBlocks(ex
 describe('Security: Rate limit counter line: every explorer limiter carries it (row 18)', function () {
 
     it('finds the thirteen limiter declarations (sanity: the parser matched something)', function () {
-        expect(blocks).to.have.lengthOf(13);
+        expect(blocks).to.have.lengthOf(14);
     });
 
     it('gives every limiter a counter-line handler', function () {
@@ -281,7 +281,7 @@ describe('Security: Rate limit counter line: every explorer limiter carries it (
             .sort();
         expect(names).to.deep.equal([
             'action-proof', 'app-wide', 'batch', 'checkpoint-list', 'checkpoint-verify', 'connect-demo',
-            'fee-quote', 'fee-quote-post', 'preflight-post', 'static', 'validator-set-proof', 'vm-query',
+            'fee-quote', 'fee-quote-exact', 'fee-quote-post', 'preflight-post', 'static', 'validator-set-proof', 'vm-query',
             'wallet-reads'
         ]);
     });

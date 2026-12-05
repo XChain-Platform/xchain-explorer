@@ -38,7 +38,7 @@
 const path = require('path');
 const { routeTables } = require('./routes/index.js');
 const { STATIC_OPTIONS } = require('../http/static_cache.js');   // year-long cache for hashed URLs, short for bare ones
-const { buildFeeQuoteLimiter, buildFeeQuotePostLimiter, buildPreflightPostLimiter, buildBatchLimiter, buildWalletReadsLimiter,
+const { buildFeeQuoteLimiter, buildFeeQuoteExactLimiter, buildFeeQuotePostLimiter, buildPreflightPostLimiter, buildBatchLimiter, buildWalletReadsLimiter,
         buildCheckpointLimiters, buildProofLimiters, buildVmQueryLimiter } = require('./mount/limiters.js');
 const IndexerConnector = require('../connectors/indexer.js');
 
@@ -201,7 +201,9 @@ class RouteMounts {
         // first. See xchain-documentation/concepts/gas.md (client pre-validation).
 
         const feeQuoteLimiter = buildFeeQuoteLimiter(host);
+        const feeQuoteExactLimiter = buildFeeQuoteExactLimiter(host);
         this.app.get('/:coin/api/feequote',    feeQuoteLimiter, (req, res) => { guardIndexerEgress(this, req, res, () => this.processFeeQuoteRequest(req, res)); });
+        this.app.get('/:coin/api/feequoteexact', feeQuoteExactLimiter, (req, res) => { guardIndexerEgress(this, req, res, () => this.processFeeQuoteExactRequest(req, res)); });
         this.app.get('/:coin/api/oraclefeequote', feeQuoteLimiter, (req, res) => { guardIndexerEgress(this, req, res, () => this.processOracleFeeQuoteRequest(req, res)); });
         this.app.get('/:coin/api/preflight',   (req, res) => { guardIndexerEgress(this, req, res, () => this.processPreflightRequest(req, res)); });
 

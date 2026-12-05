@@ -409,6 +409,29 @@ const SPECIAL = [
                 },
             },
         }],
+    ['/{COIN}/api/feequoteexact', 'Fees', 'Exact native-coin fee quote for EXECUTE (keyed indexer proxy)',
+        'Runs the indexer feequoteexact method with the explorer\'s server-side key. Only EXECUTE is accepted, and the key is never returned to the client.',
+        {
+            query: [
+                { name: 'action', required: true, schema: { type: 'string', enum: ['EXECUTE'] },
+                    description: 'Must be EXECUTE' },
+                { name: 'params', required: false, schema: { type: 'string', maxLength: 8192 },
+                    description: 'Pipe-delimited EXECUTE parameters, exactly as encoded on the wire' },
+                { name: 'source', required: false, schema: { type: 'string', maxLength: 4096 },
+                    description: 'Source address the action would be sent from' },
+                { name: 'feeOutputSats', required: false, schema: { type: 'string', pattern: '^[0-9]+$' },
+                    description: 'Native-coin fee output size in sats, if already composed' },
+            ],
+            schema: { $ref: '#/components/schemas/ObjectResponse' },
+            responses: {
+                429: { description: 'Exact-quote rate limit exceeded; retry after the response Retry-After interval',
+                    content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+                502: { description: 'The upstream indexer could not be reached or errored',
+                    content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+                503: { description: 'EXPLORER_INDEXER_API_KEY is not configured',
+                    content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+            },
+        }],
     ['/{COIN}/api/feeschedule', 'Fees', 'Fee schedule + oracle prices (proxied from the indexer)'],
     // This entry existed in the generated openapi.json but not here, so it was
     // hand-written into the output and the next regeneration would have

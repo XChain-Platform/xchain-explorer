@@ -90,6 +90,13 @@ function indexerOutage(result){
     });
 }
 
+function feeQuoteArgs(action, params, source, feeOutputSats, util){
+    return {
+        action, params, source,
+        feeOutputSats: util.isNull(feeOutputSats) ? undefined : String(feeOutputSats)
+    };
+}
+
 class FeesPreflight {
 
     // Resolve an explorer coin code (e.g. 'BTC', 'TBTC', 'RDOGE') to its base coin + network
@@ -112,7 +119,7 @@ class FeesPreflight {
 
     // Native-coin fee pre-flight (proxy to the colocated indexer's `feequote`).
     // GET /{COIN}/api/feequote?action=ISSUE&params=0|NEWTICK&source=...&feeOutputSats=...
-    async processFeeQuoteRequest(req, res){
+    async processFeeQuoteRequest(req, res, exact = false){
         try {
             let config = await this.configInfo.getConfig();
             let parsed = this.parseCoinCode(req.params.coin, config);
@@ -147,29 +154,35 @@ class FeesPreflight {
             action = String(action);
             if(!validProxyAction(action))
                 return res.status(400).json({ error: 'invalid action', code: 'INVALID_ACTION' });
+            if(exact && action.trim().toUpperCase() !== 'EXECUTE')
+                return res.status(400).json({ error: 'feequoteexact only accepts EXECUTE', code: 'INVALID_ACTION' });
             if(!this.util.isNull(feeOutputSats) && !/^[0-9]+$/.test(String(feeOutputSats)))
                 return res.status(400).json({ error: 'invalid feeOutputSats', code: 'INVALID_PARAMETER' });
             params = this.util.isNull(params) ? undefined : String(params);
             source = this.util.isNull(source) ? undefined : String(source);
             if((params && Buffer.byteLength(params, 'utf8') > (isPost ? MAX_PREFLIGHT_PARAMS_LENGTH : 8192)) || (source && Buffer.byteLength(source, 'utf8') > MAX_PREFLIGHT_SOURCE_LENGTH))
                 return res.status(400).json({ error: 'parameter too long', code: 'INVALID_PARAMETER' });
+            if(exact && !configEnv().EXPLORER_INDEXER_API_KEY)
+                return res.status(503).json({ error: 'feequoteexact unavailable: EXPLORER_INDEXER_API_KEY is not configured', code: 'INDEXER_API_KEY_NOT_CONFIGURED' });
             let connector = new IndexerConnector(url);
-            let result = await this.feeQuoteWithBusyRetry(connector, {
-                action:        action,
-                params:        params,
-                source:        source,
-                feeOutputSats: this.util.isNull(feeOutputSats) ? undefined : String(feeOutputSats)
-            });
+            let args = feeQuoteArgs(action, params, source, feeOutputSats, this.util);
+            let result = exact ? await connector.feequoteexact(args) : await this.feeQuoteWithBusyRetry(connector, args);
             let outage = indexerOutage(result);
-            if(outage) return sendUpstreamError(res, outage, 'fee quote upstream error');
+            if(outage) return sendUpstreamError(res, outage, exact ? 'exact fee quote upstream error' : 'fee quote upstream error');
             return res.json(result);
         } catch(e){
-            log.error('FEE_QUOTE_REQUEST_FAILED', { err: e.message || e });
+            if(exact) log.error('FEE_QUOTE_EXACT_REQUEST_FAILED');
+            else log.error('FEE_QUOTE_REQUEST_FAILED', { err: e.message || e });
             // `retryable` only for a transient upstream failure, so a client can tell a
             // blip from a verdict; the code and status stay as they were, because callers
             // already branch on them.
-            return sendUpstreamError(res, e, 'fee quote upstream error');
+            return sendUpstreamError(res, e, exact ? 'exact fee quote upstream error' : 'fee quote upstream error');
         }
+    }
+
+    // GET /{COIN}/api/feequoteexact serves only the keyed EXECUTE quote.
+    async processFeeQuoteExactRequest(req, res){
+        return this.processFeeQuoteRequest(req, res, true);
     }
 
     // Absorb the indexer's RETRYABLE busy answer on the fee-quote hop: it time-boxes

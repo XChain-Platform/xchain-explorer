@@ -76,7 +76,7 @@ A deployment will also have drop-ins of its own under the unit's
 specific to wherever those services run, so it is not reproduced here, and
 installing the unit above leaves it untouched. Two drop-ins are the exception,
 because they are policy choices rather than wiring (testnet4 freshness-gate
-widths, and the eight origin rate limits), so they live here and install the
+widths, and the fourteen origin rate limits), so they live here and install the
 same way as the unit:
 
 ```sh
@@ -91,9 +91,9 @@ sudo systemctl daemon-reload
 sudo systemctl restart xchain-explorer      # only inside a maintenance window
 ```
 
-`rate-limits.conf` writes out all eight limits explicitly, the five it does not
-change included, so the running unit's numbers do not depend on which explorer
-build is deployed. Its header carries where each number came from.
+`rate-limits.conf` writes out all fourteen limits explicitly, so the running
+unit's numbers do not depend on which explorer build is deployed. Its header
+carries where each number came from.
 
 ## Freshness alerting
 

@@ -23,7 +23,7 @@ const { expect } = require('chai');
 const XChainIndexerConnector = require('../../../src/connectors/indexer.js');
 const { resolveIndexerUrl }  = require('../../../src/connectors/indexer.js');
 
-const ENV_KEYS = ['INDEXER_API_URL_BTC_REGTEST', 'INDEXER_API_URL', 'INDEXER_API_TIMEOUT_MS'];
+const ENV_KEYS = ['INDEXER_API_URL_BTC_REGTEST', 'INDEXER_API_URL', 'INDEXER_API_TIMEOUT_MS', 'EXPLORER_INDEXER_API_KEY'];
 let saved;
 
 describe('XChainIndexerConnector', function () {
@@ -181,5 +181,29 @@ describe('XChainIndexerConnector', function () {
             await c.preflight({ action: 'ISSUE', params: '0|NEWTICK', source: 'me', feeMode: 'xchain' });
             expect(call.calledWith('preflight', { action: 'ISSUE', params: '0|NEWTICK', source: 'me', feeMode: 'xchain' })).to.be.true;
         });
+    });
+});
+
+describe('XChainIndexerConnector feequoteexact', function () {
+    let savedKey;
+
+    beforeEach(function () {
+        savedKey = process.env.EXPLORER_INDEXER_API_KEY;
+        process.env.EXPLORER_INDEXER_API_KEY = 'exact-quote-secret';
+    });
+
+    afterEach(function () {
+        if(savedKey === undefined) delete process.env.EXPLORER_INDEXER_API_KEY;
+        else process.env.EXPLORER_INDEXER_API_KEY = savedKey;
+        sinon.restore();
+    });
+
+    it('feequoteexact posts EXECUTE with the configured indexer key', async function () {
+        const post = sinon.stub(axios, 'post').resolves({ data: { result: { requiredFeeSats: 321 } } });
+        const c = new XChainIndexerConnector('http://x:1');
+        const args = { action: 'EXECUTE', params: '0|contract|method', source: 'addr', feeOutputSats: '321' };
+        expect(await c.feequoteexact(args)).to.deep.equal({ requiredFeeSats: 321 });
+        expect(post.firstCall.args[1]).to.deep.equal({ jsonrpc: '2.0', method: 'feequoteexact', params: args, id: 1 });
+        expect(post.firstCall.args[2].headers).to.deep.equal({ 'x-api-key': 'exact-quote-secret' });
     });
 });

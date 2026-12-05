@@ -23,6 +23,7 @@ const sinon = require('sinon');
 const { expect } = require('chai');
 const XChainExplorer = require('../../../src/XChainExplorer.js');
 const IndexerConnector = require('../../../src/connectors/indexer.js');
+const logger = require('../../../src/observability').getLogger();
 
 function fakeThis({ coin = { coin: 'btc', network: 'regtest' } } = {}) {
     return {
@@ -45,6 +46,14 @@ async function call(ctx, query, params = { coin: 'RBTC' }) {
     const req = { params, query };
     const res = mockRes();
     await XChainExplorer.prototype.processFeeQuoteRequest.call(ctx, req, res);
+    return res;
+}
+
+async function callExact(query) {
+    const res = mockRes();
+    const req = { params: { coin: 'RLTC' }, query, method: 'GET' };
+    const ctx = Object.assign(fakeThis(), { processFeeQuoteRequest: XChainExplorer.prototype.processFeeQuoteRequest });
+    await XChainExplorer.prototype.processFeeQuoteExactRequest.call(ctx, req, res);
     return res;
 }
 
@@ -181,5 +190,62 @@ describe('processFeeQuoteRequest POST body path', function () {
         sinon.stub(IndexerConnector, 'resolveIndexerUrl').returns('http://x');
         expect((await post({ action: 'ISSUE', params: { a: 1 } }))._status).to.equal(400);
         expect((await post(undefined))._status).to.equal(400);
+    });
+});
+
+describe('processFeeQuoteExactRequest', function () {
+    const KEY = 'exact-route-secret';
+    let savedKey;
+
+    beforeEach(function () {
+        savedKey = process.env.EXPLORER_INDEXER_API_KEY;
+        process.env.EXPLORER_INDEXER_API_KEY = KEY;
+    });
+
+    afterEach(function () {
+        if(savedKey === undefined) delete process.env.EXPLORER_INDEXER_API_KEY;
+        else process.env.EXPLORER_INDEXER_API_KEY = savedKey;
+        sinon.restore();
+    });
+
+    it('proxies an EXECUTE exact quote and returns the indexer body unchanged', async function () {
+        sinon.stub(IndexerConnector, 'resolveIndexerUrl').returns('http://x:1');
+        const quote = { supported: true, action: 'EXECUTE', valid: true, requiredFeeSats: 9001 };
+        const call = sinon.stub(IndexerConnector.prototype, 'feequoteexact').resolves(quote);
+        const query = { action: 'EXECUTE', params: '0|contract|method', source: 'payer', feeOutputSats: '9001' };
+        const res = await callExact(query);
+        expect(res._status).to.equal(200);
+        expect(res._json).to.equal(quote);
+        expect(call.firstCall.args[0]).to.deep.equal(query);
+    });
+
+    it('refuses every action other than EXECUTE before the indexer call', async function () {
+        sinon.stub(IndexerConnector, 'resolveIndexerUrl').returns('http://x:1');
+        const call = sinon.stub(IndexerConnector.prototype, 'feequoteexact');
+        const res = await callExact({ action: 'SEND', params: '0|XCHAIN|1|dest' });
+        expect(res._status).to.equal(400);
+        expect(res._json).to.deep.equal({ error: 'feequoteexact only accepts EXECUTE', code: 'INVALID_ACTION' });
+        expect(call.callCount).to.equal(0);
+    });
+
+    it('returns 503 naming the missing key setting without making an upstream call', async function () {
+        delete process.env.EXPLORER_INDEXER_API_KEY;
+        sinon.stub(IndexerConnector, 'resolveIndexerUrl').returns('http://x:1');
+        const call = sinon.stub(IndexerConnector.prototype, 'feequoteexact');
+        const res = await callExact({ action: 'EXECUTE', params: '0|contract|method' });
+        expect(res._status).to.equal(503);
+        expect(res._json.code).to.equal('INDEXER_API_KEY_NOT_CONFIGURED');
+        expect(res._json.error).to.include('EXPLORER_INDEXER_API_KEY');
+        expect(call.callCount).to.equal(0);
+    });
+
+    it('never includes the key in an error response or log line', async function () {
+        sinon.stub(IndexerConnector, 'resolveIndexerUrl').returns('http://x:1');
+        sinon.stub(IndexerConnector.prototype, 'feequoteexact').rejects(new Error('upstream included ' + KEY));
+        const logged = sinon.stub(logger, 'error');
+        const res = await callExact({ action: 'EXECUTE', params: '0|contract|method' });
+        expect(res._status).to.equal(502);
+        expect(JSON.stringify(res._json)).to.not.include(KEY);
+        expect(JSON.stringify(logged.args)).to.not.include(KEY);
     });
 });

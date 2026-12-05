@@ -3,8 +3,10 @@
 
 import { createElement, useState } from 'react';
 import { FileCode, LockKeyhole, Play, Radio } from 'lucide-react';
+import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 
 import { apiClient } from '../../api/client.js';
+import { addressHref } from '../../lists/addressHref.js';
 import {
     actionCell,
     addressCell,
@@ -16,14 +18,53 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
+import cellStyles from '../../lists/cells.module.css';
+import { Tag } from '../../parts/Tag.jsx';
 import { int } from '../../parts/format.js';
-import {
-    contractCodeHashValue,
-    contractDeployerValue,
-    contractStatusValue,
-} from './contractHeaderValues.jsx';
 
 const DASH = '–';
+
+function present(value) {
+    return value !== null && value !== undefined && value !== '';
+}
+
+function contractStatusValue(status) {
+    if (!present(status)) return DASH;
+    const value = String(status);
+    return createElement(
+        Tag,
+        { ok: status === 'valid' },
+        value.charAt(0).toUpperCase() + value.slice(1),
+    );
+}
+
+function contractDeployerValue(source, coin) {
+    if (!present(source)) return DASH;
+    const address = String(source);
+    return createElement(
+        'a',
+        {
+            href: addressHref(address, coin),
+            title: address,
+            style: { display: 'block', minWidth: 0, whiteSpace: 'nowrap' },
+        },
+        createElement(AddressText, { address, className: cellStyles.linkedAddress }),
+    );
+}
+
+function contractCodeHashValue(hash) {
+    if (!present(hash)) return DASH;
+    const value = String(hash);
+    const text = value.length <= 24 ? value : `${value.slice(0, 12)}…${value.slice(-8)}`;
+    return createElement(
+        'span',
+        {
+            title: value,
+            style: { fontFamily: 'var(--xc-font-mono)', whiteSpace: 'nowrap' },
+        },
+        text,
+    );
+}
 
 function contractName(contract) {
     const name = String(contract.meta_name ?? '').trim();

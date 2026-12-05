@@ -134,7 +134,9 @@ export function DetailPage({
     }, [client, pageConfig, requestKey, revision]);
 
     if (!pageConfig) return null;
-    const model = state.data ? pageConfig.header(state.data, coin) : null;
+    const model = state.data
+        ? pageConfig.header(state.data, coin)
+        : null;
 
     return (
         <main className={styles.main}>

@@ -36,8 +36,46 @@ function stubClient({ machines = 2, pending = 0, rejectPending = false } = {}) {
 }
 
 describe('DispenserHeader', () => {
-    it('selects the ticket only for the dispenser detail config', async () => {
+    it('renders the configured ticket through DetailPage', async () => {
         const dispenserConfig = configs.find(({ type }) => type === 'dispenser');
+
+        const client = {
+            read: vi.fn((endpoint) => {
+                if (endpoint === 'action') return Promise.resolve(machine);
+                if (endpoint === 'addressDispensers') return Promise.resolve({ total: 2 });
+                if (endpoint === 'addressMempool') return Promise.resolve({ total: 0 });
+                if (endpoint === 'dispenserDispenses') {
+                    return Promise.resolve({ data: [], total: 0 });
+                }
+                return Promise.reject(new Error(`Unexpected endpoint: ${endpoint}`));
+            }),
+        };
+
+        expect(dispenserConfig.headerComponent).toBe(DispenserHeader);
+        render(
+            <DetailPage
+                coin="TDOGE"
+                query={machine.action_index}
+                pageConfig={dispenserConfig}
+                client={client}
+            />,
+        );
+
+        expect(await screen.findByText('Send exactly')).toBeTruthy();
+        expect(screen.getByRole('link', { name: machine.give_tick }).getAttribute('href'))
+            .toBe(`/TDOGE/token/${encodeURIComponent(machine.give_tick)}`);
+        expect(client.read).toHaveBeenCalledWith(
+            'addressDispensers',
+            { COIN: 'TDOGE', QUERY: machine.get_address },
+            { query: { limit: 1 } },
+        );
+        expect(client.read).toHaveBeenCalledWith(
+            'addressMempool',
+            { COIN: 'TDOGE', QUERY: machine.get_address },
+        );
+    });
+
+    it('keeps DetailHeader for a non-dispenser detail config', async () => {
         const otherConfig = {
             type: 'fixture',
             endpoint: 'fixture',
@@ -47,7 +85,6 @@ describe('DispenserHeader', () => {
         };
         const client = { read: vi.fn(() => Promise.resolve({ title: 'Shared detail header' })) };
 
-        expect(dispenserConfig.headerComponent).toBe(DispenserHeader);
         expect(apiClient.url('addressMempool', {
             COIN: 'TDOGE',
             QUERY: machine.get_address,

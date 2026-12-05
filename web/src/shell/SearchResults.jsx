@@ -9,7 +9,6 @@
 // contact legal@dankest.llc.
 
 import { useEffect, useState } from 'react';
-import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 import {
     ChartCandlestick, Code2, Coins, Files, MapPin, Radio, ReceiptText,
@@ -53,6 +52,39 @@ export function chainDescriptor(coin) {
         color,
         displayName: coin,
     };
+}
+
+function SearchChainBadge({ coin }) {
+    const descriptor = chainDescriptor(coin);
+    return (
+        <span
+            className={styles.chainBadge}
+            style={{ '--chain-color': descriptor.color }}
+            aria-label={`${coin} chain`}
+        >
+            <span className={styles.chainDot} aria-hidden="true" />
+            {coin}
+        </span>
+    );
+}
+
+export function formatSupply(value) {
+    if (value == null || value === '') return amt(value, 2);
+    const match = String(value).trim().match(/^([+-]?)(\d+)(?:\.(\d*))?$/);
+    if (!match) return String(value);
+
+    const [, sign, whole, fraction = ''] = match;
+    const decimal = fraction.padEnd(3, '0');
+    let cents = (BigInt(whole) * 100n) + BigInt(decimal.slice(0, 2));
+    if (decimal[2] >= '5') cents += 1n;
+
+    const integer = cents / 100n;
+    const remainder = cents % 100n;
+    const prefix = sign === '-' && cents !== 0n ? '-' : '';
+    const grouped = int(integer.toString());
+    return remainder === 0n
+        ? `${prefix}${grouped}`
+        : `${prefix}${grouped}.${remainder.toString().padStart(2, '0')}`;
 }
 
 function rowIdentity(match) {
@@ -225,7 +257,7 @@ function BestMatch({ bestMatch }) {
                 <div className={styles.bestTitleRow}>
                     <h2>{bestMatch.tick}</h2>
                     {chains.map(({ coin }) => (
-                        <ChainBadge key={coin} descriptor={chainDescriptor(coin)} showName />
+                        <SearchChainBadge key={coin} coin={coin} />
                     ))}
                 </div>
                 {description ? <p className={styles.description}>{description}</p> : null}
@@ -233,7 +265,7 @@ function BestMatch({ bestMatch }) {
                     {chains.map(({ coin, tokenData }) => (
                         <div key={coin}>
                             <dt>Supply on {coin}</dt>
-                            <dd>{amt(tokenData?.supply?.current, 2)}</dd>
+                            <dd>{formatSupply(tokenData?.supply?.current)}</dd>
                         </div>
                     ))}
                     <div>
@@ -297,7 +329,7 @@ function MarketsSection({ bestMatch, markets }) {
                                 <a href={`/${market.coin}/market/${pair.map(encodeURIComponent).join('/')}`}>
                                     {pair.join(' / ')}
                                 </a>
-                                <ChainBadge descriptor={chainDescriptor(market.coin)} showName />
+                                <SearchChainBadge coin={market.coin} />
                             </div>
                             <div className={styles.muted}>
                                 {noTrades ? 'No trades yet' : `Last price ${lastPrice}`} · open order book
@@ -322,7 +354,7 @@ function ContractRows({ matches, details }) {
                             <a href={matchHref(match)}>{match.row.meta_name || 'Unnamed contract'}</a>
                             <span>#{match.row.action_index}</span>
                             {match.row.meta_version ? <span>v{String(match.row.meta_version).replace(/^v/i, '')}</span> : null}
-                            <ChainBadge descriptor={chainDescriptor(match.coin)} showName />
+                            <SearchChainBadge coin={match.coin} />
                         </div>
                         <div className={styles.contractLine}>
                             <span className={styles.muted}>{match.row.snippet}</span>
@@ -351,7 +383,7 @@ function BroadcastRows({ matches, details }) {
                     <li key={`${match.coin}:${rowIdentity(match)}`}>
                         <div className={styles.rowTitle}>
                             <a href={matchHref(match)}>“{match.row.message || match.row.memo}”</a>
-                            <ChainBadge descriptor={chainDescriptor(match.coin)} showName />
+                            <SearchChainBadge coin={match.coin} />
                         </div>
                         <div className={styles.muted}>
                             Broadcast #{match.row.action_index} from {shortAddress(source)}
@@ -377,7 +409,7 @@ function AddressRows({ matches, issuers }) {
                         <a href={`/${row.coin}/address/${encodeURIComponent(row.address)}`} title={row.address}>
                             {shortAddress(row.address)}
                         </a>
-                        <ChainBadge descriptor={chainDescriptor(row.coin)} showName />
+                        <SearchChainBadge coin={row.coin} />
                     </div>
                     <div className={styles.muted}>
                         {row.type === 'issuer'
@@ -399,10 +431,10 @@ function SimpleRows({ matches }) {
                     <div className={styles.rowTitle}>
                         {match.type === 'token' ? <TokenIcon coin={match.coin} tick={match.row.tick} /> : null}
                         <a href={matchHref(match)}>{rowIdentity(match)}</a>
-                        <ChainBadge descriptor={chainDescriptor(match.coin)} showName />
+                        <SearchChainBadge coin={match.coin} />
                     </div>
                     {match.row.description ? <div className={styles.muted}>{match.row.description}</div> : null}
-                    {match.row.supply != null ? <div>Supply {amt(match.row.supply, 2)}</div> : null}
+                    {match.row.supply != null ? <div>Supply {formatSupply(match.row.supply)}</div> : null}
                     {match.row.holders != null ? <div>Holders {int(match.row.holders)}</div> : null}
                 </li>
             ))}

@@ -26,6 +26,7 @@ function tokenRows(coin, size) {
 
 function searchClient(size = 2, exact = true, {
     failedTokenCoin = null,
+    supplies = {},
     totalLessTokenCoin = null,
 } = {}) {
     const read = vi.fn(async (resource, params) => {
@@ -68,7 +69,11 @@ function searchClient(size = 2, exact = true, {
                     description: params.COIN === 'TDOGE' ? 'XChain gas token' : null,
                     owner: owners[params.COIN],
                 },
-                supply: { current: params.COIN === 'TBTC' ? '3043378.716' : '2526' },
+                supply: {
+                    current: supplies[params.COIN] ?? (
+                        params.COIN === 'TBTC' ? '3043378.70696070' : '2526.00000000'
+                    ),
+                },
             };
         }
         if (resource === 'tokenHolders') {
@@ -121,6 +126,12 @@ describe('search result design', () => {
             .toBe('/TDOGE/token/XCHAIN');
         expect(within(best).getByText('Holders, both chains').nextSibling.textContent).toBe('59');
         expect(within(best).getByText('3,043,378.71')).toBeTruthy();
+        expect(within(best).getByText('2,526')).toBeTruthy();
+        const bitcoinBadge = within(best).getByLabelText('TBTC chain');
+        expect(bitcoinBadge.style.getPropertyValue('--chain-color')).toBe('#F7931A');
+        expect(bitcoinBadge.firstElementChild.getAttribute('aria-hidden')).toBe('true');
+        expect(within(best).getByLabelText('TDOGE chain').style.getPropertyValue('--chain-color'))
+            .toBe('#C2A633');
 
         const markets = screen.getByRole('region', { name: 'Markets' });
         expect(within(markets).getByText('3')).toBeTruthy();
@@ -135,6 +146,10 @@ describe('search result design', () => {
         expect(within(contracts).getByText('#61')).toBeTruthy();
         expect(within(contracts).getByText('#31')).toBeTruthy();
         expect(within(contracts).getByText('Deployed at block 4,909,875')).toBeTruthy();
+        expect(within(contracts).getByText('Deployed at block 4,909,843')).toBeTruthy();
+        expect(within(contracts).getAllByLabelText('TLTC chain')[0]
+            .style.getPropertyValue('--chain-color')).toBe('#345D9D');
+        expect(client.read.mock.calls.filter(([resource]) => resource === 'contract')).toHaveLength(2);
 
         const broadcasts = screen.getByRole('region', { name: 'Broadcasts' });
         expect(within(broadcasts).getByText('Broadcast #34 from tltc1q4w…tx509n')).toBeTruthy();
@@ -151,6 +166,13 @@ describe('search result design', () => {
     it('does not show a best match for a non-exact token query', async () => {
         await renderSearch(searchClient(2, false));
         expect(screen.queryByRole('region', { name: 'Best match' })).toBeNull();
+    });
+
+    it('rounds supply half up from its decimal string', async () => {
+        await renderSearch(searchClient(2, true, { supplies: { TBTC: '0.005' } }));
+
+        const best = screen.getByRole('region', { name: 'Best match' });
+        expect(within(best).getByText('0.01')).toBeTruthy();
     });
 
     it('keeps reads fixed when typed token rows grow', async () => {

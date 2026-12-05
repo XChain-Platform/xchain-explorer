@@ -20,6 +20,7 @@ const themed = (name, light, dark, paint = true) => ({ name, light, dark, paint 
 
 export const TOKEN_VALUES = Object.freeze([
     themed('--xc-accent-text', '#156690', '#4AA8D8'),
+    same('--xc-badge-icon-size-sm', '16px'),
     themed('--xc-bg-muted', '#F5F6F8', '#121824'),
     themed('--xc-border', '#818B9B', '#5F6D83'),
     themed('--xc-border-strong', '#818B9B', '#5F6D83'),
@@ -67,6 +68,7 @@ export const TOKEN_VALUES = Object.freeze([
     same('--xc-table-cell-padding-inline', '8px'),
     themed('--xc-table-row-divider', '1px solid #818B9B', '1px solid #5F6D83', false),
     themed('--xc-text', '#0F172A', '#E5EAF2'),
+    same('--xc-text-2xl', '24px'),
     same('--xc-text-lg', '18px'),
     same('--xc-text-md', '16px'),
     themed('--xc-text-muted', '#5F7086', '#94A3B8'),

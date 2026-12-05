@@ -1,10 +1,15 @@
 // Copyright (c) 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import partStyles from '../../../src/parts/parts.module.css';
+import {
+    fingerprintsTab,
+    signaturesTab,
+} from '../../../src/pages/checkpoint/checkpointTabs.jsx';
+import { DetailPage } from '../../../src/templates/DetailPage.jsx';
 import { CheckpointHeader } from '../../../src/templates/details/CheckpointHeader.jsx';
 
 afterEach(cleanup);
@@ -151,5 +156,91 @@ describe('CheckpointHeader', () => {
         expect(fact('Anchored to Bitcoin').textContent).toBe('–');
         expect(client.read).toHaveBeenCalledTimes(1);
         await waitFor(() => expect(onVerify).not.toHaveBeenCalled());
+    });
+});
+
+describe('checkpoint page through DetailPage', () => {
+    it('shares one verification read between its header and local tabs', async () => {
+        const hashes = {
+            ledger_hash: '1111111111111111111111111111111111111111111111111111111111111111',
+            actions_hash: '2222222222222222222222222222222222222222222222222222222222222222',
+            contract_hash: '3333333333333333333333333333333333333333333333333333333333333333',
+            state_root: '4444444444444444444444444444444444444444444444444444444444444444',
+            block_merkle_root: '5555555555555555555555555555555555555555555555555555555555555555',
+        };
+        const record = { ...checkpoint, ...hashes };
+        const validators = [
+            { pubkey: `02${'1'.repeat(64)}`, weight: '1000', source: 'tb1qvalidator1' },
+            { pubkey: `02${'2'.repeat(64)}`, weight: '2000', source: 'tb1qvalidator2' },
+            { pubkey: `02${'3'.repeat(64)}`, weight: '3000', source: 'tb1qvalidator3' },
+            { pubkey: `02${'4'.repeat(64)}`, weight: '4000', source: 'tb1qvalidator4' },
+            { pubkey: `02${'5'.repeat(64)}`, weight: '5000', source: 'tb1qvalidator5' },
+        ];
+        const verification = {
+            anchored: false,
+            final: true,
+            validators,
+            quorum: 3,
+            valid_sigs: 4,
+            valid_signers: validators.slice(0, 4).map(({ pubkey }) => pubkey),
+            verified: true,
+        };
+        const client = {
+            read: vi.fn((endpoint) => {
+                if (endpoint === 'checkpoint') return Promise.resolve(record);
+                if (endpoint === 'checkpointVerify') return Promise.resolve(verification);
+                return Promise.reject(new Error(`Unexpected endpoint: ${endpoint}`));
+            }),
+        };
+        const pageConfig = {
+            type: 'checkpoint',
+            endpoint: 'checkpoint',
+            params: query => ({ BLOCK_INDEX: query }),
+            header: () => ({}),
+            headerComponent: CheckpointHeader,
+            tabs: [signaturesTab, fingerprintsTab],
+        };
+        const writeText = vi.fn();
+        vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+        render(
+            <DetailPage
+                client={client}
+                coin="TBTC"
+                pageConfig={pageConfig}
+                query="164616"
+            />,
+        );
+
+        expect(await screen.findByText('Verified')).toBeTruthy();
+        expect(screen.getByText('4 of 5 validators signed')).toBeTruthy();
+        expect(screen.getByText('3 needed')).toBeTruthy();
+        expect(screen.getByText('Not yet')).toBeTruthy();
+
+        let table = await screen.findByRole('table');
+        expect(within(table).getAllByRole('row').slice(1)).toHaveLength(5);
+        expect(within(table).getAllByText('✓ Signed')).toHaveLength(4);
+        expect(within(table).getByText('Did not sign')).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Fingerprints' }));
+        table = screen.getByRole('table');
+        expect(within(table).getAllByRole('row').slice(1)).toHaveLength(5);
+        const copyButtons = within(table).getAllByRole('button', { name: /^Copy / });
+        expect(copyButtons).toHaveLength(5);
+        copyButtons.forEach(button => fireEvent.click(button));
+        expect(writeText.mock.calls).toEqual(Object.values(hashes).map(hash => [hash]));
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Signatures' }));
+        expect(screen.getByRole('table')).toBeTruthy();
+        const verificationReads = client.read.mock.calls.filter(
+            ([endpoint]) => endpoint === 'checkpointVerify',
+        );
+        expect(verificationReads).toHaveLength(1);
+        expect(verificationReads[0]).toEqual([
+            'checkpointVerify',
+            { COIN: 'TBTC', BLOCK_INDEX: 164616 },
+        ]);
+
+        vi.unstubAllGlobals();
     });
 });

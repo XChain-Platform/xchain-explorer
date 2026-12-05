@@ -10,7 +10,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Router } from '../../../src/shell/Router.jsx';
 import { StaticPage } from '../../../src/templates/StaticPage.jsx';
@@ -28,6 +28,13 @@ function sourceText(path) {
     return normalized(document.querySelector('.container').textContent);
 }
 
+function textOf(node) {
+    if (typeof node === 'string') return node;
+    if (!node || typeof node !== 'object') return '';
+    if (node.items) return node.items.map(textOf).join(' ');
+    return (node.children ?? []).map(textOf).join('');
+}
+
 afterEach(() => {
     cleanup();
     document.head.querySelector('link[href="/css/swagger-ui.css"]')?.remove();
@@ -42,7 +49,36 @@ describe('other static pages', () => {
     it.each(configs)('renders the $path source text from converted blocks', (page) => {
         const { container } = render(<StaticPage page={page} />);
 
-        expect(normalized(container.textContent)).toBe(sourceText(page.path));
+        const [firstBlock, ...remainingBlocks] = page.blocks;
+        const updatedText = firstBlock?.type === 'paragraph'
+            && normalized(textOf(firstBlock)).startsWith('Last updated:')
+            ? normalized(textOf(firstBlock))
+            : '';
+        const contentBlocks = updatedText ? remainingBlocks : page.blocks;
+        const contentCard = container.querySelector('main section');
+        const contentText = normalized(contentCard.textContent);
+
+        expect(contentText).toBe(normalized(contentBlocks.map(textOf).join(' ')));
+        expect(normalized(`${page.title} ${updatedText} ${contentText}`)).toBe(sourceText(page.path));
+
+        if (updatedText) {
+            const updatedLine = screen.getByText(updatedText);
+            expect(updatedLine.closest('header')).toBeTruthy();
+            expect(contentCard.contains(updatedLine)).toBe(false);
+        } else {
+            expect(screen.queryByText(/^Last updated:/)).toBeNull();
+        }
+
+        const headingBlocks = page.blocks.filter((block) => block.type === 'heading');
+        const navigation = screen.queryByRole('navigation', { name: 'On this page' });
+        if (headingBlocks.length >= 3) {
+            expect(navigation).toBeTruthy();
+            expect(within(navigation).getByText('On this page')).toBeTruthy();
+            expect(within(navigation).getAllByRole('link').map((link) => link.textContent))
+                .toEqual(headingBlocks.map((heading) => normalized(textOf(heading))));
+        } else {
+            expect(navigation).toBeNull();
+        }
     });
 
     it.each(STATIC_PAGE_CONFIGS)('renders the $path title once in the page header', (page) => {

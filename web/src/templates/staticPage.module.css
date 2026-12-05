@@ -1,0 +1,111 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ */
+
+.page {
+    --static-page-sticky-offset: calc(51px + var(--xc-space-4));
+}
+
+.layout {
+    min-width: 0;
+}
+
+.withNavigation {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--xc-space-4);
+}
+
+.navigation {
+    position: sticky;
+    top: var(--static-page-sticky-offset);
+}
+
+.navigationList {
+    display: grid;
+    gap: var(--xc-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.navigationList a {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+    line-height: 1.35;
+    text-decoration: none;
+}
+
+.navigationList a:hover,
+.navigationList a:focus-visible {
+    color: var(--xc-accent-text);
+    text-decoration: underline;
+}
+
+.contentCard {
+    min-width: 0;
+    font-size: var(--xc-text-md);
+    line-height: 1.6;
+}
+
+.readingBlock {
+    box-sizing: border-box;
+    max-width: 72ch;
+}
+
+.contentCard p,
+.contentCard ol {
+    font-size: var(--xc-text-md);
+    line-height: 1.6;
+}
+
+.contentCard p {
+    margin-block: 0 var(--xc-space-3);
+}
+
+.contentCard ol {
+    margin-block: 0 var(--xc-space-3);
+}
+
+.contentCard li {
+    margin-block: var(--xc-space-1);
+}
+
+.contentCard h2,
+.contentCard h3,
+.contentCard h4,
+.contentCard h5,
+.contentCard h6 {
+    margin: var(--xc-space-6) 0 var(--xc-space-2);
+    scroll-margin-top: var(--static-page-sticky-offset);
+    font-size: var(--xc-text-lg);
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.contentCard > :first-child {
+    margin-top: 0;
+}
+
+.contentCard > :last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+    .withNavigation {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .navigation {
+        position: static;
+    }
+}

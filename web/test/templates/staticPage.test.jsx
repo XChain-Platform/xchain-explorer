@@ -28,11 +28,14 @@ describe('StaticPage', () => {
 
         const { container } = render(<StaticPage staticPath="terms" />);
 
-        expect(normalized(container.textContent)).toBe(expected);
         const headings = container.querySelectorAll('h1');
         expect(headings).toHaveLength(1);
         expect(headings[0].textContent).toBe('Terms of Use');
         expect(headings[0].closest('header')).toBeTruthy();
+        const updatedLine = screen.getByText('Last updated: October 23, 2025');
+        const contentCard = container.querySelector('main section');
+        expect(normalized(`${headings[0].textContent} ${updatedLine.textContent} ${contentCard.textContent}`))
+            .toBe(expected);
     });
 
     it('renders links, strong text, images, and ordered-list numbering styles', () => {

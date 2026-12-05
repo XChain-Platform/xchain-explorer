@@ -1,7 +1,7 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
 import {
     ArrowLeftRight,
     ChartCandlestick,
@@ -27,6 +27,7 @@ import {
 import { columnsFor } from '../../lists/columns.js';
 import { amountWithToken } from '../../lists/pairValues.js';
 import { pairCrossChainMatches, tradeRows } from '../../pages/market/marketTabRows.js';
+import { DataTable } from '../../parts/DataTable.jsx';
 import { amt, int } from '../../parts/format.js';
 import { DispenserHeader } from './DispenserHeader.jsx';
 import { MarketHeader } from './MarketHeader.jsx';
@@ -134,20 +135,48 @@ function amountAssetCell(label, amountKey, tickKey, coinKey) {
     };
 }
 
-function orderBookResponse(response) {
-    const asks = (response?.asks ?? []).map(([price, amount]) => ({
-        side: 'Ask',
-        price,
-        amount,
-    }));
-    const bids = (response?.bids ?? []).map(([price, amount]) => ({
-        side: 'Bid',
-        price,
-        amount,
-    }));
-    const rows = [...asks, ...bids];
-    return { rows, total: rows.length };
+const orderBookColumns = marketColumns(
+    pairColumn(amountCell('Price', 'price'), (_tick1, tick2) => `Price (${tick2})`),
+    pairColumn(amountCell('Amount', 'amount'), (tick1) => `Amount (${tick1})`),
+);
+
+function orderBookRows(levels) {
+    return (levels ?? []).map(([price, amount]) => ({ price, amount }));
 }
+
+function orderBookResponse(response) {
+    const asks = orderBookRows(response?.asks);
+    const bids = orderBookRows(response?.bids);
+    const total = asks.length + bids.length;
+    return {
+        rows: total > 0 ? [{ asks, bids }] : [],
+        total,
+    };
+}
+
+function orderBookTables({ asks, bids }) {
+    return createElement(
+        Fragment,
+        null,
+        createElement(DataTable, {
+            caption: 'Asks',
+            columns: orderBookColumns,
+            rows: asks,
+        }),
+        createElement(DataTable, {
+            caption: 'Bids',
+            columns: orderBookColumns,
+            rows: bids,
+        }),
+    );
+}
+
+const orderBookTableColumn = Object.freeze({
+    label: 'Order book',
+    key: 'order_book',
+    wrap: true,
+    render: orderBookTables,
+});
 
 function crossChainRows(rows, params = activeMarketPair) {
     const tick1 = params.TICK1 ?? params.tick1;
@@ -274,11 +303,7 @@ export const configs = Object.freeze([
                 endpoint: 'marketOrderbook',
                 unpaged: true,
                 mapResponse: orderBookResponse,
-                columns: marketColumns(
-                    sideCell(),
-                    pairColumn(amountCell('Price', 'price'), (_tick1, tick2) => `Price (${tick2})`),
-                    pairColumn(amountCell('Amount', 'amount'), (tick1) => `Amount (${tick1})`),
-                ),
+                columns: marketColumns(orderBookTableColumn),
             }),
             Object.freeze({
                 key: 'open_orders',

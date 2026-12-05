@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
+import { render, within } from '@testing-library/react';
 
 import { apiClient } from '../../../src/api/client.js';
 import { MarketHeader } from '../../../src/templates/details/MarketHeader.jsx';
@@ -61,6 +62,30 @@ describe('market activity tabs', () => {
             'View',
         ]);
         expect(trades.columns.find(({ key }) => key === 'total').render(row)).toBe('0.00002');
+    });
+
+    it('renders the order book as an asks table followed by a bids table', () => {
+        const orderBook = config.tabs[1];
+        const result = orderBook.mapResponse({
+            asks: [['0.00003', '1'], ['0.00002', '2']],
+            bids: [['0.00001', '3'], ['0.000005', '4']],
+        });
+        const view = render(orderBook.columns[0].render(result.rows[0]));
+        const tables = view.getAllByRole('table');
+
+        expect(result.total).toBe(4);
+        expect(tables.map((table) => table.querySelector('caption')?.textContent))
+            .toEqual(['Asks', 'Bids']);
+        expect(within(tables[0]).getAllByRole('row').map((row) => row.textContent)).toEqual([
+            'Price (BTC)Amount (CARDRARE)',
+            '0.000031',
+            '0.000022',
+        ]);
+        expect(within(tables[1]).getAllByRole('row').map((row) => row.textContent)).toEqual([
+            'Price (BTC)Amount (CARDRARE)',
+            '0.000013',
+            '0.0000054',
+        ]);
     });
 
     it('keeps only cross-chain matches for the pair in either direction', () => {

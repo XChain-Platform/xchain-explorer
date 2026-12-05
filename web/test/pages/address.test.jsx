@@ -34,14 +34,14 @@ const history = body('TBTC_api_history_tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nn
 const testnet = body('TBTC_api_network-8f71a6037d55.json');
 const mainnet = body('BTC_api_network-03cd34cea6e8.json');
 
-function pageClient({ miss = false } = {}) {
+function pageClient({ miss = false, balanceResponse = balances } = {}) {
     return {
         read: vi.fn((endpoint) => {
             if (endpoint === 'address') {
                 if (miss) return Promise.reject(Object.assign(new Error('miss'), { status: 400 }));
                 return Promise.resolve(info);
             }
-            if (endpoint === 'addressBalances') return Promise.resolve(balances);
+            if (endpoint === 'addressBalances') return Promise.resolve(balanceResponse);
             return Promise.resolve({ total: 0, data: [] });
         }),
         readNetwork: vi.fn(() => Promise.resolve(testnet)),
@@ -88,19 +88,99 @@ describe('AddressHeader', () => {
 });
 
 describe('BalancesPanel', () => {
-    it('renders token marks, links, decimal amounts, and bounded supply shares', () => {
-        const view = render(<BalancesPanel balances={balances} coin="TBTC" />);
+    it('renders the portfolio columns, token links, and rows sorted by value', () => {
+        const priced = {
+            ...balances,
+            data: balances.data.map((balance, index) => ({
+                ...balance,
+                coin_price: String(index + 1),
+            })),
+        };
+        const view = render(
+            <BalancesPanel balances={priced} coin="TBTC" network={testnet} />,
+        );
         const headers = view.getAllByRole('columnheader').map((node) => node.textContent);
+        const tokenLinks = view.getAllByRole('row').slice(1).map(
+            (row) => within(row).getAllByRole('link')[0],
+        );
 
-        expect(view.getByText('Token balances')).toBeTruthy();
-        expect(view.getByText('6 tokens')).toBeTruthy();
-        expect(headers).toEqual(['Token', 'Amount', 'Share of supply']);
-        expect(view.getAllByText('CARDCOMMON')[0].closest('a').getAttribute('href'))
+        expect(view.queryByText('Token balances')).toBeNull();
+        expect(view.getAllByText('6 tokens')).toHaveLength(2);
+        expect(view.getAllByText('Page 1 of 1')).toHaveLength(2);
+        expect(headers).toEqual([
+            'Token',
+            'Amount',
+            'Price (BTC)',
+            'Value (BTC)',
+            'Value (USD)',
+            '% of portfolio',
+            'View',
+        ]);
+        expect(tokenLinks.map((link) => link.textContent)).toEqual([
+            'XCHAIN',
+            'JAVIERTEST',
+            'PARQA28',
+            'DOGE.BRIDGEQA',
+            'CARDCOMMON',
+            'CARDRARE',
+        ]);
+        expect(tokenLinks.find((link) => link.textContent === 'CARDCOMMON').getAttribute('href'))
             .toBe('/TBTC/token/CARDCOMMON');
-        expect(view.container.querySelectorAll('[data-asset-mark]')).toHaveLength(6);
+        expect(view.container.querySelectorAll('img')).toHaveLength(6);
+        expect(tokenLinks.every((link) => link.querySelector('img'))).toBe(true);
         expect(view.getByText('12,985.0467107')).toBeTruthy();
-        expect(view.getByText('0.70%')).toBeTruthy();
-        expect(view.getAllByText('100.00%')).toHaveLength(1);
+        expect(view.getByText('65.26%')).toBeTruthy();
+    });
+
+    it('pages 30 loaded balances in the browser without another read', async () => {
+        const balanceResponse = {
+            total: 30,
+            data: Array.from({ length: 30 }, (_, index) => ({
+                amount: String(30 - index),
+                coin_price: '1',
+                decimals: 0,
+                tick: `TOKEN${String(index + 1).padStart(2, '0')}`,
+            })),
+        };
+        const client = pageClient({ balanceResponse });
+        render(<AddressPage coin="TBTC" id={ADDRESS} client={client} />);
+
+        await screen.findByRole('heading', { name: ADDRESS });
+        expect(screen.getAllByText('Page 1 of 2')).toHaveLength(2);
+        expect(screen.getByText('TOKEN01')).toBeTruthy();
+        expect(screen.queryByText('TOKEN26')).toBeNull();
+        const reads = client.read.mock.calls.length;
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Next' })[0]);
+
+        expect(screen.getAllByText('Page 2 of 2')).toHaveLength(2);
+        expect(screen.queryByText('TOKEN25')).toBeNull();
+        expect(screen.getByText('TOKEN26')).toBeTruthy();
+        expect(screen.getByText('TOKEN30')).toBeTruthy();
+        expect(client.read).toHaveBeenCalledTimes(reads);
+    });
+
+    it('shows a dash for every portfolio share when all prices are zero', () => {
+        const view = render(
+            <BalancesPanel balances={balances} coin="TBTC" network={testnet} />,
+        );
+        const shareCells = view.getAllByRole('row').slice(1).map(
+            (row) => within(row).getAllByRole('cell')[5].textContent,
+        );
+
+        expect(shareCells).toEqual(Array(6).fill('–'));
+    });
+
+    it('reports loaded and total tokens when the API total exceeds the loaded rows', () => {
+        const view = render(
+            <BalancesPanel
+                balances={{ ...balances, total: 700 }}
+                coin="TBTC"
+                network={testnet}
+            />,
+        );
+
+        expect(view.getAllByText('6 of 700 tokens')).toHaveLength(2);
     });
 });
 
@@ -116,7 +196,7 @@ describe('AddressPage', () => {
             [
                 'addressBalances',
                 { COIN: 'TBTC', QUERY: ADDRESS },
-                { query: { limit: 25 } },
+                { query: { limit: 500 } },
             ],
         ]);
         expect(client.readNetwork.mock.calls).toEqual([['TBTC']]);
@@ -126,7 +206,7 @@ describe('AddressPage', () => {
             { COIN: 'TBTC', QUERY: ADDRESS },
         );
         expect(screen.getByRole('tab', { name: 'Balances' }).getAttribute('aria-selected')).toBe('true');
-        expect(screen.getByText('Token balances')).toBeTruthy();
+        expect(screen.getAllByText('6 tokens')).toHaveLength(2);
         expect(client.readCount.mock.calls.map(([endpoint]) => endpoint)).toEqual([
             'addressHistory',
             'addressDebits',
@@ -161,7 +241,7 @@ describe('AddressPage', () => {
         expect(client.read).toHaveBeenCalledWith(
             'addressBalances',
             { COIN: 'TDOGE', QUERY: ADDRESS },
-            { query: { limit: 25 } },
+            { query: { limit: 500 } },
         );
         expect(client.readCount).toHaveBeenCalledWith(
             'addressHistory',

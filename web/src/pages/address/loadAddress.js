@@ -10,7 +10,7 @@
 
 import { missFromError } from '../detailMiss.js';
 
-const INITIAL_BALANCES_LIMIT = 25;
+const INITIAL_BALANCES_LIMIT = 500;
 
 export async function loadAddress(client, coin, address) {
     const routeParams = { COIN: coin, QUERY: address };

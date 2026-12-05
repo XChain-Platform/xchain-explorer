@@ -59,6 +59,51 @@ function renderPanel(props = {}) {
 afterEach(cleanup);
 
 describe('MorePanel', () => {
+    it('sizes one group as one column', () => {
+        const view = renderPanel({ items: items.slice(0, 2) });
+        const panel = view.getByRole('dialog', { name: 'All sections' });
+
+        expect(panel.getAttribute('data-columns')).toBe('1');
+        expect(panel.getAttribute('style')).toContain('--more-columns: 1');
+    });
+
+    it('sizes two groups as two columns', () => {
+        const view = renderPanel();
+        const panel = view.getByRole('dialog', { name: 'All sections' });
+
+        expect(panel.getAttribute('data-columns')).toBe('2');
+        expect(panel.getAttribute('style')).toContain('--more-columns: 2');
+    });
+
+    it('caps five groups at three columns', () => {
+        const fiveGroups = Array.from({ length: 5 }, (_, index) => ({
+            id: `section-${index}`,
+            label: `Section ${index}`,
+            group: `group-${index}`,
+        }));
+        const view = renderPanel({ items: fiveGroups });
+        const panel = view.getByRole('dialog', { name: 'All sections' });
+
+        expect(panel.getAttribute('data-columns')).toBe('3');
+        expect(panel.getAttribute('style')).toContain('--more-columns: 3');
+    });
+
+    it('keeps the full-list column count while filtering', () => {
+        const threeGroups = [
+            ...items,
+            { id: 'fees', label: 'Fees', group: 'economics', groupLabel: 'Economics' },
+        ];
+        const view = renderPanel({ items: threeGroups });
+        const find = view.getByPlaceholderText('Find a section');
+
+        fireEvent.change(find, { target: { value: 'fees' } });
+
+        expect(view.getByRole('dialog', { name: 'All sections' }).getAttribute('data-columns'))
+            .toBe('3');
+        expect(view.queryByText('Activity')).toBeNull();
+        expect(view.getByText('Economics')).toBeTruthy();
+    });
+
     it('renders labeled groups, counts, and the marked current item', () => {
         const view = renderPanel();
 

@@ -62,10 +62,6 @@
     align-items: center;
     gap: var(--xc-space-2);
     white-space: nowrap;
-}
-
-.token > a {
-    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -80,22 +76,75 @@
     overflow: hidden;
 }
 
+.balanceTable th:first-child,
+.balanceTable td:first-child {
+    width: 13rem;
+}
+
 .balanceTable th:nth-child(2),
-.balanceTable td:nth-child(2) {
-    width: 11rem;
-}
-
+.balanceTable td:nth-child(2),
 .balanceTable th:nth-child(3),
-.balanceTable td:nth-child(3) {
-    width: 9rem;
+.balanceTable td:nth-child(3),
+.balanceTable th:nth-child(4),
+.balanceTable td:nth-child(4),
+.balanceTable th:nth-child(5),
+.balanceTable td:nth-child(5) {
+    width: 8.5rem;
 }
 
-.amount {
+.balanceTable th:nth-child(6),
+.balanceTable td:nth-child(6) {
+    width: 10rem;
+}
+
+.balanceTable th:last-child,
+.balanceTable td:last-child {
+    width: 5.5rem;
+}
+
+.balancePaging {
+    position: relative;
+}
+
+.balancePaging:first-of-type {
+    border-bottom: 1px solid var(--xc-border);
+}
+
+.balancePaging:last-child {
+    border-top: 1px solid var(--xc-border);
+}
+
+.balanceResults {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    color: var(--xc-text-muted);
     white-space: nowrap;
+    transform: translateY(-50%);
 }
 
-.phoneLine {
-    display: none;
+.portfolioShare {
+    display: inline-flex;
+    width: 100%;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--xc-space-2);
+}
+
+.portfolioTrack {
+    display: inline-block;
+    width: 3rem;
+    height: 3px;
+    overflow: hidden;
+    border-radius: var(--xc-radius-pill);
+    background: var(--xc-bg-muted);
+}
+
+.portfolioBar {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--xc-success);
 }
 
 @media (max-width: 720px) {
@@ -109,20 +158,44 @@
         padding-left: var(--xc-space-1);
     }
 
-    .balanceTable th:nth-child(2),
-    .balanceTable td:nth-child(2) {
-        width: 10rem;
+    .balanceTable th:first-child,
+    .balanceTable td:first-child {
+        width: 34%;
     }
 
     .balanceTable th:nth-child(3),
-    .balanceTable td:nth-child(3) {
+    .balanceTable td:nth-child(3),
+    .balanceTable th:nth-child(4),
+    .balanceTable td:nth-child(4),
+    .balanceTable th:nth-child(5),
+    .balanceTable td:nth-child(5) {
         display: none;
     }
 
-    .phoneLine {
+    .balanceTable th:nth-child(2),
+    .balanceTable td:nth-child(2) {
+        width: 22%;
+    }
+
+    .balanceTable th:nth-child(6),
+    .balanceTable td:nth-child(6) {
+        width: 29%;
+    }
+
+    .balanceTable th:last-child,
+    .balanceTable td:last-child {
+        width: 15%;
+    }
+
+    .balanceResults {
+        position: static;
         display: block;
-        color: var(--xc-text-muted);
-        font-size: var(--xc-text-xs);
-        font-weight: 400;
+        margin: calc(-1 * var(--xc-space-2)) 0 var(--xc-space-2);
+        text-align: center;
+        transform: none;
+    }
+
+    .portfolioTrack {
+        width: 2rem;
     }
 }

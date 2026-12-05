@@ -12,6 +12,7 @@
  *
  ********************************************************************/
 
+import { readFileSync } from 'node:fs';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -21,7 +22,7 @@ import styles from '../../src/pages/address/address.module.css';
 afterEach(cleanup);
 
 describe('address balance table fit', () => {
-    it('uses fixed layout and places the mobile share below the amount', () => {
+    it('uses fixed layout and hides price and value columns on phones', () => {
         render(
             <BalancesPanel
                 balances={{
@@ -29,6 +30,7 @@ describe('address balance table fit', () => {
                     data: [{
                         amount: '12985.0467107',
                         decimals: 8,
+                        coin_price: '0.0001',
                         supply: '1000000',
                         tick: 'A-VERY-LONG-TOKEN-NAME',
                     }],
@@ -39,11 +41,22 @@ describe('address balance table fit', () => {
 
         const table = screen.getByRole('table');
         expect(table.classList.contains(styles.fixedLayout)).toBe(true);
+        expect(screen.getAllByRole('columnheader').map((node) => node.textContent)).toEqual([
+            'Token',
+            'Amount',
+            'Price (BTC)',
+            'Value (BTC)',
+            'Value (USD)',
+            '% of portfolio',
+            'View',
+        ]);
 
-        const amount = screen.getByText('12,985.0467107');
-        const phoneLine = amount.querySelector(`.${styles.phoneLine}`);
-        expect(phoneLine).not.toBeNull();
-        expect(phoneLine.textContent).toBe('Share: 1.30%');
-        expect(phoneLine.closest('td')).toBe(amount.closest('td'));
+        const css = readFileSync(
+            'web/src/pages/address/address.module.css',
+            'utf8',
+        );
+        expect(css).toMatch(
+            /@media \(max-width: 720px\)[\s\S]*\.balanceTable th:nth-child\(3\),[\s\S]*\.balanceTable td:nth-child\(5\) \{\s*display: none;/,
+        );
     });
 });

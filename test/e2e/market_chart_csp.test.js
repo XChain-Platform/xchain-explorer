@@ -15,19 +15,16 @@
  *
  * src/api.js sets script-src 'self' 'unsafe-inline' and deliberately does NOT
  * grant 'unsafe-eval'. The chart views are fetched as HTML fragments and
- * injected into #market-chart-container. jQuery 1.10.2 hands every <script>
- * it finds in injected markup to jQuery.globalEval, which is literally
- * window.eval(string): under that policy the browser refuses the call, the
- * exception is thrown inside the AJAX success handler where nothing catches
- * it, and the chart never draws while the page still reports 200 and reads
- * green. That is D-E071 / , and it is environment-dependent only in
- * that a laxer policy hides it.
+ * injected into #market-chart-container. jQuery runs every <script> it finds
+ * in injected markup: jQuery 1.x through window.eval(string), which that
+ * policy refuses so the chart never draws, and jQuery 3.x as an inline script
+ * element, which that policy allows, so fragment text becomes executed code.
  *
  * The fix is build-level: the drawing code ships inside xchain.js, the
  * fragments are markup only, and the injector strips scripts before insertion.
- * These tests pin all three halves, with window.eval standing in for the CSP
- * (a policy without 'unsafe-eval' makes eval throw, which is exactly what the
- * stub does).
+ * These tests pin all three halves. A window.eval stub that throws stands in
+ * for the CSP, and a head.appendChild wrapper counts the inline script
+ * elements jQuery 3.x inserts, so either execution path is seen.
  *
  * DOM-level; uses no database, unlike its siblings in this directory.
  *
@@ -67,13 +64,21 @@ function cspPage(extraSetup){
     if(extraSetup)
         vm.runInContext(extraSetup, ctx);
 
-    const calls = { eval: 0 };
-    // jQuery 1.10's globalEval resolves window.eval at call time, so replacing
+    const calls = { eval: 0, inline: 0 };
+    // jQuery 1.x's globalEval resolves window.eval at call time, so replacing
     // it here intercepts exactly the call the CSP would refuse.
     win.execScript = undefined;
     win.eval = function(){
         calls.eval++;
         throw new win.Error("EvalError: call to eval() blocked by Content-Security-Policy");
+    };
+    // jQuery 3.x runs a script by appending a fresh inline <script> to <head>.
+    const head = win.document.head;
+    const append = head.appendChild.bind(head);
+    head.appendChild = function(node){
+        if(node && node.nodeName === 'SCRIPT' && node.text)
+            calls.inline++;
+        return append(node);
     };
     return { win, calls };
 }
@@ -95,6 +100,7 @@ describe('market charts draw under a CSP without unsafe-eval', function(){
         win.loadChartFragment('#market-chart-container', html, function(){ drew++; });
 
         expect(calls.eval, 'the injector took the globalEval path').to.equal(0);
+        expect(calls.inline, 'the injector ran a script element').to.equal(0);
         expect(win.document.getElementById('market-chart-line'), 'chart mount point missing').to.not.equal(null);
         expect(drew, 'the renderer was not run after injection').to.equal(1);
     });
@@ -108,6 +114,7 @@ describe('market charts draw under a CSP without unsafe-eval', function(){
         win.loadChartFragment('#market-chart-container', hostile);
 
         expect(calls.eval, 'the injected script was handed to eval').to.equal(0);
+        expect(calls.inline, 'the injected script was run as an inline script').to.equal(0);
         expect(win.__EVALUATED__, 'the injected script ran').to.equal(undefined);
         expect(win.document.getElementById('market-chart-line')).to.not.equal(null);
         expect(win.document.querySelector('#market-chart-container script'),
@@ -121,14 +128,16 @@ describe('market charts draw under a CSP without unsafe-eval', function(){
     it('the removed path is what used to break: jQuery .html() evals an injected script', function(){
         // Witness for the defect, so a future refactor back onto .load()/.html()
         // cannot look harmless. This asserts the vendored jQuery's behaviour,
-        // not ours.
+        // not ours: whichever path the shipped build takes, it runs the script.
         const { win, calls } = cspPage();
         const withScript = '<div></div><script type="text/javascript">window.__EVALUATED__ = true;</script>';
 
-        expect(function(){
+        try {
             win.jQuery('#market-chart-container').html(withScript);
-        }).to.throw(/Content-Security-Policy/);
-        expect(calls.eval).to.equal(1);
+        } catch(e) {
+            expect(String(e && e.message)).to.match(/Content-Security-Policy/);
+        }
+        expect(calls.eval + calls.inline, 'the shipped jQuery did not try to run the script').to.equal(1);
     });
 
     it('the line renderer draws from XC.CHART_DATA with no eval and no fragment script', function(){
@@ -152,6 +161,7 @@ describe('market charts draw under a CSP without unsafe-eval', function(){
         win.loadChartFragment('#market-chart-container', html, win.renderMarketChartLine);
 
         expect(calls.eval).to.equal(0);
+        expect(calls.inline).to.equal(0);
         expect(win.XCCalls, 'the line view never rendered').to.have.length(1);
         expect(win.XCCalls[0].id).to.equal('market-chart-line');
         expect(win.XCCalls[0].opts.noData).to.equal('No Trades Found');

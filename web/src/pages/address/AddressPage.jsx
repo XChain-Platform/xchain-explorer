@@ -12,20 +12,23 @@
  *
  ********************************************************************/
 
-import { useEffect, useMemo, useState } from 'react';
-import { AssetMark } from '@xchain-wallet/core/ui/AssetMark.jsx';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { TokenIcon } from '../../actions/TokenIcon.jsx';
 import { apiClient } from '../../api/client.js';
-import { baseOf, networkOf } from '../../api/networks.js';
+import { baseOf } from '../../api/networks.js';
 import { ListTab } from '../../lists/ListTab.jsx';
+import { PagingBar } from '../../lists/PagingBar.jsx';
 import { useTabCounts } from '../../lists/useTabCounts.js';
+import listStyles from '../../lists/listTab.module.css';
+import { fiat } from '../../money/fiat.js';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { Panel } from '../../parts/Panel.jsx';
 import { TabBar } from '../../parts/TabBar.jsx';
 import { amt, int } from '../../parts/format.js';
+import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
 import { AddressHeader } from './AddressHeader.jsx';
-import { shareOfSupply } from './addressSheet.js';
 import { ADDRESS_TABS, addressEndpoint } from './addressTabs.js';
 import { loadAddress } from './loadAddress.js';
 import styles from './address.module.css';
@@ -40,47 +43,124 @@ const DATA_TABS = Object.freeze({
 });
 const ALL_TABS = Object.freeze([...DATA_TABS.visible, ...DATA_TABS.more]);
 
-function chainId(coin) {
-    const names = { BTC: 'bitcoin', DOGE: 'dogecoin', LTC: 'litecoin' };
-    const base = baseOf(coin) ?? coin;
-    return `${names[base] ?? base.toLowerCase()}-${networkOf(coin) ?? 'mainnet'}`;
+const BALANCE_PAGE_SIZE = 25;
+const DASH = '–';
+
+function balanceValue(balance) {
+    const amount = Number(balance.amount);
+    const price = Number(balance.coin_price);
+    return Number.isFinite(amount) && Number.isFinite(price) ? amount * price : 0;
 }
 
-function balanceRows(rows, coin) {
+function sortedBalances(rows) {
+    return rows.map((balance) => ({ ...balance, value: balanceValue(balance) })).sort((left, right) => (
+        right.value - left.value
+        || Number(right.amount) - Number(left.amount)
+        || String(left.tick).localeCompare(String(right.tick))
+    ));
+}
+
+function portfolioCell(value, totalValue) {
+    if (totalValue === 0) return <span className={styles.portfolioShare}>{DASH}</span>;
+    const percent = (value / totalValue) * 100;
+    return (
+        <span className={styles.portfolioShare}>
+            <span className={styles.portfolioTrack} aria-hidden="true">
+                <span className={styles.portfolioBar} style={{ width: `${percent}%` }} />
+            </span>
+            <span>{percent.toFixed(2)}%</span>
+        </span>
+    );
+}
+
+function balanceRows(rows, coin, network, totalValue) {
     return rows.map((balance) => {
-        const share = `${shareOfSupply(balance.amount, balance.supply)}%`;
+        const href = `/${coin}/token/${encodeURIComponent(balance.tick)}`;
         return [
-            <span className={styles.token} key="token">
-                <AssetMark chainId={chainId(coin)} tick={balance.tick} size="sm" />
-                <a
-                    href={`/${coin}/token/${encodeURIComponent(balance.tick)}`}
-                    title={balance.tick}
-                >
-                    {balance.tick}
-                </a>
-            </span>,
-            <span className={styles.amount} key="amount">
-                {amt(balance.amount, balance.decimals)}
-                <span className={styles.phoneLine}>Share: {share}</span>
-            </span>,
-            share,
+            <a className={styles.token} href={href} title={balance.tick} key="token">
+                <TokenIcon coin={coin} tick={balance.tick} />
+                {balance.tick}
+            </a>,
+            amt(balance.amount, balance.decimals),
+            amt(balance.coin_price),
+            amt(balance.value),
+            fiat(balance.value, network?.coin?.price?.usd),
+            portfolioCell(balance.value, totalValue),
+            <a
+                aria-label={`View ${balance.tick}`}
+                className={partStyles.viewButton}
+                href={href}
+                key="view"
+            >
+                View
+            </a>,
         ];
     });
 }
 
-export function BalancesPanel({ balances, coin, id, labelledBy }) {
+function balanceResultText(loaded, total) {
+    return total > loaded
+        ? `${int(loaded)} of ${int(total)} tokens`
+        : `${int(total)} ${total === 1 ? 'token' : 'tokens'}`;
+}
+
+function BalancePaging({ state, loaded, total, onPage }) {
+    return (
+        <div className={styles.balancePaging}>
+            <PagingBar state={state} total={loaded} onPage={onPage} results={false} />
+            <span className={styles.balanceResults}>{balanceResultText(loaded, total)}</span>
+        </div>
+    );
+}
+
+export function BalancesPanel({ balances, coin, network, id, labelledBy }) {
+    const [page, setPage] = useState(1);
+    const panelTop = useRef(null);
     const rows = Array.isArray(balances?.data) ? balances.data : [];
     const total = Number.isFinite(Number(balances?.total)) ? Number(balances.total) : rows.length;
+    const sorted = useMemo(() => sortedBalances(rows), [rows]);
+    const pages = Math.max(1, Math.ceil(sorted.length / BALANCE_PAGE_SIZE));
+    const currentPage = Math.min(page, pages);
+    const state = {
+        page: currentPage,
+        pages,
+        hasPrev: currentPage > 1,
+        hasNext: currentPage < pages,
+    };
+    const totalValue = sorted.reduce((sum, balance) => sum + balance.value, 0);
+    const visible = sorted.slice(
+        (currentPage - 1) * BALANCE_PAGE_SIZE,
+        currentPage * BALANCE_PAGE_SIZE,
+    );
+    const unit = baseOf(coin) ?? coin;
+    const selectBottomPage = (nextPage) => {
+        panelTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
+        setPage(nextPage);
+    };
     return (
-        <Panel id={id} labelledBy={labelledBy} headLeft="Token balances" headRight={`${int(total)} tokens`}>
-            <DataTable
-                className={`${styles.fixedLayout} ${styles.balanceTable}`}
-                columns={[
-                    { label: 'Token' },
-                    { label: 'Amount', numeric: true },
-                    { label: 'Share of supply', numeric: true },
-                ]}
-                rows={balanceRows(rows, coin)}
+        <Panel id={id} labelledBy={labelledBy} className={listStyles.listPanel}>
+            <span ref={panelTop} className={listStyles.panelTop} aria-hidden="true" />
+            <BalancePaging state={state} loaded={sorted.length} total={total} onPage={setPage} />
+            <div className={listStyles.tableWrapper}>
+                <DataTable
+                    className={`${styles.fixedLayout} ${styles.balanceTable}`}
+                    columns={[
+                        { label: 'Token' },
+                        { label: 'Amount', numeric: true },
+                        { label: `Price (${unit})`, numeric: true },
+                        { label: `Value (${unit})`, numeric: true },
+                        { label: 'Value (USD)', numeric: true },
+                        { label: '% of portfolio', numeric: true },
+                        { label: 'View', numeric: true },
+                    ]}
+                    rows={balanceRows(visible, coin, network, totalValue)}
+                />
+            </div>
+            <BalancePaging
+                state={state}
+                loaded={sorted.length}
+                total={total}
+                onPage={selectBottomPage}
             />
         </Panel>
     );
@@ -88,7 +168,15 @@ export function BalancesPanel({ balances, coin, id, labelledBy }) {
 
 function SelectedPanel({ selected, data, counts, responses, coin, address, client }) {
     if (selected === 'balances') {
-        return <BalancesPanel balances={data.balances} coin={coin} id="address-panel" labelledBy="address-tabs" />;
+        return (
+            <BalancesPanel
+                balances={data.balances}
+                coin={coin}
+                network={data.network}
+                id="address-panel"
+                labelledBy="address-tabs"
+            />
+        );
     }
     const tab = ALL_TABS.find(({ key }) => key === selected) ?? DATA_TABS.visible[1];
     return (

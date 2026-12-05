@@ -89,20 +89,26 @@ function rowCoinContext(context, row) {
     return { ...context, coin: row.coin ?? context.coin, network: context.network };
 }
 
-function chainMarked(value, row) {
-    if (!row.coin) return value;
+function chainMarked(value, coin) {
+    if (!coin) return value;
     return (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-            <ChainBadge descriptor={chainDescriptor(row.coin)} size="sm" />
+            <ChainBadge descriptor={chainDescriptor(coin)} size="sm" />
             {value}
         </span>
     );
 }
 
-export function tableColumns(columns = [], { multiChain = false } = {}) {
-    const chainColumn = multiChain
-        ? Math.max(0, columns.findIndex(({ label }) => label === 'Block'))
-        : -1;
+export function tableColumns(columns = [], { multiChain = false, markChain = false } = {}) {
+    let chainColumn = -1;
+    if (multiChain) {
+        chainColumn = Math.max(0, columns.findIndex(({ label }) => label === 'Block'));
+    } else if (markChain) {
+        chainColumn = columns.findIndex(({ link }) => link === 'block');
+        if (chainColumn === -1) {
+            chainColumn = columns.findIndex(({ label }) => label === 'Block');
+        }
+    }
 
     return columns.map((column, columnIndex) => {
         const rendered = typeof column.render === 'function' ? column : {
@@ -117,12 +123,14 @@ export function tableColumns(columns = [], { multiChain = false } = {}) {
             },
         };
 
-        if (!multiChain) return rendered;
+        if (!multiChain && columnIndex !== chainColumn) return rendered;
         return {
             ...rendered,
             render(row, index, context) {
-                const value = rendered.render(row, index, rowCoinContext(context, row));
-                return columnIndex === chainColumn ? chainMarked(value, row) : value;
+                const renderContext = multiChain ? rowCoinContext(context, row) : context;
+                const value = rendered.render(row, index, renderContext);
+                const coin = multiChain ? row.coin : context.coin;
+                return columnIndex === chainColumn ? chainMarked(value, coin) : value;
             },
         };
     });
@@ -220,7 +228,7 @@ export function ListPage({
     const rows = mappedRows.slice(0, rowsPerPage);
     const sourceColumns = [...pageConfig.columns];
     if (hasTemplateViewColumn(pageConfig.path)) sourceColumns.push(viewCell());
-    const columns = tableColumns(sourceColumns, { multiChain });
+    const columns = tableColumns(sourceColumns, { markChain: true, multiChain });
     const tableContext = { coin, list: path, meta: result?.meta };
     Object.defineProperty(tableContext, 'network', { value: network });
     const selectBottomPage = (nextPage) => {

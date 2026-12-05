@@ -2829,6 +2829,26 @@
         "two-party address lane: the ordered-walk form for a dense address never estimates for a single-party source lane",
         "two-party address lane: the ordered-walk form for a dense address skips the estimate for an address the index does not know"
       ],
+      "0832c4a50e1bde55": [
+        "ADDRESS list row whose action carries no preferences shows a dash, not a fabricated default, when the fields are absent",
+        "ADDRESS list row whose action carries no preferences still renders real v0 preferences",
+        "ADDRESS list row whose action carries no preferences treats an explicit zero as a real setting",
+        "REORG affected chain findings escapes a stored affected chain before rendering the item",
+        "REORG affected chain findings renders the entry number and reason for an invalid affected_chains item",
+        "REORG affected chain findings renders the parser reason instead of a dash for malformed affected_chains JSON",
+        "formatAmount fed an absent amount leaves real amounts alone, zero included",
+        "formatAmount fed an absent amount returns empty for null and undefined, not the word null",
+        "list-page cells fed a null feed column blanks a cell whose feed column is absent entirely",
+        "list-page cells fed a null feed column confirms the shipped jQuery reads .text(undefined) as the getter",
+        "list-page cells fed a null feed column confirms the shipped jQuery stringifies .text(null)",
+        "list-page cells fed a null feed column renders an EMPTY Memo cell for a LINK that carries none",
+        "list-page cells fed a null feed column renders an EMPTY Message cell for a BROADCAST that carries none",
+        "list-page cells fed a null feed column renders an EMPTY Method cell for an EXECUTE that names none",
+        "list-page cells fed a null feed column renders an EMPTY Response cell for an unresolved ATTEST",
+        "list-page cells fed a null feed column shows a valid verdict for an ATTEST the chain accepted",
+        "list-page cells fed a null feed column shows the chain verdict beside the attester result for a REJECTED ATTEST",
+        "list-page cells fed a null feed column still renders a BROADCAST message that IS present"
+      ],
       "09a5bd038de2012d": [
         "SPV Stage A: contract-state request validation @regression accepts an ordinary key and reaches the proof server",
         "SPV Stage A: contract-state request validation @regression forwards a percent-bearing key BYTE FOR BYTE, never decoding what Express already decoded",
@@ -2903,25 +2923,6 @@
         "Boundary: Relay SSRF Protection tests LOCALHOST in uppercase",
         "Boundary: Relay SSRF Protection tests localhost with port",
         "Boundary: Relay SSRF Protection tests octal IP 0177.0.0.1 (=127.0.0.1)"
-      ],
-      "0b4078b9c7064f8e": [
-        "ADDRESS list row whose action carries no preferences shows a dash, not a fabricated default, when the fields are absent",
-        "ADDRESS list row whose action carries no preferences still renders real v0 preferences",
-        "ADDRESS list row whose action carries no preferences treats an explicit zero as a real setting",
-        "REORG affected chain findings escapes a stored affected chain before rendering the item",
-        "REORG affected chain findings renders the entry number and reason for an invalid affected_chains item",
-        "REORG affected chain findings renders the parser reason instead of a dash for malformed affected_chains JSON",
-        "formatAmount fed an absent amount leaves real amounts alone, zero included",
-        "formatAmount fed an absent amount returns empty for null and undefined, not the word null",
-        "list-page cells fed a null feed column blanks a cell whose feed column is absent entirely",
-        "list-page cells fed a null feed column confirms the shipped jQuery stringifies .text(null)",
-        "list-page cells fed a null feed column renders an EMPTY Memo cell for a LINK that carries none",
-        "list-page cells fed a null feed column renders an EMPTY Message cell for a BROADCAST that carries none",
-        "list-page cells fed a null feed column renders an EMPTY Method cell for an EXECUTE that names none",
-        "list-page cells fed a null feed column renders an EMPTY Response cell for an unresolved ATTEST",
-        "list-page cells fed a null feed column shows a valid verdict for an ATTEST the chain accepted",
-        "list-page cells fed a null feed column shows the chain verdict beside the attester result for a REJECTED ATTEST",
-        "list-page cells fed a null feed column still renders a BROADCAST message that IS present"
       ],
       "0b5e38955e43ca9e": [
         "client: anchor chunk labels are 1-based on every surface the ANCHOR card keeps a dash when the row carries no chunk",
@@ -4383,6 +4384,11 @@
         "highlightSearchTerm keeps stored text intact term \"lt\" leaves textContent equal to the stored text",
         "highlightSearchTerm keeps stored text intact term \"quot\" leaves textContent equal to the stored text"
       ],
+      "27af7f30ad47e647": [
+        "web CI job executes the parsed wallet pin command and writes the pinned commit",
+        "web CI job prepares the pinned wallet and runs the web suite in order",
+        "web CI job runs after the reusable CI job on Ubuntu"
+      ],
       "286e4cb43d7190ca": [
         "hub-mirror-migrate oracle_prices.tick widen is a no-op once tick is already 250",
         "hub-mirror-migrate oracle_prices.tick widen logs a failed widen instead of keeping the mirror from starting",
@@ -4835,6 +4841,12 @@
         "static cache headers keeps a content-hashed URL for a year as immutable",
         "static cache headers treats an empty v as unversioned"
       ],
+      "360cde9bb9e92eae": [
+        "vendored jQuery markup handling keeps an image inside style text when option markup is appended or wrapped",
+        "vendored jQuery markup handling keeps an image inside style text when the markup opens with an option",
+        "vendored jQuery markup handling ships a jQuery build at or above 3.5.0",
+        "vendored jQuery markup handling still renders an option list into a select"
+      ],
       "365e6eb3af36f30f": [
         "plan guard allowlist: parsing reads keys and reasons, skipping comments and blank lines",
         "plan guard allowlist: parsing refuses a line without a reason, a short key and a repeated key",
@@ -5163,11 +5175,6 @@
         "@p2 @consistency Transaction-Send cross-reference regression send at action_index 9 shares tx_hash with its transaction",
         "@p2 @consistency Transaction-Send cross-reference regression transaction actions array includes all actions in that tx",
         "@p2 @icon Icon endpoint regression nonexistent icon redirects to default"
-      ],
-      "27af7f30ad47e647": [
-        "web CI job executes the parsed wallet pin command and writes the pinned commit",
-        "web CI job prepares the pinned wallet and runs the web suite in order",
-        "web CI job runs after the reusable CI job on Ubuntu"
       ],
       "3eae330fe921766d": [
         "data cache isolation keeps values for different keys separate",
@@ -6398,6 +6405,12 @@
         "oraclefeequote blockTime validation continues to allow an omitted blockTime",
         "oraclefeequote blockTime validation forwards canonical positive safe integers unchanged",
         "oraclefeequote blockTime validation rejects non-canonical or unsafe values before calling the indexer"
+      ],
+      "563659c61355c221": [
+        "vendored Moment string parsing lets Livestamp pass hostile attribute text without stalling the page",
+        "vendored Moment string parsing prints unix timestamps the way detail pages render them",
+        "vendored Moment string parsing rejects a long run of open parentheses in linear time",
+        "vendored Moment string parsing ships a Moment build at or above 2.29.4"
       ],
       "56b1210bf8d08dd8": [
         "protocol/constants exposes the fiat allow-list with USD present and no duplicates",
@@ -13540,8 +13553,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 583,
-        "titleCount": 8847,
+        "fileCount": 585,
+        "titleCount": 8856,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13689,7 +13702,7 @@
           "test/unit/content/lists/content_client_collectibles_gallery.test.js": "fe1d2bee2fe9022b",
           "test/unit/content/lists/content_client_governance_overview.test.js": "396cab381c3ef7ee",
           "test/unit/content/lists/content_client_multileg_render.test.js": "cb10f8b778ea70cd",
-          "test/unit/content/lists/content_client_null_cell_render.test.js": "0b4078b9c7064f8e",
+          "test/unit/content/lists/content_client_null_cell_render.test.js": "0832c4a50e1bde55",
           "test/unit/content/lists/content_client_null_link_guard.test.js": "39167009f1ed0842",
           "test/unit/content/lists/content_client_pending_broadcast_details.test.js": "48e0d82f117971a7",
           "test/unit/content/lists/content_client_price_list_row.test.js": "266000ecc0feeffe",
@@ -13740,6 +13753,8 @@
           "test/unit/content/pages/content_json_parse.test.js": "b3297f92d0dd7e3d",
           "test/unit/content/pages/xbridge_panels_render.test.js": "65d6c70d53e3106b",
           "test/unit/content/unconfirmed_count_format.test.js": "93966786e23d8601",
+          "test/unit/content/vendor_assets/vendored_jquery_markup.test.js": "360cde9bb9e92eae",
+          "test/unit/content/vendor_assets/vendored_moment_parse.test.js": "563659c61355c221",
           "test/unit/content/viewer/viewer_page.test.js": "3dce72f0beb58f94",
           "test/unit/contract/abi_core.test.js": "1e1976bad11c17b0",
           "test/unit/contract/contract_introspect.test.js": "f282649ca3eea3ee",

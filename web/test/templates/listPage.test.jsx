@@ -5,8 +5,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Send, Users } from 'lucide-react';
 
+import { DataTable } from '../../src/parts/DataTable.jsx';
+import { chainDescriptor } from '../../src/shell/SearchResults.jsx';
 import { ListPage, tableColumns } from '../../src/templates/ListPage.jsx';
 import { configs as historyConfigs } from '../../src/templates/lists/history.js';
+import { configs as validatorConfigs } from '../../src/templates/lists/validators.js';
 import {
     LIST_CONFIGS,
     listConfig,
@@ -68,6 +71,44 @@ describe('list registry', () => {
 });
 
 describe('ListPage', () => {
+    it('marks only the validators Block cell with the selected chain', async () => {
+        const descriptor = chainDescriptor('TBTC');
+        const client = {
+            read: vi.fn().mockResolvedValue({
+                data: [{
+                    block_index: '123',
+                    timestamp: '1795834344',
+                    source: 'tb1qvalidator',
+                    signing_pubkey: '02abc',
+                    version: '1',
+                    amount: '1000',
+                    hub_addr: 'hub1validator',
+                    hub_chains: 'BTC',
+                    hub_status: 'registered',
+                }],
+                total: 1,
+            }),
+        };
+        const pageConfig = validatorConfigs.find(({ path }) => path === 'validators');
+
+        render(
+            <ListPage
+                coin="TBTC"
+                network="testnet"
+                path="validators"
+                client={client}
+                pageConfig={pageConfig}
+            />,
+        );
+
+        await screen.findByRole('table');
+        const cells = screen.getAllByRole('cell');
+        expect(within(cells[0]).getByRole('img', { name: descriptor.displayName })).toBeTruthy();
+        cells.slice(1).forEach((cell) => {
+            expect(within(cell).queryByRole('img', { name: descriptor.displayName })).toBeNull();
+        });
+    });
+
     it('renders the shared ruled panel and pages with the rows preference', async () => {
         window.localStorage.setItem('xchain-explorer.pref.rows', '50');
         const fixture = schemaFixture('sends');
@@ -196,5 +237,99 @@ describe('ListPage', () => {
         expect(tokenLink.previousSibling.textContent).toBe('5 ');
         expect(within(details).getByRole('link', { name: destination }).getAttribute('href'))
             .toBe(`/TBTC/address/${destination}`);
+    });
+});
+
+describe('tableColumns chain marks', () => {
+    it('marks an explicitly linked Snapshot Block column before the Block label fallback', () => {
+        const descriptor = chainDescriptor('TBTC');
+        const columns = [
+            { label: 'Block', field: 'fallback_block' },
+            { label: 'Snapshot Block', field: 'snapshot_block', link: 'block' },
+        ];
+
+        render(
+            <DataTable
+                columns={tableColumns(columns, { markChain: true })}
+                rows={[{ fallback_block: '11', snapshot_block: '22' }]}
+                context={{ coin: 'TBTC' }}
+            />,
+        );
+
+        const cells = screen.getAllByRole('cell');
+        expect(within(cells[0]).queryByRole('img', { name: descriptor.displayName })).toBeNull();
+        expect(within(cells[1]).getByRole('img', { name: descriptor.displayName })).toBeTruthy();
+    });
+
+    it('falls back to the first column labelled Block', () => {
+        const descriptor = chainDescriptor('TBTC');
+        const columns = [
+            { label: 'Name', field: 'name' },
+            { label: 'Block', field: 'created_block' },
+            { label: 'Block', field: 'updated_block' },
+        ];
+
+        render(
+            <DataTable
+                columns={tableColumns(columns, { markChain: true })}
+                rows={[{ name: 'Entry', created_block: '55', updated_block: '66' }]}
+                context={{ coin: 'TBTC' }}
+            />,
+        );
+
+        const cells = screen.getAllByRole('cell');
+        expect(within(cells[0]).queryByRole('img')).toBeNull();
+        expect(within(cells[1]).getByRole('img', { name: descriptor.displayName })).toBeTruthy();
+        expect(within(cells[2]).queryByRole('img')).toBeNull();
+    });
+
+    it('marks no column when enabled without a block candidate', () => {
+        render(
+            <DataTable
+                columns={tableColumns([{
+                    label: 'Height', field: 'height', link: 'transaction',
+                }], { markChain: true })}
+                rows={[{ height: '77' }]}
+                context={{ coin: 'TBTC' }}
+            />,
+        );
+
+        expect(within(screen.getByRole('cell')).queryByRole('img')).toBeNull();
+    });
+
+    it('does not mark a chain when called with no options', () => {
+        render(
+            <DataTable
+                columns={tableColumns([{
+                    label: 'Block', field: 'block_index', link: 'block',
+                }])}
+                rows={[{ block_index: '33' }]}
+                context={{ coin: 'TBTC' }}
+            />,
+        );
+
+        expect(within(screen.getByRole('cell')).queryByRole('img')).toBeNull();
+    });
+
+    it('keeps a multi-chain row badge and links scoped to its own coin', () => {
+        const descriptor = chainDescriptor('TDOGE');
+        const columns = [
+            { label: 'Block', field: 'block_index', link: 'block' },
+            { label: 'Source', field: 'source', link: 'address' },
+        ];
+
+        render(
+            <DataTable
+                columns={tableColumns(columns, { multiChain: true })}
+                rows={[{ coin: 'TDOGE', block_index: '44', source: 'Dsource' }]}
+                context={{ coin: 'TBTC' }}
+            />,
+        );
+
+        expect(screen.getByRole('img', { name: descriptor.displayName })).toBeTruthy();
+        expect(screen.getByRole('link', { name: '44' }).getAttribute('href'))
+            .toBe('/TDOGE/block/44');
+        expect(screen.getByRole('link', { name: 'Dsource' }).getAttribute('href'))
+            .toBe('/TDOGE/address/Dsource');
     });
 });

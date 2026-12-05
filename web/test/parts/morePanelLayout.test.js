@@ -23,10 +23,12 @@ describe('More panel layout', () => {
     it('packs groups into columns without a row-aligned grid', async () => {
         const css = await readPartStyles('morePanel.module.css');
         const topLevelCss = css.slice(0, css.indexOf('@media (max-width: 720px)'));
+        const panelRule = topLevelCss.match(/^\.panel\s*\{([^}]*)\}/m)?.[1] ?? '';
         const groupsRule = topLevelCss.match(/^\.groups\s*\{([^}]*)\}/m)?.[1] ?? '';
         const groupRule = topLevelCss.match(/^\.group\s*\{([^}]*)\}/m)?.[1] ?? '';
 
-        expect(groupsRule).toMatch(/columns:\s*3 12rem/);
+        expect(panelRule).toMatch(/width:[^;]*var\(--more-columns, 3\) \* 14rem[^;]*42rem/);
+        expect(groupsRule).toMatch(/columns:\s*var\(--more-columns, 3\) 12rem/);
         expect(groupsRule).not.toMatch(/display:\s*grid/);
         expect(groupRule).toMatch(/break-inside:\s*avoid/);
     });

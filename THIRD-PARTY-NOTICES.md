@@ -28,11 +28,11 @@ npm dependencies are a separate matter and are summarized in [NOTICE.md](./NOTIC
 | `@fortawesome/fontawesome-free` (npm dependency, served at `/fontawesome`) | [Font Awesome Free](https://fontawesome.com/) | 6.4.0 | icons CC-BY-4.0, fonts SIL OFL 1.1, code MIT | Copyright (c) Fonticons, Inc. |
 | `js/highlight.min.js` | [highlight.js](https://highlightjs.org/) | 11.11.1 | BSD-3-Clause | (c) 2006-2024 Josh Goebel and other contributors |
 | `js/jquery.dataTables.js` | [DataTables](https://datatables.net/) | 1.13.4 | MIT | (c) 2008-2023 SpryMedia Ltd |
-| `js/jquery.min.js` | [jQuery](https://jquery.com/) | 1.10.2 | MIT | (c) 2005, 2013 jQuery Foundation, Inc. |
+| `js/jquery.min.js` | [jQuery](https://jquery.com/) | 3.8.0 | MIT | (c) OpenJS Foundation and other contributors |
 | `js/jquery.qrcode.min.js` | [jquery-qrcode](https://github.com/jeromeetienne/jquery-qrcode) and the bundled [QR Code Generator](https://kazuhikoarase.github.io/qrcode-generator/) | unversioned build | MIT (both) | Copyright (c) 2011 Jerome Etienne; Copyright (c) 2009 Kazuhiko Arase |
 | `js/livestamp.min.js` | [Livestamp.js](https://mattbradley.github.io/livestampjs/) | 1.1.2 | MIT | (c) 2012 Matt Bradley |
 | `js/math.min.js` | [math.js](https://mathjs.org/) | 14.7.0 | Apache-2.0 | Copyright (C) 2013-2025 Jos de Jong |
-| `js/moment.min.js` | [Moment.js](https://momentjs.com/) | 2.18.1 | MIT | Tim Wood, Iskren Chernev, Moment.js contributors |
+| `js/moment.min.js`, `js/moment.min.js.map` | [Moment.js](https://momentjs.com/) | 2.31.0 | MIT | Copyright (c) OpenJS Foundation and other contributors; authors Tim Wood, Iskren Chernev, Moment.js contributors |
 | `js/numeral.js` | [Numeral.js](http://adamwdraper.github.com/Numeral-js/) | 1.5.3 | MIT | Copyright (c) 2012 Adam Draper |
 | `js/swagger-initializer.js` | derived from [Swagger UI](https://swagger.io/tools/swagger-ui/) | 5.29.x | Apache-2.0 | Copyright 2020 SmartBear Software Inc. |
 | `js/swagger-ui-bundle.js` | [Swagger UI](https://swagger.io/tools/swagger-ui/) | 5.29.2 | Apache-2.0 | Copyright 2020 SmartBear Software Inc. |

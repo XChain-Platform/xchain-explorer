@@ -1,0 +1,9 @@
+/* Copyright © 2025-2026 Dankest, LLC */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.main {
+    width: 100%;
+    min-width: 0;
+    margin: 0 auto;
+    padding-block: var(--xc-space-2) var(--xc-space-4);
+}

@@ -44,7 +44,12 @@ describe('DetailPage hooks', () => {
         renderDetail(pageConfig, client);
 
         expect(await screen.findByText('Custom header: Custom value, TBTC, same client')).toBeTruthy();
-        expect(CustomHeader.mock.calls[0][0]).toEqual({ data: record, coin: 'TBTC', client });
+        expect(CustomHeader.mock.calls[0][0]).toEqual({
+            data: record,
+            coin: 'TBTC',
+            client,
+            onVerify: expect.any(Function),
+        });
         expect(screen.queryByRole('heading', { name: 'Fallback title' })).toBeNull();
     });
 

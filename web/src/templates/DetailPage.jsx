@@ -66,7 +66,7 @@ function tabColumns(tab) {
     return tab.view === true || hasTarget ? [...columns, viewCell()] : columns;
 }
 
-function DetailTabs({ query, pageConfig, params, client, record }) {
+function DetailTabs({ query, pageConfig, params, client, record, verify }) {
     const tabs = pageConfig.tabs ?? [];
     const [selected, setSelected] = useState(() => tabKey(tabs[0] ?? {}));
 
@@ -95,6 +95,9 @@ function DetailTabs({ query, pageConfig, params, client, record }) {
                 columns={tabColumns(tab)}
                 client={client}
                 record={record}
+                localRows={typeof tab.localRows === 'function'
+                    ? tab.localRows(record, verify)
+                    : null}
                 mapRows={tab.mapRows}
                 emptyTitle={tab.emptyTitle}
                 emptyBody={tab.emptyBody}
@@ -116,11 +119,13 @@ export function DetailPage({
     ), [coin, pageConfig, query]);
     const requestKey = JSON.stringify(params);
     const [revision, setRevision] = useState(0);
+    const [verify, setVerify] = useState(null);
     const [state, setState] = useState({ data: null, error: null, loading: Boolean(pageConfig) });
 
     useEffect(() => {
         if (!pageConfig || !params) return undefined;
         let active = true;
+        setVerify(null);
         setState({ data: null, error: null, loading: true });
         client.read(pageConfig.endpoint, params).then(
             (data) => {
@@ -152,6 +157,7 @@ export function DetailPage({
                                 data: state.data,
                                 coin,
                                 client,
+                                onVerify: setVerify,
                             })
                             : <DetailHeader model={model} />}
                         <DetailTabs
@@ -160,6 +166,7 @@ export function DetailPage({
                             params={params}
                             client={client}
                             record={state.data}
+                            verify={verify}
                         />
                     </>
                 ) : null}

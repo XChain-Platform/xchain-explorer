@@ -181,7 +181,9 @@ describe('XChainExplorer.processCheckpointVerifyRequest', function () {
         expect(res._body.quorum).to.equal(1);
         expect(res._body.valid_sigs).to.equal(1);
         expect(res._body.valid_signers).to.deep.equal([PK('a')]);
-        expect(res._body.verified).to.equal(true);
+        expect(res._body.quorum_verified).to.equal(true);
+        expect(res._body.verified).to.equal(false);
+        expect(res._body).to.include({ anchored: false, verification_status: 'unanchored' });
         expect(res._body.snapshot_available).to.equal(true);
         expect(res._body.validators).to.deep.equal([{ pubkey: PK('a'), weight: '5', source: 'src_a' }]);
     });
@@ -206,7 +208,9 @@ describe('XChainExplorer.processCheckpointVerifyRequest', function () {
                           'b2'.repeat(32), 'c3'.repeat(32), '7', '100',
                           STATE_ROOT, '1', BLOCK_MERKLE, '1'].join('|');
         expect(res._body.canonical).to.equal(expected);
-        expect(res._body.verified).to.equal(true);
+        expect(res._body.quorum_verified).to.equal(true);
+        expect(res._body.verified).to.equal(false);
+        expect(res._body).to.include({ anchored: false, verification_status: 'unanchored' });
     });
 
     it('SPV Phase 2: a null-root row keeps the rootless canonical even post-flag-day', async function () {
@@ -260,7 +264,9 @@ describe('XChainExplorer.processCheckpointVerifyRequest', function () {
         const res = mockRes();
         await explorer.processCheckpointVerifyRequest(req({ coin: 'BTC', blockIndex: '500' }), res);
         expect(res._body.commitment_missing).to.equal(false);
-        expect(res._body.verified).to.equal(true);
+        expect(res._body.quorum_verified).to.equal(true);
+        expect(res._body.verified).to.equal(false);
+        expect(res._body).to.include({ anchored: false, verification_status: 'unanchored' });
     });
 
     it('rejects below the majority floor: 1 valid sig of a 4-validator set (quorum 3)', async function () {
@@ -302,8 +308,10 @@ describe('XChainExplorer.processCheckpointVerifyRequest', function () {
         expect(res._body.quorum).to.equal(2);
         expect(res._body.valid_sigs).to.equal(2);              // b counted once, not dropped
         expect(res._body.valid_signers).to.deep.equal([PK('a'), PK('b')]);
-        expect(res._body.verified).to.equal(true);
-        expect(res._body).to.include({ validator_source: 'hub-mirror', anchored: false });
+        expect(res._body.quorum_verified).to.equal(true);
+        expect(res._body.verified).to.equal(false);
+        expect(res._body).to.include({ validator_source: 'hub-mirror', anchored: false,
+            verification_status: 'unanchored' });
     });
 
     it('reports snapshot_available=false (and unverified) when the oracle_publish set is not mirrored here', async function () {
@@ -352,7 +360,9 @@ describe('XChainExplorer.processCheckpointVerifyRequest', function () {
         const res = mockRes();
         await explorer.processCheckpointVerifyRequest(req({ coin: 'BTC', blockIndex: '500' }), res);
         expect(res._body.is_weighted).to.equal(true);
-        expect(res._body.verified).to.equal(true);
+        expect(res._body.quorum_verified).to.equal(true);
+        expect(res._body.verified).to.equal(false);
+        expect(res._body).to.include({ anchored: false, verification_status: 'unanchored' });
         expect(thresholdStub.calledOnce).to.equal(true);
     });
 

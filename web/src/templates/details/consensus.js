@@ -56,27 +56,47 @@ function routeCoin() {
     }
 }
 
+function checkpointVerifyNotice(response) {
+    if (response?.verified && response?.anchored === true
+        && response?.verification_status === 'verified') {
+        return { alertClass: 'alert alert-success', message: 'Signatures meet quorum.' };
+    }
+    if (response?.quorum_verified && response?.verification_status === 'unanchored') {
+        // Keeps the pill short: it does not wrap, so the explanation goes in the tooltip.
+        return {
+            alertClass: 'alert alert-warning',
+            message: 'Quorum met, not anchored',
+            detail: 'Unanchored. Signatures meet quorum against the hub-mirrored validator set, but neither that set nor the checkpoint is independently anchored here.',
+        };
+    }
+    return {
+        alertClass: 'alert alert-warning',
+        message: 'Signatures did not meet quorum.',
+    };
+}
+
 export function CheckpointVerifyButton({
     blockIndex,
     client = apiClient,
     coin = routeCoin(),
 }) {
-    const [message, setMessage] = useState('');
+    const [notice, setNotice] = useState(null);
     const [loading, setLoading] = useState(false);
 
     async function verify() {
         setLoading(true);
-        setMessage('');
+        setNotice(null);
         try {
             const response = await client.read('checkpointVerify', {
                 COIN: coin,
                 BLOCK_INDEX: blockIndex,
             });
-            setMessage(response?.verified
-                ? 'Signatures meet quorum.'
-                : 'Signatures did not meet quorum.');
+            setNotice(checkpointVerifyNotice(response));
         } catch (error) {
-            setMessage(error?.body?.error ?? error?.message ?? 'Verification failed.');
+            setNotice({
+                alertClass: 'alert alert-warning',
+                message: error?.body?.error ?? error?.message ?? 'Verification failed.',
+            });
         } finally {
             setLoading(false);
         }
@@ -94,7 +114,11 @@ export function CheckpointVerifyButton({
             },
             loading ? 'Verifying...' : 'Verify Signatures',
         ),
-        message ? createElement('output', { role: 'status' }, message) : null,
+        notice ? createElement('output', {
+            className: notice.alertClass,
+            role: 'status',
+            title: notice.detail,
+        }, notice.message) : null,
     );
 }
 

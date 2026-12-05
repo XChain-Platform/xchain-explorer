@@ -524,7 +524,8 @@ const SPECIAL = [
           query: [{ name: 'limit', required: false,
                     schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
                     description: 'Rows to return; clamped server-side to 1..100' }] }],
-    ['/{COIN}/api/checkpoint/{BLOCK_INDEX}/verify', 'Checkpoints', 'Verify a checkpoint: 2f+1 signatures, canonical string, validator set'],
+    ['/{COIN}/api/checkpoint/{BLOCK_INDEX}/verify', 'Checkpoints', 'Check checkpoint signatures, anchoring status, canonical string, and validator set',
+        'The checkpoint and validator set are read from the hub mirror. `quorum_verified` reports whether the served signatures meet quorum over the served set. `verified` is true only when both the checkpoint commitment and validator root are independently anchored; otherwise `verification_status` is `unanchored` or `unverified`. Keep using the returned checkpoint, canonical string, and validator set for explicit local verification, but never treat an unanchored answer as a trust root.'],
     // from/to are `required` because the handler 400s (INVALID_RANGE) without them, so a
     // client generated off the inherited page/limit/sortorder set could not call it.
     ['/{COIN}/api/checkpoints/range', 'Checkpoints', 'Quorum-signed checkpoints in a [from,to] block range (SPV forward-following)',

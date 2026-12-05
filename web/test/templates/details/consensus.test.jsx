@@ -223,7 +223,12 @@ describe('consensus detail configs', () => {
 
     it('keeps checkpoint verification on demand', async () => {
         const client = {
-            read: vi.fn().mockResolvedValue({ verified: true }),
+            read: vi.fn().mockResolvedValue({
+                anchored: true,
+                quorum_verified: true,
+                verification_status: 'verified',
+                verified: true,
+            }),
         };
         render(
             <CheckpointVerifyButton
@@ -235,11 +240,47 @@ describe('consensus detail configs', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Verify Signatures' }));
 
-        expect((await screen.findByRole('status')).textContent)
-            .toBe('Signatures meet quorum.');
+        const status = await screen.findByRole('status');
+        expect(status.textContent).toBe('Signatures meet quorum.');
+        expect(status.className).toContain('alert-success');
+        expect(status.getAttribute('title')).toBeNull();
         expect(client.read).toHaveBeenCalledWith('checkpointVerify', {
             COIN: 'TBTC',
             BLOCK_INDEX: '2003',
         });
+    });
+
+    it('warns when signatures meet quorum without independent anchors', async () => {
+        const client = { read: vi.fn().mockResolvedValue({
+            anchored: false,
+            quorum_verified: true,
+            verification_status: 'unanchored',
+            verified: false,
+        }) };
+        render(<CheckpointVerifyButton blockIndex="2003" client={client} coin="TBTC" />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Verify Signatures' }));
+
+        const status = await screen.findByRole('status');
+        expect(status.textContent).toBe('Quorum met, not anchored');
+        expect(status.getAttribute('title')).toBe('Unanchored. Signatures meet quorum against the hub-mirrored validator set, but neither that set nor the checkpoint is independently anchored here.');
+        expect(status.className).toContain('alert-warning');
+    });
+
+    it('reports a failed checkpoint quorum', async () => {
+        const client = { read: vi.fn().mockResolvedValue({
+            anchored: false,
+            quorum_verified: false,
+            verification_status: 'unverified',
+            verified: false,
+        }) };
+        render(<CheckpointVerifyButton blockIndex="2003" client={client} coin="TBTC" />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Verify Signatures' }));
+
+        const status = await screen.findByRole('status');
+        expect(status.textContent).toBe('Signatures did not meet quorum.');
+        expect(status.className).toContain('alert-warning');
+        expect(status.getAttribute('title')).toBeNull();
     });
 });

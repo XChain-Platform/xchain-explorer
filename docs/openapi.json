@@ -16841,7 +16841,7 @@
         "tags": [
           "Checkpoints"
         ],
-        "summary": "Verify a checkpoint: 2f+1 signatures, canonical string, validator set",
+        "summary": "Check checkpoint signatures, anchoring status, canonical string, and validator set",
         "parameters": [
           {
             "$ref": "#/components/parameters/coin"
@@ -16884,7 +16884,8 @@
           "503": {
             "$ref": "#/components/responses/CoinUnavailable"
           }
-        }
+        },
+        "description": "The checkpoint and validator set are read from the hub mirror. `quorum_verified` reports whether the served signatures meet quorum over the served set. `verified` is true only when both the checkpoint commitment and validator root are independently anchored; otherwise `verification_status` is `unanchored` or `unverified`. Keep using the returned checkpoint, canonical string, and validator set for explicit local verification, but never treat an unanchored answer as a trust root."
       },
       "x-registered": "express"
     },

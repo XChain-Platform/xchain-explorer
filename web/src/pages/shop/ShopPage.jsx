@@ -76,7 +76,7 @@ function decimalLessThan(left, right) {
 function cheapestPrice(machines, code) {
     let cheapest = null;
     for (const machine of machines) {
-        if (paymentCode(machine) !== code || hasFiatPrice(machine)) continue;
+        if (paymentCode(machine) !== code) continue;
         const price = String(machine.get_amount ?? '');
         if (price && (cheapest === null || decimalLessThan(price, cheapest))) cheapest = price;
     }

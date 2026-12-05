@@ -82,6 +82,25 @@ describe('ShopPage', () => {
         expect(client.read).toHaveBeenCalledTimes(1);
     });
 
+    it('defaults to the cheapest open price when that machine is fiat-priced', async () => {
+        const client = stubClient([
+            machine(),
+            machine({
+                action_index: 3032,
+                get_amount: '0.00001',
+                fiat_amount: '1.25',
+                fiat_code: 'USD',
+                give_tick: '*TW1ZZLERS*',
+            }),
+        ]);
+        render(<ShopPage coin={COIN} id={ADDRESS} client={client} />);
+
+        const input = await screen.findByRole('textbox', { name: 'Amount to send' });
+        expect(input.value).toBe('0.00001');
+        expect(screen.getByText('priced in USD, charged at the oracle rate')).toBeTruthy();
+        expect(client.read).toHaveBeenCalledTimes(1);
+    });
+
     it('shows an address link when there are no open machines', async () => {
         const client = stubClient([
             machine({ state: { status: 'closed', give_remaining: '0' } }),

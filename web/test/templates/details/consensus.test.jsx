@@ -71,7 +71,7 @@ const cases = [
             snapshot_block: 1999,
             state_root: 'state-root-2003',
         },
-        heading: 'Checkpoint at Block 2,003',
+        heading: "XChain's validators agreed on the state of XChain at Bitcoin block 2003",
         headerValue: 'state-root-2003',
         row: {
             block_index: 2003,
@@ -107,6 +107,20 @@ const cases = [
     },
 ];
 
+const checkpointVerification = {
+    anchored: false,
+    final: true,
+    quorum: 2,
+    valid_sigs: 3,
+    valid_signers: ['checkpoint-key-1', 'checkpoint-key-2', 'checkpoint-key-3'],
+    validators: [
+        { pubkey: 'checkpoint-key-1', source: 'validator-1', weight: 1 },
+        { pubkey: 'checkpoint-key-2', source: 'validator-2', weight: 1 },
+        { pubkey: 'checkpoint-key-3', source: 'validator-3', weight: 1 },
+    ],
+    verified: true,
+};
+
 describe('consensus detail configs', () => {
     it('loads every config through the production detail registry', () => {
         for (const config of configs) {
@@ -140,7 +154,9 @@ describe('consensus detail configs', () => {
         const list = { checkpoints: [testCase.row], count: 1 };
         const client = {
             read: vi.fn((endpoint) => Promise.resolve(
-                endpoint === pageConfig.endpoint ? detail : list
+                endpoint === pageConfig.endpoint
+                    ? detail
+                    : endpoint === 'checkpointVerify' ? checkpointVerification : list
             )),
         };
 
@@ -155,20 +171,35 @@ describe('consensus detail configs', () => {
         );
 
         expect(await screen.findByRole('heading', { name: testCase.heading })).toBeTruthy();
-        expect(screen.getAllByText(testCase.headerValue).length).toBeGreaterThan(0);
+        if (testCase.type === 'checkpoint') {
+            expect(await screen.findByText('Verified')).toBeTruthy();
+            expect(screen.getByText((content) => content.includes(
+                "XChain's validators agreed on the state of XChain at Bitcoin block"
+            ))).toBeTruthy();
+            expect(screen.getByText('3 of 3 validators signed')).toBeTruthy();
+            expect(screen.getByText('2 needed')).toBeTruthy();
+        } else {
+            expect(screen.getAllByText(testCase.headerValue).length).toBeGreaterThan(0);
+        }
         expect(client.read).toHaveBeenCalledWith(
             pageConfig.endpoint,
             { COIN: 'TBTC', QUERY: 'detail-key' },
         );
         if (testCase.type === 'checkpoint') {
-            const table = await screen.findByRole('table');
-            expect(within(table).getByText(testCase.rowValue)).toBeTruthy();
+            fireEvent.click(screen.getByRole('tab', { name: 'Nearby checkpoints' }));
+            let table = await screen.findByRole('table');
+            expect(within(table).getByRole('link', { name: '2,003' })).toBeTruthy();
             expect(within(table).getAllByRole('row')).toHaveLength(2);
             expect(client.read).toHaveBeenCalledWith(
                 'checkpointsRange',
                 { COIN: 'TBTC' },
                 { query: { from: 1978, to: 2028 } },
             );
+
+            fireEvent.click(screen.getByRole('tab', { name: 'Fingerprints' }));
+            table = screen.getByRole('table');
+            expect(within(table).getByTitle('state-root-2003')).toBeTruthy();
+            expect(within(table).getByRole('button', { name: 'Copy Whole state' })).toBeTruthy();
         } else {
             expect(screen.queryByRole('tablist')).toBeNull();
             expect(client.read).toHaveBeenCalledTimes(1);
@@ -215,7 +246,7 @@ describe('consensus detail configs', () => {
         );
 
         expect(await screen.findByRole('heading', {
-            name: 'Checkpoint at Block 164,616',
+            name: "XChain's validators agreed on the state of XChain at Bitcoin block 164616",
         })).toBeTruthy();
         expect(screen.getByText('2026-12-03 12:59 UTC')).toBeTruthy();
         const table = await screen.findByRole('table');

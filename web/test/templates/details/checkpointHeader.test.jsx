@@ -5,12 +5,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import partStyles from '../../../src/parts/parts.module.css';
-import {
-    fingerprintsTab,
-    signaturesTab,
-} from '../../../src/pages/checkpoint/checkpointTabs.jsx';
 import { DetailPage } from '../../../src/templates/DetailPage.jsx';
 import { CheckpointHeader } from '../../../src/templates/details/CheckpointHeader.jsx';
+import { configs } from '../../../src/templates/details/consensus.js';
 
 afterEach(cleanup);
 
@@ -189,17 +186,13 @@ describe('checkpoint page through DetailPage', () => {
             read: vi.fn((endpoint) => {
                 if (endpoint === 'checkpoint') return Promise.resolve(record);
                 if (endpoint === 'checkpointVerify') return Promise.resolve(verification);
+                if (endpoint === 'checkpointsRange') {
+                    return Promise.resolve({ checkpoints: [record], count: 1 });
+                }
                 return Promise.reject(new Error(`Unexpected endpoint: ${endpoint}`));
             }),
         };
-        const pageConfig = {
-            type: 'checkpoint',
-            endpoint: 'checkpoint',
-            params: query => ({ BLOCK_INDEX: query }),
-            header: () => ({}),
-            headerComponent: CheckpointHeader,
-            tabs: [signaturesTab, fingerprintsTab],
-        };
+        const pageConfig = configs.find(({ type }) => type === 'checkpoint');
         const writeText = vi.fn();
         vi.stubGlobal('navigator', { clipboard: { writeText } });
 
@@ -216,6 +209,11 @@ describe('checkpoint page through DetailPage', () => {
         expect(screen.getByText('4 of 5 validators signed')).toBeTruthy();
         expect(screen.getByText('3 needed')).toBeTruthy();
         expect(screen.getByText('Not yet')).toBeTruthy();
+        expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
+            'Signatures',
+            'Nearby checkpoints',
+            'Fingerprints',
+        ]);
 
         let table = await screen.findByRole('table');
         expect(within(table).getAllByRole('row').slice(1)).toHaveLength(5);

@@ -1,0 +1,97 @@
+// Copyright © 2025-2026 Dankest, LLC
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { ShopPage } from '../../src/pages/shop/ShopPage.jsx';
+
+const COIN = 'TDOGE';
+const ADDRESS = 'nWuW1nUtDapajC99Vq99UHAAgXV35x3AS8';
+
+function machine(overrides = {}) {
+    return {
+        action_index: 3018,
+        get_amount: '0.0000193',
+        give_amount: '1',
+        give_escrow: '100',
+        state: { status: 'open', give_remaining: '100' },
+        give_ownership: 0,
+        get_coin: COIN,
+        get_address: ADDRESS,
+        get_tick: null,
+        give_tick: 'SN1CKERS',
+        fiat_amount: null,
+        ...overrides,
+    };
+}
+
+function machines() {
+    return [
+        machine(),
+        machine({
+            action_index: 3032,
+            get_amount: '0.00001929',
+            give_tick: '*TW1ZZLERS*',
+            give_escrow: '29',
+            state: { status: 'open', give_remaining: '29' },
+        }),
+    ];
+}
+
+function stubClient(rows = machines()) {
+    return {
+        read: vi.fn().mockResolvedValue({ data: rows, total: rows.length }),
+    };
+}
+
+afterEach(cleanup);
+
+describe('ShopPage', () => {
+    it('loads the shelf once and renders the default calculator and receipt', async () => {
+        const client = stubClient();
+        render(<ShopPage coin={COIN} id={ADDRESS} client={client} />);
+
+        expect(await screen.findByText('VENDING MACHINES AT THIS ADDRESS')).toBeTruthy();
+        expect(screen.getByText(/2 machines open/)).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'Address QR code' })).toBeTruthy();
+        expect(screen.getByRole('textbox', { name: 'Amount to send' }).value)
+            .toBe('0.00001929');
+        expect(screen.getByText('1 *TW1ZZLERS*', { selector: 'span' })).toBeTruthy();
+
+        const receipt = screen.getByRole('complementary');
+        expect(within(receipt).getByText('RECEIPT PREVIEW')).toBeTruthy();
+        expect(within(receipt).getByText('+1')).toBeTruthy();
+        expect(within(receipt).getByText('1 of 2 machines trigger.')).toBeTruthy();
+        expect(client.read.mock.calls).toEqual([[
+            'addressDispensers',
+            { COIN, QUERY: ADDRESS },
+            { query: { limit: 500 } },
+        ]]);
+    });
+
+    it('re-plans two SN1CKERS without making another read', async () => {
+        const client = stubClient();
+        render(<ShopPage coin={COIN} address={ADDRESS} client={client} />);
+
+        const input = await screen.findByRole('textbox', { name: 'Amount to send' });
+        fireEvent.change(input, { target: { value: '0.0000386' } });
+
+        expect(screen.getByText('2 SN1CKERS', { selector: 'span' })).toBeTruthy();
+        expect(within(screen.getByRole('complementary')).getByText('+2')).toBeTruthy();
+        expect(client.read).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows an address link when there are no open machines', async () => {
+        const client = stubClient([
+            machine({ state: { status: 'closed', give_remaining: '0' } }),
+        ]);
+        render(<ShopPage coin={COIN} id={ADDRESS} client={client} />);
+
+        expect(await screen.findByRole('heading', { name: 'No open vending machines' }))
+            .toBeTruthy();
+        const link = screen.getByRole('link', { name: 'View address details →' });
+        expect(link.getAttribute('href')).toBe(`/${COIN}/address/${ADDRESS}`);
+        await waitFor(() => expect(client.read).toHaveBeenCalledTimes(1));
+    });
+});

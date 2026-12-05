@@ -1,0 +1,334 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+.page {
+    display: grid;
+    min-width: 0;
+    margin: 0 auto;
+    padding-block: var(--xc-space-2) var(--xc-space-4);
+    gap: var(--xc-space-3);
+}
+
+.headerCard,
+.calculator,
+.machineCard,
+.receipt,
+.emptyState {
+    border: 1px solid var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-radius-lg);
+    background: var(--xc-surface);
+}
+
+.headerCard {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) auto;
+    align-items: center;
+    padding: var(--xc-space-4);
+    gap: var(--xc-space-4);
+}
+
+.qr {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.qrBackground {
+    fill: var(--xc-surface);
+}
+
+.qr path {
+    fill: currentColor;
+}
+
+.headerCopy {
+    min-width: 0;
+}
+
+.eyebrow,
+.calculatorLabel,
+.receipt h2 {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.headerCopy h1 {
+    margin: var(--xc-space-1) 0;
+    overflow-wrap: anywhere;
+    font-size: var(--xc-text-xl);
+}
+
+.headerCopy p,
+.receipt p,
+.emptyState p {
+    margin: 0;
+    color: var(--xc-text-muted);
+}
+
+.addressLink {
+    white-space: nowrap;
+}
+
+.calculator {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    padding: var(--xc-space-3) var(--xc-space-4);
+    gap: var(--xc-space-3);
+}
+
+.paymentInput {
+    display: flex;
+    min-width: 17rem;
+    overflow: hidden;
+    border: 1px solid var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-bg-muted);
+}
+
+.paymentInput input,
+.paymentInput select {
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+}
+
+.paymentInput input {
+    width: 100%;
+    padding: var(--xc-space-2) var(--xc-space-3);
+}
+
+.paymentInput select {
+    width: auto;
+    padding: var(--xc-space-2);
+}
+
+.paymentInput input:focus,
+.paymentInput select:focus {
+    outline: 2px solid var(--xc-brand-blue);
+    outline-offset: -2px;
+}
+
+.chips {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: var(--xc-space-2);
+}
+
+.resultChip {
+    padding: var(--xc-space-1) var(--xc-space-2);
+    border-radius: var(--xc-radius-pill);
+    background: var(--xc-success-bg);
+    color: var(--xc-success);
+    font-weight: 700;
+}
+
+.noResult {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+.shelf {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 3fr) minmax(15rem, 1fr);
+    align-items: start;
+    gap: var(--xc-space-3);
+}
+
+.machineGrid {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--xc-space-3);
+}
+
+.machineCard {
+    display: grid;
+    min-width: 0;
+    padding: var(--xc-space-3);
+    gap: var(--xc-space-2);
+    transition: opacity 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.machineCard.selected {
+    border-color: var(--xc-success);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--xc-success) 35%, transparent);
+}
+
+.machineCard.dimmed {
+    opacity: 0.52;
+}
+
+.machineIdentity {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--xc-space-3);
+}
+
+.tokenArt {
+    width: 56px;
+    height: 56px;
+    flex: 0 0 56px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.machineCopy {
+    display: grid;
+    min-width: 0;
+    gap: var(--xc-space-1);
+}
+
+.machineCopy > a {
+    overflow: hidden;
+    font-size: var(--xc-text-lg);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.machineCopy span,
+.priceLine span {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+.priceLine,
+.receiptTotal,
+.changeLine,
+.receiptLine {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--xc-space-2);
+}
+
+.priceLine strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--xc-text-lg);
+}
+
+.oraclePrice {
+    margin: 0;
+    color: var(--xc-warning-text);
+    font-size: var(--xc-text-xs);
+}
+
+.stockTrack {
+    height: 5px;
+    overflow: hidden;
+    border-radius: var(--xc-radius-pill);
+    background: var(--xc-bg-muted);
+}
+
+.stockTrack span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--xc-success);
+}
+
+.receipt {
+    display: grid;
+    padding: var(--xc-space-4);
+    gap: var(--xc-space-3);
+}
+
+.receipt h2 {
+    margin: 0;
+}
+
+.receiptLines {
+    display: grid;
+    gap: var(--xc-space-2);
+}
+
+.receiptLine {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+}
+
+.receiptIcon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.changeLine {
+    padding-top: var(--xc-space-2);
+    border-top: 1px solid var(--xc-border);
+}
+
+.emptyState {
+    padding: var(--xc-space-6) var(--xc-space-4);
+    text-align: center;
+}
+
+.emptyState h1 {
+    margin: 0 0 var(--xc-space-2);
+}
+
+.emptyState a {
+    display: inline-block;
+    margin-top: var(--xc-space-3);
+}
+
+@media (max-width: 1100px) {
+    .machineGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .page {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+        padding-block: var(--xc-space-2);
+    }
+
+    .headerCard,
+    .calculator,
+    .shelf,
+    .machineGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .headerCard {
+        justify-items: start;
+        padding: var(--xc-space-3);
+        gap: var(--xc-space-3);
+    }
+
+    .calculator {
+        display: grid;
+        align-items: stretch;
+        padding: var(--xc-space-3);
+    }
+
+    .paymentInput {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .addressLink {
+        white-space: normal;
+    }
+
+    .machineCard,
+    .receipt {
+        max-width: 100%;
+    }
+}

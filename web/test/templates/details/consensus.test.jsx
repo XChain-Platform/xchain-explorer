@@ -123,15 +123,21 @@ describe('consensus detail configs', () => {
         ]);
         expect(configs.map((config) => config.params('detail-key')))
             .toEqual(configs.map(() => ({ QUERY: 'detail-key' })));
+        expect(configs.map(({ type, tabs }) => ({
+            type,
+            tabs: tabs.map(({ endpoint }) => endpoint),
+        }))).toEqual([
+            { type: 'anchor', tabs: [] },
+            { type: 'attestation', tabs: [] },
+            { type: 'checkpoint', tabs: ['checkpointsRange'] },
+            { type: 'validator', tabs: [] },
+        ]);
     });
 
-    it.each(cases)('renders the $type header and one tab row', async (testCase) => {
+    it.each(cases)('renders the $type header and only filtered tab rows', async (testCase) => {
         const pageConfig = configs.find(({ type }) => type === testCase.type);
         const detail = schemaFixture(pageConfig.endpoint, testCase.detail);
-        const list = schemaFixture(pageConfig.tabs[0].endpoint, {
-            data: [testCase.row],
-            total: 1,
-        });
+        const list = { checkpoints: [testCase.row], count: 1 };
         const client = {
             read: vi.fn((endpoint) => Promise.resolve(
                 endpoint === pageConfig.endpoint ? detail : list
@@ -150,24 +156,23 @@ describe('consensus detail configs', () => {
 
         expect(await screen.findByRole('heading', { name: testCase.heading })).toBeTruthy();
         expect(screen.getAllByText(testCase.headerValue).length).toBeGreaterThan(0);
-        const table = await screen.findByRole('table');
-        expect(within(table).getByText(testCase.rowValue)).toBeTruthy();
-        expect(within(table).getAllByRole('row')).toHaveLength(2);
-        if (testCase.viewAction) {
-            expect(within(table).getByRole('columnheader', { name: 'View' })).toBeTruthy();
-            expect(within(table).getByRole('link', {
-                name: `View action ${testCase.viewAction}`,
-            }).getAttribute('href')).toBe(`/TBTC/action/${testCase.viewAction}`);
-        }
         expect(client.read).toHaveBeenCalledWith(
             pageConfig.endpoint,
             { COIN: 'TBTC', QUERY: 'detail-key' },
         );
-        expect(client.read).toHaveBeenCalledWith(
-            pageConfig.tabs[0].endpoint,
-            { COIN: 'TBTC', QUERY: 'detail-key' },
-            { query: { limit: 10 } },
-        );
+        if (testCase.type === 'checkpoint') {
+            const table = await screen.findByRole('table');
+            expect(within(table).getByText(testCase.rowValue)).toBeTruthy();
+            expect(within(table).getAllByRole('row')).toHaveLength(2);
+            expect(client.read).toHaveBeenCalledWith(
+                'checkpointsRange',
+                { COIN: 'TBTC' },
+                { query: { from: 1978, to: 2028 } },
+            );
+        } else {
+            expect(screen.queryByRole('tablist')).toBeNull();
+            expect(client.read).toHaveBeenCalledTimes(1);
+        }
     });
 
     it('renders ISO checkpoint creation times in the header and table', async () => {
@@ -182,8 +187,8 @@ describe('consensus detail configs', () => {
             snapshot_block: 164600,
             state_root: 'state-root-164616',
         });
-        const list = schemaFixture('checkpoints', {
-            data: [{
+        const list = {
+            checkpoints: [{
                 block_index: 164616,
                 checkpoint_seq: 82,
                 created_at: createdAt,
@@ -191,8 +196,8 @@ describe('consensus detail configs', () => {
                 snapshot_block: 164600,
                 state_root: 'state-root-164616',
             }],
-            total: 1,
-        });
+            count: 1,
+        };
         const client = {
             read: vi.fn((endpoint) => Promise.resolve(
                 endpoint === 'checkpoint' ? detail : list

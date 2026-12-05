@@ -20,18 +20,23 @@ import { PagingBar } from './PagingBar.jsx';
 import { countFromResponse, rowsFromResponse } from './useTabCounts.js';
 import styles from './listTab.module.css';
 
-function tabParams(tab, params) {
-    return typeof tab.params === 'function' ? tab.params(params) : { ...params, ...tab.params };
+function tabParams(tab, params, record) {
+    return typeof tab.params === 'function'
+        ? tab.params(params, record)
+        : { ...params, ...tab.params };
 }
 
-function pageResponse(response, knownCount) {
+function pageResponse(response, knownCount, mapResponse) {
     const meta = Array.isArray(response) || !response || typeof response !== 'object'
         ? {}
         : Object.fromEntries(Object.entries(response).filter(([key]) => key !== 'data'));
+    const mapped = typeof mapResponse === 'function'
+        ? mapResponse(response)
+        : { rows: rowsFromResponse(response), total: countFromResponse(response) };
     return {
         meta,
-        rows: rowsFromResponse(response),
-        total: knownCount ?? countFromResponse(response),
+        rows: mapped?.rows ?? [],
+        total: knownCount ?? mapped?.total,
     };
 }
 
@@ -41,6 +46,8 @@ export function ListTab({
     params = {},
     count = null,
     response = null,
+    record = null,
+    localRows = null,
     columns,
     client = apiClient,
     mapRows = (rows) => rows,
@@ -51,22 +58,25 @@ export function ListTab({
     legacyBase = '',
 }) {
     const endpoint = tab.endpoint;
-    const unpaged = tab.unpaged === true;
-    const requestParams = tabParams(tab, params);
+    const hasLocalRows = Array.isArray(localRows);
+    const unpaged = tab.unpaged === true || hasLocalRows;
+    const requestParams = tabParams(tab, params, record);
     const requestKey = JSON.stringify(requestParams);
-    const skipRead = count === 0;
+    const skipRead = count === 0 || hasLocalRows;
     const [page, setPage] = useState(1);
-    const [result, setResult] = useState(() => (response ? pageResponse(response, count) : null));
+    const [result, setResult] = useState(() => (
+        !hasLocalRows && response ? pageResponse(response, count, tab.mapResponse) : null
+    ));
     const [error, setError] = useState(null);
-    const [loading, setLoading] = useState(response === null && count !== 0);
+    const [loading, setLoading] = useState(response === null && !skipRead);
     const panelTop = useRef(null);
 
     useEffect(() => {
         setPage(1);
-        setResult(response ? pageResponse(response, count) : null);
+        setResult(!hasLocalRows && response ? pageResponse(response, count, tab.mapResponse) : null);
         setError(null);
         setLoading(response === null && !skipRead);
-    }, [endpoint, requestKey, response, skipRead]);
+    }, [endpoint, hasLocalRows, requestKey, response, skipRead, tab.mapResponse]);
 
     useEffect(() => {
         if (response || skipRead || !endpoint) return undefined;
@@ -75,7 +85,7 @@ export function ListTab({
         setLoading(true);
         client.read(endpoint, requestParams, options).then((body) => {
             if (active) {
-                setResult(pageResponse(body, count));
+                setResult(pageResponse(body, count, tab.mapResponse));
                 setLoading(false);
             }
         }).catch((reason) => {
@@ -85,11 +95,14 @@ export function ListTab({
             }
         });
         return () => { active = false; };
-    }, [client, endpoint, page, requestKey, response, skipRead, unpaged]);
+    }, [client, endpoint, page, requestKey, response, skipRead, tab.mapResponse, unpaged]);
 
-    const knownTotal = count ?? result?.total;
+    const displayedResult = hasLocalRows
+        ? { meta: {}, rows: localRows, total: localRows.length }
+        : result;
+    const knownTotal = hasLocalRows ? localRows.length : count ?? displayedResult?.total;
     const total = knownTotal ?? 0;
-    const rows = mapRows(result?.rows ?? []);
+    const rows = mapRows(displayedResult?.rows ?? []);
     const pager = pagerState(total, page);
     const tableColumns = columns ?? tab.columns ?? columnsFor(subject, tab.key) ?? [];
     const label = tab.label ?? 'Records';
@@ -102,14 +115,14 @@ export function ListTab({
         <Panel id={id} labelledBy={labelledBy} className={styles.listPanel}>
             <span ref={panelTop} className={styles.panelTop} aria-hidden="true" />
             {error ? <p role="alert">This list could not be loaded.</p> : null}
-            {loading && !result ? <p role="status">Loading {label.toLowerCase()}...</p> : null}
+            {loading && !displayedResult ? <p role="status">Loading {label.toLowerCase()}...</p> : null}
             {!loading && !error && knownTotal === 0 ? (
                 <EmptyState
                     title={emptyTitle ?? `No ${label.toLowerCase()}`}
                     body={emptyBody}
                 />
             ) : null}
-            {!error && total > 0 && result ? (
+            {!error && total > 0 && displayedResult ? (
                 <>
                     <PagingBar
                         state={unpaged ? null : pager}
@@ -127,7 +140,7 @@ export function ListTab({
                                 coin: requestParams.COIN,
                                 legacyBase,
                                 list: tab.key,
-                                meta: result.meta,
+                                meta: displayedResult.meta,
                             }}
                         />
                     </div>

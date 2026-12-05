@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '../../../src/api/client.js';
+import partStyles from '../../../src/parts/parts.module.css';
 import { DetailPage } from '../../../src/templates/DetailPage.jsx';
 import { configs } from '../../../src/templates/details/contract.js';
 import { schemaFixture } from '../../helpers/schemaFixture.js';
@@ -151,6 +152,66 @@ describe('contract detail config', () => {
                 { query: { limit: 10 } },
             );
         }
+    });
+
+    it('renders the contract 563 header values', async () => {
+        const pageConfig = configs[0];
+        const deployer = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
+        const codeHash = '0123456789abcdef'.repeat(4);
+        const contract = schemaFixture(pageConfig.endpoint, {
+            action_index: '563',
+            source: deployer,
+            code_hash: codeHash,
+            status: 'valid',
+        });
+        const client = {
+            read: vi.fn((endpoint) => Promise.resolve(
+                endpoint === pageConfig.endpoint ? contract : { total: 0, data: [] }
+            )),
+        };
+
+        render(
+            <DetailPage
+                coin="TBTC"
+                type="contract"
+                query="563"
+                client={client}
+                pageConfig={pageConfig}
+            />,
+        );
+
+        const status = await screen.findByText('Valid');
+        expect(status.classList).toContain(partStyles.success);
+        const deployerLink = screen.getByRole('link', { name: deployer });
+        expect(deployerLink.getAttribute('href')).toBe(`/TBTC/address/${deployer}`);
+        const codeHashValue = screen.getByTitle(codeHash);
+        expect(codeHashValue.textContent).toContain('…');
+    });
+
+    it('renders an invalid contract status without the success tone', async () => {
+        const pageConfig = configs[0];
+        const contract = schemaFixture(pageConfig.endpoint, {
+            action_index: '563',
+            status: 'invalid: x',
+        });
+        const client = {
+            read: vi.fn((endpoint) => Promise.resolve(
+                endpoint === pageConfig.endpoint ? contract : { total: 0, data: [] }
+            )),
+        };
+
+        render(
+            <DetailPage
+                coin="TBTC"
+                type="contract"
+                query="563"
+                client={client}
+                pageConfig={pageConfig}
+            />,
+        );
+
+        const status = await screen.findByText('Invalid: x');
+        expect(status.classList).not.toContain(partStyles.success);
     });
 
     it('keeps the read simulator and contract state proof requests', async () => {

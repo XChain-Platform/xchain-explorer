@@ -17,6 +17,11 @@ import {
     tokenCell,
 } from '../../lists/cells.jsx';
 import { int } from '../../parts/format.js';
+import {
+    contractCodeHashValue,
+    contractDeployerValue,
+    contractStatusValue,
+} from './contractHeaderValues.jsx';
 
 const DASH = '–';
 
@@ -175,7 +180,7 @@ function ContractProofRequest({ contractIndex }) {
     );
 }
 
-function header(contract) {
+function contractHeader(contract, coin) {
     const stakeable = contract.cooldown_blocks !== null && contract.cooldown_blocks !== undefined;
     const actions = [
         contract.vm_query_enabled
@@ -194,12 +199,12 @@ function header(contract) {
         actions,
         left: [
             { label: 'Contract', value: int(contract.action_index) },
-            { label: 'Deployer', value: contract.source ?? DASH },
-            { label: 'Code Hash', value: contract.code_hash ?? DASH },
+            { label: 'Deployer', value: contractDeployerValue(contract.source, coin) },
+            { label: 'Code Hash', value: contractCodeHashValue(contract.code_hash) },
             { label: 'Methods', value: methods(contract) },
             { label: 'Constructor Params', value: constructorParams(contract.constructor_params) },
             { label: 'API Version', value: contract.api_version ?? DASH },
-            { label: 'Status', value: contract.status ?? DASH },
+            { label: 'Status', value: contractStatusValue(contract.status) },
         ],
         right: [
             { label: 'Description', value: contract.meta_description ?? DASH },
@@ -227,7 +232,7 @@ export const configs = Object.freeze([
         type: 'contract',
         endpoint: 'contract',
         params: (query) => ({ QUERY: query }),
-        header,
+        header: contractHeader,
         tabs: Object.freeze([
             Object.freeze({
                 key: 'executions',

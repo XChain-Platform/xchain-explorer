@@ -153,6 +153,9 @@ export function ListTab({
                         <DataTable
                             columns={tableColumns}
                             rows={rows}
+                            {...(typeof tab.currentRow === 'function' ? {
+                                currentRow: (row) => tab.currentRow(row, record) === true,
+                            } : {})}
                             context={{
                                 coin: requestParams.COIN,
                                 legacyBase,

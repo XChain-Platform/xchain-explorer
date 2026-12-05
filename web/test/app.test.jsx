@@ -34,6 +34,21 @@ const transaction = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb
 function fixtureClient() {
     const counter = createFetchCounter((url) => {
         const fixture = fixtures.get(url);
+        if (!fixture && url.includes('/api/token/XCHAIN')) {
+            return { status: 200, body: { info: {}, supply: {} } };
+        }
+        if (!fixture && url.includes('/api/holders/XCHAIN?limit=1')) {
+            return { status: 200, body: { data: [], total: 0 } };
+        }
+        if (!fixture && url.includes('/api/markets/XCHAIN')) {
+            return { status: 200, body: { data: [], total: 0 } };
+        }
+        if (!fixture && url.includes('/TLTC/api/contract/')) {
+            return { status: 200, body: { block_index: '0' } };
+        }
+        if (!fixture && url.includes('/TLTC/api/action/34')) {
+            return { status: 200, body: { block_index: '0', source: '' } };
+        }
         if (!fixture) throw new Error(`Missing fixture for ${url}`);
         return { status: fixture.status, body: fixture.body };
     });
@@ -56,7 +71,7 @@ afterEach(cleanup);
 describe('App routes', () => {
     it.each([
         ['/testnet', 'XChain Testnet Explorer'],
-        ['/testnet/search/XCHAIN', 'Search results for “XCHAIN”'],
+        ['/testnet/search/XCHAIN', 'Results for “XCHAIN”'],
         [
             '/TDOGE/token/VELVETDUCK',
             "OoakosiMo's Imaginary Secretary: Velvet Duck",

@@ -69,6 +69,8 @@ export function CheckpointHeader({ data, coin, client, onVerify }) {
     const validators = Array.isArray(response?.validators) ? response.validators.length : null;
     const validSignatures = response?.valid_sigs ?? null;
     const quorum = response?.quorum ?? null;
+    const final = response?.final;
+    const anchored = response?.anchored;
     const chainName = CHAIN_LABELS[data.chain] ?? present(data.chain);
     const networkName = NETWORK_LABELS[data.network]
         ?? (data.network ? `${data.network[0].toUpperCase()}${data.network.slice(1)}` : DASH);
@@ -137,6 +139,18 @@ export function CheckpointHeader({ data, coin, client, onVerify }) {
                     <dd>{data.checkpoint_seq === null || data.checkpoint_seq === undefined
                         ? DASH
                         : `#${data.checkpoint_seq}`}</dd>
+                </div>
+                <div>
+                    <dt>Final</dt>
+                    <dd>{final === true
+                        ? <Tag ok>Yes</Tag>
+                        : final === false ? <Tag>No</Tag> : DASH}</dd>
+                </div>
+                <div>
+                    <dt>Anchored to Bitcoin</dt>
+                    <dd>{anchored === true
+                        ? <Tag ok>Yes</Tag>
+                        : !loading && response ? <Tag>Not yet</Tag> : DASH}</dd>
                 </div>
             </dl>
         </section>

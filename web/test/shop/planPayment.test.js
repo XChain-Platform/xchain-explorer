@@ -60,7 +60,7 @@ describe('planPayment', () => {
             lines: [{
                 id: 3018,
                 tick: 'SN1CKERS',
-                vends: 2,
+                vends: '2',
                 gets: '2',
                 spends: '0.0000386',
             }],
@@ -78,7 +78,7 @@ describe('planPayment', () => {
         expect(plan.lines).toEqual([{
             id: 3018,
             tick: 'SN1CKERS',
-            vends: 1,
+            vends: '1',
             gets: '1',
             spends: '0.0000193',
         }]);
@@ -108,7 +108,7 @@ describe('planPayment', () => {
         expect(plan.lines[0]).toEqual({
             id: 1,
             tick: 'TOKEN',
-            vends: 2,
+            vends: '2',
             gets: '3',
             spends: '2',
         });
@@ -119,7 +119,7 @@ describe('planPayment', () => {
         const ownership = machine({ give_ownership: 1 });
         const plan = planPayment([ownership], '4', TDOGE);
 
-        expect(plan.lines[0].vends).toBe(1);
+        expect(plan.lines[0].vends).toBe('1');
         expect(plan.lines[0].gets).toBe('1');
         expect(plan.spent).toBe('1');
         expect(plan.change).toBe('3');
@@ -130,7 +130,7 @@ describe('planPayment', () => {
         const older = machine({ action_index: 10, get_amount: '2', give_tick: 'OLD' });
         const plan = planPayment([newer, older], '3', TDOGE);
 
-        expect(plan.lines.map(({ id, vends }) => [id, vends])).toEqual([[10, 1], [20, 1]]);
+        expect(plan.lines.map(({ id, vends }) => [id, vends])).toEqual([[10, '1'], [20, '1']]);
         expect(plan.spent).toBe('3');
         expect(plan.next).toBeNull();
     });
@@ -148,7 +148,7 @@ describe('planPayment', () => {
         expect(plan.lines[0]).toEqual({
             id: 1,
             tick: 'BOUGHT',
-            vends: 3,
+            vends: '3',
             gets: '0.75',
             spends: '0.3',
         });
@@ -164,5 +164,19 @@ describe('planPayment', () => {
         expect(plan.change).toBe('5');
         expect(plan.next).toBeNull();
         expect(plan.fiatSkipped).toEqual([fiat]);
+    });
+
+    it('returns vend quantities beyond the safe integer range exactly', () => {
+        const bulk = machine({
+            get_amount: '0.00000001',
+            give_escrow: '9007199254740993',
+            state: { status: 'open', give_remaining: '9007199254740993' },
+        });
+        const plan = planPayment([bulk], '90071992.54740993', TDOGE);
+
+        expect(plan.lines[0].vends).toBe('9007199254740993');
+        expect(plan.lines[0].gets).toBe('9007199254740993');
+        expect(plan.spent).toBe('90071992.54740993');
+        expect(plan.change).toBe('0');
     });
 });

@@ -125,7 +125,7 @@ export function planPayment(machines, amount, payWith) {
         lines.push({
             id: candidate.machine.action_index,
             tick: candidate.machine.give_tick,
-            vends: Number(vends),
+            vends: vends.toString(),
             gets: decimalString(vends * give.integer, give.scale),
             spends: decimalString(spends, decimals),
         });

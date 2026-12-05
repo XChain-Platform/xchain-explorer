@@ -106,6 +106,8 @@
 }
 
 .paymentInput select {
+    min-width: max-content;
+    flex: 0 0 auto;
     width: auto;
     padding: var(--xc-space-2);
 }

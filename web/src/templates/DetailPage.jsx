@@ -12,6 +12,7 @@ import { SheetRows } from '../parts/SheetRows.jsx';
 import { TabBar } from '../parts/TabBar.jsx';
 import entityStyles from '../parts/entityHeader.module.css';
 import { PageState } from '../shell/PageState.jsx';
+import styles from './detailPage.module.css';
 import { detailConfig } from './detailRegistry.js';
 
 function HeaderArt({ model }) {
@@ -135,7 +136,7 @@ export function DetailPage({
     const model = state.data ? pageConfig.header(state.data) : null;
 
     return (
-        <main>
+        <main className={styles.main}>
             <PageState
                 loading={state.loading}
                 error={state.error}

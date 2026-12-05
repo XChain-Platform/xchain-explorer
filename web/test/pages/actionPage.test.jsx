@@ -113,6 +113,24 @@ describe('ActionPage', () => {
         expect(screen.getByRole('tab', { name: 'Details' }).textContent).not.toMatch(/\d/);
     });
 
+    it('shows a linked token icon in the Details sends table', () => {
+        renderPage();
+
+        const token = screen.getByRole('link', { name: 'DOGE.BRIDGEQA' });
+        expect(token.getAttribute('href')).toBe('/TBTC/token/DOGE.BRIDGEQA');
+        expect(token.querySelector('img')).toBeTruthy();
+    });
+
+    it('shows a dash for an empty token in the Details sends table', () => {
+        const data = fixtureData();
+        data.action.sends[0].tick = '';
+        renderPage({ data });
+
+        const sends = screen.getByRole('heading', { name: 'Sends' }).parentElement;
+        expect(within(sends).getByText('–')).toBeTruthy();
+        expect(within(sends).queryByRole('link', { name: 'DOGE.BRIDGEQA' })).toBeNull();
+    });
+
     it('shows the recorded credit and debit rows with panel counts', () => {
         renderPage();
 
@@ -120,7 +138,8 @@ describe('ActionPage', () => {
         let panel = screen.getByRole('tabpanel');
         expect(within(panel).getByText('Credits')).toBeTruthy();
         expect(within(panel).getByText('1')).toBeTruthy();
-        expect(within(panel).getByRole('link', { name: 'DOGE.BRIDGEQA' })).toBeTruthy();
+        let token = within(panel).getByRole('link', { name: 'DOGE.BRIDGEQA' });
+        expect(token.querySelector('img')).toBeTruthy();
         expect(within(panel).getByText('5')).toBeTruthy();
         expect(within(panel).getByRole('link', { name: SOURCE })).toBeTruthy();
 
@@ -128,7 +147,8 @@ describe('ActionPage', () => {
         panel = screen.getByRole('tabpanel');
         expect(within(panel).getByText('Debits')).toBeTruthy();
         expect(within(panel).getByRole('link', { name: CONTRACT })).toBeTruthy();
-        expect(within(panel).getByRole('link', { name: 'DOGE.BRIDGEQA' })).toBeTruthy();
+        token = within(panel).getByRole('link', { name: 'DOGE.BRIDGEQA' });
+        expect(token.querySelector('img')).toBeTruthy();
         expect(within(panel).getByText('5')).toBeTruthy();
     });
 

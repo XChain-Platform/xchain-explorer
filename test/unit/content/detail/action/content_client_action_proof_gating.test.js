@@ -81,11 +81,18 @@ function bootPage(checkpointed){
 const $btn    = (win) => win.jQuery('#action-proof-btn');
 const $result = (win) => win.jQuery('#action-proof-result');
 
+// jQuery runs .then() callbacks on a later task, so let the probe chain settle.
+async function settle(win){
+    for(let i = 0; i < 5; i++)
+        await new Promise((resolve) => win.setTimeout(resolve, 0));
+}
+
 describe('client: action proof button is gated on the block being checkpointed', function(){
 
-    it('offers the button on a checkpointed block, and the click spends the proof request', function(){
+    it('offers the button on a checkpointed block, and the click spends the proof request', async function(){
         const win = bootPage(true);
         win.wireActionProofButton({ action_index: '39', block_index: '150208' });
+        await settle(win);
 
         expect(win.probed, 'the checkpoint route is asked about the action\'s own block')
             .to.deep.equal(['/TBTC/api/checkpoints/range?from=150208&to=150208']);
@@ -97,9 +104,10 @@ describe('client: action proof button is gated on the block being checkpointed',
             .to.deep.equal(['/TBTC/api/proof/action/39']);
     });
 
-    it('removes the button on an uncheckpointed block and says why, spending no proof request', function(){
+    it('removes the button on an uncheckpointed block and says why, spending no proof request', async function(){
         const win = bootPage(false);
         win.wireActionProofButton({ action_index: '38', block_index: '150182' });
+        await settle(win);
 
         expect(win.probed).to.deep.equal(['/TBTC/api/checkpoints/range?from=150182&to=150182']);
         expect(win.probed.join(), 'the per-block route that 404s is never requested')

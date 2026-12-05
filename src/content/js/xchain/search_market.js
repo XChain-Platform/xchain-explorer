@@ -289,12 +289,9 @@ function renderMarketChartDepth(){
 
 // Every market chart view draws from a renderer that ships inside this bundle.
 // A fragment that carries its own <script> block is a hazard here, because
-// jQuery 1.10's .load()/.html() hands any script it finds to jQuery.globalEval,
-// which is window.eval() of a string. Under a Content-Security-Policy without
-// 'unsafe-eval' (the policy this service actually sets, src/api.js) that eval
-// is refused, the exception is uncaught inside the AJAX success handler, and
-// the chart silently never draws while the page still reads green. Keeping the
-// drawing code here and the fragments script-free removes the eval entirely.
+// jQuery's .load()/.html() run any script they find in the inserted markup,
+// which turns a fetched fragment into executed code. Keeping the drawing code
+// here and the fragments script-free removes that path entirely.
 let MARKET_CHART_RENDERERS = {
     'line':         renderMarketChartLine,
     'candlestick':  renderMarketChartCandlestick,
@@ -303,7 +300,7 @@ let MARKET_CHART_RENDERERS = {
 
 // Insert an HTML fragment WITHOUT evaluating any script it carries.
 // $.parseHTML(html) defaults keepScripts to false, so script nodes are dropped
-// before they can reach the globalEval path described above.
+// before they can reach the script-running path described above.
 function loadChartFragment(target, html, done){
     let nodes = $.parseHTML(String(html || ''));
     $(target).empty().append(nodes);

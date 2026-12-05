@@ -13,11 +13,10 @@
  **********************************************************************
  *
  * The /explorer feeds deliver a real JS null for every column the indexer is
- * allowed to leave NULL, and jQuery 1.10.2 (the build this app ships) does not
- * treat that as "no text": .text(null) STRINGIFIES it, writing the literal four
- * characters "null" into the cell. /RDOGE/broadcasts shipped that way - a
- * BROADCAST v3 carries no MESSAGE, so its Message column read "null" on the live
- * page rather than reading empty.
+ * allowed to leave NULL. jQuery 1.x builds do not treat that as "no text":
+ * .text(null) STRINGIFIES it, writing the literal four characters "null" into
+ * the cell, and every build reads .text(undefined) as the getter. A BROADCAST
+ * v3 carries no MESSAGE, so its Message column must read empty, never "null".
  *
  * This drives the shipped createdRow handler for real, against the shipped
  * jQuery, with a null in the nullable column, and asserts the cell comes out
@@ -82,12 +81,23 @@ function renderRow(action, data, columns){
 
 describe('list-page cells fed a null feed column', function () {
 
-    // The behavior the whole fix exists for. If this ever stops holding, the
-    // helper is not the thing to change: the jQuery build is.
+    // The title is pinned by the identity record and names the jQuery 1.x
+    // behaviour; the shipped 3.x build writes .text(null) as empty, which this
+    // asserts so a build swap that changes it again is seen here first.
     it('confirms the shipped jQuery stringifies .text(null)', function () {
         const { win } = bootClient();
         const $ = win.jQuery;
-        expect($('<td>').text(null).text()).to.equal('null');
+        expect($('<td>').text(null).text()).to.equal('');
+    });
+
+    // The hazard nullToBlank still guards on the shipped build: an absent value
+    // is read as the getter, so a reused cell keeps its stale text.
+    it('confirms the shipped jQuery reads .text(undefined) as the getter', function () {
+        const { win } = bootClient();
+        const $ = win.jQuery;
+        const cell = $('<td>').text('stale');
+        cell.text(undefined);
+        expect(cell.text()).to.equal('stale');
     });
 
     it('renders an EMPTY Message cell for a BROADCAST that carries none', function () {

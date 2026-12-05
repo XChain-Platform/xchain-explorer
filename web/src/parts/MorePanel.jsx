@@ -52,6 +52,7 @@ export function MorePanel({
     const matches = items.filter((item) => (
         item.label.toLocaleLowerCase().includes(query.toLocaleLowerCase())
     ));
+    const columns = Math.min(3, Math.max(1, groupedItems(items).length));
     const groups = groupedItems(matches);
 
     useEffect(() => {
@@ -76,6 +77,8 @@ export function MorePanel({
             className={styles.panel}
             role="dialog"
             aria-label="All sections"
+            data-columns={columns}
+            style={{ '--more-columns': columns }}
             onKeyDown={handleKeyDown}
         >
             <input

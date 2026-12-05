@@ -3,7 +3,7 @@
     z-index: 40;
     top: var(--xc-space-1);
     right: 0;
-    width: min(42rem, calc(100vw - var(--xc-space-8)));
+    width: min(calc(var(--more-columns, 3) * 14rem), 42rem, calc(100vw - var(--xc-space-8)));
     max-height: calc(100vh - var(--xc-space-8));
     box-sizing: border-box;
     padding: var(--xc-space-4);
@@ -35,7 +35,7 @@
 }
 
 .groups {
-    columns: 3 12rem;
+    columns: var(--more-columns, 3) 12rem;
     column-gap: var(--xc-space-4);
     margin-top: var(--xc-space-4);
 }

@@ -12,6 +12,7 @@
  *
  ********************************************************************/
 
+import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import {
@@ -100,16 +101,30 @@ const ROUTES = [
         name: 'TBTC transaction', path: `/TBTC/tx/${TRANSACTION}`, ready: 'Transaction',
         labelRules: [
             {
-                selector: 'h2', exact: true,
-                labels: ['Overview', 'Technical data', 'Actions'],
+                selector: '[role="tab"]', exact: true,
+                labels: ['Actions', 'Technical data'],
             },
             {
-                heading: 'Overview', selector: 'dt',
-                labels: ['Transaction hash', 'Status', 'Block', 'Time', 'Source', 'Actions'],
+                selector: 'dt',
+                labels: ['Status', 'Block', 'Time', 'Source', 'Actions', 'Protocol fee', 'Network fee'],
             },
         ],
     },
 ];
+
+assert.deepStrictEqual(
+    ROUTES.find(({ name }) => name === 'TBTC transaction')?.labelRules,
+    [
+        {
+            selector: '[role="tab"]', exact: true,
+            labels: ['Actions', 'Technical data'],
+        },
+        {
+            selector: 'dt',
+            labels: ['Status', 'Block', 'Time', 'Source', 'Actions', 'Protocol fee', 'Network fee'],
+        },
+    ],
+);
 
 function requestKey(request) {
     return JSON.stringify([request.method(), request.url(), request.postData()]);

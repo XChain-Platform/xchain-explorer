@@ -1,0 +1,68 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+.chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    color: var(--xc-text);
+}
+
+.candleWick {
+    stroke-width: 2;
+}
+
+.candleBody,
+.volumeBar,
+.area,
+.bidArea,
+.askArea {
+    stroke: none;
+}
+
+.up {
+    fill: var(--xc-success);
+    stroke: var(--xc-success);
+}
+
+.down {
+    fill: var(--xc-danger-fg);
+    stroke: var(--xc-danger-fg);
+}
+
+.volumeBar {
+    fill: var(--xc-text-muted);
+    opacity: 0.45;
+}
+
+.line {
+    fill: none;
+    stroke: var(--xc-accent-text);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 3;
+}
+
+.area {
+    fill: var(--xc-accent-text);
+    opacity: 0.18;
+}
+
+.bidArea {
+    fill: var(--xc-success);
+    opacity: 0.28;
+}
+
+.askArea {
+    fill: var(--xc-danger-fg);
+    opacity: 0.28;
+}
+
+.empty {
+    margin: 0;
+    padding: var(--xc-space-6) var(--xc-space-3);
+    color: var(--xc-text-muted);
+    text-align: center;
+}

@@ -10,8 +10,13 @@ import {
 } from 'lucide-react';
 
 import { apiClient } from '../../api/client.js';
+import {
+    fingerprintsTab,
+    signaturesTab,
+} from '../../pages/checkpoint/checkpointTabs.jsx';
 import { nearbyCheckpointsTab } from '../../pages/checkpoint/nearbyCheckpointsTab.js';
 import { amt, date, int } from '../../parts/format.js';
+import { CheckpointHeader } from './CheckpointHeader.jsx';
 
 const DASH = '–';
 
@@ -126,10 +131,6 @@ function checkpointHeader(checkpoint) {
         icon: CheckCircle2,
         title: `Checkpoint at Block ${int(blockIndex)}`,
         sub: 'State Checkpoint',
-        actions: [createElement(CheckpointVerifyButton, {
-            blockIndex,
-            key: 'verify',
-        })],
         left: [
             { label: 'Chain', value: value(checkpoint.chain) },
             { label: 'Network', value: value(checkpoint.network) },
@@ -193,7 +194,13 @@ const configsList = [
         endpoint: 'checkpoint',
         params: (query) => ({ QUERY: query }),
         header: checkpointHeader,
+        headerComponent: CheckpointHeader,
         tabs: [checkpointTab],
+        localTabs: [signaturesTab, fingerprintsTab],
+        tabOrder: ['signatures', 'checkpoints', 'fingerprints'],
+        defaultTab: (record, verify) => (
+            Array.isArray(verify?.validators) ? 'signatures' : 'checkpoints'
+        ),
     },
     {
         type: 'validator',
@@ -207,4 +214,8 @@ const configsList = [
 export const configs = Object.freeze(configsList.map((config) => Object.freeze({
     ...config,
     tabs: Object.freeze(config.tabs.map((tab) => Object.freeze(tab))),
+    ...(config.localTabs ? {
+        localTabs: Object.freeze(config.localTabs.map((tab) => Object.freeze(tab))),
+    } : {}),
+    ...(config.tabOrder ? { tabOrder: Object.freeze(config.tabOrder) } : {}),
 })));

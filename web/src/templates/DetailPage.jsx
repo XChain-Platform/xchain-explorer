@@ -66,13 +66,24 @@ function tabColumns(tab) {
     return tab.view === true || hasTarget ? [...columns, viewCell()] : columns;
 }
 
+function configuredTabs(pageConfig) {
+    const tabs = [...(pageConfig.tabs ?? []), ...(pageConfig.localTabs ?? [])];
+    if (!Array.isArray(pageConfig.tabOrder)) return tabs;
+
+    const byKey = new Map(tabs.map((tab) => [tabKey(tab), tab]));
+    return pageConfig.tabOrder.map((key) => byKey.get(key)).filter(Boolean);
+}
+
 function DetailTabs({ query, pageConfig, params, client, record, verify }) {
-    const tabs = pageConfig.tabs ?? [];
-    const [selected, setSelected] = useState(() => tabKey(tabs[0] ?? {}));
+    const tabs = useMemo(() => configuredTabs(pageConfig), [pageConfig]);
+    const preferred = typeof pageConfig.defaultTab === 'function'
+        ? pageConfig.defaultTab(record, verify)
+        : tabKey(tabs[0] ?? {});
+    const [selected, setSelected] = useState(preferred);
 
     useEffect(() => {
-        setSelected(tabKey(tabs[0] ?? {}));
-    }, [pageConfig, query, tabs]);
+        setSelected(preferred);
+    }, [pageConfig, preferred, query, tabs]);
 
     if (tabs.length === 0) return null;
     const tab = tabs.find((item) => tabKey(item) === selected) ?? tabs[0];

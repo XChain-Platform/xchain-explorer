@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { CHAIN_LABELS, NETWORK_LABELS } from '../../api/networks.js';
+import { int } from '../../parts/format.js';
 import { Tag } from '../../parts/Tag.jsx';
 import styles from './checkpointHeader.module.css';
 
@@ -87,10 +88,13 @@ export function CheckpointHeader({ data, coin, client, onVerify }) {
 
             <div className={styles.summary}>
                 <div className={styles.eyebrow}>STATE CHECKPOINT</div>
-                <p className={styles.statement}>
+                <h1
+                    className={styles.statement}
+                    aria-label={`Checkpoint at Block ${int(blockIndex)}`}
+                >
                     XChain&apos;s validators agreed on the state of XChain at {chainName} block{' '}
                     <BlockLink blockIndex={blockIndex} coin={coin} />
-                </p>
+                </h1>
                 <div className={styles.statusLine}>
                     {verified ? <Tag ok>Verified</Tag> : null}
                     {!verified && !loading ? (

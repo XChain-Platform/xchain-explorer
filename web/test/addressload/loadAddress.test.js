@@ -20,7 +20,7 @@ const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
 const URLS = [
     `/TBTC/api/address/${ADDRESS}`,
     '/TBTC/api/network',
-    `/TBTC/api/balances/${ADDRESS}?limit=25`,
+    `/TBTC/api/balances/${ADDRESS}?limit=500`,
     `/TBTC/api/history/${ADDRESS}/address?limit=1`,
 ];
 

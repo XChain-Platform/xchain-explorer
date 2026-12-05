@@ -17,6 +17,7 @@ import { buildThemeFiles } from './tools/themeBuild.mjs';
 
 const webDir = dirname(fileURLToPath(import.meta.url));
 const explorerDir = resolve(webDir, '..');
+const openapiFile = resolve(webDir, '../docs/openapi.json');
 const walletPin = JSON.parse(await readFile(join(webDir, 'wallet-pin.json'), 'utf8')).commit;
 const walletDir = process.env.XCHAIN_WALLET_DIR
     ? resolve(explorerDir, process.env.XCHAIN_WALLET_DIR)
@@ -71,6 +72,30 @@ function buildInfoPlugin() {
     };
 }
 
+export function openapiAssetPlugin() {
+    return {
+        name: 'xchain-openapi-asset',
+        async generateBundle() {
+            const source = await readFile(openapiFile);
+            this.emitFile({ type: 'asset', fileName: 'openapi.json', source });
+        },
+        configureServer(server) {
+            server.middlewares.use((request, response, next) => {
+                if (request.method !== 'GET' || request.url !== '/openapi.json') {
+                    next();
+                    return;
+                }
+                readFile(openapiFile)
+                    .then((source) => {
+                        response.setHeader('Content-Type', 'application/json');
+                        response.end(source);
+                    })
+                    .catch(next);
+            });
+        },
+    };
+}
+
 export function copyThemeFiles({
     srcDir = join(kitDir, 'themes'),
     outDir = join(webDir, 'dist/themes'),
@@ -89,7 +114,7 @@ function themeFilesPlugin() {
 
 export default {
     root: webDir,
-    plugins: [react(), buildInfoPlugin(), themeFilesPlugin()],
+    plugins: [react(), buildInfoPlugin(), openapiAssetPlugin(), themeFilesPlugin()],
     resolve: {
         alias: {
             '@xchain-wallet/core': coreDir,

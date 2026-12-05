@@ -47,13 +47,15 @@ describe('rangeWindow', () => {
 
     it('moves the All start forward to cap the window at 1000 buckets', () => {
         const window = rangeWindow('All', now, now - 1_500 * DAY_SECONDS);
+        const firstBucket = Math.floor(window.from / DAY_SECONDS);
+        const lastBucket = Math.floor(window.to / DAY_SECONDS);
 
         expect(window).toEqual({
             interval: 'day',
-            from: now - 1_000 * DAY_SECONDS,
+            from: Math.floor(now / DAY_SECONDS) * DAY_SECONDS - 999 * DAY_SECONDS,
             to: now,
         });
-        expect((window.to - window.from) / DAY_SECONDS).toBe(1_000);
+        expect(lastBucket - firstBucket + 1).toBe(1_000);
     });
 
     it('rejects an unknown range', () => {

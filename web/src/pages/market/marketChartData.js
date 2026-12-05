@@ -13,6 +13,7 @@
  *********************************************************************/
 
 const DAY_SECONDS = 24 * 60 * 60;
+const MAX_BUCKETS = 1000;
 const INTERVAL_SECONDS = {
     hour: 60 * 60,
     day: DAY_SECONDS,
@@ -27,9 +28,12 @@ const RANGE_DAYS = {
 
 export function rangeWindow(range, nowSeconds, firstTradeSeconds) {
     if (range === 'All') {
+        const oldestBucket = (
+            Math.floor(nowSeconds / DAY_SECONDS) - (MAX_BUCKETS - 1)
+        ) * DAY_SECONDS;
         return {
             interval: 'day',
-            from: Math.max(firstTradeSeconds, nowSeconds - 1000 * DAY_SECONDS),
+            from: Math.max(firstTradeSeconds, oldestBucket),
             to: nowSeconds,
         };
     }

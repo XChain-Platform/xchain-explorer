@@ -9,6 +9,7 @@ import {
     DetailHeader,
     DetailPage,
 } from '../../src/templates/DetailPage.jsx';
+import styles from '../../src/templates/detailPage.module.css';
 import {
     DETAIL_CONFIGS,
     detailConfig,
@@ -66,6 +67,22 @@ describe('detail registry', () => {
 });
 
 describe('DetailPage', () => {
+    it('applies the shared detail page spacing class to the main element', () => {
+        const client = { read: vi.fn(() => new Promise(() => {})) };
+
+        render(
+            <DetailPage
+                coin="TBTC"
+                type="thing"
+                query="abc"
+                client={client}
+                pageConfig={moduleWithConfig.configs[0]}
+            />,
+        );
+
+        expect(screen.getByRole('main').classList.contains(styles.main)).toBe(true);
+    });
+
     it('loads the header and renders the shared entity header and tab list', async () => {
         const pageConfig = moduleWithConfig.configs[0];
         const client = {

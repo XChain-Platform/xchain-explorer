@@ -1,0 +1,251 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+.wrapper {
+    min-width: 0;
+    margin-bottom: var(--xc-space-3);
+}
+
+.ticket {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(16rem, 1fr);
+    overflow: hidden;
+    border: var(--xc-card-border);
+    border-radius: var(--xc-card-radius);
+    background: var(--xc-card-bg);
+}
+
+.offer,
+.purchase {
+    min-width: 0;
+    padding: var(--xc-space-4);
+}
+
+.purchase {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    border-left: 2px dashed var(--xc-border-strong, var(--xc-border));
+    background: var(--xc-bg-muted);
+    text-align: center;
+}
+
+.offerHeading,
+.machineStatus,
+.identity,
+.stockCaption,
+.chips,
+.note {
+    display: flex;
+    align-items: center;
+}
+
+.offerHeading {
+    justify-content: space-between;
+    gap: var(--xc-space-3);
+}
+
+.label {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.machineStatus {
+    gap: var(--xc-space-2);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+.status,
+.chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--xc-radius-pill);
+    background: var(--xc-bg-muted);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.status {
+    padding: var(--xc-space-1) var(--xc-space-2);
+}
+
+.open,
+.leftChip {
+    background: var(--xc-success-bg);
+    color: var(--xc-success);
+}
+
+.identity {
+    gap: var(--xc-space-3);
+    margin: var(--xc-space-4) 0;
+}
+
+.tokenArt {
+    width: 120px;
+    height: 120px;
+    flex: 0 0 120px;
+    border-radius: var(--xc-radius-lg);
+    background: var(--xc-bg-muted);
+    object-fit: contain;
+}
+
+.identityText {
+    min-width: 0;
+}
+
+.tokenLink {
+    display: block;
+    overflow-wrap: anywhere;
+    font-size: var(--xc-text-xl);
+    font-weight: 700;
+}
+
+.perVend,
+.stockCaption,
+.details,
+.sendExactly,
+.price span,
+.address {
+    color: var(--xc-text-muted);
+}
+
+.perVend {
+    margin-top: var(--xc-space-1);
+}
+
+.stockBar {
+    height: var(--xc-space-2);
+    overflow: hidden;
+    border-radius: var(--xc-radius-pill);
+    background: var(--xc-bg-muted);
+}
+
+.stockBar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--xc-success);
+}
+
+.stockCaption {
+    justify-content: space-between;
+    gap: var(--xc-space-2);
+    margin-top: var(--xc-space-2);
+    font-size: var(--xc-text-sm);
+}
+
+.chips {
+    flex-wrap: wrap;
+    gap: var(--xc-space-2);
+    margin-top: var(--xc-space-3);
+}
+
+.chip {
+    padding: var(--xc-space-1) var(--xc-space-2);
+}
+
+.details {
+    margin-top: var(--xc-space-3);
+    overflow-wrap: anywhere;
+    font-size: var(--xc-text-sm);
+}
+
+.purchase .label {
+    margin-bottom: var(--xc-space-3);
+}
+
+.qr {
+    display: block;
+    width: 160px;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--xc-radius-lg);
+}
+
+.qrBackground {
+    fill: var(--xc-surface);
+}
+
+.qr path {
+    fill: var(--xc-text);
+}
+
+.sendExactly {
+    margin-top: var(--xc-space-3);
+    font-size: var(--xc-text-sm);
+}
+
+.price {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: var(--xc-space-1);
+    margin-top: var(--xc-space-1);
+    font-variant-numeric: tabular-nums;
+}
+
+.price strong {
+    color: var(--xc-text);
+    font-size: var(--xc-text-xl);
+}
+
+.price span {
+    font-size: var(--xc-text-sm);
+}
+
+.address {
+    max-width: 100%;
+    margin-top: var(--xc-space-2);
+    overflow-wrap: anywhere;
+    font-family: var(--xc-font-mono);
+    font-size: var(--xc-text-xs);
+}
+
+.note {
+    flex-wrap: wrap;
+    gap: var(--xc-space-2);
+    margin-top: var(--xc-space-2);
+    padding: var(--xc-space-3);
+    border: 1px dashed var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-card-radius);
+    color: var(--xc-text);
+    font-size: var(--xc-text-sm);
+}
+
+@media (max-width: 390px) {
+    .ticket {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .purchase {
+        border-top: 2px dashed var(--xc-border-strong, var(--xc-border));
+        border-left: 0;
+    }
+
+    .offer,
+    .purchase {
+        padding: var(--xc-space-3);
+    }
+
+    .offerHeading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .identity {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .tokenArt {
+        align-self: center;
+    }
+}

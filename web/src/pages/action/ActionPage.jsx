@@ -30,6 +30,7 @@ import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 import { StatusMessage } from '@xchain-wallet/core/ui/StatusMessage.jsx';
 import { apiClient } from '../../api/client.js';
 import { addressHref } from '../../lists/addressHref.js';
+import { tokenCell } from '../../lists/cells.jsx';
 import cellStyles from '../../lists/cells.module.css';
 import { Card } from '../../parts/Card.jsx';
 import { DataTable } from '../../parts/DataTable.jsx';
@@ -165,13 +166,7 @@ function BalancePanel({ coin, kind, rows }) {
             key: 'address',
             render: (row) => <AddressLink coin={coin} value={row.address} />,
         },
-        {
-            label: 'Token',
-            key: 'tick',
-            render: (row) => (
-                <a href={`/${coin}/token/${encodeURIComponent(row.tick)}`}>{row.tick}</a>
-            ),
-        },
+        tokenCell('Token', 'tick'),
         { label: 'Amount', key: 'amount', numeric: true, render: (row) => amt(row.amount) },
     ];
     return (
@@ -180,6 +175,7 @@ function BalancePanel({ coin, kind, rows }) {
                 <DataTable
                     className={styles.balanceTable}
                     columns={columns}
+                    context={{ coin }}
                     rows={rows}
                     rowKey={(row, index) => `${row.address}:${row.tick}:${index}`}
                 />
@@ -201,13 +197,13 @@ function SendsTable({ coin, sends }) {
                 row.destination ? <AddressLink coin={coin} value={row.destination} /> : null
             ),
         },
-        { label: 'Token', key: 'tick' },
+        tokenCell('Token', 'tick'),
         { label: 'Amount', key: 'amount', numeric: true, render: (row) => amt(row.amount) },
     ];
     return (
         <div className={styles.sends}>
             <h2>Sends</h2>
-            <DataTable columns={columns} rows={sends} />
+            <DataTable columns={columns} context={{ coin }} rows={sends} />
         </div>
     );
 }

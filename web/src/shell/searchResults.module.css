@@ -4,9 +4,9 @@
  */
 
 .main {
-    max-width: 1240px;
-    margin: 0 auto;
-    padding: var(--xc-space-4);
+    width: 100%;
+    min-width: 0;
+    padding: var(--xc-space-4) 0;
 }
 
 .bestMatch,
@@ -45,6 +45,26 @@
 
 .bestTitleRow { gap: var(--xc-space-3); margin-top: var(--xc-space-2); }
 .bestTitleRow h2 { margin: 0; color: var(--xc-text); font-size: var(--xc-text-2xl); }
+.chainBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid var(--chain-color);
+    border-radius: var(--xc-radius-pill);
+    color: var(--chain-color);
+    font-size: var(--xc-text-xs);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+.chainDot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--chain-color);
+}
 .description, .muted { color: var(--xc-text-muted); }
 .description { margin: var(--xc-space-2) 0; }
 

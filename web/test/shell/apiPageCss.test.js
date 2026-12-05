@@ -25,21 +25,25 @@ describe('API page stylesheet', () => {
     });
 
     it('uses theme tokens for Swagger text', () => {
-        expect(declarationsFor(':global(.info) :global(.title)'))
+        expect(declarationsFor(':global(.swagger-ui) :global(.info) :global(.title)'))
             .toMatch(/color:\s*var\(--xc-[^)]+\)/);
-        expect(declarationsFor(':global(.opblock-summary-path)'))
+        expect(declarationsFor(':global(.opblock) :global(.opblock-summary-path)'))
             .toMatch(/color:\s*var\(--xc-[^)]+\)/);
     });
 
     it('uses the card token for the scheme panel without a shadow', () => {
-        const declarations = declarationsFor(':global(.scheme-container)');
+        const declarations = declarationsFor(
+            ':global(.swagger-ui) :global(.scheme-container)',
+        );
 
         expect(declarations).toContain('background: var(--xc-card-bg)');
         expect(declarations).toContain('box-shadow: none');
     });
 
     it('uses the border token for operation blocks', () => {
-        expect(declarationsFor('.apiDoc :global(.opblock)'))
+        expect(declarationsFor(
+            '.apiDoc :global(.swagger-ui) :global(.opblock)',
+        ))
             .toContain('border-color: var(--xc-border)');
     });
 

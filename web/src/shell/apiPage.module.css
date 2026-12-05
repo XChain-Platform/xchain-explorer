@@ -16,24 +16,28 @@
 .apiDoc :global(.swagger-ui) h4,
 .apiDoc :global(.swagger-ui) h5,
 .apiDoc :global(.swagger-ui) h6,
-.apiDoc :global(.info) :global(.title),
-.apiDoc :global(.opblock-tag),
-.apiDoc :global(.opblock-summary-path) {
+.apiDoc :global(.swagger-ui) :global(.info) :global(.title),
+.apiDoc :global(.swagger-ui) :global(.opblock-tag),
+.apiDoc :global(.swagger-ui) :global(.opblock) :global(.opblock-summary-path),
+.apiDoc :global(.swagger-ui) :global(.parameter__name),
+.apiDoc :global(.swagger-ui) table thead tr th {
     color: var(--xc-text);
 }
 
-.apiDoc :global(.info) p,
-.apiDoc :global(.opblock-summary-description),
-.apiDoc :global(.opblock-tag) small {
+.apiDoc :global(.swagger-ui) :global(.info) p,
+.apiDoc :global(.swagger-ui) :global(.info) li,
+.apiDoc :global(.swagger-ui) :global(.opblock) :global(.opblock-summary-description),
+.apiDoc :global(.swagger-ui) :global(.opblock-description-wrapper) p,
+.apiDoc :global(.swagger-ui) :global(.opblock-tag) small {
     color: var(--xc-text-muted);
 }
 
-.apiDoc :global(.scheme-container),
-.apiDoc :global(.opblock) :global(.opblock-section-header),
-.apiDoc :global(.dialog-ux) :global(.modal-ux),
-.apiDoc :global(.models),
-.apiDoc :global(.model-container),
-.apiDoc :global(.model-box) {
+.apiDoc :global(.swagger-ui) :global(.scheme-container),
+.apiDoc :global(.swagger-ui) :global(.opblock) :global(.opblock-section-header),
+.apiDoc :global(.swagger-ui) :global(.dialog-ux) :global(.modal-ux),
+.apiDoc :global(.swagger-ui) :global(section.models),
+.apiDoc :global(.swagger-ui) :global(.model-container),
+.apiDoc :global(.swagger-ui) :global(.model-box) {
     background: var(--xc-card-bg);
     box-shadow: none;
 }
@@ -45,12 +49,12 @@
     color: var(--xc-text);
 }
 
-.apiDoc :global(.opblock) {
+.apiDoc :global(.swagger-ui) :global(.opblock) {
     border-color: var(--xc-border);
 }
 
 .apiDoc :global(.swagger-ui) code,
-.apiDoc :global(.markdown) code {
+.apiDoc :global(.swagger-ui) :global(.markdown) code {
     background: var(--xc-bg-muted);
 }
 
@@ -58,17 +62,17 @@
     color: var(--xc-accent-text);
 }
 
-.apiDoc :global(.models) {
+.apiDoc :global(.swagger-ui) :global(section.models) {
     border-color: var(--xc-border);
     color: var(--xc-text);
 }
 
-.apiDoc :global(.models) :global(.model-title),
-.apiDoc :global(.models) :global(.model),
-.apiDoc :global(.models) :global(.property) {
+.apiDoc :global(.swagger-ui) :global(section.models) :global(.model-title),
+.apiDoc :global(.swagger-ui) :global(section.models) :global(.model),
+.apiDoc :global(.swagger-ui) :global(section.models) :global(.property) {
     color: var(--xc-text);
 }
 
-.apiDoc :global(.models) :global(.prop-type) {
+.apiDoc :global(.swagger-ui) :global(section.models) :global(.prop-type) {
     color: var(--xc-text-muted);
 }

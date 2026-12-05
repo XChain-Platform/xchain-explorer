@@ -14,12 +14,20 @@ const stylesheet = readFileSync(
     resolve(process.cwd(), 'web/src/shell/apiPage.module.css'),
     'utf8',
 );
+const stylesheetWithoutComments = stylesheet.replace(/\/\*[\s\S]*?\*\//g, '');
 
 function declarationsFor(selectorFragment) {
-    return [...stylesheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    return [...stylesheetWithoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
         .filter(([, selectors]) => selectors.includes(selectorFragment))
         .map(([, , declarations]) => declarations)
         .join('\n');
+}
+
+function selectorsFor(selectorFragment) {
+    return [...stylesheetWithoutComments.matchAll(/([^{}]+)\{[^{}]*\}/g)]
+        .flatMap(([, selectors]) => selectors.split(','))
+        .map((selector) => selector.trim())
+        .filter((selector) => selector.includes(selectorFragment));
 }
 
 afterEach(cleanup);
@@ -36,11 +44,33 @@ describe('API page theme', () => {
     });
 
     it('uses explorer theme tokens for Swagger text and panels', () => {
-        expect(declarationsFor(':global(.info) :global(.title)'))
+        expect(declarationsFor(':global(.swagger-ui) :global(.info) :global(.title)'))
             .toMatch(/color:\s*var\(--xc-[^)]+\)/);
-        expect(declarationsFor(':global(.opblock-summary-path)'))
+        expect(declarationsFor(':global(.opblock) :global(.opblock-summary-path)'))
             .toMatch(/color:\s*var\(--xc-[^)]+\)/);
-        expect(declarationsFor(':global(.scheme-container)'))
+        expect(declarationsFor(':global(.swagger-ui) :global(.scheme-container)'))
             .toMatch(/background:\s*var\(--xc-card-bg\)/);
+    });
+
+    it('scopes painted Swagger selectors more strongly than the stock stylesheet', () => {
+        const paintedRules = [...stylesheetWithoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+            .filter(([, selectors, declarations]) => (
+                selectors.trim() !== '.apiDoc'
+                && /(?:^|;)\s*(?:color|background(?:-color)?)\s*:/.test(declarations)
+            ));
+
+        expect(paintedRules.length).toBeGreaterThan(0);
+        for (const [selectors] of paintedRules) {
+            for (const selector of selectors.split(',')) {
+                expect(selector).toContain('.apiDoc');
+                expect(selector).toContain(':global(.swagger-ui)');
+            }
+        }
+
+        const titleSelector = selectorsFor(':global(.info) :global(.title)')[0];
+        const schemeSelector = selectorsFor(':global(.scheme-container)')[0];
+
+        expect(titleSelector.match(/\.[\w-]+/g)).toHaveLength(4);
+        expect(schemeSelector.match(/\.[\w-]+/g)).toHaveLength(3);
     });
 });

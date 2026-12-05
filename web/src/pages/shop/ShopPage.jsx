@@ -25,7 +25,7 @@ function activeMachine(machine) {
 }
 
 function paymentCode(machine) {
-    return machine?.get_tick ?? machine?.get_coin ?? '';
+    return machine?.get_tick || machine?.get_coin || '';
 }
 
 function hasFiatPrice(machine) {
@@ -41,10 +41,14 @@ function currenciesFor(machines, coin) {
     for (const machine of machines) {
         const code = paymentCode(machine);
         if (!code || currencies.has(code)) continue;
+        const requestedDecimals = Number(machine.get_decimals);
+        const hasDecimals = machine.get_decimals !== null
+            && machine.get_decimals !== undefined
+            && machine.get_decimals !== '';
         currencies.set(code, {
             code,
-            decimals: Number.isInteger(machine.get_decimals)
-                ? machine.get_decimals
+            decimals: hasDecimals && Number.isInteger(requestedDecimals) && requestedDecimals >= 0
+                ? requestedDecimals
                 : COIN_DECIMALS,
         });
     }
@@ -208,19 +212,25 @@ function Calculator({ amount, currencies, payWith, plan, onAmount, onPayWith }) 
 }
 
 function stock(machine) {
-    const give = Number(machine.give_amount);
-    const remaining = Number(machine.state?.give_remaining ?? machine.give_escrow);
-    const loaded = Number(machine.give_escrow);
-    const left = Number.isFinite(give) && give > 0 && Number.isFinite(remaining)
-        ? Math.floor(remaining / give)
+    const give = decimalParts(machine.give_amount);
+    const remaining = decimalParts(machine.state?.give_remaining ?? machine.give_escrow);
+    const loaded = decimalParts(machine.give_escrow);
+
+    function vends(value) {
+        if (!give || !value || give.integer === 0n) return 0n;
+        return (value.integer * (10n ** BigInt(give.scale)))
+            / (give.integer * (10n ** BigInt(value.scale)));
+    }
+
+    const left = vends(remaining);
+    const total = loaded ? vends(loaded) : left;
+    const percent = total > 0n
+        ? Number((left * 10000n) / total) / 100
         : 0;
-    const total = Number.isFinite(give) && give > 0 && Number.isFinite(loaded)
-        ? Math.floor(loaded / give)
-        : left;
     return {
-        left,
-        total,
-        percent: total > 0 ? Math.min(100, Math.max(0, (left / total) * 100)) : 0,
+        left: left.toString(),
+        total: total.toString(),
+        percent: Math.min(100, Math.max(0, percent)),
     };
 }
 
@@ -272,7 +282,7 @@ function MachineCard({ coin, machine, selected }) {
 }
 
 function nonzero(value) {
-    return /^\d+(?:\.\d+)?$/.test(String(value)) && Number(value) !== 0;
+    return /^\d+(?:\.\d+)?$/.test(String(value)) && /[1-9]/.test(String(value));
 }
 
 function Receipt({ amount, payWith, plan, machineCount, coin }) {

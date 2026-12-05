@@ -14,6 +14,7 @@ import { listConfig } from '../templates/listRegistry.js';
 const NETWORKS = new Set(['mainnet', 'testnet', 'regtest']);
 const STATIC_PAGES = new Set(['about', 'api', 'privacy', 'terms']);
 const COMPOSED_PAGES = new Set(['governance', 'mempool']);
+const IDENTIFIED_PAGES = new Set(['token', 'address', 'tx', 'action', 'shop']);
 
 function selectedNetwork(ctx) {
     return NETWORKS.has(ctx.rememberedNetwork)
@@ -121,7 +122,7 @@ export function resolveLocation({ pathname, search }, ctx) {
     if (
         network !== null
         && parts.length === 3
-        && ['token', 'address', 'tx', 'action', 'shop'].includes(parts[1])
+        && IDENTIFIED_PAGES.has(parts[1])
     ) {
         return {
             kind: 'page',

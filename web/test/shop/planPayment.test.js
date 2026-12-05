@@ -135,6 +135,22 @@ describe('planPayment', () => {
         expect(plan.next).toBeNull();
     });
 
+    it('drains the shared payment before pricing a later matching machine', () => {
+        const older = machine({
+            action_index: 10,
+            get_amount: '2',
+            give_escrow: '1',
+            state: { status: 'open', give_remaining: '1' },
+            give_tick: 'OLD',
+        });
+        const newer = machine({ action_index: 20, get_amount: '2', give_tick: 'NEW' });
+        const plan = planPayment([newer, older], '3', TDOGE);
+
+        expect(plan.lines.map(({ id, spends }) => [id, spends])).toEqual([[10, '2']]);
+        expect(plan.change).toBe('1');
+        expect(plan.next).toBe(newer);
+    });
+
     it('uses token decimals without floating-point rounding', () => {
         const tokenMachine = machine({
             get_coin: 'TBTC',
@@ -164,6 +180,27 @@ describe('planPayment', () => {
         expect(plan.change).toBe('5');
         expect(plan.next).toBeNull();
         expect(plan.fiatSkipped).toEqual([fiat]);
+    });
+
+    it('accepts cancelling status and numeric token decimals from API data', () => {
+        const tokenMachine = machine({
+            state: undefined,
+            current_status: 'CANCELLING',
+            get_coin: 'TBTC',
+            get_tick: 'PAY',
+            get_amount: '0.125',
+        });
+        const plan = planPayment([tokenMachine], '0.250', { code: 'PAY', decimals: '3' });
+
+        expect(plan.lines[0].vends).toBe('2');
+        expect(plan.spent).toBe('0.25');
+        expect(plan.change).toBe('0');
+    });
+
+    it('treats an empty get tick as a native-coin price', () => {
+        const nativeMachine = machine({ get_tick: '', get_coin: 'TDOGE' });
+
+        expect(planPayment([nativeMachine], '1', TDOGE).lines[0].id).toBe(1);
     });
 
     it('returns vend quantities beyond the safe integer range exactly', () => {

@@ -252,7 +252,7 @@ export function DispenserHeader({ data, coin, client }) {
                 </span>
                 <a
                     href={
-                        `/${encodeURIComponent(coin)}/address/`
+                        `/${encodeURIComponent(coin)}/shop/`
                         + encodeURIComponent(data.get_address)
                     }
                 >

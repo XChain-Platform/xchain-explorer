@@ -26,6 +26,20 @@ function tabParams(tab, params, record) {
         : { ...params, ...tab.params };
 }
 
+function isPlainObject(value) {
+    if (value === null || typeof value !== 'object') return false;
+
+    const prototype = Object.getPrototypeOf(value);
+    return prototype === Object.prototype || prototype === null;
+}
+
+function tabQuery(tab, params, record) {
+    const answer = typeof tab.query === 'function'
+        ? tab.query(params, record)
+        : tab.query;
+    return isPlainObject(answer) ? { ...answer } : {};
+}
+
 function pageResponse(response, knownCount, mapResponse) {
     const meta = Array.isArray(response) || !response || typeof response !== 'object'
         ? {}
@@ -61,7 +75,8 @@ export function ListTab({
     const hasLocalRows = Array.isArray(localRows);
     const unpaged = tab.unpaged === true || hasLocalRows;
     const requestParams = tabParams(tab, params, record);
-    const requestKey = JSON.stringify(requestParams);
+    const requestQuery = tabQuery(tab, params, record);
+    const requestKey = JSON.stringify([requestParams, requestQuery]);
     const skipRead = count === 0 || hasLocalRows;
     const [page, setPage] = useState(1);
     const [result, setResult] = useState(() => (
@@ -81,7 +96,9 @@ export function ListTab({
     useEffect(() => {
         if (response || skipRead || !endpoint) return undefined;
         let active = true;
-        const options = unpaged ? undefined : { query: listQuery(page) };
+        const options = unpaged
+            ? Object.keys(requestQuery).length > 0 ? { query: requestQuery } : undefined
+            : { query: { ...requestQuery, ...listQuery(page) } };
         setLoading(true);
         client.read(endpoint, requestParams, options).then((body) => {
             if (active) {

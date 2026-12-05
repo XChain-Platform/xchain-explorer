@@ -184,6 +184,7 @@ describe('contract detail config', () => {
         expect(status.classList).toContain(partStyles.success);
         const deployerLink = screen.getByRole('link', { name: deployer });
         expect(deployerLink.getAttribute('href')).toBe(`/TBTC/address/${deployer}`);
+        expect(deployerLink.getAttribute('title')).toBe(deployer);
         const codeHashValue = screen.getByTitle(codeHash);
         expect(codeHashValue.textContent).toContain('…');
     });

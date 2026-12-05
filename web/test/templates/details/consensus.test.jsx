@@ -71,7 +71,7 @@ const cases = [
             snapshot_block: 1999,
             state_root: 'state-root-2003',
         },
-        heading: 'Checkpoint at Block 2,003',
+        heading: "XChain's validators agreed on the state of XChain at Bitcoin block 2003",
         headerValue: 'state-root-2003',
         row: {
             block_index: 2003,
@@ -246,7 +246,7 @@ describe('consensus detail configs', () => {
         );
 
         expect(await screen.findByRole('heading', {
-            name: 'Checkpoint at Block 164,616',
+            name: "XChain's validators agreed on the state of XChain at Bitcoin block 164616",
         })).toBeTruthy();
         expect(screen.getByText('2026-12-03 12:59 UTC')).toBeTruthy();
         const table = await screen.findByRole('table');

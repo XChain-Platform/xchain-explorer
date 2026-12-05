@@ -81,17 +81,14 @@ export function CheckpointHeader({ data, coin, client, onVerify }) {
     };
 
     return (
-        <section className={styles.card} aria-label="State checkpoint receipt">
+        <section className={styles.card}>
             <div className={`${styles.seal} ${verified ? styles.verifiedSeal : ''}`} aria-hidden="true">
                 {verified ? '✓' : DASH}
             </div>
 
             <div className={styles.summary}>
                 <div className={styles.eyebrow}>STATE CHECKPOINT</div>
-                <h1
-                    className={styles.statement}
-                    aria-label={`Checkpoint at Block ${int(blockIndex)}`}
-                >
+                <h1 className={styles.statement}>
                     XChain&apos;s validators agreed on the state of XChain at {chainName} block{' '}
                     <BlockLink blockIndex={blockIndex} coin={coin} />
                 </h1>
@@ -114,7 +111,6 @@ export function CheckpointHeader({ data, coin, client, onVerify }) {
                 <div
                     className={styles.bar}
                     role="progressbar"
-                    aria-label="Validator signatures"
                     aria-valuemin="0"
                     aria-valuemax={validators ?? undefined}
                     aria-valuenow={validSignatures ?? undefined}

@@ -5179,6 +5179,12 @@
         "data cache reads computes and stores a cache miss",
         "data cache reads uses a hit inside the TTL without recomputing"
       ],
+      "3ee0ab95a2dba49e": [
+        "theme parity probe run scope exports only results stamped with the current run id",
+        "theme parity probe run scope refuses a capture when the phase has not begun",
+        "theme parity probe run scope refuses capture and export when a carried run is too old",
+        "theme parity probe run scope removes an older result after a rejected capture but preserves its snapshots"
+      ],
       "3f072b9064f7b674": [
         "LIST metadata fallbacks and query queries valid list_metas rows in ascending action order",
         "LIST metadata fallbacks and query rethrows query errors unrelated to a missing table",
@@ -13567,8 +13573,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 585,
-        "titleCount": 8870,
+        "fileCount": 586,
+        "titleCount": 8874,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13662,6 +13668,7 @@
           "test/unit/content/components/theme_parity_probe.test.js": "8221053e98b564df",
           "test/unit/content/components/theme_parity_probe.test/custom_property_rules.test.js": "0e8947cdf8b32ecf",
           "test/unit/content/components/theme_parity_probe.test/linked_stylesheets.test.js": "303ef1ae601a1f13",
+          "test/unit/content/components/theme_parity_probe.test/run_scope.test.js": "3ee0ab95a2dba49e",
           "test/unit/content/components/theme_parity_probe_declared_keys.test.js": "ab861e0619b06ccc",
           "test/unit/content/components/theme_parity_probe_edge_cases.test.js": "daaac02d8ddf9ac6",
           "test/unit/content/components/theme_parity_probe_var_fallback.test.js": "ee749a44ac507351",

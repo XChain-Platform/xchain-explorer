@@ -2305,7 +2305,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 346,
+    "count": 347,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2592,6 +2592,7 @@
       "getTokenLinkedFiles",
       "getTokenOpenPolls",
       "getTokenProjects",
+      "getTokenStats",
       "getTokens",
       "getTransaction",
       "getTransactionData",
@@ -8077,6 +8078,12 @@
         "multipart manifest expanded limits rejects a manifest above either expanded limit",
         "multipart manifest expanded limits returns JSON integers for a bigint byte count and the maximum part count"
       ],
+      "844a2ce978ec2331": [
+        "shared stats_counts reader does not issue an unbounded statement for an empty request",
+        "shared stats_counts reader orders top counters by value and the requested tie column",
+        "shared stats_counts reader reads any mix of scopes, pairs and ranges in one statement",
+        "shared stats_counts reader rejects a tie column that cannot be a fixed SQL identifier"
+      ],
       "847a34f234a1bf06": [
         "action detail field contract: handler output vs detail renderers ADDRESS provides every field read by showAddressDetails",
         "action detail field contract: handler output vs detail renderers AIRDROP provides every field read by showAirdropDetails",
@@ -11006,6 +11013,18 @@
         "hub-mirror-migrate later hub columns is a no-op on a table that already carries every twin column",
         "hub-mirror-migrate later hub columns says nothing about a rebuild when only unstamped columns were added"
       ],
+      "c669c8fd703d2f70": [
+        "getTokenStats SQL against indexer DDL names only columns present on every aliased real table",
+        "getTokenStats response semantics answers the exact empty-chain shape while preserving the five-statement schema canary",
+        "getTokenStats response semantics never restores an unbounded balances, dispenses or tokens scan",
+        "getTokenStats response semantics nulls stats-backed sections and skips their statements while token counting is incomplete",
+        "getTokenStats response semantics ranks, caps, clamps days, sums actions and drops ranked ids without tokens",
+        "getTokenStats statement plan and cache keeps normalized SQL text and order independent of data size",
+        "getTokenStats statement plan and cache serves a warm call without statements and invalidates on reorg generation",
+        "getTokenStats statement plan and cache shares one five-statement promise between concurrent cold calls",
+        "getTokenStats statement plan and cache uses the same five bulk statements for a large cold load",
+        "getTokenStats statement plan and cache uses the same five bulk statements for a small cold load"
+      ],
       "c6acb9b19da28242": [
         "openapi.json route coverage declares every multipart raw-file refusal and the incomplete body fields",
         "openapi.json route coverage declares the checkpoint routes with their real body and params",
@@ -13615,8 +13634,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 591,
-        "titleCount": 8906,
+        "fileCount": 593,
+        "titleCount": 8920,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13935,6 +13954,7 @@
           "test/unit/db/readers/entities/blocks_file_part_counts.test.js": "e15db38a5cbd7726",
           "test/unit/db/readers/entities/compactable_address_id_case.test.js": "2188448afc7121ea",
           "test/unit/db/readers/entities/file_part_block_counts.test.js": "c829b81a27c9c3ac",
+          "test/unit/db/readers/entities/token_stats.test.js": "c669c8fd703d2f70",
           "test/unit/db/readers/entities/transaction_network_fee.test.js": "5c86024844078216",
           "test/unit/db/readers/files_multipart_part_detail.test.js": "8d398aa3ee7c05b6",
           "test/unit/db/readers/governance_parent_labels/db_governance_parent_labels.test.js": "c7f0e0c27e12078a",
@@ -13961,6 +13981,7 @@
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",
           "test/unit/db/readers/status_decoder_health_budget.test.js": "4dc11a33aefe31a6",
           "test/unit/db/schema_probe/schema_probe.test.js": "ff71495c47c9732f",
+          "test/unit/db/stats_counts.test.js": "844a2ce978ec2331",
           "test/unit/db/stats_read_model.test.js": "a7de4d961bdfe012",
           "test/unit/db/utc_decode_non_utc_host.test.js": "f4c74d2eccc02b65",
           "test/unit/explorer/attest/explorer_anchor_reward_attestations.test.js": "68e21b0f2e984921",

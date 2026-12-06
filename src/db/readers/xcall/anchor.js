@@ -263,7 +263,8 @@ async function readRewardTrail(db, config, row, src, limit){
         .filter(v => !db.util.isNull(v)).map(v => Number(v));
     let rewardWhere = 'm.doge_anchor_txid=?';
     let rewardArgs  = [...src.filterParams, row.tx_hash];
-    if(rounds.length && !db.util.isNull(row.snapshot_block)){
+    if(String(row.status) !== 'invalid: VERSION (unknown)'
+       && rounds.length && !db.util.isNull(row.snapshot_block)){
         rewardWhere += ` OR (m.snapshot_block=? AND m.round_reference IN (${rounds.map(() => '?').join(',')}))`;
         rewardArgs.push(Number(row.snapshot_block), ...rounds);
     }

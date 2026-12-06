@@ -6,7 +6,12 @@ import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 
 import { apiClient } from '../api/client.js';
-import { CHAIN_LABELS, NETWORK_LABELS, baseOf } from '../api/networks.js';
+import {
+    CHAIN_LABELS,
+    NETWORK_LABELS,
+    baseOf,
+    networkOf,
+} from '../api/networks.js';
 import { viewCell } from '../lists/cells.jsx';
 import { VIEW_LISTS } from '../lists/columns.js';
 import { listQuery, pagerState } from '../lists/listPaging.js';
@@ -165,8 +170,12 @@ export function ListPage({
     const [result, setResult] = useState(null);
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(Boolean(pageConfig));
+    const [landingState, setLandingState] = useState({ data: null, error: null });
     const panelTop = useRef(null);
     const endpoint = pageConfig?.endpoint;
+    const landing = pageConfig?.landing;
+    const landingLoad = landing?.load;
+    const landingNetwork = network ?? networkOf(coin);
     const multiChain = pageConfig?.multiChain === true && !coin;
     const coins = useMemo(
         () => (multiChain ? chainCoins(network) : []),
@@ -217,6 +226,27 @@ export function ListPage({
         return () => { active = false; };
     }, [client, coin, coins, endpoint, multiChain, page, rowsPerPage]);
 
+    useEffect(() => {
+        if (!landingLoad) return undefined;
+        let active = true;
+        setLandingState({ data: null, error: null });
+        const request = landingLoad({
+            client,
+            network: landingNetwork,
+            coin: coin ?? null,
+            coins: multiChain ? coins : [coin],
+        });
+        Promise.resolve(request).then(
+            (data) => {
+                if (active) setLandingState({ data, error: null });
+            },
+            (reason) => {
+                if (active) setLandingState({ data: null, error: reason });
+            },
+        );
+        return () => { active = false; };
+    }, [client, landingNetwork, coin, coins]);
+
     if (!pageConfig) return null;
 
     const Icon = pageConfig.icon;
@@ -231,22 +261,49 @@ export function ListPage({
     const columns = tableColumns(sourceColumns, { markChain: true, multiChain });
     const tableContext = { coin, list: path, meta: result?.meta };
     Object.defineProperty(tableContext, 'network', { value: network });
+    const landingContext = {
+        coin: coin ?? null,
+        network: landingNetwork,
+        coins: multiChain ? coins : [coin],
+    };
+    const landingProps = { ...landingState, ...landingContext };
+    const listSub = typeof landing?.listSub === 'function'
+        ? landing.listSub(landingContext)
+        : landing?.listSub;
     const selectBottomPage = (nextPage) => {
         panelTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
         setPage(nextPage);
     };
 
+    const Actions = landing?.Actions;
+    const Body = landing?.Body;
+
     return (
-        <main className={styles.main}>
+        <main className={`${styles.main} ${landing ? styles.landing : ''}`.trim()}>
             <div id="list-page-title">
                 <HeaderLine
                     mark={Icon ? <Icon className={styles.icon} aria-hidden="true" /> : null}
                     title={pageConfig.title}
                     sub={multiChain ? multiChainLine(coins, network) : chainLine(coin, network)}
+                    actions={landing ? [<Actions key="landing-actions" {...landingProps} />] : []}
                 />
             </div>
+            {landing ? <Body {...landingProps} /> : null}
+            {landing ? (
+                <div className={styles.listHeading}>
+                    <h2 id="list-section-title" className={styles.listTitle}>
+                        {landing.listTitle}
+                    </h2>
+                    {listSub !== null && listSub !== undefined && listSub !== '' ? (
+                        <div className={styles.listSub}>{listSub}</div>
+                    ) : null}
+                </div>
+            ) : null}
             <PageState loading={loading && result === null} error={error}>
-                <Panel labelledBy="list-page-title" className={listStyles.listPanel}>
+                <Panel
+                    labelledBy={landing ? 'list-section-title' : 'list-page-title'}
+                    className={listStyles.listPanel}
+                >
                     <span ref={panelTop} className={listStyles.panelTop} aria-hidden="true" />
                     {!loading && total === 0 ? (
                         <EmptyState

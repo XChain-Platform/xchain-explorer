@@ -204,6 +204,10 @@ describe('getActivityStats response semantics', function(){
         });
         expect(body.counting).to.deep.equal([]);
     });
+});
+
+describe('getActivityStats response boundaries', function(){
+    beforeEach(function(){ readiness = { ready: { address: true }, counting: [] }; });
 
     it('clamps out-of-window mix rows to the nearest day', async function(){
         const data = fixture('small');

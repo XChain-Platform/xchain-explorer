@@ -7530,6 +7530,18 @@
         "cancel and edit parent joins SWAP_CANCEL_DETAIL keeps the child row when the parent is absent",
         "cancel and edit parent joins SWAP_EDIT_DETAIL keeps the child row when the parent is absent"
       ],
+      "703012339de3b9ed": [
+        "extractAddresses reads the destinations of a lifecycle payload adds every named party beside the singular fields and skips empty entries",
+        "lifecycle frames of source-less system actions name their parties issues no read for a batch with no system action",
+        "lifecycle frames of source-less system actions name their parties puts the parties in destinations and leaves source null",
+        "lifecycle frames of source-less system actions name their parties reads parties in one statement per poll whatever the batch size",
+        "lifecycle frames of source-less system actions name their parties still emits the frame without destinations when the party read fails",
+        "system action lifecycle frames reach their parties address channels delivers live and on replay to a named party only, with an address-stamped NEW_ACTION copy",
+        "system action lifecycle frames reach their parties address channels reads parties once per catch-up replay whatever the replay size",
+        "system action lifecycle frames reach their parties address channels replays shared original data once across its delivery routes",
+        "system action lifecycle frames reach their parties address channels returns a retryable error when replay party routing cannot be read",
+        "system action lifecycle frames reach their parties address channels sends a shared socket one separately stamped copy per party address"
+      ],
       "7142841daeaf60ba": [
         "connection pool setup failure logging logs a rejected checkpoint-schema setup once without consuming the caller rejection"
       ],
@@ -10536,17 +10548,6 @@
         "client: dispenser detail route parameters resolves a dispenser action_index too, for the one-dispenser view",
         "client: dispenser detail route parameters resolves the dispenser address into XC.query",
         "client: dispenser detail route parameters resolves the same way the sibling address-keyed routes do"
-      ],
-      "b6439456f423372e": [
-        "extractAddresses reads the destinations of a lifecycle payload adds every named party beside the singular fields and skips empty entries",
-        "lifecycle frames of source-less system actions name their parties issues no read for a batch with no system action",
-        "lifecycle frames of source-less system actions name their parties puts the parties in destinations and leaves source null",
-        "lifecycle frames of source-less system actions name their parties reads parties in one statement per poll whatever the batch size",
-        "lifecycle frames of source-less system actions name their parties still emits the frame without destinations when the party read fails",
-        "system action lifecycle frames reach their parties address channels delivers live and on replay to a named party only, with an address-stamped NEW_ACTION copy",
-        "system action lifecycle frames reach their parties address channels reads parties once per catch-up replay whatever the replay size",
-        "system action lifecycle frames reach their parties address channels returns a retryable error when replay party routing cannot be read",
-        "system action lifecycle frames reach their parties address channels sends a shared socket one separately stamped copy per party address"
       ],
       "b661464ab6186e0a": [
         "client DELEGATE revoke rendering hides the revoke row for delegation formats zero and one",
@@ -13615,7 +13616,7 @@
       },
       "test": {
         "fileCount": 591,
-        "titleCount": 8905,
+        "titleCount": 8906,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14173,7 +14174,7 @@
           "test/unit/ws/change_detector/new_action_row_parties.test.js": "db0f76f962ef0954",
           "test/unit/ws/change_detector/pool_reconcile.test.js": "c36bc4bc4dce89a6",
           "test/unit/ws/change_detector/system_action_address_updates.test.js": "23aa6f95e088a235",
-          "test/unit/ws/change_detector/system_action_lifecycle_parties.test.js": "b6439456f423372e",
+          "test/unit/ws/change_detector/system_action_lifecycle_parties.test.js": "703012339de3b9ed",
           "test/unit/ws/change_detector/token_ledger_refresh.test.js": "9e985f8b19a85cca",
           "test/unit/ws/change_detector_mempool_map.test.js": "9615d87f3f109bdb",
           "test/unit/ws/change_detector_methods.test.js": "8c4ba588a7c9b3ed",

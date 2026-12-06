@@ -43,7 +43,6 @@ const log = getLogger();
 // The live NEW_ACTION and lifecycle routing rules, shared so a replay reaches exactly
 // the channels the live fan-out would have.
 const { actionDeliveries, carriesActions, lifecycleChannelKeys } = require('../broadcaster/action_routes.js');
-
 // The live detector, whose own lifecycle emitters rebuild a missed row's lifecycle events.
 const ChangeDetector = require('../change_detector.js');
 
@@ -191,7 +190,6 @@ async function rowLifecycleEvents(db, coin, action, batch) {
     await ChangeDetector.prototype.emitAttestationEvents.call(receiver, coin, { coin }, action, batch);
     return events;
 }
-
 // Send one replayed frame to every target whose filter it passes and return how many
 // went. Same filter pipeline and fields projection as the live Broadcaster path, so a
 // reconnecting client never sees a wider or unprojected shape than live.
@@ -207,9 +205,8 @@ function sendToTargets(server, client, event, actionData, targets) {
     }
     return sent;
 }
-
 // Replays each missed row in live order: its NEW_ACTION, then each lifecycle event the
-// live detector derives from it, to every subscribed channel it routes to. Returns the
+// live detector derives from it, to its subscribed channels. Returns the
 // frames sent and whether the client was shed or a rollback overtook the replay. Over
 // the cap at a row's start, the replay waits for the socket to drain (replayDrained) and
 // sheds it with 4008 at that row boundary if it does not. After each wait it stops once
@@ -221,10 +218,13 @@ async function replayActions(server, client, batch, info, filter, tipStale, requ
         if (!await replayBoundary(server, client)) return { eventsReplayed, shed: true };
         if (reorged()) return { eventsReplayed, shed: false, reorged: true };
         const channelKeys = keysOwedRow(requestKeys, ceilings, action);
-        for (const delivery of actionDeliveries(client.coin, action, newActionData(action)))
+        const deliveries = actionDeliveries(client.coin, action, newActionData(action));
+        for (const data of new Set(deliveries.map((delivery) => delivery.data))) {
+            const keys = deliveries.filter((delivery) => delivery.data === data).map((delivery) => delivery.channelKey);
             eventsReplayed += sendToTargets(server, client,
-                replayEnvelope('NEW_ACTION', info, tipStale, delivery.data), action,
-                replayTargets(server, client, [delivery.channelKey], filter, channelKeys));
+                replayEnvelope('NEW_ACTION', info, tipStale, data), action,
+                replayTargets(server, client, keys, filter, channelKeys));
+        }
 
         const lifecycleEvents = await rowLifecycleEvents(server.explorer.db, client.coin, action, batch);
         if (reorged()) return { eventsReplayed, shed: false, reorged: true };

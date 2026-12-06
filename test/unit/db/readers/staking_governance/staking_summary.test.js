@@ -45,7 +45,7 @@ function config(){
     return makeConfig({ coin: 'TBTC', type: 'api', data: { method: 'getStakingSummary' } });
 }
 
-function counterRows(signingKeys = 8, withAttest = true){
+function counterRows(signingKeys = 8, withAttest = true, unstakeStates = 1){
     const rows = [
         ['stake_rows', 'all', '19'], ['stake_rows', 'active', '12'],
         ['stake_rows', 'pending', '0'], ['stake_rows', 'deactivated', '6'],
@@ -54,8 +54,15 @@ function counterRows(signingKeys = 8, withAttest = true){
         ['stake_status', 'invalid: insufficient funds (STAKE)', '1'],
         ['stake_version', '1', '13'], ['stake_version', '2', '5'],
         ['total', 'stake_signing_keys', String(signingKeys)],
-        ['total', 'stake_active_signing_keys', '7'], ['total', 'stakers', '13']
+        ['total', 'stake_active_signing_keys', '7'], ['total', 'stakers', '13'],
+        ['unstake_rows', 'completed', '6'], ['unstake_rows', 'invalid', '1'],
+        ['unstake_amount', 'completed', '150000'], ['unstake_amount', 'invalid', '1000'],
+        ['stake_month', '2026-08', '6'], ['stake_month', '2026-09', '12'],
+        ['stake_month', '2026-10', '1'], ['unstake_month', '2026-08', '1'],
+        ['unstake_month', '2026-09', '5'], ['unstake_month', '2026-10', '1']
     ];
+    for(let index = 1; index < unstakeStates; index++)
+        rows.push(['unstake_rows', 'unused-' + index, '0']);
     if(withAttest) rows.push(
         ['total', 'attest_validators', '9'], ['attest', 'fulfilled', '101'],
         ['attest', 'missed', '4'], ['attest', 'slashed', '1']);
@@ -67,7 +74,8 @@ function makeDb(options = {}){
     const db = new Database({ configInfo, util: new Utility(configInfo), hubOperational: null });
     Object.defineProperty(db, 'getStakingSummary',
         Object.getOwnPropertyDescriptor(summaryMethods, 'getStakingSummary'));
-    const counters = options.counters || counterRows(options.signingKeys || 8, options.withAttest !== false);
+    const counters = options.counters || counterRows(
+        options.signingKeys || 8, options.withAttest !== false, options.unstakeStates || 1);
     db.doQuery = sinon.stub().callsFake(async (cfg, query) => {
         const sql = flat(query);
         if(sql.includes('b.block_index AS tip'))
@@ -82,7 +90,8 @@ function makeDb(options = {}){
             newest_stake_block: '164990', newest_stake_time: '1796400000',
             newest_join_block: '164900', newest_join_time: '1796300000',
             latest_deactivation_block: '164500',
-            last_attestation_block: options.withAttest === false ? null : '165020'
+            last_attestation_block: options.withAttest === false ? null : '165020',
+            next_release_block: null, latest_release_block: '156412'
         }];
         if(sql.includes('rows_24h')) return [{
             rows_24h: '2', amount_24h: '100.5', rows_7d: '5', amount_7d: '900.25'
@@ -119,6 +128,21 @@ function expectedBody(){
             validators: 9, fulfilled: 101, missed: 4, slashed: 1,
             last_updated_block: 165020, quality_min: '0.8123', quality_max: '0.9988'
         },
+        unstakes: {
+            rows: 7, completed_rows: 6, cooling_rows: 0, invalid_rows: 1, other_rows: 0,
+            completed_amount: '150000.00000000', cooling_amount: '0.00000000',
+            next_release_block: null, latest_release_block: 156412
+        },
+        series: {
+            months: [
+                ['2026-01', 1767225600, 0, 0], ['2026-02', 1769904000, 0, 0],
+                ['2026-03', 1772323200, 0, 0], ['2026-04', 1775001600, 0, 0],
+                ['2026-05', 1777593600, 0, 0], ['2026-06', 1780272000, 0, 0],
+                ['2026-07', 1782864000, 0, 0], ['2026-08', 1785542400, 6, 1],
+                ['2026-09', 1788220800, 12, 5], ['2026-10', 1790812800, 1, 1],
+                ['2026-11', 1793491200, 0, 0], ['2026-12', 1796083200, 0, 0]
+            ].map(row => ({ month: row[0], start_time: row[1], stakes: row[2], unstakes: row[3] }))
+        },
         counting: []
     };
 }
@@ -130,12 +154,34 @@ describe('getStakingSummary response', function(){
         const db = makeDb();
         const [body] = await db.getStakingSummary(config());
         assert.deepStrictEqual(body, expectedBody());
+        const counterCall = calls(db).find(call => call.text.startsWith('SELECT scope, bucket, value'));
+        assert.deepStrictEqual(counterCall.args.slice(-4),
+            ['stake_month', '2026-01', 'unstake_month', '2026-01']);
     });
 
     it('answers null attestations when no validator total or attest bucket exists', async function(){
         const db = makeDb({ withAttest: false });
         const [body] = await db.getStakingSummary(config());
         assert.strictEqual(body.attestations, null);
+        assert.strictEqual(body.valid.stakers, 13);
+    });
+
+    it('folds cooling unstakes and selects the next release block', async function(){
+        const counters = counterRows();
+        counters.push(
+            { scope: 'unstake_rows', bucket: 'cooling', value: '2', last_index: '165028' },
+            { scope: 'unstake_amount', bucket: 'cooling', value: '25.5', last_index: '165028' });
+        const db = makeDb({ counters, seeks: {
+            newest_stake_block: '164990', newest_stake_time: '1796400000',
+            newest_join_block: '164900', newest_join_time: '1796300000',
+            latest_deactivation_block: '164500', last_attestation_block: '165020',
+            next_release_block: '165500', latest_release_block: '156412'
+        } });
+        const [body] = await db.getStakingSummary(config());
+        assert.strictEqual(body.unstakes.rows, 9);
+        assert.strictEqual(body.unstakes.cooling_rows, 2);
+        assert.strictEqual(body.unstakes.cooling_amount, '25.50000000');
+        assert.strictEqual(body.unstakes.next_release_block, 165500);
         assert.strictEqual(body.valid.stakers, 13);
     });
 
@@ -183,12 +229,16 @@ describe('getStakingSummary statement plan', function(){
         assert.strictEqual(descriptor.configurable, true);
     });
 
-    it('runs the same five statements at three and sixty signing keys', async function(){
+    it('runs the same five statements across key and unstake-state cardinalities', async function(){
         const plans = [];
-        for(const signingKeys of [3, 60]){
-            const db = makeDb({ signingKeys });
+        for(const [signingKeys, unstakeStates] of [[3, 1], [60, 8]]){
+            const db = makeDb({ signingKeys, unstakeStates });
             const [body] = await db.getStakingSummary(config());
             assert.strictEqual(body.valid.signing_keys, signingKeys);
+            assert.strictEqual(body.stake_rows.rows, 19);
+            assert.strictEqual(body.valid.rows, 18);
+            assert.strictEqual(body.valid.stakers, 13);
+            assert.strictEqual(body.unstakes.rows, 7);
             assert.strictEqual(db.doQuery.callCount, 5);
             plans.push(calls(db).map(call => call.text));
         }
@@ -199,7 +249,9 @@ describe('getStakingSummary statement plan', function(){
         const db = makeDb({ signingKeys: 60 });
         await db.getStakingSummary(config());
         const text = calls(db).map(call => call.text).join('\n');
-        assert.doesNotMatch(text, /FROM unstakes\b/);
+        assert.strictEqual((text.match(/FROM unstakes u FORCE INDEX \(status_cooldown\)/g) || []).length, 2);
+        assert.match(text, /MIN\(u\.cooldown_end_block\).*us\.status IN \('valid','pending'\)/);
+        assert.match(text, /MAX\(u\.cooldown_end_block\).*us\.status='completed'/);
         assert.strictEqual((text.match(/FROM stakes s/g) || []).length, 3);
         assert.match(text, /FROM stakes s INNER JOIN blocks b .* ORDER BY s\.action_index DESC LIMIT 1/);
         assert.match(text, /FROM stakes s INNER JOIN blocks b .* WHERE s\.version=1 .* LIMIT 1/);
@@ -207,6 +259,7 @@ describe('getStakingSummary statement plan', function(){
         assert.match(text, /FROM stakes m .* WHERE m\.block_index >= bounds\.week_from/);
         assert.strictEqual((text.match(/FROM attest_validator_stats/g) || []).length, 1);
         assert.match(text, /SELECT MAX\(a\.last_updated_block\) FROM attest_validator_stats a/);
+        assert.doesNotMatch(text, /FROM unstakes (?!u FORCE INDEX \(status_cooldown\))/);
     });
 
     it('reads each ready-plan statement exactly once and in plan order', async function(){
@@ -228,7 +281,7 @@ describe('getStakingSummary readiness', function(){
         const [body] = await db.getStakingSummary(config());
         assert.deepStrictEqual(body, {
             tip: 165028, stake_rows: null, valid: null,
-            attestations: null, counting: ['staking']
+            attestations: null, unstakes: null, series: null, counting: ['staking']
         });
         assert.strictEqual(db.doQuery.callCount, 1);
         assert.doesNotMatch(calls(db)[0].text, /stats_counts|stakes|attest_validator_stats/);

@@ -1,0 +1,101 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { AreaChart, areaPath } from '../../../src/parts/landing/AreaChart.jsx';
+
+const rising = [
+    { t: '2026-01-01', value: 10 },
+    { t: '2026-01-02', value: 20 },
+    { t: '2026-01-03', value: 30 },
+];
+
+afterEach(cleanup);
+
+describe('AreaChart', () => {
+    it('shows the maximum, midpoint, and minimum labels for a rising series', () => {
+        const view = render(
+            <AreaChart
+                points={rising}
+                ariaLabel="Growth"
+                formatValue={(value) => `$${value}`}
+            />,
+        );
+
+        expect(view.getByText('$30')).toBeTruthy();
+        expect(view.getByText('$20')).toBeTruthy();
+        expect(view.getByText('$10')).toBeTruthy();
+        expect(view.getByRole('img', { name: 'Growth' })).toBeTruthy();
+    });
+
+    it('shows one value label and a mid-height line for a flat series', () => {
+        const view = render(
+            <AreaChart
+                points={[
+                    { t: 1, value: 7 },
+                    { t: 2, value: 7 },
+                    { t: 3, value: 7 },
+                ]}
+                height={80}
+                formatValue={(value) => `${value} units`}
+                ariaLabel="Flat"
+            />,
+        );
+
+        expect(view.getAllByText('7 units')).toHaveLength(1);
+        expect(view.container.querySelector('polyline').getAttribute('points'))
+            .toBe('0,40 50,40 100,40');
+    });
+
+    it('formats the first and last time labels', () => {
+        const view = render(
+            <AreaChart
+                points={rising}
+                formatTime={(time) => `Date: ${time}`}
+                ariaLabel="Dates"
+            />,
+        );
+
+        expect(view.getByText('Date: 2026-01-01')).toBeTruthy();
+        expect(view.getByText('Date: 2026-01-03')).toBeTruthy();
+        expect(view.queryByText('Date: 2026-01-02')).toBeNull();
+    });
+
+    it.each(['up', 'down', 'flat'])('applies the %s tone class', (tone) => {
+        const view = render(<AreaChart points={rising} tone={tone} ariaLabel={tone} />);
+        expect(view.getByRole('img').className.baseVal).toContain(tone);
+    });
+
+    it('shows the empty text with fewer than two points', () => {
+        const view = render(
+            <AreaChart points={[{ t: 1, value: 5 }]} emptyText="Waiting for history" />,
+        );
+
+        expect(view.getByText('Waiting for history')).toBeTruthy();
+        expect(view.queryByRole('img')).toBeNull();
+    });
+});
+
+describe('areaPath', () => {
+    it('scales a three-point series across the full width and height', () => {
+        expect(areaPath([
+            { t: 1, value: 2 },
+            { t: 2, value: 6 },
+            { t: 3, value: 4 },
+        ], 200, 100)).toEqual({
+            line: '0,100 100,0 200,50',
+            area: '0,100 0,100 100,0 200,50 200,100',
+            min: 2,
+            max: 6,
+        });
+    });
+});

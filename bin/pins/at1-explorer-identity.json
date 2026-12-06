@@ -10100,6 +10100,13 @@
         "local gate registry rows refuses to register any local row twice",
         "local gate registry rows registers every local row once with complete network tables"
       ],
+      "a7de4d961bdfe012": [
+        "stats readiness read model reads each family set fresh and reports only its requested families",
+        "stats readiness read model reports ready and counting families from one parameterized statement",
+        "stats readiness read model rethrows errors other than a missing stats_counts table",
+        "stats readiness read model treats every family as counting when stats_counts is missing",
+        "stats readiness read model uses one statement for both one-family and twelve-family reads"
+      ],
       "a7e05ea9685321ec": [
         "SM-05: Server binding and JSON-RPC ping GET / returns an HTML response (home page route)",
         "SM-05: Server binding and JSON-RPC ping JSON-RPC ping returns { status: \"success\" }",
@@ -13575,8 +13582,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 586,
-        "titleCount": 8876,
+        "fileCount": 587,
+        "titleCount": 8881,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13918,6 +13925,7 @@
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",
           "test/unit/db/readers/status_decoder_health_budget.test.js": "4dc11a33aefe31a6",
           "test/unit/db/schema_probe/schema_probe.test.js": "ff71495c47c9732f",
+          "test/unit/db/stats_read_model.test.js": "a7de4d961bdfe012",
           "test/unit/db/utc_decode_non_utc_host.test.js": "f4c74d2eccc02b65",
           "test/unit/explorer/attest/explorer_anchor_reward_attestations.test.js": "68e21b0f2e984921",
           "test/unit/explorer/attest/explorer_attest_validator_stats.test.js": "67c45fd621dd71eb",

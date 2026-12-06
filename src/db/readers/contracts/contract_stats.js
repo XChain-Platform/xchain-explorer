@@ -26,7 +26,7 @@
 'use strict';
 
 const { statsReadiness } = require('../../stats_read_model.js');
-const { readStatsCounts } = require('../../stats_counts.js');
+const { readStatsCounts, readTopCounts } = require('../../stats_counts.js');
 const {
     activationTime, declaresOwnerWithdraw, attachOwnerWithdrawRows, resolveContractNetwork
 } = require('../../../contract/owner_withdraw.js');
@@ -104,19 +104,40 @@ function contractCounters(counts, activation){
     };
 }
 
-function topLeg(scope, limit, floor){
-    const minimum = floor === null ? '' : ' AND value >= ' + Number(floor);
-    return `(SELECT '${scope}' AS board, s.bucket, s.value, s.last_index
-        FROM stats_counts s WHERE s.scope='${scope}'${minimum}
-        ORDER BY s.value DESC, s.last_index DESC LIMIT ${limit})`;
+async function readTopLists(db, config, ready){
+    const requests = [];
+    if(ready.contract) requests.push({
+        scope: 'contract_code', limit: 10, ties: 'last_index', from: 2
+    });
+    if(ready.execution) requests.push({
+        scope: 'exec_contract_calls', limit: 5, ties: 'last_index'
+    });
+    if(!requests.length) return [];
+    const batch = topBatchDb(db, requests.map(request => request.scope));
+    const boards = await Promise.all(requests.map(request => readTopCounts(batch, config, request)));
+    return boards.flatMap((rows, index) => rows.map(row => ({
+        board: requests[index].scope, bucket: row.bucket, value: row.value, last_index: row.last_index
+    })));
 }
 
-async function readTopLists(db, config, ready){
-    const legs = [];
-    if(ready.contract) legs.push(topLeg('contract_code', 10, 2));
-    if(ready.execution) legs.push(topLeg('exec_contract_calls', 5, null));
-    if(!legs.length) return [];
-    return await db.doQuery(config, legs.join(' UNION ALL ')) || [];
+function topBatchDb(db, boards){
+    const requests = [];
+    return { doQuery(config, sql, args){
+        return new Promise((resolve, reject) => {
+            requests.push({ config, sql, args, resolve, reject, board: boards[requests.length] });
+            if(requests.length !== boards.length) return;
+            const statement = requests.map(request =>
+                `(SELECT ? AS board, x.bucket, x.value, x.last_index FROM (${request.sql}) x)`
+            ).join(' UNION ALL ');
+            const statementArgs = requests.flatMap(request => [request.board, ...request.args]);
+            db.doQuery(config, statement, statementArgs).then(rows => {
+                for(const request of requests)
+                    request.resolve((rows || []).filter(row => row.board === request.board));
+            }).catch(error => {
+                for(const request of requests) request.reject(error);
+            });
+        });
+    } };
 }
 
 function splitTopRows(rows){

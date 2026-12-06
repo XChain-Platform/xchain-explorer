@@ -26,6 +26,7 @@ function ChainStatTile({
     label,
     value = null,
     unit = null,
+    children = null,
     description = null,
     lines = [],
     window = null,
@@ -44,7 +45,8 @@ function ChainStatTile({
                     {unit !== null ? <span className={styles.unit}>{unit}</span> : null}
                 </div>
             ) : null}
-            {value !== null && description !== null ? (
+            {children}
+            {!loading && description !== null ? (
                 <p className={styles.description}>{description}</p>
             ) : null}
             {loading ? (

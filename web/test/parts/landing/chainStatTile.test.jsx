@@ -81,6 +81,35 @@ describe('ChainStatTile', () => {
         )).toBeTruthy();
     });
 
+    it('renders children between the label and description without a big value', () => {
+        const view = render(
+            <ChainStatTile
+                icon={TestIcon}
+                label="Token polls by chain"
+                description="Polls created across indexed chains."
+                window="all time"
+            >
+                <div data-testid="chain-polls">Chain poll split</div>
+            </ChainStatTile>,
+        );
+        const tile = view.container.firstElementChild;
+        const children = [...tile.children];
+
+        expect(children[0].textContent).toBe('Token polls by chain');
+        expect(children[1]).toBe(view.getByTestId('chain-polls'));
+        expect(children[2]).toBe(view.getByText('Polls created across indexed chains.'));
+        expect(children[3]).toBe(view.getByText('all time').parentElement);
+        expect(view.container.querySelector(`.${styles.value}`)).toBeNull();
+    });
+
+    it('renders no children slot element by default', () => {
+        const view = render(
+            <ChainStatTile icon={TestIcon} label="Token polls by chain" />,
+        );
+
+        expect(view.container.firstElementChild.children).toHaveLength(1);
+    });
+
     it('keeps the value and unit together when the tile narrows', () => {
         const figureRule = stylesheet.match(/\.figure\s*\{(?<declarations>[^}]*)\}/u)
             ?.groups?.declarations;

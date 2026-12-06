@@ -12,6 +12,8 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LatestResultCard } from '../../../src/pages/governance/LatestResultCard.jsx';
+import { EXPLORER_ICONS } from '../../../src/style-guide/sections/IconsSection.jsx';
+import { TOKEN_VALUES } from '../../../src/style-guide/sections/TokensSection.jsx';
 import fixture from './governanceStats.fixture.json';
 
 beforeEach(() => {
@@ -26,6 +28,19 @@ afterEach(() => {
 });
 
 describe('LatestResultCard', () => {
+    it('catalogs the accent token used by the winner tag', () => {
+        expect(TOKEN_VALUES.find(({ name }) => name === '--xc-accent-primary')).toEqual({
+            name: '--xc-accent-primary',
+            light: '#1A7BAC',
+            dark: '#1A7BAC',
+            paint: false,
+        });
+    });
+
+    it('catalogs the winner check icon', () => {
+        expect(EXPLORER_ICONS.map(([name]) => name)).toContain('Check');
+    });
+
     it('renders the finalized result in the mockup order', () => {
         const view = render(<LatestResultCard latest={fixture.latest} coin={fixture.coin} />);
 

@@ -29,11 +29,11 @@ function makeDb(rows){
 
 const config = { coin: 'BTC' };
 
-describe('stats readiness read model', function(){
-    afterEach(function(){
-        sinon.restore();
-    });
+afterEach(function(){
+    sinon.restore();
+});
 
+describe('stats readiness read model', function(){
     it('reports ready and counting families from one parameterized statement', async function(){
         const db = makeDb([
             { bucket: 'actions.ready', value: 1 },
@@ -74,7 +74,9 @@ describe('stats readiness read model', function(){
 
         await assert.rejects(statsReadiness(db, config, ['actions']), err => err === failure);
     });
+});
 
+describe('stats readiness read model', function(){
     it('runs one statement per cache window and refreshes after expiry', async function(){
         const clock = sinon.useFakeTimers({ now: 1000, toFake: ['Date'] });
         const db = makeDb([{ bucket: 'actions.ready', value: 1 }]);
@@ -105,7 +107,9 @@ describe('stats readiness read model', function(){
         assert.strictEqual(db.doQuery.callCount, 1);
         assert.deepStrictEqual(results[0], results[1]);
     });
+});
 
+describe('stats readiness read model', function(){
     it('queries families missing from a warm cache instead of treating them as counting', async function(){
         const db = makeDb([{ bucket: 'actions.ready', value: 1 }]);
 
@@ -156,7 +160,9 @@ describe('stats readiness read model', function(){
         assert.strictEqual(db.doQuery.callCount, 2);
         assert.deepStrictEqual(db.doQuery.secondCall.args[2], ['tokens.ready']);
     });
+});
 
+describe('stats readiness read model', function(){
     it('uses one statement for both one-family and twelve-family reads', async function(){
         const one = makeDb([]);
         const twelve = makeDb([]);

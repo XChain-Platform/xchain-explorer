@@ -18,11 +18,40 @@
     gap: var(--xc-space-3);
 }
 
+.pillRow {
+    gap: var(--xc-space-2);
+}
+
 .item {
     display: inline-flex;
     min-width: 0;
     align-items: center;
     gap: var(--xc-space-1);
+}
+
+.pill {
+    padding: 2px var(--xc-space-2);
+    border: 1px solid var(--xc-border);
+    border-radius: var(--xc-radius-pill);
+}
+
+.pill .name {
+    font-size: var(--xc-text-xs);
+    font-weight: 600;
+}
+
+.link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.link .name,
+.link .value {
+    color: inherit;
+}
+
+.link:hover {
+    color: var(--xc-link);
 }
 
 .badge {

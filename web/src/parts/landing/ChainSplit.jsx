@@ -18,19 +18,28 @@ function displayValue(value) {
     return typeof value === 'number' ? int(value) : value;
 }
 
-export function ChainSplit({ items, names = false, label = null }) {
+export function ChainSplit({ items, names = false, label = null, pill = false }) {
     if (!items?.length) return null;
 
     return (
-        <div className={styles.row} role="group" aria-label={label ?? undefined}>
-            {items.map(({ coin, value }, index) => {
+        <div
+            className={`${styles.row} ${pill ? styles.pillRow : ''}`.trim()}
+            role="group"
+            aria-label={label ?? undefined}
+        >
+            {items.map(({ coin, value, href }, index) => {
                 const name = CHAIN_LABELS[baseOf(coin)];
                 const shownValue = displayValue(value);
+                const linked = href !== undefined && href !== null;
+                const Item = linked ? 'a' : 'span';
                 return (
-                    <span
-                        className={styles.item}
-                        role="group"
+                    <Item
+                        className={`${styles.item} ${pill ? styles.pill : ''} ${
+                            linked ? styles.link : ''
+                        }`.trim()}
+                        role={linked ? undefined : 'group'}
                         aria-label={`${name} ${shownValue}`}
+                        href={href}
                         key={`${coin}-${index}`}
                     >
                         <span className={styles.badge}>
@@ -38,7 +47,7 @@ export function ChainSplit({ items, names = false, label = null }) {
                         </span>
                         {names ? <span className={styles.name}>{name}</span> : null}
                         <strong className={styles.value}>{shownValue}</strong>
-                    </span>
+                    </Item>
                 );
             })}
         </div>

@@ -13,6 +13,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ChainSplit } from '../../../src/parts/landing/ChainSplit.jsx';
+import styles from '../../../src/parts/landing/chainSplit.module.css';
 import ChainSplitDemo from '../../../src/style-guide/sections/landing/ChainSplitDemo.jsx';
 
 afterEach(cleanup);
@@ -75,6 +76,36 @@ describe('ChainSplit', () => {
             'Litecoin unavailable',
         ]);
         expect(row.querySelectorAll('[role="img"]')).toHaveLength(2);
+    });
+
+    it('adds pill frames only when requested', () => {
+        const pills = render(<ChainSplit items={items} pill />);
+
+        expect([...pills.container.firstElementChild.children].every((item) => (
+            item.classList.contains(styles.pill)
+        ))).toBe(true);
+        pills.unmount();
+
+        const plain = render(<ChainSplit items={items} />);
+        expect([...plain.container.firstElementChild.children].every((item) => (
+            !item.classList.contains(styles.pill)
+        ))).toBe(true);
+    });
+
+    it('uses an item href for a link and leaves other items unlinked', () => {
+        const linkedItems = [
+            { ...items[0], href: '/bitcoin-polls' },
+            items[1],
+        ];
+        const view = render(<ChainSplit items={linkedItems} />);
+        const renderedItems = [...view.container.firstElementChild.children];
+        const link = view.getByRole('link', { name: 'Bitcoin 4,200' });
+
+        expect(renderedItems[0]).toBe(link);
+        expect(link.getAttribute('href')).toBe('/bitcoin-polls');
+        expect(link.getAttribute('aria-label')).toBe('Bitcoin 4,200');
+        expect(renderedItems[1].tagName).toBe('SPAN');
+        expect(renderedItems[1].hasAttribute('href')).toBe(false);
     });
 
     it.each([

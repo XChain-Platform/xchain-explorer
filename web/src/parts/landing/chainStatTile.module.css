@@ -1,0 +1,125 @@
+/* Copyright © 2025–2026 Dankest, LLC */
+/* Based on XChain Platform by Dankest, LLC – https://dankest.llc */
+/* */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* */
+/* This file is part of XChain Platform. Licensed under the GNU Affero */
+/* General Public License v3.0 or later; see LICENSE.md. A commercial */
+/* license (without AGPL source-disclosure terms) is available - */
+/* contact legal@dankest.llc. */
+
+.tile {
+    display: flex;
+    box-sizing: border-box;
+    height: 100%;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--xc-space-2);
+}
+
+.label {
+    display: flex;
+    align-items: center;
+    gap: var(--xc-space-2);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-weight: 600;
+}
+
+.label svg {
+    flex: 0 0 auto;
+}
+
+.value {
+    color: var(--xc-text);
+    font-size: var(--xc-text-xl);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.lines {
+    display: grid;
+    gap: var(--xc-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.line {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--xc-space-2);
+}
+
+.chain,
+.lineDetail,
+.window {
+    display: inline-flex;
+    align-items: center;
+}
+
+.chain {
+    min-width: 0;
+    gap: var(--xc-space-2);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+.chainBadge {
+    display: inline-flex;
+    --xc-badge-icon-size-sm: 14px;
+}
+
+.lineDetail {
+    min-width: 0;
+    justify-content: flex-end;
+    gap: var(--xc-space-1);
+    text-align: right;
+}
+
+.lineValue {
+    color: var(--xc-text);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.success {
+    color: var(--xc-success);
+}
+
+.warning {
+    color: var(--xc-warning-text);
+}
+
+.note,
+.loading,
+.window {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}
+
+.note {
+    white-space: nowrap;
+}
+
+.loading {
+    margin: 0;
+}
+
+.window {
+    align-self: flex-start;
+    gap: var(--xc-space-1);
+    margin-top: auto;
+    padding: 2px var(--xc-space-2);
+    border: 1px solid var(--xc-border);
+    border-radius: var(--xc-radius-pill);
+    line-height: 1;
+}
+
+.window svg {
+    flex: 0 0 auto;
+}

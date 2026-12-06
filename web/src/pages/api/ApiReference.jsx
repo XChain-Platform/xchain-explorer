@@ -102,7 +102,7 @@ export function ApiReference({ spec, requestedTag }) {
                     plugins: [window.SwaggerUIBundle.plugins.DownloadUrl],
                     layout: 'StandaloneLayout',
                     operationsSorter: 'alpha',
-                    apisSorter: 'alpha',
+                    tagsSorter: 'alpha',
                     filter: true,
                     docExpansion: 'list',
                     onComplete: addOperationCounts,

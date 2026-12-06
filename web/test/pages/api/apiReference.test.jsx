@@ -66,7 +66,7 @@ describe('ApiReference', () => {
                 docExpansion: 'list',
                 deepLinking: true,
                 operationsSorter: 'alpha',
-                apisSorter: 'alpha',
+                tagsSorter: 'alpha',
             }),
         ));
         expect(window.SwaggerUIBundle.mock.calls[0][0]).not.toHaveProperty('url');

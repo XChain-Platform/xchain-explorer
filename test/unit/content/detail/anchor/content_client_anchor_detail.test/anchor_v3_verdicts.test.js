@@ -200,3 +200,21 @@ describe('ANCHOR v3 fold activation gate', function(){
         expectPreFold(render(Object.assign({}, FOLDED, { block_index_doge: null }), { regtest: 0 }));
     });
 });
+
+describe('ANCHOR version-rejected reward trail', function(){
+    it('renders only the case-insensitive txid-proven reward', function(){
+        const rejected = Object.assign({}, FOLDED, {
+            version: 4,
+            status: 'invalid: VERSION (unknown)',
+            reward_attestations: [
+                { id: 31, doge_anchor_txid: FOLDED.tx_hash.toUpperCase(), reward_type: 'anchor_DOGE' },
+                { id: 32, doge_anchor_txid: 'ef'.repeat(32), reward_type: 'anchor_bundle' }
+            ]
+        });
+        const $ = render(rejected);
+        expect($('.anchor-reward-row').length).to.equal(1);
+        expect($('.anchor-reward-id').text()).to.equal('31');
+        expect($('.anchor-reward-linkage').text()).to.equal('proven by txid');
+        expect($('#anchor-rewards').text()).not.to.contain('matched by round');
+    });
+});

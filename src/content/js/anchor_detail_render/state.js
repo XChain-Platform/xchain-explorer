@@ -355,6 +355,16 @@ function anchorRewardLinkage(rewardRow, d){
     return { tone: 'secondary', label: 'matched by round' };
 }
 
+function anchorRewardRows(d){
+    let row = d || {};
+    let rows = Array.isArray(row.reward_attestations) ? row.reward_attestations : [];
+    if(!anchorPayloadUndecoded(row)) return rows;
+    return rows.filter(function(r){
+        return !isNull(r.doge_anchor_txid) && !isNull(row.tx_hash)
+            && String(r.doge_anchor_txid).toLowerCase() === String(row.tx_hash).toLowerCase();
+    });
+}
+
 function anchorSectionRowsHtml(sections, row){
     let html = '';
     sections.forEach(function(s){

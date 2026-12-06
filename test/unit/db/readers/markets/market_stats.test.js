@@ -68,16 +68,27 @@ function largeFixture(){
     const rows = Array.from({ length: 60 }, (value, index) => marketRow(index + 1));
     for(const id of [4, 6]) rows[id - 1].tick1_id = 0;
     for(const id of [7, 8]) rows[id - 1].tick2_id = 0;
+    rows[0].tick1_24hr_volume = '50';
+    rows[1].tick1_24hr_volume = '50';
+    rows[8].tick2_24hr_change = '0';
+    rows[24].tick2_24hr_change = '25';
+    rows[29].tick2_24hr_change = '-30';
+    const active = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25, 30];
+    const nativeVolume = rows.filter(row => active.includes(row.id)).reduce((sum, row) => {
+        if(row.tick1_id === 0) return sum + Number(row.tick1_24hr_volume);
+        if(row.tick2_id === 0) return sum + Number(row.tick2_24hr_volume);
+        return sum;
+    }, 0);
     const ranked = {
         priced: Array.from({ length: 10 }, (value, index) => 20 - index),
         volume: [2, 1, 4, 5, 6],
-        movers: [1, 2, 12, 11, 10],
+        movers: [30, 25, 12, 11, 10],
         newest: [60, 59, 58, 57, 56]
     };
     return {
-        rows, ranked,
+        rows, ranked, active, nativeVolume,
         counts: { markets: '60', markets_priced: '20', markets_active: '12',
-            markets_native_volume_24h: '25', order_matches: '8' },
+            markets_native_volume_24h: String(nativeVolume), order_matches: '8' },
         trade: { action_index: 4352, give_tick: 'CHIGUIREITOR', get_tick: 'VILLAR',
             give_amount: '2', get_amount: '1', block_index: 67962552, block_time: 1791067539 }
     };
@@ -165,7 +176,7 @@ describe('getMarketStats statement plan and cache', function(){
             expect(captured[3].text).to.include('FROM order_matches m');
             expect(captured[4].text).to.include('WHERE m.id IN');
             expect(captured[4].args).to.have.length.at.most(25);
-            expect(captured.filter(call => call.args.length)).to.have.length(2);
+            expect(captured.filter(call => call.args.length)).to.deep.equal([captured[4]]);
             expect(body.counting).to.deep.equal([]);
         });
     }
@@ -238,18 +249,32 @@ describe('getMarketStats response semantics', function(){
         expect(marketReady.fills_total).to.equal(null);
     });
 
+});
+
+describe('getMarketStats ranked boards', function(){
+    beforeEach(function(){
+        readiness = { ready: { market: true, order: true }, counting: [] };
+    });
+
     it('caps and ranks each board using indexed statement order', async function(){
-        const db = makeDb(largeFixture());
+        const data = largeFixture();
+        const db = makeDb(data);
         const [body] = await db.getMarketStats(config());
+        const ranking = calls(db)[2].text;
         expect(body.priced).to.have.length(10);
         expect(body.top_volume).to.have.length(5);
         expect(body.movers).to.have.length(5);
         expect(body.newest).to.have.length(5);
         for(const key of ['priced', 'top_volume', 'movers', 'newest']) expectRanks(body[key]);
         expect(body.top_volume.slice(0, 2).map(row => row.id)).to.deep.equal([2, 1]);
-        expect(body.movers.slice(0, 3).map(row => row.id)).to.deep.equal([1, 2, 12]);
-        expect(body.movers.map(row => row.id)).to.not.include(3);
-        expect(body.native_volume_24h).to.equal('25');
+        expect(body.top_volume[0].volume_24h).to.equal(body.top_volume[1].volume_24h);
+        expect(body.movers.slice(0, 2).map(row => row.change_24h)).to.deep.equal(['-30', '25']);
+        expect(body.movers.map(row => row.id)).to.not.include(9);
+        expect(ranking).to.include('WHERE active=1 ORDER BY volume_num DESC, market_id DESC LIMIT 5');
+        expect(ranking).to.include('WHERE active=1 AND abs_change_num > 0 ORDER BY abs_change_num DESC, market_id DESC LIMIT 5');
+        expect(data.rows.filter(row => row.tick1_id === 0)).to.have.length(2);
+        expect(data.rows.filter(row => row.tick2_id === 0)).to.have.length(2);
+        expect(body.native_volume_24h).to.equal(String(data.nativeVolume));
     });
 });
 

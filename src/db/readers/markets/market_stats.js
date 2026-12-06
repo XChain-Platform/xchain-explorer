@@ -149,7 +149,18 @@ async function readCounts(db, config, ready){
         'markets_native_volume_24h']) pairs.push({ scope: 'total', bucket });
     if(ready.order) pairs.push({ scope: 'total', bucket: 'order_matches' });
     if(!pairs.length) return { values: {} };
-    return await readStatsCounts(db, config, { pairs });
+    const literalDb = {
+        doQuery: async (unused, sql, args) => {
+            let offset = 0;
+            const text = String(sql).replace(/\?/g, () => {
+                const value = String(args[offset++]).replace(/'/g, "''");
+                return "'" + value + "'";
+            });
+            if(offset !== args.length) throw new Error('stats counter argument mismatch');
+            return await db.doQuery(config, text);
+        }
+    };
+    return await readStatsCounts(literalDb, config, { pairs });
 }
 
 function boards(rows){
@@ -181,7 +192,7 @@ async function loadMarketStats(db, config){
         priced: marketReady ? rankedEntries(ranked.priced, entries) : null,
         newest: rankedEntries(ranked.newest, entries),
         last_trade: lastTrade(db, trades[0], entries),
-        counting: readiness.counting
+        counting: readiness.counting.slice().sort()
     };
 }
 

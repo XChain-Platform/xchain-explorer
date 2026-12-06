@@ -12,6 +12,8 @@ import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { TokenFeeds } from '../../../src/pages/prices/TokenFeeds.jsx';
+import { EXPLORER_ICONS } from '../../../src/style-guide/sections/IconsSection.jsx';
+import { TOKEN_VALUES } from '../../../src/style-guide/sections/TokensSection.jsx';
 import {
     NOW,
     PRICE_STATS,
@@ -30,6 +32,16 @@ function feedData(body = PRICE_STATS.TDOGE) {
 }
 
 describe('TokenFeeds', () => {
+    it('catalogs its shared icon and raised-surface token', () => {
+        expect(EXPLORER_ICONS.some(([name]) => name === 'Link2')).toBe(true);
+        expect(TOKEN_VALUES.find(({ name }) => name === '--xc-surface-raised')).toEqual({
+            name: '--xc-surface-raised',
+            light: '#FFFFFF',
+            dark: '#1B2231',
+            paint: true,
+        });
+    });
+
     it('renders the heading, window, and served feed cards with network-aware links', () => {
         const view = render(<TokenFeeds network="testnet" feeds={feedData()} now={NOW} />);
 

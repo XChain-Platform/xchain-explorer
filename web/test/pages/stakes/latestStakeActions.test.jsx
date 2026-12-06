@@ -8,10 +8,17 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LatestStakeActions } from '../../../src/pages/stakes/LatestStakeActions.jsx';
+import styles from '../../../src/pages/stakes/latestStakeActions.module.css';
 import tagStyles from '../../../src/parts/parts.module.css';
+
+const stylesheet = readFileSync(
+    'web/src/pages/stakes/latestStakeActions.module.css',
+    'utf8',
+);
 
 const NOW = 1_800_000_000;
 const DAY = 86_400;
@@ -74,6 +81,19 @@ describe('LatestStakeActions', () => {
         expect(view.getByText('Cooldown ended')).toBeTruthy();
         expect(view.getByRole('link', { name: 'block 156,412' }).getAttribute('href'))
             .toBe('/TBTC/block/156412');
+    });
+
+    it('separates the two action sections with the large spacing token', () => {
+        const view = renderActions();
+        const stake = view.getByRole('heading', { name: 'Stake, 54 days ago' })
+            .closest('section');
+        const unstake = view.getByRole('heading', { name: 'Unstake, 60 days ago' })
+            .closest('section');
+        const actionsRule = stylesheet.match(/\.actions\s*\{([^}]*)\}/u)?.[1];
+
+        expect(stake.parentElement).toBe(unstake.parentElement);
+        expect(stake.parentElement.classList.contains(styles.actions)).toBe(true);
+        expect(actionsRule).toContain('gap: var(--xc-space-4);');
     });
 
     it('shows a future cooldown without linking to its unavailable block', () => {

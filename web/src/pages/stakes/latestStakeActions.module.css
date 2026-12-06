@@ -8,6 +8,11 @@
 /* license (without AGPL source-disclosure terms) is available - */
 /* contact legal@dankest.llc. */
 
+.actions {
+    display: grid;
+    gap: var(--xc-space-4);
+}
+
 .action {
     display: grid;
     min-width: 0;

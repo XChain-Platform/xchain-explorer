@@ -95,14 +95,14 @@ export function LatestStakeActions({ stake, unstake, loading = false }) {
             {loading ? (
                 <p className={styles.muted} aria-busy="true">Loading</p>
             ) : (
-                <>
+                <div className={styles.actions}>
                     {stake ? <Stake action={stake} /> : (
                         <p className={styles.muted}>No stake yet.</p>
                     )}
                     {unstake ? <Unstake action={unstake} /> : (
                         <p className={styles.muted}>No unstake yet.</p>
                     )}
-                </>
+                </div>
             )}
         </LandingCard>
     );

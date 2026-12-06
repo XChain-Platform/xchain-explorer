@@ -62,6 +62,9 @@ describe('shared stats_counts reader', function(){
         expect(await readStatsCounts(db, {}, {})).to.deep.equal({ values: {}, lastIndex: {} });
         expect(db.doQuery.called).to.equal(false);
     });
+});
+
+describe('shared stats_counts reader', function(){
 
     it('orders top counters by value and the requested tie column', async function(){
         const db = { doQuery: sinon.stub().resolves([]) };

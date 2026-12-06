@@ -55,19 +55,29 @@ function token(id, extras = {}){
     };
 }
 
+function shuffled(rows){
+    const odd = rows.filter((row, index) => index % 2).reverse();
+    return odd.concat(rows.filter((row, index) => !(index % 2)));
+}
+
 function fixture(size){
     const count = size === 'large' ? 60 : 3;
     const boardCount = size === 'large' ? 10 : 3;
-    const boards = [];
+    const held = [];
+    const dispensed = [];
+    const supply = [];
     for(let id = 1; id <= boardCount; id++){
-        boards.push({ board: 'held', tick_id: id, n: String(1000 - id) });
-        boards.push({ board: 'dispensed', tick_id: id, n: String(100 - id) });
-        boards.push({ board: 'supply', tick_id: id, n: String(100000 - id) });
+        held.push({ board: 'held', tick_id: id, n: String(1000 - id) });
+        dispensed.push({ board: 'dispensed', tick_id: id, n: String(100 - id) });
+        supply.push({ board: 'supply', tick_id: id, n: String(100000 - id) });
     }
+    const boards = shuffled(shuffled(held).concat(shuffled(dispensed), shuffled(supply)));
     const activity = [];
-    for(let id = 1; id <= count; id++){
+    const activityIds = shuffled(Array.from({ length: count }, (value, index) => index + 1));
+    for(const id of activityIds){
         const days = size === 'large' ? 7 : 2;
-        for(let day = 0; day < days; day++) activity.push({ tick_id: id, day, actions: id + day });
+        const rows = Array.from({ length: days }, (value, day) => ({ tick_id: id, day, actions: id + day }));
+        activity.push(...shuffled(rows));
     }
     const tokens = [];
     for(let id = 1; id <= count; id++) tokens.push(token(id));
@@ -75,7 +85,7 @@ function fixture(size){
     for(let id = 1; id <= Math.min(10, count); id++) newest.push(token(id, {
         board: 'new', action_index: 2000 + id
     }));
-    return { boards, activity, tokens: newest.concat(tokens) };
+    return { boards, activity, tokens: shuffled(newest.concat(tokens)) };
 }
 
 function makeDb(data = fixture('small'), options = {}){
@@ -108,6 +118,12 @@ function calls(db){
     }));
 }
 
+function expectRankedTicks(rows, ticks){
+    expect(rows.map(row => ({ rank: row.rank, tick: row.tick }))).to.deep.equal(
+        ticks.map((tick, index) => ({ rank: index + 1, tick }))
+    );
+}
+
 describe('getTokenStats statement plan and cache', function(){
     beforeEach(function(){ readiness = { ready: { token: true }, counting: [] }; });
 
@@ -130,6 +146,15 @@ describe('getTokenStats statement plan and cache', function(){
             expect(body.top_by_dispenses).to.have.length(size === 'large' ? 10 : 3);
             expect(body.top_by_supply).to.have.length(size === 'large' ? 10 : 3);
             expect(body.top_by_activity).to.have.length(size === 'large' ? 10 : 3);
+            const boardIds = Array.from({ length: size === 'large' ? 10 : 3 }, (value, index) => index + 1);
+            const newestIds = boardIds.slice().reverse();
+            const activityIds = size === 'large'
+                ? Array.from({ length: 10 }, (value, index) => 60 - index) : [3, 2, 1];
+            expectRankedTicks(body.top_by_holders, boardIds.map(id => 'TOKEN' + id));
+            expectRankedTicks(body.top_by_dispenses, boardIds.map(id => 'TOKEN' + id));
+            expectRankedTicks(body.top_by_supply, boardIds.map(id => 'TOKEN' + id));
+            expectRankedTicks(body.newest, newestIds.map(id => 'TOKEN' + id));
+            expectRankedTicks(body.top_by_activity, activityIds.map(id => 'TOKEN' + id));
         });
     }
 
@@ -204,6 +229,10 @@ describe('getTokenStats response semantics', function(){
         for(const key of ['top_by_holders', 'newest', 'top_by_activity', 'top_by_dispenses', 'top_by_supply'])
             expect(body[key].map(row => row.rank)).to.deep.equal(body[key].map((row, index) => index + 1));
     });
+});
+
+describe('getTokenStats response semantics', function(){
+    beforeEach(function(){ readiness = { ready: { token: true }, counting: [] }; });
 
     it('nulls stats-backed sections and skips their statements while token counting is incomplete', async function(){
         readiness = { ready: { token: false }, counting: ['token'] };
@@ -227,8 +256,17 @@ describe('getTokenStats response semantics', function(){
             expect(call.text).to.not.match(/\bFROM dispenses\b/);
         }
         const tokenSql = calls(db).find(call => call.text.includes('FROM tokens m')).text;
-        expect(tokenSql).to.match(/FROM tokens m .*ORDER BY m\.action_index DESC LIMIT 10/);
-        expect(tokenSql).to.match(/FROM tokens m .*WHERE m\.tick_id IN \(/);
+        const legs = tokenSql.split(/\s+UNION ALL\s+/);
+        expect(legs).to.have.length(2);
+        expect((tokenSql.match(/\bFROM tokens m\b/g) || [])).to.have.length(2);
+        expect(legs[0]).to.match(/^\(SELECT 'new' AS board,/);
+        expect(legs[1]).to.match(/^\(SELECT 'ids' AS board,/);
+        for(const leg of legs){
+            expect((leg.match(/\bFROM tokens m\b/g) || [])).to.have.length(1);
+            const boundedWalk = /ORDER BY m\.action_index DESC LIMIT 10/.test(leg);
+            const indexedPredicate = /WHERE m\.tick_id IN \(\?/.test(leg);
+            expect(boundedWalk || indexedPredicate, leg).to.equal(true);
+        }
     });
 });
 

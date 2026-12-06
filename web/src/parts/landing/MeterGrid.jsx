@@ -15,7 +15,7 @@ function fillPercent(value, max) {
     return Math.min(100, Math.max(0, value / max * 100));
 }
 
-export function MeterGrid({ items, color = 'var(--xc-accent-text)' }) {
+function MeterGrid({ items, color = 'var(--xc-accent-text)' }) {
     return (
         <div className={styles.grid}>
             {items.map((item) => (
@@ -43,3 +43,5 @@ export function MeterGrid({ items, color = 'var(--xc-accent-text)' }) {
         </div>
     );
 }
+
+export { MeterGrid };

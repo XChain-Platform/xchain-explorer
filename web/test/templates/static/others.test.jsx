@@ -105,7 +105,9 @@ describe('other static pages', () => {
 
         const headings = document.querySelectorAll('main h1');
         expect(headings).toHaveLength(1);
-        expect(headings[0].textContent).toBe('API');
+        expect(headings[0].textContent).toBe(
+            'The API behind the XChain SDK and the XChain wallet.',
+        );
         expect(headings[0].closest('header')).toBeTruthy();
         expect(screen.queryByRole('heading', { name: 'XChain Platform APIs' })).toBeNull();
         expect(document.getElementById('swagger-ui')).toBeTruthy();
@@ -133,7 +135,7 @@ describe('other static pages', () => {
 
         await waitFor(() => {
             expect(window.SwaggerUIBundle).toHaveBeenCalledWith(expect.objectContaining({
-                url: '/openapi.json',
+                spec: { paths: {} },
                 dom_id: '#swagger-ui',
                 presets: ['apis-preset', 'standalone-preset'],
                 plugins: ['download-plugin'],

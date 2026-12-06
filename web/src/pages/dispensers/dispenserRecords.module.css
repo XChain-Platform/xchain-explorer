@@ -1,0 +1,117 @@
+/* Copyright © 2025–2026 Dankest, LLC */
+/* Based on XChain Platform by Dankest, LLC – https://dankest.llc */
+/* */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* */
+/* This file is part of XChain Platform. Licensed under the GNU Affero */
+/* General Public License v3.0 or later; see LICENSE.md. A commercial */
+/* license (without AGPL source-disclosure terms) is available - */
+/* contact legal@dankest.llc. */
+
+.root {
+    min-width: 0;
+}
+
+.heading {
+    margin: 0 0 var(--xc-space-3);
+    color: var(--xc-text);
+    font-size: var(--xc-text-lg);
+    font-weight: 700;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--xc-space-2);
+}
+
+.card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--xc-space-2);
+}
+
+.title,
+.identity {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--xc-space-2);
+}
+
+.title {
+    margin: 0;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.iconTile {
+    display: inline-flex;
+    width: var(--xc-space-6);
+    height: var(--xc-space-6);
+    flex: 0 0 var(--xc-space-6);
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--xc-radius-md);
+}
+
+.stock {
+    background: color-mix(in srgb, var(--xc-accent-text) 16%, transparent);
+    color: var(--xc-accent-text);
+}
+
+.price {
+    background: color-mix(in srgb, var(--xc-success) 16%, transparent);
+    color: var(--xc-success);
+}
+
+.attempts {
+    background: color-mix(in srgb, var(--xc-danger-fg) 16%, transparent);
+    color: var(--xc-danger-fg);
+}
+
+.buyer {
+    background: color-mix(in srgb, var(--xc-brand-blue) 16%, transparent);
+    color: var(--xc-brand-blue);
+}
+
+.identity > :first-child {
+    flex: 0 0 auto;
+}
+
+.identity a {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+}
+
+.address {
+    font-family: var(--xc-font-mono);
+}
+
+.detail,
+.empty {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.empty {
+    margin-top: auto;
+}
+
+@media (max-width: 900px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

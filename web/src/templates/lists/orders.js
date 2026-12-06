@@ -24,6 +24,7 @@ import {
     marketsSub,
 } from '../../pages/markets/MarketsLanding.jsx';
 import { loadMarketStats } from '../../pages/markets/marketStats.js';
+import { ordersLanding } from '../../pages/orders/ordersLanding.jsx';
 
 function column(definition, options = {}) {
     return Object.freeze({
@@ -150,6 +151,7 @@ export const configs = Object.freeze([
         icon: ShoppingCart,
         title: 'Orders',
         multiChain: true,
+        landing: ordersLanding,
         columns: columns(
             BLOCK,
             TIME,

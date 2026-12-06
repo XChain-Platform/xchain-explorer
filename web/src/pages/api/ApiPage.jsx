@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from 'react';
 import { btcCoin } from '../../api/networks.js';
+import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { ApiGroups } from './ApiGroups.jsx';
 import { apiGroups, endpointTotal } from './apiGroups.js';
 import { ApiHero } from './ApiHero.jsx';
@@ -19,7 +20,7 @@ import styles from './apiPage.module.css';
 
 const EMPTY_SPEC = Object.freeze({ paths: Object.freeze({}) });
 
-export function ApiPage({ network, client }) {
+function WiredApiPage({ network, client }) {
     const [spec, setSpec] = useState();
     const [requestedTag, setRequestedTag] = useState();
 
@@ -50,4 +51,17 @@ export function ApiPage({ network, client }) {
             <ApiReference spec={renderedSpec} requestedTag={requestedTag} />
         </main>
     );
+}
+
+export function ApiPage({ network, client }) {
+    if (!client) {
+        return (
+            <main className={styles.page}>
+                <HeaderLine title="API" />
+                <ApiReference />
+            </main>
+        );
+    }
+
+    return <WiredApiPage network={network} client={client} />;
 }

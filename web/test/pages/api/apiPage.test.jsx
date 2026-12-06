@@ -48,6 +48,16 @@ afterEach(() => {
 });
 
 describe('ApiPage', () => {
+    it('keeps the reference available when no API client is provided', async () => {
+        render(<ApiPage network="testnet" />);
+
+        expect(screen.getByRole('heading', { level: 1, name: 'API' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Reference' })).toBeTruthy();
+        await waitFor(() => expect(window.SwaggerUIBundle).toHaveBeenCalledWith(
+            expect.objectContaining({ url: '/openapi.json' }),
+        ));
+    });
+
     it('loads and renders the four API sections in order', async () => {
         const fetch = vi.fn().mockResolvedValue({
             json: vi.fn().mockResolvedValue(openapi),

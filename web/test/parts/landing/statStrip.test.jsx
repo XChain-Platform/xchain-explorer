@@ -47,6 +47,8 @@ describe('StatStrip', () => {
         expect(renderedItems[1].querySelectorAll('svg')).toHaveLength(1);
         expect(renderedItems[0].querySelector('svg').getAttribute('aria-hidden')).toBe('true');
         expect(renderedItems[0].querySelector('svg').getAttribute('width')).toBe('16');
+        expect(renderedItems[0].querySelectorAll('svg')[1].classList.contains('lucide-clock'))
+            .toBe(true);
     });
 
     it('renders named chain entries in the supplied order', () => {

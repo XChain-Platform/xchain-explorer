@@ -9,11 +9,13 @@
 // contact legal@dankest.llc.
 
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
-import { Clock3 as Clock } from 'lucide-react';
+import * as Lucide from 'lucide-react';
 import { baseOf, CHAIN_LABELS } from '../../api/networks.js';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import { Card } from '../Card.jsx';
 import styles from './statStrip.module.css';
+
+const { Clock } = Lucide;
 
 function StatItem({ item: { icon: Icon, value, label, window = null } }) {
     return (

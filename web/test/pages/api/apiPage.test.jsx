@@ -48,14 +48,29 @@ afterEach(() => {
 });
 
 describe('ApiPage', () => {
-    it('keeps the reference available when no API client is provided', async () => {
-        render(<ApiPage network="testnet" />);
+    it('renders the wired layout when no API client is provided', async () => {
+        const fetch = vi.fn().mockResolvedValue({
+            json: vi.fn().mockResolvedValue(openapi),
+        });
+        vi.stubGlobal('fetch', fetch);
 
-        expect(screen.getByRole('heading', { level: 1, name: 'API' })).toBeTruthy();
+        const { container } = render(<ApiPage network="testnet" />);
+
+        expect(screen.getByRole('heading', {
+            level: 1,
+            name: 'The API behind the XChain SDK and the XChain wallet.',
+        })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Use the XChain SDK' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'What you can read' })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Reference' })).toBeTruthy();
+        expect(screen.queryByRole('heading', { name: 'API' })).toBeNull();
+        expect(container.querySelector('main')).toHaveProperty('children.length', 4);
+
+        await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
         await waitFor(() => expect(window.SwaggerUIBundle).toHaveBeenCalledWith(
-            expect.objectContaining({ url: '/openapi.json' }),
+            expect.objectContaining({ spec: openapi }),
         ));
+        expect(fetch).toHaveBeenCalledWith('/openapi.json');
     });
 
     it('loads and renders the four API sections in order', async () => {

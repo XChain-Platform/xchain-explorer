@@ -1,0 +1,132 @@
+/* Copyright © 2025–2026 Dankest, LLC */
+/* Based on XChain Platform by Dankest, LLC – https://dankest.llc */
+/* */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* */
+/* This file is part of XChain Platform. Licensed under the GNU Affero */
+/* General Public License v3.0 or later; see LICENSE.md. A commercial */
+/* license (without AGPL source-disclosure terms) is available - */
+/* contact legal@dankest.llc. */
+
+.section {
+    display: grid;
+    min-width: 0;
+    gap: var(--xc-space-4);
+}
+
+.headingRow,
+.headingRow h2,
+.identity {
+    display: flex;
+    min-width: 0;
+}
+
+.headingRow {
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--xc-space-3);
+}
+
+.headingRow h2 {
+    align-items: center;
+    gap: var(--xc-space-2);
+    margin: 0;
+    color: var(--xc-text);
+    font-size: var(--xc-text-md);
+    font-weight: 700;
+}
+
+.headingRow h2 > svg {
+    flex: 0 0 auto;
+}
+
+.grid {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--xc-space-4);
+}
+
+.card {
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: var(--xc-space-2);
+    padding: var(--xc-space-4);
+    border: 1px solid var(--xc-border);
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-surface-raised);
+}
+
+.identity {
+    align-items: center;
+    gap: var(--xc-space-2);
+}
+
+.icon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.identityText {
+    display: grid;
+    min-width: 0;
+    gap: var(--xc-space-1);
+}
+
+.identityText h3,
+.identityText span,
+.details,
+.state {
+    margin: 0;
+}
+
+.identityText h3 {
+    overflow-wrap: anywhere;
+    color: var(--xc-text);
+    font-size: var(--xc-text-sm);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.identityText span,
+.details,
+.state {
+    color: var(--xc-text-muted);
+}
+
+.identityText span,
+.details {
+    font-size: var(--xc-text-xs);
+}
+
+.value {
+    color: var(--xc-text);
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.details {
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+}
+
+.address {
+    font-family: var(--xc-font-mono);
+}
+
+.allLink {
+    justify-self: start;
+    font-size: var(--xc-text-sm);
+}
+
+@media (max-width: 899px) {
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

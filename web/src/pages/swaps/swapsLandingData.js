@@ -22,10 +22,29 @@ const SWAP_STATES = Object.freeze([
     'invalid',
     'unknown',
 ]);
+const COUNTING_SECTIONS = Object.freeze(['swaps', 'matches', 'top_pairs']);
 
 function numberOrZero(value) {
     const number = Number(value);
     return Number.isFinite(number) ? number : 0;
+}
+
+function sectionCounting(stats, section) {
+    return stats?.[section] == null
+        || (Array.isArray(stats.counting) && stats.counting.includes(section));
+}
+
+function missingEndpointStats(error) {
+    if (!(error instanceof RangeError) || !error.message.startsWith('Unknown endpoint:')) {
+        return null;
+    }
+    return {
+        swaps: null,
+        next_expiry: null,
+        matches: null,
+        top_pairs: null,
+        counting: [...COUNTING_SECTIONS],
+    };
 }
 
 function chainOrder(coin) {
@@ -90,31 +109,48 @@ export function mergeSwapStats(chains) {
     const loaded = ordered.filter(({ stats }) => stats != null);
     if (loaded.length === 0) return null;
 
+    const counting = COUNTING_SECTIONS.filter((section) => (
+        loaded.some(({ stats }) => sectionCounting(stats, section))
+    ));
+    const swapsCounting = counting.includes('swaps');
+    const matchesCounting = counting.includes('matches');
+    const pairsCounting = counting.includes('top_pairs');
+
     const counts = Object.fromEntries(loaded.map(({ coin, stats }) => (
-        [coin, numberOrZero(stats?.swaps?.total)]
+        [coin, sectionCounting(stats, 'swaps') ? null : numberOrZero(stats.swaps.total)]
     )));
-    const byState = Object.fromEntries(SWAP_STATES.map((state) => [
+    const byState = swapsCounting ? null : Object.fromEntries(SWAP_STATES.map((state) => [
         state,
         loaded.reduce((sum, { stats }) => sum + numberOrZero(stats?.swaps?.by_state?.[state]), 0),
     ]));
 
-    return {
+    const merged = {
         coins: ordered.map(({ coin }) => coin),
         failed: ordered.filter(({ stats }) => stats == null).map(({ coin }) => coin),
         counts,
-        total: loaded.reduce((sum, { stats }) => sum + numberOrZero(stats?.swaps?.total), 0),
-        live: loaded.reduce((sum, { stats }) => sum + numberOrZero(stats?.swaps?.live), 0),
+        total: swapsCounting
+            ? null
+            : loaded.reduce((sum, { stats }) => sum + numberOrZero(stats.swaps.total), 0),
+        live: swapsCounting
+            ? null
+            : loaded.reduce((sum, { stats }) => sum + numberOrZero(stats.swaps.live), 0),
         by_state: byState,
-        next_expiry: pickTimedEntry(loaded, 'next_expiry', 'expiration', false),
-        matches_total: loaded.reduce((sum, { stats }) => sum + numberOrZero(stats?.matches?.total), 0),
-        latest_match: pickTimedEntry(
+        next_expiry: swapsCounting
+            ? null
+            : pickTimedEntry(loaded, 'next_expiry', 'expiration', false),
+        matches_total: matchesCounting
+            ? null
+            : loaded.reduce((sum, { stats }) => sum + numberOrZero(stats.matches.total), 0),
+        latest_match: matchesCounting ? null : pickTimedEntry(
             loaded.map(({ coin, stats }) => ({ coin, stats: { latest: stats?.matches?.latest } })),
             'latest',
             'block_time',
             true,
         ),
-        top_pairs: mergeTopPairs(loaded),
+        top_pairs: pairsCounting ? null : mergeTopPairs(loaded),
     };
+    if (counting.length > 0) merged.counting = counting;
+    return merged;
 }
 
 export async function loadSwapsLanding({ client, coins } = {}) {
@@ -123,7 +159,7 @@ export async function loadSwapsLanding({ client, coins } = {}) {
             const stats = await client.read('swapStats', { COIN: coin });
             return { coin, stats, error: null };
         } catch (error) {
-            return { coin, stats: null, error };
+            return { coin, stats: missingEndpointStats(error), error };
         }
     }));
     const chains = orderedChains(reads);

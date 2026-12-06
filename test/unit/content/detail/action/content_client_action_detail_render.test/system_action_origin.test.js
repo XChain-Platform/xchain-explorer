@@ -117,7 +117,7 @@ function registerOriginFields1() {
 }
 
 function registerOriginFields2() {
-    it('requires every origin field to be explicitly null', function(){
+    it('keeps the protocol-generated label whatever the origin fields hold', function(){
         const falseyNonNull = [undefined, '', 0, false];
         for(const field of ['status', 'source', 'tx_hash', 'tx_data']){
             for(const value of falseyNonNull){
@@ -130,7 +130,7 @@ function registerOriginFields2() {
         }
     });
 
-    it('uses the four origin fields instead of transaction index as the discriminator', function(){
+    it('keys on the server protocol_generated flag, not the transaction index', function(){
         const win = bootSystemAction();
         win.XC.actionInfo = systemAction();
         win.XC.actionInfo.tx_index = '1121';

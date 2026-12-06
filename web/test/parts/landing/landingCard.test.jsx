@@ -12,15 +12,44 @@ import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { BigFigure, LandingCard } from '../../../src/parts/landing/LandingCard.jsx';
+import {
+    BigFigure, LandingCard, WindowPill,
+} from '../../../src/parts/landing/LandingCard.jsx';
+import WindowPillDemo from '../../../src/style-guide/sections/landing/WindowPillDemo.jsx';
 
 const stylesheet = readFileSync('web/src/parts/landing/landingCard.module.css', 'utf8');
+const completeHeader = readFileSync('web/src/shell/Router.jsx', 'utf8')
+    .split('\n').slice(0, 9).join('\n');
 
 function TestIcon({ size, ...props }) {
     return <svg data-testid="title-icon" width={size} height={size} {...props} />;
 }
 
 afterEach(cleanup);
+
+describe('WindowPill', () => {
+    it('has a focused style-guide demo with representative text', () => {
+        const source = readFileSync(
+            'web/src/style-guide/sections/landing/WindowPillDemo.jsx',
+            'utf8',
+        );
+        const demo = WindowPillDemo();
+        const pill = demo.props.children;
+
+        expect(source.startsWith(`${completeHeader}\n\n`)).toBe(true);
+        expect(pill.type).toBe(WindowPill);
+        expect(pill.props.children).toBe('last 24 h');
+    });
+
+    it('renders its text beside an svg icon', () => {
+        const view = render(<WindowPill>last 24 h</WindowPill>);
+        const pill = view.getByText('last 24 h').parentElement;
+
+        expect(pill.textContent).toBe('last 24 h');
+        expect(pill.querySelector('svg')).toBeTruthy();
+        expect(pill.querySelector('svg').getAttribute('aria-hidden')).toBe('true');
+    });
+});
 
 describe('LandingCard', () => {
     it('renders its title, window, children, and note', () => {

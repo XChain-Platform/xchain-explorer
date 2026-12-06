@@ -5226,6 +5226,12 @@
         "data cache reads computes and stores a cache miss",
         "data cache reads uses a hit inside the TTL without recomputing"
       ],
+      "3ee0ab95a2dba49e": [
+        "theme parity probe run scope exports only results stamped with the current run id",
+        "theme parity probe run scope refuses a capture when the phase has not begun",
+        "theme parity probe run scope refuses capture and export when a carried run is too old",
+        "theme parity probe run scope removes an older result after a rejected capture but preserves its snapshots"
+      ],
       "3f072b9064f7b674": [
         "LIST metadata fallbacks and query queries valid list_metas rows in ascending action order",
         "LIST metadata fallbacks and query rethrows query errors unrelated to a missing table",
@@ -6574,17 +6580,6 @@
         "cache control: successful answers through the real app caches an explorer feed with the same tip class",
         "cache control: successful answers through the real app serves the OpenAPI document with the document class, on a 304 too",
         "cache control: successful answers through the real app varies on Origin when an allowlist refuses the caller and CORS adds no header"
-      ],
-      "5a92bcec116d43a9": [
-        "action page: null system-action origin fields classifies the raw page response before normalizing display values",
-        "action page: null system-action origin fields clears the raw classification when an ordinary action is loaded next",
-        "action page: null system-action origin fields does not relabel a transaction page",
-        "action page: null system-action origin fields does not relabel an ordinary action with a transaction",
-        "action page: null system-action origin fields replaces all four ambiguous dashes with origin information",
-        "action page: null system-action origin fields requires every origin field to be explicitly null",
-        "action page: null system-action origin fields requires the server protocol_generated flag and preserves a real source",
-        "action page: null system-action origin fields uses the four origin fields instead of transaction index as the discriminator",
-        "action page: null system-action origin fields wires the page loader through the raw-response classifier"
       ],
       "5aa8107999ed6d0b": [
         "hub consensus hash compared flag reports unknown when the hub served no hash for any bundled coin",
@@ -12906,6 +12901,17 @@
         "Database \u2013 connection management setupConnectionPools() resets pools to empty object on each call",
         "Database \u2013 connection management setupConnectionPools() reuses the same pool only when host/port/user/pass AND database all match"
       ],
+      "f8be7d882a60cb69": [
+        "action page: null system-action origin fields classifies the raw page response before normalizing display values",
+        "action page: null system-action origin fields clears the raw classification when an ordinary action is loaded next",
+        "action page: null system-action origin fields does not relabel a transaction page",
+        "action page: null system-action origin fields does not relabel an ordinary action with a transaction",
+        "action page: null system-action origin fields keeps the protocol-generated label whatever the origin fields hold",
+        "action page: null system-action origin fields keys on the server protocol_generated flag, not the transaction index",
+        "action page: null system-action origin fields replaces all four ambiguous dashes with origin information",
+        "action page: null system-action origin fields requires the server protocol_generated flag and preserves a real source",
+        "action page: null system-action origin fields wires the page loader through the raw-response classifier"
+      ],
       "f953b74844f8299e": [
         "pruneCountJoins: list lanes counts list-all issues over the base table and its two inner joins",
         "pruneCountJoins: list lanes counts the raw action feed over actions and blocks only",
@@ -13569,8 +13575,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 585,
-        "titleCount": 8872,
+        "fileCount": 586,
+        "titleCount": 8876,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13664,13 +13670,14 @@
           "test/unit/content/components/theme_parity_probe.test.js": "8221053e98b564df",
           "test/unit/content/components/theme_parity_probe.test/custom_property_rules.test.js": "0e8947cdf8b32ecf",
           "test/unit/content/components/theme_parity_probe.test/linked_stylesheets.test.js": "303ef1ae601a1f13",
+          "test/unit/content/components/theme_parity_probe.test/run_scope.test.js": "3ee0ab95a2dba49e",
           "test/unit/content/components/theme_parity_probe_declared_keys.test.js": "ab861e0619b06ccc",
           "test/unit/content/components/theme_parity_probe_edge_cases.test.js": "daaac02d8ddf9ac6",
           "test/unit/content/components/theme_parity_probe_var_fallback.test.js": "ee749a44ac507351",
           "test/unit/content/components/theme_token_literal_gate.test.js": "3a83a18993a66e73",
           "test/unit/content/components/theme_token_literal_spacing.test.js": "500b94ade5951791",
           "test/unit/content/detail/action/content_client_action_detail_render.test.js": "df3aaf71a908f5de",
-          "test/unit/content/detail/action/content_client_action_detail_render.test/system_action_origin.test.js": "5a92bcec116d43a9",
+          "test/unit/content/detail/action/content_client_action_detail_render.test/system_action_origin.test.js": "f8be7d882a60cb69",
           "test/unit/content/detail/action/content_client_action_normalization.test.js": "d5b0517753ec4deb",
           "test/unit/content/detail/action/content_client_action_parent_links.test.js": "fd6b9ececefe2ba8",
           "test/unit/content/detail/action/content_client_action_proof_gating.test.js": "03b500abda6fe6ea",

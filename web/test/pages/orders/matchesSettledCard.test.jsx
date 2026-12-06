@@ -8,10 +8,17 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { MatchesSettledCard } from '../../../src/pages/orders/MatchesSettledCard.jsx';
+
+const source = readFileSync(resolve(
+    process.cwd(),
+    'web/src/pages/orders/MatchesSettledCard.jsx',
+), 'utf8');
 
 const fixture = {
     coins: ['TBTC', 'TLTC', 'TDOGE'],
@@ -65,6 +72,21 @@ const fixture = {
 afterEach(cleanup);
 
 describe('MatchesSettledCard', () => {
+    it('declares every settlement color as a literal Explorer token in the module', () => {
+        const segmentSource = source.match(
+            /const MATCH_SEGMENTS = \[(?<segments>[\s\S]*?)\n\];/u,
+        )?.groups?.segments;
+
+        expect(segmentSource?.match(/var\(--xc-[a-z0-9-]+\)/gu)).toEqual([
+            'var(--xc-success)',
+            'var(--xc-info)',
+            'var(--xc-warning)',
+            'var(--xc-danger-fg)',
+            'var(--xc-text-muted)',
+        ]);
+        expect(source).not.toMatch(/var\(--xc-\$\{/u);
+    });
+
     it('renders the total and non-zero settlement outcomes in order', () => {
         const view = render(<MatchesSettledCard data={fixture} />);
         const legend = view.getByRole('list', { name: 'How matches settled legend' });

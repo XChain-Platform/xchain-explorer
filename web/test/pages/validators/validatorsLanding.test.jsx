@@ -164,7 +164,8 @@ describe('validators ListPage landing', () => {
 
         expect(screen.getByText('Valid stake rows, newest first')).toBeTruthy();
         resolveSummary({ ...stakingSummary, valid: { ...stakingSummary.valid, rows: null } });
-        await waitFor(() => expect(screen.getByText('Valid stake rows, newest first')).toBeTruthy());
+        await screen.findByRole('heading', { level: 3, name: 'Validator set health' });
+        expect(screen.getByText('Valid stake rows, newest first')).toBeTruthy();
 
         view.unmount();
         const failedClient = pageClient();
@@ -178,5 +179,14 @@ describe('validators ListPage landing', () => {
         expect(await screen.findByText('Still counting')).toBeTruthy();
         expect(screen.queryByText(/not available/i)).toBeNull();
         expect(screen.getByText('Valid stake rows, newest first')).toBeTruthy();
+    });
+
+    it('includes a numeric valid row count after the summary loads', async () => {
+        renderPage(pageClient({
+            ...stakingSummary,
+            valid: { ...stakingSummary.valid, rows: 18 },
+        }));
+
+        expect(await screen.findByText('18 valid stake rows, newest first')).toBeTruthy();
     });
 });

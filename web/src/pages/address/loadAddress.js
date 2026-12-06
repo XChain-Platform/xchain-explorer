@@ -9,21 +9,54 @@
 // contact legal@dankest.llc.
 
 import { missFromError } from '../detailMiss.js';
+import { NETWORK_CACHE_MS, TAB_COUNT_CACHE_MS } from '../../api/client.js';
 
 const INITIAL_BALANCES_LIMIT = 500;
+export const ADDRESS_COUNTS_ENDPOINT = 'addressCounts';
 
-export async function loadAddress(client, coin, address) {
-    const routeParams = { COIN: coin, QUERY: address };
+export function addressParams(coin, address) {
+    return { COIN: coin, QUERY: address };
+}
+
+function readNetwork(client, coin, read) {
+    if (read === client.read && typeof client.readNetwork === 'function') {
+        return client.readNetwork(coin);
+    }
+    return read('network', { COIN: coin }, { cacheMs: NETWORK_CACHE_MS });
+}
+
+function readHistoryCount(client, params, read) {
+    if (read === client.read && typeof client.readCount === 'function') {
+        return client.readCount('addressHistory', params);
+    }
+    return read('addressHistory', params, {
+        query: { limit: 1 },
+        cacheMs: TAB_COUNT_CACHE_MS,
+    });
+}
+
+export function readAddressCounts(client, coin, address, read = client.readTabCounts) {
+    const params = addressParams(coin, address);
+    if (read === client.readTabCounts) return read(ADDRESS_COUNTS_ENDPOINT, params);
+    return read(ADDRESS_COUNTS_ENDPOINT, params, { cacheMs: TAB_COUNT_CACHE_MS });
+}
+
+export function startAddressReads(client, coin, address, read = client.read) {
+    const routeParams = addressParams(coin, address);
+    return [
+        read('address', routeParams),
+        readNetwork(client, coin, read),
+        read('addressBalances', routeParams, {
+            query: { limit: INITIAL_BALANCES_LIMIT },
+        }),
+        readHistoryCount(client, routeParams, read),
+    ];
+}
+
+export async function loadAddress(client, coin, address, read = client.read) {
     let loaded;
     try {
-        loaded = await Promise.all([
-            client.read('address', routeParams),
-            client.readNetwork(coin),
-            client.read('addressBalances', routeParams, {
-                query: { limit: INITIAL_BALANCES_LIMIT },
-            }),
-            client.readCount('addressHistory', routeParams),
-        ]);
+        loaded = await Promise.all(startAddressReads(client, coin, address, read));
     } catch (error) {
         if (missFromError('address', error)) return { miss: true };
         throw error;

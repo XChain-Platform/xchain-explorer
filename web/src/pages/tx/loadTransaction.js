@@ -11,18 +11,24 @@
 import { isDetailMiss, missFromError } from '../detailMiss.js';
 import { confirmations, primaryAction } from './summary.js';
 
-async function readTransaction(client, coin, hash) {
+async function readTransaction(read, coin, hash) {
     try {
-        return await client.read('transaction', { COIN: coin, HASH: hash });
+        return await read(
+            'transactionWithPrimaryAction',
+            { COIN: coin, HASH: hash },
+            { query: { include: 'primary_action' } },
+        );
     } catch (error) {
         if (missFromError('tx', error)) return null;
         throw error;
     }
 }
 
-export async function loadTransaction(client, coin, hash) {
-    const transactionRequest = readTransaction(client, coin, hash);
-    const networkRequest = client.readNetwork(coin);
+export async function loadTransaction(client, coin, hash, read = client.read) {
+    const transactionRequest = readTransaction(read, coin, hash);
+    const networkRequest = read === client.read && typeof client.readNetwork === 'function'
+        ? client.readNetwork(coin)
+        : read('network', { COIN: coin });
     networkRequest.catch(() => {});
 
     const tx = await transactionRequest;
@@ -31,10 +37,12 @@ export async function loadTransaction(client, coin, hash) {
     }
 
     const selected = primaryAction(tx.actions);
-    const primaryRequest = client.read('action', {
-        COIN: coin,
-        INDEX: selected.action_index,
-    });
+    const primaryRequest = Object.hasOwn(tx, 'primary_action')
+        ? Promise.resolve(tx.primary_action)
+        : read('action', {
+            COIN: coin,
+            INDEX: selected.action_index,
+        });
     const [network, primary] = await Promise.all([networkRequest, primaryRequest]);
 
     return {

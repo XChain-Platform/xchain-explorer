@@ -40,7 +40,7 @@ function rowsFor(resource) {
         return Array.from({ length: 51 }, (_, index) => ({
             action: 'SEND',
             action_index: String(51 - index),
-            details: { amount: '1', destination, tick: 'XCHAIN' },
+            details: { amount: '1', destination, source, tick: 'XCHAIN' },
             timestamp: String(51 - index),
         }));
     }
@@ -48,6 +48,20 @@ function rowsFor(resource) {
         action_index: String(51 - index),
         source,
     }));
+}
+
+function initialHome(limit) {
+    return {
+        network: {
+            coin: { price: { usd: 1 } },
+            fee: { low: 1 },
+            network: { block: 51 },
+            totals: { tokens: 1 },
+        },
+        blocks: { data: rowsFor('blocks').slice(0, limit), total: 51 },
+        history: { data: rowsFor('history').slice(0, limit), total: 51 },
+        actionsTotal: 51,
+    };
 }
 
 function pagingClient() {
@@ -60,6 +74,10 @@ function pagingClient() {
         }),
         read: async (resource, _params, options = {}) => {
             if (resource === 'token') return { market: {} };
+            if (resource === 'home') {
+                const limit = Number(options.query?.limit ?? 10);
+                return initialHome(limit);
+            }
             const rows = rowsFor(resource);
             const limit = Number(options.query?.limit ?? 10);
             const page = Number(options.query?.page ?? 1);

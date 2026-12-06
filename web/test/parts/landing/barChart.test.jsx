@@ -164,7 +164,28 @@ describe('BarChart', () => {
 
     it('keeps explicit stacked layout output identical to the default', () => {
         const defaultView = renderChart();
-        const defaultMarkup = defaultView.container.innerHTML;
+
+        const geometry = () => [...defaultView.container.querySelectorAll(
+            'rect[data-series-key]',
+        )].map((rect) => ({
+            series: rect.getAttribute('data-series-key'),
+            x: Number(rect.getAttribute('x')),
+            y: Number(rect.getAttribute('y')),
+            width: Number(rect.getAttribute('width')),
+            height: Number(rect.getAttribute('height')),
+        }));
+        const expectedGeometry = [
+            { series: 'valid', x: 100, y: 109.46666666666667, width: 28, height: 6.533333333333333 },
+            { series: 'failed', x: 100, y: 106.2, width: 28, height: 3.2666666666666666 },
+            { series: 'valid', x: 248, y: 96.4, width: 28, height: 19.6 },
+            { series: 'failed', x: 248, y: 86.6, width: 28, height: 9.8 },
+            { series: 'valid', x: 396, y: 57.2, width: 28, height: 58.8 },
+            { series: 'failed', x: 396, y: 18, width: 28, height: 39.2 },
+            { series: 'valid', x: 544, y: 102.93333333333334, width: 28, height: 13.066666666666666 },
+            { series: 'failed', x: 544, y: 96.4, width: 28, height: 6.533333333333333 },
+        ];
+
+        expect(geometry()).toEqual(expectedGeometry);
 
         defaultView.rerender(
             <BarChart
@@ -175,6 +196,33 @@ describe('BarChart', () => {
             />,
         );
 
-        expect(defaultView.container.innerHTML).toBe(defaultMarkup);
+        expect(geometry()).toEqual(expectedGeometry);
+    });
+
+    it('keeps at least eight units between neighboring slots', () => {
+        const denseBars = Array.from({ length: 40 }, (_, index) => ({
+            key: `slot-${index}`,
+            label: `Slot ${index}`,
+            values: { valid: index + 1, failed: index + 1 },
+        }));
+
+        for (const layout of ['stacked', 'grouped']) {
+            const view = renderChart({ bars: denseBars, layout });
+            const groups = [...view.container.querySelectorAll('[data-bar-key]')];
+            const gaps = groups.slice(1).map((group, index) => {
+                const previousRects = [...groups[index].querySelectorAll('rect[data-series-key]')];
+                const currentRects = [...group.querySelectorAll('rect[data-series-key]')];
+                const previousRight = Math.max(...previousRects.map((rect) => (
+                    Number(rect.getAttribute('x')) + Number(rect.getAttribute('width'))
+                )));
+                const currentLeft = Math.min(...currentRects.map(
+                    (rect) => Number(rect.getAttribute('x')),
+                ));
+                return currentLeft - previousRight;
+            });
+
+            expect(Math.min(...gaps), layout).toBeGreaterThanOrEqual(8 - 1e-9);
+            view.unmount();
+        }
     });
 });

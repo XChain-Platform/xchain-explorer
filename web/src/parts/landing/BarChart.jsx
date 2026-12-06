@@ -16,6 +16,7 @@ const PLOT_LEFT = 40;
 const PLOT_RIGHT = 8;
 const PLOT_TOP = 18;
 const PLOT_BOTTOM_SPACE = 24;
+const SLOT_GAP = 8;
 
 function numericValue(value) {
     const parsed = Number(value);
@@ -79,14 +80,15 @@ function BarChart({
 
     const scale = scaleDetails(maximum);
     const plotWidth = WIDTH - PLOT_LEFT - PLOT_RIGHT;
-    const slotWidth = plotWidth / normalizedBars.length;
-    const barWidth = Math.max(1, Math.min(28, slotWidth * 0.64));
-    const groupWidth = Math.max(1, Math.min(64, slotWidth * 0.72));
+    const slotWidth = Math.max(SLOT_GAP + 1, plotWidth / normalizedBars.length);
+    const slotContentWidth = slotWidth - SLOT_GAP;
+    const barWidth = Math.min(28, slotContentWidth);
+    const groupWidth = Math.min(64, slotContentWidth);
     const groupedGap = series.length > 1
         ? Math.min(4, groupWidth / (series.length * 3))
         : 0;
     const groupedBarWidth = series.length > 0
-        ? Math.max(0.1, (groupWidth - groupedGap * (series.length - 1)) / series.length)
+        ? (groupWidth - groupedGap * (series.length - 1)) / series.length
         : groupWidth;
     const labelInterval = Math.max(1, Math.floor(numericValue(tickEvery) || 1));
     const yPosition = (value) => plotBottom - value / scale.maximum * plotHeight;

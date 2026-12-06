@@ -2305,7 +2305,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 346,
+    "count": 347,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2592,6 +2592,7 @@
       "getTokenLinkedFiles",
       "getTokenOpenPolls",
       "getTokenProjects",
+      "getTokenStats",
       "getTokens",
       "getTransaction",
       "getTransactionData",
@@ -7996,6 +7997,12 @@
         "theme parity probe (behavioural) the render census reads layout-derived keys through Typed OM records the Typed OM value for a layout key and the computed value for any other",
         "theme parity probe (behavioural) the render census reads layout-derived keys through Typed OM refuses a capture from a browser with no Typed OM computedStyleMap"
       ],
+      "82540ad1d0d274fd": [
+        "token stats route preserves representative existing route shapes",
+        "token stats route publishes the typed OpenAPI response contract",
+        "token stats route resolves the token stats path without claiming another stats name",
+        "token stats route uses the tip cache class"
+      ],
       "82666ae359972f98": [
         "explorer order remaining and book depth keep fractional amounts detail page ORDER.afterQuery3: 18dp dust",
         "explorer order remaining and book depth keep fractional amounts detail page ORDER.afterQuery3: 8dp partial",
@@ -8076,6 +8083,12 @@
         "multipart manifest expanded limits does not convert a bigint above the safe integer range",
         "multipart manifest expanded limits rejects a manifest above either expanded limit",
         "multipart manifest expanded limits returns JSON integers for a bigint byte count and the maximum part count"
+      ],
+      "844a2ce978ec2331": [
+        "shared stats_counts reader does not issue an unbounded statement for an empty request",
+        "shared stats_counts reader orders top counters by value and the requested tie column",
+        "shared stats_counts reader reads any mix of scopes, pairs and ranges in one statement",
+        "shared stats_counts reader rejects a tie column that cannot be a fixed SQL identifier"
       ],
       "847a34f234a1bf06": [
         "action detail field contract: handler output vs detail renderers ADDRESS provides every field read by showAddressDetails",
@@ -11006,6 +11019,18 @@
         "hub-mirror-migrate later hub columns is a no-op on a table that already carries every twin column",
         "hub-mirror-migrate later hub columns says nothing about a rebuild when only unstamped columns were added"
       ],
+      "c669c8fd703d2f70": [
+        "getTokenStats SQL against indexer DDL names only columns present on every aliased real table",
+        "getTokenStats response semantics answers the exact empty-chain shape while preserving the five-statement schema canary",
+        "getTokenStats response semantics never restores an unbounded balances, dispenses or tokens scan",
+        "getTokenStats response semantics nulls stats-backed sections and skips their statements while token counting is incomplete",
+        "getTokenStats response semantics ranks, caps, clamps days, sums actions and drops ranked ids without tokens",
+        "getTokenStats statement plan and cache keeps normalized SQL text and order independent of data size",
+        "getTokenStats statement plan and cache serves a warm call without statements and invalidates on reorg generation",
+        "getTokenStats statement plan and cache shares one five-statement promise between concurrent cold calls",
+        "getTokenStats statement plan and cache uses the same five bulk statements for a large cold load",
+        "getTokenStats statement plan and cache uses the same five bulk statements for a small cold load"
+      ],
       "c6acb9b19da28242": [
         "openapi.json route coverage declares every multipart raw-file refusal and the incomplete body fields",
         "openapi.json route coverage declares the checkpoint routes with their real body and params",
@@ -13615,8 +13640,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 591,
-        "titleCount": 8906,
+        "fileCount": 594,
+        "titleCount": 8924,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13935,6 +13960,7 @@
           "test/unit/db/readers/entities/blocks_file_part_counts.test.js": "e15db38a5cbd7726",
           "test/unit/db/readers/entities/compactable_address_id_case.test.js": "2188448afc7121ea",
           "test/unit/db/readers/entities/file_part_block_counts.test.js": "c829b81a27c9c3ac",
+          "test/unit/db/readers/entities/token_stats.test.js": "c669c8fd703d2f70",
           "test/unit/db/readers/entities/transaction_network_fee.test.js": "5c86024844078216",
           "test/unit/db/readers/files_multipart_part_detail.test.js": "8d398aa3ee7c05b6",
           "test/unit/db/readers/governance_parent_labels/db_governance_parent_labels.test.js": "c7f0e0c27e12078a",
@@ -13961,6 +13987,7 @@
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",
           "test/unit/db/readers/status_decoder_health_budget.test.js": "4dc11a33aefe31a6",
           "test/unit/db/schema_probe/schema_probe.test.js": "ff71495c47c9732f",
+          "test/unit/db/stats_counts.test.js": "844a2ce978ec2331",
           "test/unit/db/stats_read_model.test.js": "a7de4d961bdfe012",
           "test/unit/db/utc_decode_non_utc_host.test.js": "f4c74d2eccc02b65",
           "test/unit/explorer/attest/explorer_anchor_reward_attestations.test.js": "68e21b0f2e984921",
@@ -14022,6 +14049,7 @@
           "test/unit/explorer/routes/explorer_list_all_routes.test.js": "53f45d90a9a823fb",
           "test/unit/explorer/routes/explorer_routing.test.js": "c04e83d263571f66",
           "test/unit/explorer/routes/protocol_lifecycle_routes.test.js": "e469e2696bc2d982",
+          "test/unit/explorer/routes/token_stats_route.test.js": "82540ad1d0d274fd",
           "test/unit/explorer/shared_lists/shared_lists_names.test.js": "c23f1c94403319c0",
           "test/unit/explorer/shared_lists/shared_lists_route.test.js": "8c99885039c10bc3",
           "test/unit/explorer/state_proofs/validator_set_retry_hint.test.js": "ed75b98afec63a99",

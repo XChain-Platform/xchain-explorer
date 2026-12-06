@@ -11919,7 +11919,7 @@
         "tags": [
           "Tokens"
         ],
-        "summary": "One token’s holder ranking and supply stats: circulating supply, holder count, the summed balances alongside it, and the top holders (capped at the request limit, 100 max) with each holder’s percent of circulating supply. Zero balances are excluded. Cross-token holder-count ranking is /stats/tokens, cached per coin because it has no indexed driving column",
+        "summary": "One token’s holder ranking and supply stats: circulating supply, holder count, the summed balances alongside it, and the top holders (capped at the request limit, 100 max) with each holder’s percent of circulating supply. Zero balances are excluded. There is no cross-token ranking route",
         "parameters": [
           {
             "$ref": "#/components/parameters/coin"

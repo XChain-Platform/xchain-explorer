@@ -272,7 +272,7 @@ const ROUTES = [
     ['/{COIN}/api/collectibles', 'getCollectibles', null, 'Tokens', 'Collectibles: tokens classified from their ISSUE fields as indivisible (DECIMALS=0) with a frozen ceiling (LOCK_MAX_SUPPLY). No curation is applied'],
     ['/{COIN}/api/collectibles/{QUERY}/{TYPE}', 'getCollectibles', ['block', 'address'], 'Tokens', 'Collectibles filtered by issue block or current owner'],
     // One object whose holder ranking pages by page/limit, so it takes those two alone.
-    ['/{COIN}/api/rich_list/{QUERY}', 'getRichList', 'token', 'Tokens', 'One token’s holder ranking and supply stats: circulating supply, holder count, the summed balances alongside it, and the top holders (capped at the request limit, 100 max) with each holder’s percent of circulating supply. Zero balances are excluded. Cross-token holder-count ranking is /stats/tokens, cached per coin because it has no indexed driving column',
+    ['/{COIN}/api/rich_list/{QUERY}', 'getRichList', 'token', 'Tokens', 'One token’s holder ranking and supply stats: circulating supply, holder count, the summed balances alongside it, and the top holders (capped at the request limit, 100 max) with each holder’s percent of circulating supply. Zero balances are excluded. There is no cross-token ranking route',
         { query: [
             { name: 'page', required: false, schema: { type: 'integer', minimum: 1, default: 1 },
               description: 'Page of the holder ranking, 1 or more. A page whose first row lies past row 100000 answers 400 PAGE_TOO_DEEP; a value that is not a whole number of at least 1 answers 400 INVALID_PAGE' },

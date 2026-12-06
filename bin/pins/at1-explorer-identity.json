@@ -2275,8 +2275,8 @@
   "fixtures": [
     {
       "path": "test/fixtures/action-detail-golden.json",
-      "bytes": 410531,
-      "sha256": "e934d85e26653f1d5bac6b158667a7a26364a64623db0540f398c721b308854d"
+      "bytes": 410538,
+      "sha256": "e664f28ca7a1b687a0f1a60f4561c92f55becbc802fc22fea8ebe16c80e5fe85"
     },
     {
       "path": "test/fixtures/list-page-baseline.json",
@@ -6342,6 +6342,11 @@
         "Oracle track record covers PRICE v1 publishers @regression an address that never published gets the zero record, not null",
         "Oracle track record covers PRICE v1 publishers @regression reads the hub-mirror table and binds the publisher address",
         "Oracle track record covers PRICE v1 publishers @regression reports the publisher's rounds per pair, with counts and the publish window"
+      ],
+      "54b2dd3be55d8f7b": [
+        "VOTE detail classification follows action_format keeps a refused rowless format 3 action out of ballot queries",
+        "VOTE detail classification follows action_format runs a ballot query for a format 1 action",
+        "client: rowless VOTE delegation shows that no delegation was recorded without calling it a clear"
       ],
       "5517e4db7d8c5250": [
         "ChangeDetector attestation events by row version sends nothing for a v5 attests row",
@@ -13567,8 +13572,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 585,
-        "titleCount": 8870,
+        "fileCount": 586,
+        "titleCount": 8873,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13619,6 +13624,7 @@
           "test/unit/action_detail/unparseable/consensus_price_rounds_unparseable.test.js": "ce2d973c24c13ecf",
           "test/unit/action_detail/unparseable/consensus_price_signatures_unparseable.test.js": "c93c871601430058",
           "test/unit/action_detail/unparseable/governance_vote_options_unparseable.test.js": "4bc0a52021c64770",
+          "test/unit/action_detail/vote_format_first.test.js": "54b2dd3be55d8f7b",
           "test/unit/attestation_batch/attest_batch_label_fn.test.js": "e47fb8abb8b74e70",
           "test/unit/attestation_batch/attestation_batch_reads.test.js": "cd6a31d8029c0060",
           "test/unit/attestation_batch/batch_detail.test.js": "46ec96024c764ef0",

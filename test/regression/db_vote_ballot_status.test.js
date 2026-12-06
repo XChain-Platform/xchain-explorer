@@ -70,21 +70,21 @@ describe('VOTE v1 ballot status @regression', function () {
     it('carries the ballot choice rows own status', async function () {
         const db = makeDb([
             ['vote_delegations', [BALLOT_MAIN_ROW]],
-            ['FROM votes WHERE', BALLOT_CHOICE_ROWS],
-            ['index_statuses s1', [{ status: 'valid' }]]
+            ['index_statuses s1', [{ status: 'valid' }]],
+            ['FROM votes v', BALLOT_CHOICE_ROWS]
         ]);
         const data = await db.getActionData(config, BALLOT);
         assert.strictEqual(data.vote_kind, 'ballot');
         assert.strictEqual(data.status, 'valid', 'a recorded ballot must not read back status: null');
         assert.strictEqual(data.poll_ref, POLL);
-        assert.deepStrictEqual(data.ballot, [{ choice: 0, share: '1' }]);
+        assert.deepStrictEqual(data.ballot, [{ choice: 0, label: null, share: '1' }]);
     });
 
     it('reads indexed status with a valid fallback for a stored ballot', async function () {
         const db = makeDb([
             ['vote_delegations', [BALLOT_MAIN_ROW]],
-            ['FROM votes WHERE', BALLOT_CHOICE_ROWS],
-            ['index_statuses s1', [{ status: 'valid' }]]
+            ['index_statuses s1', [{ status: 'valid' }]],
+            ['FROM votes v', BALLOT_CHOICE_ROWS]
         ]);
         await db.getActionData(config, BALLOT);
         const statusQuery = db.queries.find(q => q.includes('index_statuses s1'));
@@ -96,8 +96,8 @@ describe('VOTE v1 ballot status @regression', function () {
     it('preserves an explicit status stored on the ballot rows', async function () {
         const db = makeDb([
             ['vote_delegations', [BALLOT_MAIN_ROW]],
-            ['FROM votes WHERE', BALLOT_CHOICE_ROWS],
-            ['index_statuses s1', [{ status: 'invalid' }]]
+            ['index_statuses s1', [{ status: 'invalid' }]],
+            ['FROM votes v', BALLOT_CHOICE_ROWS]
         ]);
         const data = await db.getActionData(config, BALLOT);
         assert.strictEqual(data.status, 'invalid');

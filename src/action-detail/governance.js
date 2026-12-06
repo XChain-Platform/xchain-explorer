@@ -229,12 +229,22 @@ const VOTE = {
         query = sql.VOTE_DETAIL;
         return { query, query2, query3 };
     },
-    // VOTE: disambiguate the three sub-types and shape each. A v0 poll has a
-    // poll_status; a v3 delegation has a delegator; anything else is a v1 ballot,
-    // whose choices share this action_index across multiple votes rows (fetched here).
+    // VOTE: disambiguate the four sub-types by wire format. Older rows without a
+    // format retain the row-shape probes used before formats were first-class.
     async afterMain({ db, config, action_index }, data) {
-        if(!db.util.isNull(data['poll_status'])){
-            data['vote_kind'] = 'poll';
+        let kind;
+        if(!db.util.isNull(data['action_format'])){
+            kind = ({ 0: 'poll', 1: 'ballot', 2: 'finalize', 3: 'delegation' })[Number(data['action_format'])];
+        } else if(!db.util.isNull(data['poll_status'])){
+            kind = 'poll';
+        } else if(!db.util.isNull(data['delegator'])){
+            kind = 'delegation';
+        } else {
+            kind = 'ballot';
+        }
+        data['vote_kind'] = kind;
+
+        if(kind=='poll'){
             // A refused create still owns an inert polls row whose lifecycle column holds
             // its default, so a create that never became a poll is reported as refused
             // rather than as one accepting ballots.
@@ -246,9 +256,7 @@ const VOTE = {
                 try { data['callback_params'] = JSON.parse(data['callback_params']); }
                 catch(_) { log.warn('ACTION_DETAIL_JSON_PARSE_FAILED', { action: 'VOTE', field: 'callback_params', action_index, err: _.message }); }
             }
-        } else if(!db.util.isNull(data['delegator'])){
-            data['vote_kind'] = 'delegation';
-        } else if(!db.util.isNull(data['action_format']) && Number(data['action_format'])==2){
+        } else if(kind=='finalize'){
             // VOTE v2 (poll finalization) is system-synthesized and writes NO
             // row of its own in polls/votes/vote_delegations keyed by its own
             // action_index (it flips the v0 poll's summary and writes poll_results).
@@ -256,7 +264,6 @@ const VOTE = {
             // into the ballot else-branch and the action page badged it a blank
             // 'ballot'. Resolve the finalized poll by this action's index and tag it
             // 'finalize' (mirrors the row-less ATTEST v2 / XCALL v1 de-blanking).
-            data['vote_kind'] = 'finalize';
             let prow = await db.doQuery(config,
                 sql.VOTE_FINALIZED_POLL,
                 [action_index]);
@@ -266,8 +273,7 @@ const VOTE = {
                 data['winning_option'] = prow[0].winning_option;
                 data['options'] = parseVoteOptions(prow[0].options, 'finalize options', action_index);
             }
-        } else {
-            data['vote_kind'] = 'ballot';
+        } else if(kind=='ballot'){
             // A ballot's chosen options share this action_index; gather them in order.
             let rows = await db.doQuery(config,
                 sql.VOTE_BALLOT_CHOICES,

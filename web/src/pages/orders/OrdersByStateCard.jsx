@@ -15,20 +15,20 @@ import { LandingCard } from '../../parts/landing/LandingCard.jsx';
 import styles from './ordersByStateCard.module.css';
 
 const STATE_SEGMENTS = [
-    ['complete', 'var(--xc-success)', styles.complete],
-    ['open', 'var(--xc-info)', styles.open],
-    ['expired', 'var(--xc-text-muted)', styles.expired],
-    ['cancelled', 'var(--xc-warning)', styles.cancelled],
-    ['invalid', 'var(--xc-danger-fg)', styles.invalid],
-    ['cancelling', 'var(--xc-outcome-4)', styles.cancelling],
-    ['expiring', 'var(--xc-outcome-2)', styles.expiring],
-    ['unknown', 'var(--xc-outcome-unknown)', styles.unknown],
+    ['complete', 'var(--xc-success)'],
+    ['open', 'var(--xc-info)'],
+    ['expired', 'var(--xc-text-muted)'],
+    ['cancelled', 'var(--xc-warning)'],
+    ['invalid', 'var(--xc-danger-fg)'],
+    ['cancelling', 'var(--xc-outcome-4)'],
+    ['expiring', 'var(--xc-outcome-2)'],
+    ['unknown', 'var(--xc-outcome-unknown)'],
 ];
 
 function segmentsFor(data) {
-    return STATE_SEGMENTS.map(([key, color, className]) => ({
+    return STATE_SEGMENTS.map(([key, color]) => ({
         key,
-        label: <span className={className}>{key}</span>,
+        label: key,
         color,
         value: data.by_state[key],
     }));

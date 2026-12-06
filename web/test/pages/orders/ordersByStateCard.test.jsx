@@ -8,28 +8,21 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { readFileSync } from 'node:fs';
 import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { OrdersByStateCard } from '../../../src/pages/orders/OrdersByStateCard.jsx';
-import styles from '../../../src/pages/orders/ordersByStateCard.module.css';
 
 const STATE_TOKENS = [
-    ['complete', '--xc-success'],
-    ['open', '--xc-info'],
-    ['expired', '--xc-text-muted'],
-    ['cancelled', '--xc-warning'],
-    ['invalid', '--xc-danger-fg'],
-    ['cancelling', '--xc-outcome-4'],
-    ['expiring', '--xc-outcome-2'],
-    ['unknown', '--xc-outcome-unknown'],
+    ['complete', 'var(--xc-success)'],
+    ['open', 'var(--xc-info)'],
+    ['expired', 'var(--xc-text-muted)'],
+    ['cancelled', 'var(--xc-warning)'],
+    ['invalid', 'var(--xc-danger-fg)'],
+    ['cancelling', 'var(--xc-outcome-4)'],
+    ['expiring', 'var(--xc-outcome-2)'],
+    ['unknown', 'var(--xc-outcome-unknown)'],
 ];
-
-const CSS_SOURCE = readFileSync(
-    'web/src/pages/orders/ordersByStateCard.module.css',
-    'utf8',
-);
 
 const FIXTURE = {
     coins: ['TBTC', 'TLTC', 'TDOGE'],
@@ -91,25 +84,22 @@ function fixture(overrides = {}) {
 afterEach(cleanup);
 
 describe('OrdersByStateCard', () => {
-    it('binds every rendered state class to its required literal colour token', () => {
+    it('passes every state to the donut in order with its exact colour string', () => {
         const byState = Object.fromEntries(STATE_TOKENS.map(([state]) => [state, 1]));
         const view = render(<OrdersByStateCard data={fixture({ total: 8, by_state: byState })} />);
         const chart = view.getByRole('img', { name: 'Orders by state' });
-        const stateElements = [...chart.querySelectorAll('circle[data-segment]')];
+        const arcs = [...chart.querySelectorAll('circle[data-segment]')];
         const legend = view.getByRole('list', { name: 'Orders by state legend' });
-        const card = view.getByRole('heading', { name: 'Orders by state' }).closest('section');
 
-        expect(stateElements.map((element) => element.dataset.segment)).toEqual(
+        expect(arcs.map((arc) => arc.dataset.segment)).toEqual(
             STATE_TOKENS.map(([state]) => state),
         );
-        STATE_TOKENS.forEach(([state, token]) => {
-            const stateLabel = within(legend).getByText(state);
-            expect(stateLabel.classList.contains(styles[state])).toBe(true);
-            expect(card.classList.contains(styles[state])).toBe(false);
-
-            const classBlock = CSS_SOURCE.match(new RegExp(`\\.${state} \\{([^}]*)\\}`))?.[1];
-            expect(classBlock).toContain(`color: var(${token});`);
-        });
+        expect(arcs.map((arc) => arc.getAttribute('stroke'))).toEqual(
+            STATE_TOKENS.map(([, color]) => color),
+        );
+        expect(within(legend).getAllByRole('listitem').map((item) => item.textContent)).toEqual(
+            STATE_TOKENS.map(([state]) => `${state}1`),
+        );
     });
 
     it('renders the total and the five non-zero states in the specified order and colours', () => {

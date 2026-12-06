@@ -14,38 +14,6 @@
     font-size: var(--xc-text-sm);
 }
 
-.complete {
-    color: var(--xc-success);
-}
-
-.open {
-    color: var(--xc-info);
-}
-
-.expired {
-    color: var(--xc-text-muted);
-}
-
-.cancelled {
-    color: var(--xc-warning);
-}
-
-.invalid {
-    color: var(--xc-danger-fg);
-}
-
-.cancelling {
-    color: var(--xc-outcome-4);
-}
-
-.expiring {
-    color: var(--xc-outcome-2);
-}
-
-.unknown {
-    color: var(--xc-outcome-unknown);
-}
-
 .reasons {
     display: grid;
     gap: var(--xc-space-2);

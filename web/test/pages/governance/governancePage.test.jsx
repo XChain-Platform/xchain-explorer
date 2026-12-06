@@ -92,6 +92,15 @@ function tile(label) {
     return screen.getByText(label).closest('section');
 }
 
+function expectStillCounting(card) {
+    expect(within(card).getByText('Still counting')).toBeTruthy();
+    expect(within(card).queryByText('0')).toBeNull();
+    expect(card.textContent).not.toMatch(/[-\u2013\u2014]/);
+    expect([...card.querySelectorAll('div, p, span, strong')].some((element) => (
+        element.children.length === 0 && element.textContent.trim() === ''
+    ))).toBe(false);
+}
+
 beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-05T12:00:00Z'));
@@ -188,12 +197,20 @@ describe('governance composed page', () => {
         };
         await renderPage(pageClient({ stats: counting }));
 
-        expect(screen.getAllByText('Still counting')).toHaveLength(4);
         expect(within(tile('Token polls by chain')).getByRole('link', {
             name: 'Dogecoin counting',
         })).toBeTruthy();
-        expect(within(tile('Open polls')).queryByText('0')).toBeNull();
-        expect(within(tile('Ballots cast')).queryByText('0')).toBeNull();
+        expectStillCounting(tile('Open polls'));
+        expectStillCounting(tile('Ballots cast'));
+        expectStillCounting(screen.getByRole('heading', {
+            level: 3,
+            name: 'Latest result',
+        }).closest('section'));
+        expectStillCounting(screen.getByRole('heading', {
+            level: 3,
+            name: 'How the latest poll played out',
+        }).closest('section'));
+        expect(screen.queryByLabelText('Governance counting status')).toBeNull();
         expect(screen.queryByText(/No poll has closed/)).toBeNull();
         expect(screen.queryByText(/The timeline appears once/)).toBeNull();
     });

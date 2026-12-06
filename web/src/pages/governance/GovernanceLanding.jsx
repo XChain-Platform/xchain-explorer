@@ -18,30 +18,12 @@ import { PollTimelineCard } from './PollTimelineCard.jsx';
 import { governanceSectionCounting } from './governanceStats.js';
 import styles from './governanceLanding.module.css';
 
-const COUNTING_TILES = Object.freeze([
-    ['polls', 'Open polls'],
-    ['ballots', 'Ballots cast'],
-]);
-
 function CountingCard({ icon, title }) {
     return (
         <LandingCard icon={icon} title={title}>
             <p className={styles.status}>Still counting</p>
         </LandingCard>
     );
-}
-
-function dataWithoutCountingFigures(data) {
-    if (data === null) return null;
-    const stats = data.stats;
-    return {
-        ...data,
-        stats: {
-            ...stats,
-            polls: governanceSectionCounting(stats, 'polls') ? null : stats.polls,
-            ballots: governanceSectionCounting(stats, 'ballots') ? null : stats.ballots,
-        },
-    };
 }
 
 export function GovernanceLanding({ data, error, loading, coin, network, sources }) {
@@ -55,31 +37,17 @@ export function GovernanceLanding({ data, error, loading, coin, network, sources
         error: proposalSource.error,
     };
     const stats = data?.stats;
-    const countingTiles = data === null
-        ? []
-        : COUNTING_TILES.filter(([section]) => governanceSectionCounting(stats, section));
     const latestCounting = data !== null && governanceSectionCounting(stats, 'latest');
-    const tileData = dataWithoutCountingFigures(data);
 
     return (
         <>
             <GovernanceTiles
-                data={tileData}
+                data={data}
                 loading={loading}
                 coin={coin}
                 network={network}
                 proposals={proposals}
             />
-            {countingTiles.length > 0 ? (
-                <div className={styles.counting} aria-label="Governance counting status">
-                    {countingTiles.map(([section, label]) => (
-                        <p className={styles.status} key={section}>
-                            <span className={styles.statusLabel}>{label}: </span>
-                            <span>Still counting</span>
-                        </p>
-                    ))}
-                </div>
-            ) : null}
             {data !== null ? (
                 <div className={styles.story}>
                     {latestCounting ? (

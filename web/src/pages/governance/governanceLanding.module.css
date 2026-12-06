@@ -8,21 +8,10 @@
 /* license (without AGPL source-disclosure terms) is available - */
 /* contact legal@dankest.llc. */
 
-.counting {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--xc-space-2);
-}
-
 .status {
     margin: 0;
     color: var(--xc-text-muted);
     font-size: var(--xc-text-sm);
-}
-
-.statusLabel {
-    color: var(--xc-text);
-    font-weight: 600;
 }
 
 .story {
@@ -33,7 +22,6 @@
 }
 
 @media (max-width: 899px) {
-    .counting,
     .story {
         grid-template-columns: minmax(0, 1fr);
     }

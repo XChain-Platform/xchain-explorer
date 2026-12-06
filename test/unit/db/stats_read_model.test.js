@@ -106,6 +106,41 @@ describe('stats readiness read model', function(){
         assert.deepStrictEqual(results[0], results[1]);
     });
 
+    it('queries families missing from a warm cache instead of treating them as counting', async function(){
+        const db = makeDb([{ bucket: 'actions.ready', value: 1 }]);
+
+        await statsReadiness(db, config, ['actions']);
+        db.doQuery.resolves([{ bucket: 'tokens.ready', value: 1 }]);
+        const result = await statsReadiness(db, config, ['actions', 'tokens']);
+
+        assert.deepStrictEqual(result, {
+            ready: { actions: true, tokens: true },
+            counting: []
+        });
+        assert.strictEqual(db.doQuery.callCount, 2);
+        assert.deepStrictEqual(db.doQuery.secondCall.args[2], ['tokens.ready']);
+    });
+
+    it('queries missing families after a different in-flight read completes', async function(){
+        const db = makeDb();
+        let release;
+        db.doQuery.onFirstCall().callsFake(() =>
+            new Promise(resolve => { release = resolve; }));
+        db.doQuery.onSecondCall().resolves([{ bucket: 'tokens.ready', value: 1 }]);
+
+        const actions = statsReadiness(db, config, ['actions']);
+        const tokens = statsReadiness(db, config, ['tokens']);
+        release([{ bucket: 'actions.ready', value: 1 }]);
+        const results = await Promise.all([actions, tokens]);
+
+        assert.deepStrictEqual(results, [
+            { ready: { actions: true }, counting: [] },
+            { ready: { tokens: true }, counting: [] }
+        ]);
+        assert.strictEqual(db.doQuery.callCount, 2);
+        assert.deepStrictEqual(db.doQuery.secondCall.args[2], ['tokens.ready']);
+    });
+
     it('uses one statement for both one-family and twelve-family reads', async function(){
         const one = makeDb([]);
         const twelve = makeDb([]);

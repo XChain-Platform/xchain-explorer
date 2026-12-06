@@ -75,23 +75,39 @@ async function statsReadiness(db, config, families){
     if(!db._statsReadyCache) db._statsReadyCache = {};
     if(!db._statsReadyLoads) db._statsReadyLoads = {};
 
-    const cached = db._statsReadyCache[coin];
-    if(cached && cached.key === key && (Date.now() - cached.at) < ttl)
-        return responseFor(requested, cached.flags);
+    while(true){
+        const cached = db._statsReadyCache[coin];
+        const cacheValid = cached && cached.key === key &&
+            (Date.now() - cached.at) < ttl;
+        const flags = cacheValid ? cached.flags : {};
+        const missing = requested.filter(family =>
+            !Object.prototype.hasOwnProperty.call(flags, family));
+        if(missing.length === 0) return responseFor(requested, flags);
 
-    let active = db._statsReadyLoads[coin];
-    if(active && active.key === key)
-        return responseFor(requested, await active.promise);
+        const active = db._statsReadyLoads[coin];
+        if(active && active.key === key){
+            await active.promise;
+            continue;
+        }
 
-    const promise = readFlags(db, config, requested);
-    db._statsReadyLoads[coin] = { key, promise };
-    try {
-        const flags = await promise;
-        db._statsReadyCache[coin] = { key, at: Date.now(), flags };
-        return responseFor(requested, flags);
-    } finally {
-        if(db._statsReadyLoads[coin] && db._statsReadyLoads[coin].promise === promise)
-            delete db._statsReadyLoads[coin];
+        const promise = (async function(){
+            const loaded = await readFlags(db, config, missing);
+            const current = db._statsReadyCache[coin];
+            const currentFlags = current && current.key === key &&
+                (Date.now() - current.at) < ttl ? current.flags : flags;
+            db._statsReadyCache[coin] = {
+                key,
+                at: Date.now(),
+                flags: Object.assign({}, currentFlags, loaded)
+            };
+        })();
+        db._statsReadyLoads[coin] = { key, promise };
+        try {
+            await promise;
+        } finally {
+            if(db._statsReadyLoads[coin] && db._statsReadyLoads[coin].promise === promise)
+                delete db._statsReadyLoads[coin];
+        }
     }
 }
 

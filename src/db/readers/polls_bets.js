@@ -42,4 +42,5 @@
 
 const { composeReaderParts } = require('../reader_parts.js');
 
-module.exports = composeReaderParts(require('./polls_bets/polls.js'), require('./polls_bets/bets.js'), require('./polls_bets/oracle.js'));
+module.exports = composeReaderParts(require('./polls_bets/polls.js'), require('./polls_bets/bets.js'),
+    require('./polls_bets/oracle.js'), require('./polls_bets/governance_stats.js'));

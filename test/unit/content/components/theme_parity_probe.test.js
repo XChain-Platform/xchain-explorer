@@ -106,6 +106,7 @@ function page({ bodyMode = 'dark', sheets = HEALTHY_SHEETS, markup = '<div class
     };
   }
   vm.runInContext(PROBE_SRC, dom.getInternalVMContext(), { filename: PROBE_FILE });
+  dom.window.__XC.begin('before');
   return dom.window;
 }
 

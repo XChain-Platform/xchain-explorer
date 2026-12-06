@@ -38,8 +38,16 @@ function isRecord(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function isStatsSection(value) {
+    return value === null || isRecord(value);
+}
+
 function isStatsBody(value) {
-    return isRecord(value) && isRecord(value.orders) && isRecord(value.matches);
+    return isRecord(value)
+        && Object.hasOwn(value, 'orders')
+        && Object.hasOwn(value, 'matches')
+        && isStatsSection(value.orders)
+        && isStatsSection(value.matches);
 }
 
 function numberOrZero(value) {
@@ -70,10 +78,29 @@ function sumFields(sources, keys) {
     ]));
 }
 
+function countingKeys(body) {
+    return [
+        ...(Array.isArray(body?.counting) ? body.counting : []),
+        ...(Array.isArray(body?.orders?.counting) ? body.orders.counting : []),
+    ];
+}
+
+function isCounting(body, section, value) {
+    if (value === null || value === undefined) return true;
+    const counting = countingKeys(body);
+    return counting.includes(section)
+        || counting.includes(`orders.${section}`)
+        || (section !== 'matches' && counting.includes('orders'));
+}
+
+function anyCounting(bodies, section, valueOf) {
+    return bodies.some((body) => isCounting(body, section, valueOf(body)));
+}
+
 function makeSeries({ from, through, step, coins, bodies, source }) {
     const values = new Map(coins.map((coin) => [coin, new Map()]));
     for (const { coin, data } of bodies) {
-        const entries = Array.isArray(data.orders[source]) ? data.orders[source] : [];
+        const entries = Array.isArray(data.orders?.[source]) ? data.orders[source] : [];
         for (const entry of entries) {
             if (!Number.isFinite(entry?.t)) continue;
             values.get(coin).set(
@@ -119,14 +146,25 @@ export function mergeOrderStats(results, now = () => Math.floor(Date.now() / 100
         .sort(coinOrder);
     const coins = successful.map(({ coin }) => coin);
     const bodies = successful.map(({ data }) => data);
+    const counting = [...new Set(bodies.flatMap(countingKeys))];
     const mergedNow = bodies.length > 0
         ? Math.max(...bodies.map((body) => numberOrZero(body.now)))
         : now();
-    const byState = sumFields(bodies.map((body) => body.orders.by_state), STATE_KEYS);
-    const matches = sumFields(bodies.map((body) => body.matches), MATCH_KEYS);
-    const total = bodies.reduce((sum, body) => sum + numberOrZero(body.orders.total), 0);
+    const stateCounting = anyCounting(bodies, 'by_state', (body) => body.orders?.by_state);
+    const matchesCounting = anyCounting(bodies, 'matches', (body) => body.matches);
+    const totalCounting = anyCounting(bodies, 'total', (body) => body.orders?.total);
+    const byChainCounting = anyCounting(bodies, 'by_chain', (body) => body.orders?.total);
+    const weeklyCounting = anyCounting(bodies, 'weekly', (body) => body.orders?.weekly);
+    const dailyCounting = anyCounting(bodies, 'daily', (body) => body.orders?.daily);
+    const byState = stateCounting
+        ? null
+        : sumFields(bodies.map((body) => body.orders?.by_state), STATE_KEYS);
+    const matches = matchesCounting ? null : sumFields(bodies.map((body) => body.matches), MATCH_KEYS);
+    const total = totalCounting
+        ? null
+        : bodies.reduce((sum, body) => sum + numberOrZero(body.orders?.total), 0);
     const times = (key) => bodies
-        .map((body) => body.orders[key])
+        .map((body) => body.orders?.[key])
         .filter((value) => Number.isFinite(value));
     const firstTimes = times('first_time');
     const lastTimes = times('last_time');
@@ -134,7 +172,9 @@ export function mergeOrderStats(results, now = () => Math.floor(Date.now() / 100
     const lastTime = lastTimes.length > 0 ? Math.max(...lastTimes) : null;
     const reasonCounts = new Map();
     for (const body of bodies) {
-        const reasons = Array.isArray(body.orders.invalid_reasons) ? body.orders.invalid_reasons : [];
+        const reasons = Array.isArray(body.orders?.invalid_reasons)
+            ? body.orders.invalid_reasons
+            : [];
         for (const reason of reasons) {
             const label = reasonLabel(reason?.status);
             reasonCounts.set(label, (reasonCounts.get(label) ?? 0) + numberOrZero(reason?.count));
@@ -151,7 +191,7 @@ export function mergeOrderStats(results, now = () => Math.floor(Date.now() / 100
         .slice(0, 5);
     const keptInvalid = invalidReasons.reduce((sum, reason) => sum + reason.count, 0);
     const weekStarts = bodies
-        .map((body) => body.orders.weeks_from)
+        .map((body) => body.orders?.weeks_from)
         .filter((value) => Number.isFinite(value));
     const currentWeek = mondayStart(mergedNow);
     const weeksFrom = weekStarts.length > 0 ? Math.min(...weekStarts) : currentWeek;
@@ -161,14 +201,15 @@ export function mergeOrderStats(results, now = () => Math.floor(Date.now() / 100
         coins,
         now: mergedNow,
         failed,
+        ...(counting.length > 0 ? { counting } : {}),
         total,
-        by_chain: successful.map(({ coin, data }) => ({
+        by_chain: byChainCounting ? null : successful.map(({ coin, data }) => ({
             coin,
-            total: numberOrZero(data.orders.total),
+            total: numberOrZero(data.orders?.total),
         })),
         by_state: byState,
-        invalid_reasons: invalidReasons,
-        invalid_other: Math.max(0, byState.invalid - keptInvalid),
+        invalid_reasons: stateCounting ? null : invalidReasons,
+        invalid_other: stateCounting ? null : Math.max(0, byState.invalid - keptInvalid),
         first_time: firstTime,
         last_time: lastTime,
         last_date: lastTime === null ? null : new Date(lastTime * 1000).toLocaleDateString('en-US', {
@@ -178,7 +219,7 @@ export function mergeOrderStats(results, now = () => Math.floor(Date.now() / 100
             timeZone: 'UTC',
         }),
         weeks_from: weeksFrom,
-        weekly: makeSeries({
+        weekly: weeklyCounting ? null : makeSeries({
             from: weeksFrom,
             through: currentWeek,
             step: WEEK,
@@ -186,7 +227,7 @@ export function mergeOrderStats(results, now = () => Math.floor(Date.now() / 100
             bodies: successful,
             source: 'weekly',
         }),
-        daily: makeSeries({
+        daily: dailyCounting ? null : makeSeries({
             from: today - (13 * DAY),
             through: today,
             step: DAY,

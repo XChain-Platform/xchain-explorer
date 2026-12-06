@@ -55,8 +55,11 @@ function makePage({ css = MODE_CSS, bodyMode = 'dark', rules, markup = '<div cla
     return { get: (name) => computed.getPropertyValue(name) };
   };
   vm.runInContext(source || PROBE_SRC, dom.getInternalVMContext(), { filename: PROBE_FILE });
+  win.__XC.begin('before');
   return win;
 }
+
+const xcKeys = (win) => Object.keys(win.localStorage).filter((key) => key.startsWith('__xc'));
 
 function captureDeclared(names, values, token = '7px', selector = '.x') {
   const win = makePage({
@@ -83,7 +86,7 @@ function registerCensusAnchorTests() {
     const win = makePage({ markup: '<div class="x"></div>' });
     const res = win.__XC('empty', 'before');
     assert.match(res.invalid.join(' '), /outside body/);
-    assert.equal(Object.keys(win.localStorage).length, 0);
+    assert.equal(xcKeys(win).length, 0);
   });
 
   it('refuses the shared navigation and footer shell without page content', () => {
@@ -92,7 +95,7 @@ function registerCensusAnchorTests() {
     const win = makePage({ markup });
     const res = win.__XC('shell', 'before');
     assert.match(res.invalid.join(' '), /nav\/footer page shell/);
-    assert.equal(Object.keys(win.localStorage).length, 0);
+    assert.equal(xcKeys(win).length, 0);
   });
 
   it('accepts a census content anchor outside the shared shell', () => {
@@ -107,7 +110,7 @@ function registerCensusAnchorTests() {
     const win = makePage({ markup });
     const res = win.__XC('shell-first', 'before');
     assert.match(res.invalid.join(' '), /nav\/footer page shell/);
-    assert.equal(Object.keys(win.localStorage).length, 0);
+    assert.equal(xcKeys(win).length, 0);
   });
 
   it('credits and samples the same content anchor', () => {
@@ -154,7 +157,7 @@ describe('theme parity probe mode witness', () => {
       const win = makePage({ bodyMode, source });
       const res = win.__XC('wrong', 'before');
       assert.match(res.invalid.join(' '), /switch/i);
-      assert.equal(Object.keys(win.localStorage).length, 0);
+      assert.equal(xcKeys(win).length, 0);
     });
   }
 
@@ -191,6 +194,6 @@ describe('theme parity probe shorthand recovery', () => {
   it('refuses an empty declared read with no owning shorthand', () => {
     const { win, res } = captureDeclared(['margin-top'], { 'margin-top': '' });
     assert.match(res.invalid.join(' '), /declared-path keys read empty/);
-    assert.equal(Object.keys(win.localStorage).length, 0);
+    assert.equal(xcKeys(win).length, 0);
   });
 });

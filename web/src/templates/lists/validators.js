@@ -26,6 +26,8 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
+import { ValidatorsLanding } from '../../pages/validators/ValidatorsLanding.jsx';
+import { loadValidatorsLanding } from '../../pages/validators/validatorsLanding.js';
 import partStyles from '../../parts/parts.module.css';
 
 function column(definition, field = definition.key, options = {}) {
@@ -181,6 +183,16 @@ const configsList = [
         endpoint: 'validators',
         icon: ValidatorsMark,
         title: 'Validators',
+        landing: {
+            load: loadValidatorsLanding,
+            Body: ValidatorsLanding,
+            listTitle: 'All validators',
+            listSub: ({ data }) => (
+                data && data.valid && typeof data.valid.rows === 'number'
+                    ? `${data.valid.rows.toLocaleString('en-US')} valid stake rows, newest first`
+                    : 'Valid stake rows, newest first'
+            ),
+        },
         columns: [
             block('Block'),
             time('Time'),

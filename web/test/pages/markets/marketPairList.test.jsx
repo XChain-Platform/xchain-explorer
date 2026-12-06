@@ -8,10 +8,16 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MarketPairList } from '../../../src/pages/markets/MarketPairList.jsx';
 import styles from '../../../src/pages/markets/marketPairList.module.css';
+
+const stylesheet = readFileSync(
+    'web/src/pages/markets/marketPairList.module.css',
+    'utf8',
+);
 
 afterEach(cleanup);
 
@@ -65,5 +71,12 @@ describe('MarketPairList', () => {
 
         expect(screen.getByText('No markets available')).toBeTruthy();
         expect(screen.queryByRole('list')).toBeNull();
+    });
+
+    it('uses the required danger token for falling values', () => {
+        const downRule = stylesheet.match(/\.down\s*\{([^}]*)\}/)?.[1];
+
+        expect(downRule).toContain('color: var(--xc-danger);');
+        expect(downRule).not.toContain('--xc-danger-fg');
     });
 });

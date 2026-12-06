@@ -8,6 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -22,11 +23,19 @@ const items = [
     { coin: 'TDOGE', value: 7 },
 ];
 
+const completeHeader = readFileSync('web/src/shell/Router.jsx', 'utf8')
+    .split('\n').slice(0, 9).join('\n');
+
 describe('ChainSplit', () => {
     it('has a focused style-guide demo with representative data', () => {
+        const source = readFileSync(
+            'web/src/style-guide/sections/landing/ChainSplitDemo.jsx',
+            'utf8',
+        );
         const demo = ChainSplitDemo();
         const split = demo.props.children;
 
+        expect(source.startsWith(`${completeHeader}\n\n`)).toBe(true);
         expect(split.type).toBe(ChainSplit);
         expect(split.props.names).toBe(true);
         expect(split.props.label).toBe('Markets by chain');

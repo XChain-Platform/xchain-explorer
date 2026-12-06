@@ -87,7 +87,7 @@
 }
 
 .down {
-    color: var(--xc-danger);
+    color: var(--xc-danger-fg);
 }
 
 .empty {

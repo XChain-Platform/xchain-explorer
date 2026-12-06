@@ -73,10 +73,10 @@ describe('MarketPairList', () => {
         expect(screen.queryByRole('list')).toBeNull();
     });
 
-    it('uses the required danger token for falling values', () => {
+    it('uses the cataloged danger foreground token for falling values', () => {
         const downRule = stylesheet.match(/\.down\s*\{([^}]*)\}/)?.[1];
 
-        expect(downRule).toContain('color: var(--xc-danger);');
-        expect(downRule).not.toContain('--xc-danger-fg');
+        expect(downRule).toContain('color: var(--xc-danger-fg);');
+        expect(downRule).not.toContain('color: var(--xc-danger);');
     });
 });

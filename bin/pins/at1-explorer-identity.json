@@ -12724,6 +12724,18 @@
         "hub mirror transport rejects JSON HTTP failures classifies an envelope-less JSON 429 as rate limited",
         "hub mirror transport rejects JSON HTTP failures rejects a JSON 503 instead of returning an undefined result"
       ],
+      "f437bcc48d30dc3d": [
+        "theme parity capture run window builds a baseline from a page captured inside its run window",
+        "theme parity capture run window refuses a manifest with no run object and names the page",
+        "theme parity capture run window refuses a non-numeric run exportedAt and names the page",
+        "theme parity capture run window refuses a non-numeric run startedAt and names the page",
+        "theme parity capture run window refuses a non-string run id and names the page",
+        "theme parity capture run window refuses a page captured at 201 outside the run window",
+        "theme parity capture run window refuses a page captured at 99 outside the run window",
+        "theme parity capture run window refuses a page from a different run and names the page",
+        "theme parity capture run window refuses a page with a non-numeric capture time and names the page",
+        "theme parity capture run window refuses a run that starts after it is exported and names the page"
+      ],
       "f4c6ed4c802dfa24": [
         "SWAP detail: remaining amounts on a terminal swap [REGRESSION] a cancelled swap reports 0 remaining, not the original amounts",
         "SWAP detail: remaining amounts on a terminal swap [REGRESSION] a complete swap reports 0 remaining, not the original amounts",
@@ -13594,8 +13606,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 588,
-        "titleCount": 8885,
+        "fileCount": 590,
+        "titleCount": 8899,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13687,6 +13699,7 @@
           "test/unit/content/components/formatters_livestamp_attribute.test.js": "b1cd00f83bb69b86",
           "test/unit/content/components/p9_formatter_registry_sinks.test.js": "acebb61c3a17b03d",
           "test/unit/content/components/theme_parity_baselines.test.js": "1a4345be92e23232",
+          "test/unit/content/components/theme_parity_capture_window.test.js": "f437bcc48d30dc3d",
           "test/unit/content/components/theme_parity_probe.test.js": "8221053e98b564df",
           "test/unit/content/components/theme_parity_probe.test/custom_property_rules.test.js": "0e8947cdf8b32ecf",
           "test/unit/content/components/theme_parity_probe.test/linked_stylesheets.test.js": "303ef1ae601a1f13",

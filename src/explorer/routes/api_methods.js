@@ -300,9 +300,10 @@ const AS_DECLARED_IN = {
                 '/{COIN}/api/collectibles'                     : ['getCollectibles'],
                 '/{COIN}/api/collectibles/{QUERY}/{TYPE}'      : ['getCollectibles',     ['block', 'address']],
                 // M5.2 rich list: ONE token's holder ranking plus its supply stats.
-                // Per-token by design; there is no cross-token ranking route, because
-                // that query has no indexed driving column (see getRichList's header).
+                // Cross-token holder-count ranking is /stats/tokens, cached per coin
+                // because that query has no indexed driving column.
                 '/{COIN}/api/rich_list/{QUERY}'                : ['getRichList',         'token'],
+                '/{COIN}/api/stats/tokens'                     : ['getTokenStats'],
                 '/{COIN}/api/token/{QUERY}'                    : ['getToken',            'token'],
                 '/{COIN}/api/tokens/{QUERY}/{TYPE}'            : ['getTokens',           ['block', 'address', 'token', 'subtoken']],
                 '/{COIN}/api/transaction/{QUERY}/{TYPE}'       : ['getTransaction',      ['tx_hash', 'tx_index']],

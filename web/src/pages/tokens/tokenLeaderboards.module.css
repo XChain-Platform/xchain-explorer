@@ -1,0 +1,62 @@
+/* Copyright © 2025–2026 Dankest, LLC */
+/* Based on XChain Platform by Dankest, LLC – https://dankest.llc */
+/* */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* */
+/* This file is part of XChain Platform. Licensed under the GNU Affero */
+/* General Public License v3.0 or later; see LICENSE.md. A commercial */
+/* license (without AGPL source-disclosure terms) is available - */
+/* contact legal@dankest.llc. */
+
+.root {
+    min-width: 0;
+}
+
+.tokenIdentity,
+.previewIdentity,
+.actionValue {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--xc-space-1);
+}
+
+.tokenIdentity {
+    max-width: 100%;
+}
+
+.previewIdentity {
+    max-width: 100%;
+}
+
+.previewBadge {
+    display: inline-flex;
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    align-items: center;
+    justify-content: center;
+}
+
+.previewBadge > * {
+    width: 14px;
+    height: 14px;
+}
+
+.previewBadge img {
+    width: 14px;
+    height: 14px;
+}
+
+.tokenLink {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.actionValue {
+    justify-content: flex-end;
+}
+
+.actionValue svg {
+    flex: 0 0 auto;
+}

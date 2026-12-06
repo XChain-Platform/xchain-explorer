@@ -326,10 +326,10 @@ const FOLD_ARCHIVE = { section_index: 3, chain: null, network: 'regtest', block_
     batch_crc32: 'deadbeef', total_chunks: 2, chunk_index: 0, archive_b64_length: 4096,
     validator_signatures: '[]', status: 'valid' };
 
-function foldDb(sections){
+function foldDb(sections, header = {}){
     const db = bundleDb();
     stubQueries(db, [
-        ['FROM anchor_actions m INNER JOIN actions', [Object.assign({}, HEADER, { version: 3 })]],
+        ['FROM anchor_actions m INNER JOIN actions', [Object.assign({}, HEADER, { version: 3 }, header)]],
         ['WHERE m.action_index=? ORDER BY m.section_index ASC', sections],
         ['WHERE m.match_batch_seq=? ORDER BY m.chunk_index ASC', [{ action_index: 1100, version: 3, chunk_index: 0 }]],
         ['`XChain_Hub`.anchor_reward_attestations m', [{ id: 9, reward_type: 'anchor_bundle' }]]
@@ -377,4 +377,20 @@ describe('Database#getAnchor (M4 composed anchor detail)', () => {
     describe('v0 bundle composition', bundleComposition2);
     describe('v3 fold composition', foldComposition);
 
+});
+
+describe('Database#getAnchor version-rejected reward trail', () => {
+    it('uses only txid proof for a rejected version while valid v3 keeps round correlation', async () => {
+        const rejected = foldDb(SECTIONS, { version: 4, status: 'invalid: VERSION (unknown)' });
+        await rejected.getAnchor(bundleConfig());
+        const rejectedReward = findQuery(rejected, '`XChain_Hub`.anchor_reward_attestations m');
+        expect(rejectedReward.args).to.deep.equal(['DOGE', 'regtest', BUNDLE_TXID]);
+        expect(rejectedReward.query).to.not.include('round_reference IN');
+
+        const valid = foldDb(SECTIONS);
+        await valid.getAnchor(bundleConfig());
+        const validReward = findQuery(valid, '`XChain_Hub`.anchor_reward_attestations m');
+        expect(validReward.args.slice(3)).to.deep.equal([112, 110, 112]);
+        expect(validReward.query).to.include('round_reference IN');
+    });
 });

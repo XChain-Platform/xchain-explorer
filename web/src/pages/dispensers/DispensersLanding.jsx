@@ -8,6 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { Children, cloneElement } from 'react';
 import { Clock3 } from 'lucide-react';
 import { Card } from '../../parts/Card.jsx';
 import { ChainPills } from '../../parts/landing/ChainPills.jsx';
@@ -24,9 +25,19 @@ const CHART_SECTIONS = Object.freeze([
     ['dispensers', 'Status'],
     ['runway', 'Expiry runway'],
 ]);
+const SECTION_FAMILIES = Object.freeze({
+    dispensers: ['dispenser'],
+    dispenses: ['dispense_week'],
+    runway: ['dispenser'],
+    leaderboard: ['dispenser', 'dispense_week'],
+    records: ['dispenser', 'dispense_week'],
+});
 
 function sectionReady(summary, section) {
-    return summary?.[section] != null && !summary.counting?.includes(section);
+    const counting = summary?.counting ?? [];
+    return summary?.[section] != null
+        && !counting.includes(section)
+        && !(SECTION_FAMILIES[section] ?? []).some((family) => counting.includes(family));
 }
 
 function CountingSection({ title }) {
@@ -39,6 +50,17 @@ function CountingSection({ title }) {
             <p className={styles.counting}>Still counting</p>
         </Card>
     );
+}
+
+function DispenserChartSections({ summary }) {
+    const charts = DispenserCharts({ summary });
+    const chartCards = Children.toArray(charts.props.children);
+
+    return cloneElement(charts, {}, CHART_SECTIONS.map(([section, title], index) => (
+        sectionReady(summary, section)
+            ? chartCards[index]
+            : <CountingSection title={title} key={section} />
+    )));
 }
 
 export async function loadDispensersLanding({ client, coins }) {
@@ -82,22 +104,10 @@ export function DispensersBody({ data, error }) {
     if (data.merged === null) return <p className={styles.unavailable}>Dispenser summary unavailable.</p>;
 
     const { merged } = data;
-    const cardsReady = data.chains.every(({ summary, error: chainError }) => (
-        chainError || (sectionReady(summary, 'dispensers') && sectionReady(summary, 'dispenses'))
-    ));
-    const chartsReady = CHART_SECTIONS.every(([section]) => sectionReady(merged, section));
-
     return (
         <div className={styles.stack}>
-            {cardsReady ? <DispenserNetworkCards chains={data.chains} /> : null}
-            {chartsReady ? <DispenserCharts summary={merged} /> : (
-                <div className={styles.countingGrid}>
-                    {CHART_SECTIONS.filter(([section]) => !sectionReady(merged, section))
-                        .map(([section, title]) => (
-                            <CountingSection title={title} key={section} />
-                        ))}
-                </div>
-            )}
+            <DispenserNetworkCards chains={data.chains} />
+            <DispenserChartSections summary={merged} />
             {sectionReady(merged, 'leaderboard')
                 ? <DispenserLeaderboard leaderboard={merged.leaderboard} />
                 : <CountingSection title="Leaderboard" />}

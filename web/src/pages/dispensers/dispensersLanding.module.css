@@ -17,12 +17,6 @@
     gap: var(--xc-space-2);
 }
 
-.countingGrid {
-    display: grid;
-    gap: var(--xc-space-2);
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 .countingCard {
     display: flex;
     min-width: 0;
@@ -48,10 +42,4 @@
     margin: 0;
     color: var(--xc-text-muted);
     font-size: var(--xc-text-sm);
-}
-
-@media (max-width: 720px) {
-    .countingGrid {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }

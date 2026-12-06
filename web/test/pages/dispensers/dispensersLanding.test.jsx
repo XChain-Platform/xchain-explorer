@@ -62,6 +62,15 @@ function expectBefore(left, right) {
     expect(left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
 }
 
+function expectCounting(title) {
+    const heading = screen.getByRole('heading', { name: title });
+    expect(within(heading.closest('section')).getByText('Still counting')).toBeTruthy();
+}
+
+function expectNetworkCards() {
+    expect(screen.getAllByRole('group', { name: /summary$/ })).toHaveLength(3);
+}
+
 beforeEach(() => {
     window.localStorage.clear();
 });
@@ -209,6 +218,44 @@ describe('Dispensers landing view', () => {
             }],
         };
         expect(dispensersSub({ coin: 'TDOGE', data: nullCount })).toBe('Newest first');
+    });
+
+    it('keeps network cards and every other chart when one section is counting', async () => {
+        const data = await loadDispensersLanding({ client: clientFromFixture(), coins: COINS });
+        data.merged = { ...data.merged, counting: ['dispenses'] };
+
+        render(<DispensersBody data={data} error={null} />);
+
+        expectNetworkCards();
+        expectCounting('Dispenses per week');
+        expect(screen.getByRole('img', { name: 'Dispenser status' })).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'Expiry runway' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Leaderboard' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Notable records' })).toBeTruthy();
+    });
+
+    it('keeps network cards and every other chart when one section is null', async () => {
+        const data = await loadDispensersLanding({ client: clientFromFixture(), coins: COINS });
+        data.merged = { ...data.merged, runway: null };
+
+        render(<DispensersBody data={data} error={null} />);
+
+        expectNetworkCards();
+        expect(screen.getByRole('img', { name: 'Dispenses per week' })).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'Dispenser status' })).toBeTruthy();
+        expectCounting('Expiry runway');
+        expect(screen.getByRole('heading', { name: 'Leaderboard' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Notable records' })).toBeTruthy();
+    });
+
+    it('shows Still counting for a ready section backed by a family in counting', async () => {
+        const data = await loadDispensersLanding({ client: clientFromFixture(), coins: COINS });
+        data.merged = { ...data.merged, counting: ['dispenser'] };
+
+        render(<DispensersBody data={data} error={null} />);
+
+        expect(data.merged.dispensers).not.toBeNull();
+        expectCounting('Status');
     });
 
     it('passes null counting sections through and replaces every section with its status', async () => {

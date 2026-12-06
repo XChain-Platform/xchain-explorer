@@ -1,0 +1,124 @@
+/* Copyright © 2025–2026 Dankest, LLC */
+/* Based on XChain Platform by Dankest, LLC – https://dankest.llc */
+/* */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* */
+/* This file is part of XChain Platform. Licensed under the GNU Affero */
+/* General Public License v3.0 or later; see LICENSE.md. A commercial */
+/* license (without AGPL source-disclosure terms) is available - */
+/* contact legal@dankest.llc. */
+
+.rows,
+.legend {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: grid;
+    min-width: 0;
+    align-items: center;
+    padding: var(--xc-space-3) 0;
+    border-top: 1px solid var(--xc-border);
+    column-gap: var(--xc-space-2);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: var(--xc-space-2);
+}
+
+.row:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.row:last-child {
+    padding-bottom: 0;
+}
+
+.rank {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.action {
+    width: max-content;
+    max-width: 100%;
+    grid-column: 2;
+}
+
+.count {
+    grid-column: 3;
+    color: var(--xc-text);
+    font-size: var(--xc-text-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.track {
+    width: 100%;
+    min-width: 0;
+    height: var(--xc-space-2);
+    overflow: hidden;
+    border-radius: var(--xc-radius-pill);
+    background: var(--xc-bg-muted);
+    grid-column: 2 / 4;
+}
+
+.fill,
+.fill > div {
+    height: 100%;
+}
+
+.fill {
+    min-width: 2%;
+}
+
+.footer,
+.legend,
+.legendItem {
+    display: flex;
+    min-width: 0;
+}
+
+.footer {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--xc-space-2) var(--xc-space-3);
+}
+
+.legend {
+    flex-wrap: wrap;
+    gap: var(--xc-space-2);
+}
+
+.legendItem {
+    align-items: center;
+    gap: var(--xc-space-1);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}
+
+.swatch {
+    width: var(--xc-space-2);
+    height: var(--xc-space-2);
+    flex: 0 0 var(--xc-space-2);
+    border-radius: 1px;
+}
+
+.more,
+.message {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}
+
+.more {
+    margin-left: auto;
+}
+
+.message {
+    margin: 0;
+}

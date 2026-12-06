@@ -26,6 +26,8 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
+import { loadRewardStats } from '../../pages/rewards/loadRewardStats.js';
+import { RewardsLanding } from '../../pages/rewards/RewardsLanding.jsx';
 import { ValidatorsLanding } from '../../pages/validators/ValidatorsLanding.jsx';
 import { loadValidatorsLanding } from '../../pages/validators/validatorsLanding.js';
 import partStyles from '../../parts/parts.module.css';
@@ -274,6 +276,16 @@ const configsList = [
         endpoint: 'rewards',
         icon: Coins,
         title: 'Validator Rewards',
+        landing: {
+            load: loadRewardStats,
+            Body: RewardsLanding,
+            listTitle: 'All rewards',
+            listSub: ({ data }) => (
+                data && typeof data.rewards === 'number' && data.rewards > 0
+                    ? `${data.rewards.toLocaleString('en-US')} rewards, newest first`
+                    : 'Newest first'
+            ),
+        },
         columns: [
             block('Block'),
             time('Time'),

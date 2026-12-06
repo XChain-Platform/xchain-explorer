@@ -28,7 +28,7 @@
 }
 
 .cell.level0 {
-    fill: var(--xc-surface-raised);
+    fill: var(--xc-card-bg);
     stroke: var(--xc-border);
     stroke-width: 1px;
 }
@@ -36,7 +36,7 @@
 .cell.level1 {
     fill: color-mix(
         in srgb,
-        var(--xc-accent-primary) 25%,
+        var(--xc-brand-blue) 25%,
         var(--xc-surface)
     );
 }
@@ -44,7 +44,7 @@
 .cell.level2 {
     fill: color-mix(
         in srgb,
-        var(--xc-accent-primary) 45%,
+        var(--xc-brand-blue) 45%,
         var(--xc-surface)
     );
 }
@@ -52,7 +52,7 @@
 .cell.level3 {
     fill: color-mix(
         in srgb,
-        var(--xc-accent-primary) 70%,
+        var(--xc-brand-blue) 70%,
         var(--xc-surface)
     );
 }
@@ -60,7 +60,7 @@
 .cell.level4 {
     fill: color-mix(
         in srgb,
-        var(--xc-accent-primary) 100%,
+        var(--xc-brand-blue) 100%,
         var(--xc-surface)
     );
 }
@@ -81,14 +81,14 @@
 }
 
 .swatch.level0 {
-    background: var(--xc-surface-raised);
+    background: var(--xc-card-bg);
     outline: 1px solid var(--xc-border);
 }
 
 .swatch.level1 {
     background: color-mix(
         in srgb,
-        var(--xc-accent-primary) 25%,
+        var(--xc-brand-blue) 25%,
         var(--xc-surface)
     );
 }
@@ -96,7 +96,7 @@
 .swatch.level2 {
     background: color-mix(
         in srgb,
-        var(--xc-accent-primary) 45%,
+        var(--xc-brand-blue) 45%,
         var(--xc-surface)
     );
 }
@@ -104,7 +104,7 @@
 .swatch.level3 {
     background: color-mix(
         in srgb,
-        var(--xc-accent-primary) 70%,
+        var(--xc-brand-blue) 70%,
         var(--xc-surface)
     );
 }
@@ -112,7 +112,7 @@
 .swatch.level4 {
     background: color-mix(
         in srgb,
-        var(--xc-accent-primary) 100%,
+        var(--xc-brand-blue) 100%,
         var(--xc-surface)
     );
 }

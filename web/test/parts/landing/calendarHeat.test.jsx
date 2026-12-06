@@ -8,6 +8,8 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -25,6 +27,11 @@ function dayRange(firstDay, count) {
         return { day: date.toISOString().slice(0, 10), value: index % 9 };
     });
 }
+
+const stylesheet = readFileSync(
+    resolve(process.cwd(), 'web/src/parts/landing/calendarHeat.module.css'),
+    'utf8',
+);
 
 afterEach(cleanup);
 
@@ -46,6 +53,12 @@ describe('calendarCells', () => {
 });
 
 describe('CalendarHeat', () => {
+    it('uses catalogued tokens for the heat palette', () => {
+        expect(stylesheet).not.toMatch(/--xc-(?:accent-primary|surface-raised)\b/u);
+        expect(stylesheet).toContain('var(--xc-brand-blue)');
+        expect(stylesheet).toContain('var(--xc-card-bg)');
+    });
+
     it('labels represented months at their first Sunday', () => {
         const view = render(
             <CalendarHeat

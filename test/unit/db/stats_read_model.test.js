@@ -121,6 +121,22 @@ describe('stats readiness read model', function(){
         assert.deepStrictEqual(db.doQuery.secondCall.args[2], ['tokens.ready']);
     });
 
+    it('invalidates cached ready flags when a partial load finds no stats table', async function(){
+        const db = makeDb([{ bucket: 'actions.ready', value: 1 }]);
+
+        await statsReadiness(db, config, ['actions']);
+        const cause = Object.assign(new Error('missing table'), { code: 'ER_NO_SUCH_TABLE' });
+        db.doQuery.rejects(Object.assign(new Error('query failed'), { cause }));
+        const result = await statsReadiness(db, config, ['actions', 'tokens']);
+
+        assert.deepStrictEqual(result, {
+            ready: { actions: false, tokens: false },
+            counting: ['actions', 'tokens']
+        });
+        assert.strictEqual(db.doQuery.callCount, 2);
+        assert.deepStrictEqual(db.doQuery.secondCall.args[2], ['tokens.ready']);
+    });
+
     it('queries missing families after a different in-flight read completes', async function(){
         const db = makeDb();
         let release;

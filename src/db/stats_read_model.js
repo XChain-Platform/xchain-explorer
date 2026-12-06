@@ -43,7 +43,7 @@ function responseFor(families, flags){
 async function readFlags(db, config, families){
     const flags = {};
     for(const family of families) flags[family] = false;
-    if(families.length === 0) return flags;
+    if(families.length === 0) return { flags, missingTable: false };
 
     const buckets = families.map(family => family + '.ready');
     const placeholders = buckets.map(() => '?').join(',');
@@ -53,7 +53,7 @@ async function readFlags(db, config, families){
             `SELECT bucket, value FROM stats_counts WHERE scope='meta' AND bucket IN (${placeholders})`,
             buckets);
     } catch(err){
-        if(isMissingTableError(err)) return flags;
+        if(isMissingTableError(err)) return { flags, missingTable: true };
         throw err;
     }
 
@@ -62,7 +62,7 @@ async function readFlags(db, config, families){
         const family = familyByBucket.get(String(row.bucket));
         if(family !== undefined) flags[family] = Number(row.value) === 1;
     }
-    return flags;
+    return { flags, missingTable: false };
 }
 
 async function statsReadiness(db, config, families){
@@ -93,12 +93,16 @@ async function statsReadiness(db, config, families){
         const promise = (async function(){
             const loaded = await readFlags(db, config, missing);
             const current = db._statsReadyCache[coin];
-            const currentFlags = current && current.key === key &&
+            let currentFlags = current && current.key === key &&
                 (Date.now() - current.at) < ttl ? current.flags : flags;
+            if(loaded.missingTable){
+                currentFlags = Object.fromEntries(
+                    Object.keys(currentFlags).map(family => [family, false]));
+            }
             db._statsReadyCache[coin] = {
                 key,
                 at: Date.now(),
-                flags: Object.assign({}, currentFlags, loaded)
+                flags: Object.assign({}, currentFlags, loaded.flags)
             };
         })();
         db._statsReadyLoads[coin] = { key, promise };

@@ -132,4 +132,97 @@ describe('BarChart', () => {
         expect(view.queryByRole('img')).toBeNull();
         expect(view.queryByRole('list', { name: 'Chart legend' })).toBeNull();
     });
+
+    it('renders series side by side in grouped mode using the largest single value', () => {
+        const groupedBars = bars.map((bar, index) => index === 0
+            ? { ...bar, values: { valid: 2, failed: 0 } }
+            : bar);
+        const view = renderChart({ bars: groupedBars, layout: 'grouped' });
+        const chart = view.getByRole('img');
+        const firstGroup = chart.querySelector('[data-bar-key="sep-7"]');
+        const firstRects = [...firstGroup.querySelectorAll('rect[data-series-key]')];
+        const secondGroupFirst = chart.querySelector(
+            '[data-bar-key="sep-14"] [data-series-key="valid"]',
+        );
+        const six = secondGroupFirst;
+        const eighteen = chart.querySelector('[data-bar-key="sep-21"] [data-series-key="valid"]');
+        const innerGap = Number(firstRects[1].getAttribute('x'))
+            - Number(firstRects[0].getAttribute('x')) - Number(firstRects[0].getAttribute('width'));
+        const slotGap = Number(secondGroupFirst.getAttribute('x'))
+            - Number(firstRects[1].getAttribute('x')) - Number(firstRects[1].getAttribute('width'));
+
+        expect(chart.querySelectorAll('rect[data-series-key]')).toHaveLength(8);
+        expect(innerGap).toBeGreaterThan(0);
+        expect(slotGap).toBeGreaterThan(innerGap);
+        expect(Number(eighteen.getAttribute('height')) / Number(six.getAttribute('height')))
+            .toBeCloseTo(3);
+        expect(Number(eighteen.getAttribute('height'))).toBeCloseTo(18 / 20 * 98);
+        expect(firstGroup.querySelector('title').textContent).toBe('Sep 7: 2 valid, 0 failed');
+        expect([...firstGroup.querySelectorAll('[data-value]')].map((node) => node.textContent))
+            .toEqual(['2']);
+    });
+
+    it('keeps explicit stacked layout output identical to the default', () => {
+        const defaultView = renderChart();
+
+        const geometry = () => [...defaultView.container.querySelectorAll(
+            'rect[data-series-key]',
+        )].map((rect) => ({
+            series: rect.getAttribute('data-series-key'),
+            x: Number(rect.getAttribute('x')),
+            y: Number(rect.getAttribute('y')),
+            width: Number(rect.getAttribute('width')),
+            height: Number(rect.getAttribute('height')),
+        }));
+        const expectedGeometry = [
+            { series: 'valid', x: 100, y: 109.46666666666667, width: 28, height: 6.533333333333333 },
+            { series: 'failed', x: 100, y: 106.2, width: 28, height: 3.2666666666666666 },
+            { series: 'valid', x: 248, y: 96.4, width: 28, height: 19.6 },
+            { series: 'failed', x: 248, y: 86.6, width: 28, height: 9.8 },
+            { series: 'valid', x: 396, y: 57.2, width: 28, height: 58.8 },
+            { series: 'failed', x: 396, y: 18, width: 28, height: 39.2 },
+            { series: 'valid', x: 544, y: 102.93333333333334, width: 28, height: 13.066666666666666 },
+            { series: 'failed', x: 544, y: 96.4, width: 28, height: 6.533333333333333 },
+        ];
+
+        expect(geometry()).toEqual(expectedGeometry);
+
+        defaultView.rerender(
+            <BarChart
+                bars={bars}
+                series={series}
+                ariaLabel="Dispenses per week"
+                layout="stacked"
+            />,
+        );
+
+        expect(geometry()).toEqual(expectedGeometry);
+    });
+
+    it('keeps at least eight units between neighboring slots', () => {
+        const denseBars = Array.from({ length: 40 }, (_, index) => ({
+            key: `slot-${index}`,
+            label: `Slot ${index}`,
+            values: { valid: index + 1, failed: index + 1 },
+        }));
+
+        for (const layout of ['stacked', 'grouped']) {
+            const view = renderChart({ bars: denseBars, layout });
+            const groups = [...view.container.querySelectorAll('[data-bar-key]')];
+            const gaps = groups.slice(1).map((group, index) => {
+                const previousRects = [...groups[index].querySelectorAll('rect[data-series-key]')];
+                const currentRects = [...group.querySelectorAll('rect[data-series-key]')];
+                const previousRight = Math.max(...previousRects.map((rect) => (
+                    Number(rect.getAttribute('x')) + Number(rect.getAttribute('width'))
+                )));
+                const currentLeft = Math.min(...currentRects.map(
+                    (rect) => Number(rect.getAttribute('x')),
+                ));
+                return currentLeft - previousRight;
+            });
+
+            expect(Math.min(...gaps), layout).toBeGreaterThanOrEqual(8 - 1e-9);
+            view.unmount();
+        }
+    });
 });

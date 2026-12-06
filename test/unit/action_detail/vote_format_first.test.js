@@ -86,7 +86,7 @@ describe('VOTE detail classification follows action_format', function () {
         const data = await db.getActionData(config, 6749);
 
         assert.equal(data.vote_kind, 'delegation');
-        assert.equal(db.queries.some((query) => BALLOT_QUERY.test(query)), false);
+        assert.equal(db.queries.filter((query) => BALLOT_QUERY.test(query)).length, 0);
     });
 
     it('runs a ballot query for a format 1 action', async function () {
@@ -94,7 +94,7 @@ describe('VOTE detail classification follows action_format', function () {
         const data = await db.getActionData(config, 6749);
 
         assert.equal(data.vote_kind, 'ballot');
-        assert.equal(db.queries.some((query) => BALLOT_QUERY.test(query)), true);
+        assert.equal(db.queries.filter((query) => BALLOT_QUERY.test(query)).length, 1);
     });
 });
 

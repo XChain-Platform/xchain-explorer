@@ -48,6 +48,10 @@ function fulfilled(result) {
     return result.status === 'fulfilled' ? result.value : null;
 }
 
+function hasSection(reads, section) {
+    return reads.length > 0 && reads.every((read) => read.stats[section] != null);
+}
+
 export async function loadActionsLanding({ client, coins }) {
     const reads = await Promise.all(coins.map(async (coin) => {
         const [network, actions, stats] = await Promise.allSettled([
@@ -86,10 +90,17 @@ export function mergeActionsLanding(coins, reads) {
 
     const actionReads = ordered.filter((read) => answered(read, 'actions'));
     const total = actionReads.length ? {
-        value: actionReads.reduce((sum, read) => sum + number(read.actions.total), 0),
+        value: actionReads.every((read) => read.actions.total != null)
+            ? actionReads.reduce((sum, read) => sum + number(read.actions.total), 0)
+            : null,
         parts: actionReads.map((read) => {
             const { label, color } = chainDetails(read.coin);
-            return { coin: read.coin, label, color, value: number(read.actions.total) };
+            return {
+                coin: read.coin,
+                label,
+                color,
+                value: read.actions.total == null ? null : number(read.actions.total),
+            };
         }),
     } : null;
 
@@ -109,7 +120,10 @@ export function mergeActionsLanding(coins, reads) {
     } : null;
 
     const statsReads = ordered.filter((read) => answered(read, 'stats'));
-    const recent = statsReads.length ? statsReads.reduce((result, read) => ({
+    const counting = [...new Set(statsReads.flatMap((read) => (
+        Array.isArray(read.stats.counting) ? read.stats.counting : []
+    )))];
+    const recent = hasSection(statsReads, 'recent') ? statsReads.reduce((result, read) => ({
         h24: result.h24 + number(read.stats.recent?.h24?.actions),
         senders24: result.senders24 + number(read.stats.recent?.h24?.senders),
         d7: result.d7 + number(read.stats.recent?.d7?.actions),
@@ -133,7 +147,7 @@ export function mergeActionsLanding(coins, reads) {
         });
         return { action, count: parts.reduce((sum, part) => sum + part.value, 0), parts };
     }).sort((left, right) => right.count - left.count || left.action.localeCompare(right.action));
-    const mix = statsReads.length ? {
+    const mix = hasSection(statsReads, 'by_type') ? {
         rows: allMixRows.slice(0, 8),
         more: Math.max(0, allMixRows.length - 8),
     } : null;
@@ -142,7 +156,7 @@ export function mergeActionsLanding(coins, reads) {
         .map(({ t }) => number(t))
         .filter((t) => t > 0));
     const newestDay = returnedTimes.length ? Math.max(...returnedTimes) : null;
-    const days = statsReads.length ? (newestDay === null ? [] : Array.from({ length: 30 }, (_, index) => {
+    const days = hasSection(statsReads, 'days') ? (newestDay === null ? [] : Array.from({ length: 30 }, (_, index) => {
         const t = newestDay - ((29 - index) * DAY_SECONDS);
         const values = Object.fromEntries(coins.map((coin) => {
             const day = readsByCoin.get(coin)?.stats?.days?.find((item) => number(item.t) === t);
@@ -189,6 +203,7 @@ export function mergeActionsLanding(coins, reads) {
     return {
         coins,
         unavailable,
+        counting,
         series,
         total,
         recent,

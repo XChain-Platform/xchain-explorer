@@ -6,6 +6,41 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
+### Added
+- Build-time platform release facts are shown on the About page.
+- The About page allows normal chain lag.
+- Static About, API, Privacy and Terms pages are added.
+
+### Changed
+- A keyed, rate-limited exact EXECUTE fee quote route is served.
+- The site shell is rebuilt with task-based menus, folder tabs, ranked header search, a settings dropdown and a unified footer.
+- Chain filtering, rows per page, time display and token media preferences are honored across the site.
+- Multi-chain list routes and paging are added across markets, orders, staking, tokens, governance and more.
+- Registry-backed list pages, detail templates and shared cells are added.
+- Action pages and action detail descriptions are added.
+- A live Explorer style guide and a style lint gate are added.
+- The web CI job is required and pinned to the Ubuntu 24 LTS runner.
+- The OpenAPI lock is rebuilt and web API paths use the endpoint registry.
+
+### Fixed
+- Identity aggregate counters are corrected.
+- Not-found pages and unmatched coin paths are routed properly.
+- Token icons render beside token names and on action tables.
+- Order list columns and links are fixed.
+- Address portfolio balances are pageable.
+- Transaction network fees are shown.
+- Transaction actions are paged and link to action pages.
+
+### Security
+- FILE inflate work is bounded and hub configs are no longer served.
+- Pending and poll values are escaped and video embeds are sandboxed.
+- Relay pings and batch notifications are gated and WebSocket replies are capped.
+- WebSocket address snapshots are bounded.
+- The vendored jQuery and Moment libraries are upgraded to their patched releases.
+- Log scrubbing now covers headers objects and more secret shapes.
+
 ## [0.28.0] - 2026-11-22
 
 ### Added

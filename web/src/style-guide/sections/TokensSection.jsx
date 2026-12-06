@@ -19,7 +19,7 @@ const same = (name, value, paint = false) => ({ name, light: value, dark: value,
 const themed = (name, light, dark, paint = true) => ({ name, light, dark, paint });
 
 export const TOKEN_VALUES = Object.freeze([
-    themed('--xc-accent-primary', '#1A7BAC', '#93C5FD'),
+    same('--xc-accent-primary', '#1A7BAC'),
     same('--xc-accent-primary-hover', '#156690'),
     themed('--xc-accent-text', '#156690', '#4AA8D8'),
     same('--xc-badge-icon-size-sm', '16px'),
@@ -46,6 +46,10 @@ export const TOKEN_VALUES = Object.freeze([
     ),
     themed('--xc-hero-bg', '#EEF6FC', '#10213A'),
     themed('--xc-hero-border', '#9DB8D3', '#2B4566'),
+    themed('--xc-hero-pill-down-bg', '#FEE2E2', 'rgba(248, 113, 113, 0.16)'),
+    themed('--xc-hero-pill-down-text', '#991B1B', '#FCA5A5'),
+    themed('--xc-hero-pill-up-bg', '#DCFCE7', 'rgba(74, 222, 128, 0.16)'),
+    themed('--xc-hero-pill-up-text', '#14532D', '#4ADE80'),
     themed('--xc-hero-text', '#0F172A', '#E5EAF2'),
     themed('--xc-hero-text-muted', 'rgba(15, 23, 42, 0.75)', 'rgba(229, 234, 242, 0.85)'),
     same('--xc-icon-size', '22px'),

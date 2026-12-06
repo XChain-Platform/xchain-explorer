@@ -21,10 +21,22 @@ afterEach(cleanup);
 describe('RewardsLanding', () => {
     it('catalogs its icons and chart color token in the style guide', () => {
         const icons = EXPLORER_ICONS.map(([name]) => name);
-        const accent = TOKEN_VALUES.find(({ name }) => name === '--xc-accent-primary');
+        const accentTokens = TOKEN_VALUES.filter(({ name }) => name === '--xc-accent-primary');
 
-        expect(icons).toEqual(expect.arrayContaining(['CalendarCheck', 'ChartColumn', 'ChartPie']));
-        expect(accent).toMatchObject({ light: '#1A7BAC', dark: '#93C5FD' });
+        expect(icons).toEqual(expect.arrayContaining([
+            'CalendarCheck',
+            'CalendarClock',
+            'ChartColumn',
+            'ChartPie',
+        ]));
+        expect(new Set(icons).size).toBe(icons.length);
+        expect(accentTokens).toHaveLength(1);
+        expect(accentTokens[0]).toEqual({
+            name: '--xc-accent-primary',
+            light: '#1A7BAC',
+            dark: '#1A7BAC',
+            paint: false,
+        });
     });
 
     it('renders reward totals and all three chart sections', () => {

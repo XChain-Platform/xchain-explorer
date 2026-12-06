@@ -88,7 +88,8 @@ const tokenStatsMethods = require('./entities/token_stats.js');
 const lookupMethods    = require('./entities/lookups.js');
 const balanceSnapshotMethods = require('./entities/balance_snapshot_pages.js');
 const multipartMethods = require('./entities/files_multipart.js');
+const activityStatsMethods = require('./entities/activity_stats.js');
 
 module.exports = composeReaderParts(actionMethods, blockMethods, addressMethods, resolverMethods, networkMethods,
     statusMethods, tokenMethods, richListMethods, tokenStatsMethods, lookupMethods, balanceSnapshotMethods,
-    multipartMethods);
+    multipartMethods, activityStatsMethods);

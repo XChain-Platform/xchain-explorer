@@ -109,6 +109,12 @@ function sum(rows, key){
     return rows.reduce((total, row) => total + row[key], 0);
 }
 
+describe('getActivityStats composition', function(){
+    it('reaches Database.prototype through the entity reader', function(){
+        expect(Database.prototype.getActivityStats).to.be.a('function');
+    });
+});
+
 describe('getActivityStats statement plan and cache', function(){
     beforeEach(function(){ readiness = { ready: { address: true }, counting: [] }; });
 

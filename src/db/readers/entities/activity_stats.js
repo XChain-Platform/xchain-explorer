@@ -149,7 +149,7 @@ async function loadActivityStats(db, config){
     };
 }
 
-const EntityActivityStatsReaders = class EntityActivityStatsReaders {
+class activityStats {
     // Anchors are block_time index seeks; action statements read only the last
     // 30 days by block range, and senders use stats_address's last_time index.
     async getActivityStats(config){
@@ -175,6 +175,6 @@ const EntityActivityStatsReaders = class EntityActivityStatsReaders {
                 delete this._activityStatsLoads[coin];
         }
     }
-};
+}
 
-module.exports = EntityActivityStatsReaders.prototype;
+module.exports = activityStats.prototype;

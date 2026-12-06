@@ -16,7 +16,7 @@
     display: grid;
     min-width: 0;
     grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--xc-space-1) var(--xc-space-2);
+    gap: var(--xc-space-2);
 }
 
 .valueLabels {

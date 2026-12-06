@@ -91,6 +91,10 @@ describe('AreaChart', () => {
         expect(chartTokens.every((token) => catalogTokens.has(token))).toBe(true);
     });
 
+    it('keeps at least space 2 between chart grid rows and columns', () => {
+        expect(chartStyles).toMatch(/\.chartGrid\s*\{[^}]*gap:\s*var\(--xc-space-2\);/su);
+    });
+
     it('shows the empty text with fewer than two points', () => {
         const view = render(
             <AreaChart points={[{ t: 1, value: 5 }]} emptyText="Waiting for history" />,

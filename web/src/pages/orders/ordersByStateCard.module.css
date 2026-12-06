@@ -15,35 +15,35 @@
 }
 
 .complete {
-    --orders-state-complete: var(--xc-success);
+    color: var(--xc-success);
 }
 
 .open {
-    --orders-state-open: var(--xc-info);
+    color: var(--xc-info);
 }
 
 .expired {
-    --orders-state-expired: var(--xc-text-muted);
+    color: var(--xc-text-muted);
 }
 
 .cancelled {
-    --orders-state-cancelled: var(--xc-warning);
+    color: var(--xc-warning);
 }
 
 .invalid {
-    --orders-state-invalid: var(--xc-danger-fg);
+    color: var(--xc-danger-fg);
 }
 
 .cancelling {
-    --orders-state-cancelling: var(--xc-outcome-4);
+    color: var(--xc-outcome-4);
 }
 
 .expiring {
-    --orders-state-expiring: var(--xc-outcome-2);
+    color: var(--xc-outcome-2);
 }
 
 .unknown {
-    --orders-state-unknown: var(--xc-outcome-unknown);
+    color: var(--xc-outcome-unknown);
 }
 
 .reasons {

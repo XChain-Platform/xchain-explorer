@@ -15,22 +15,20 @@ import { LandingCard } from '../../parts/landing/LandingCard.jsx';
 import styles from './ordersByStateCard.module.css';
 
 const STATE_SEGMENTS = [
-    ['complete', 'var(--orders-state-complete)', styles.complete],
-    ['open', 'var(--orders-state-open)', styles.open],
-    ['expired', 'var(--orders-state-expired)', styles.expired],
-    ['cancelled', 'var(--orders-state-cancelled)', styles.cancelled],
-    ['invalid', 'var(--orders-state-invalid)', styles.invalid],
-    ['cancelling', 'var(--orders-state-cancelling)', styles.cancelling],
-    ['expiring', 'var(--orders-state-expiring)', styles.expiring],
-    ['unknown', 'var(--orders-state-unknown)', styles.unknown],
+    ['complete', 'var(--xc-success)', styles.complete],
+    ['open', 'var(--xc-info)', styles.open],
+    ['expired', 'var(--xc-text-muted)', styles.expired],
+    ['cancelled', 'var(--xc-warning)', styles.cancelled],
+    ['invalid', 'var(--xc-danger-fg)', styles.invalid],
+    ['cancelling', 'var(--xc-outcome-4)', styles.cancelling],
+    ['expiring', 'var(--xc-outcome-2)', styles.expiring],
+    ['unknown', 'var(--xc-outcome-unknown)', styles.unknown],
 ];
 
-const STATE_COLOR_CLASSES = STATE_SEGMENTS.map(([, , className]) => className).join(' ');
-
 function segmentsFor(data) {
-    return STATE_SEGMENTS.map(([key, color]) => ({
+    return STATE_SEGMENTS.map(([key, color, className]) => ({
         key,
-        label: key,
+        label: <span className={className}>{key}</span>,
         color,
         value: data.by_state[key],
     }));
@@ -86,7 +84,6 @@ export function OrdersByStateCard({ data }) {
             icon={ChartPie}
             title="Orders by state"
             window="all time"
-            className={STATE_COLOR_CLASSES}
         >
             {body}
         </LandingCard>

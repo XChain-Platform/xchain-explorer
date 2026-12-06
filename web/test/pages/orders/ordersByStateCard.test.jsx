@@ -96,17 +96,19 @@ describe('OrdersByStateCard', () => {
         const view = render(<OrdersByStateCard data={fixture({ total: 8, by_state: byState })} />);
         const chart = view.getByRole('img', { name: 'Orders by state' });
         const stateElements = [...chart.querySelectorAll('circle[data-segment]')];
+        const legend = view.getByRole('list', { name: 'Orders by state legend' });
         const card = view.getByRole('heading', { name: 'Orders by state' }).closest('section');
 
         expect(stateElements.map((element) => element.dataset.segment)).toEqual(
             STATE_TOKENS.map(([state]) => state),
         );
-        STATE_TOKENS.forEach(([state, token], index) => {
-            expect(stateElements[index].closest('section')).toBe(card);
-            expect(card.classList.contains(styles[state])).toBe(true);
+        STATE_TOKENS.forEach(([state, token]) => {
+            const stateLabel = within(legend).getByText(state);
+            expect(stateLabel.classList.contains(styles[state])).toBe(true);
+            expect(card.classList.contains(styles[state])).toBe(false);
 
             const classBlock = CSS_SOURCE.match(new RegExp(`\\.${state} \\{([^}]*)\\}`))?.[1];
-            expect(classBlock).toContain(`--orders-state-${state}: var(${token});`);
+            expect(classBlock).toContain(`color: var(${token});`);
         });
     });
 
@@ -123,11 +125,11 @@ describe('OrdersByStateCard', () => {
             'complete', 'open', 'expired', 'cancelled', 'invalid',
         ]);
         expect(arcs.map((arc) => arc.getAttribute('stroke'))).toEqual([
-            'var(--orders-state-complete)',
-            'var(--orders-state-open)',
-            'var(--orders-state-expired)',
-            'var(--orders-state-cancelled)',
-            'var(--orders-state-invalid)',
+            'var(--xc-success)',
+            'var(--xc-info)',
+            'var(--xc-text-muted)',
+            'var(--xc-warning)',
+            'var(--xc-danger-fg)',
         ]);
         expect(items.map((item) => item.textContent)).toEqual([
             'complete13', 'open2', 'expired11', 'cancelled6', 'invalid12',
@@ -151,7 +153,7 @@ describe('OrdersByStateCard', () => {
         const arc = chart.querySelector('circle[data-segment]');
 
         expect(arc.dataset.segment).toBe('cancelling');
-        expect(arc.getAttribute('stroke')).toBe('var(--orders-state-cancelling)');
+        expect(arc.getAttribute('stroke')).toBe('var(--xc-outcome-4)');
         expect(chart.textContent).toContain('order');
         expect(chart.textContent).not.toContain('orders');
     });

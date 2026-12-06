@@ -16,6 +16,7 @@ const PLOT_LEFT = 40;
 const PLOT_RIGHT = 8;
 const PLOT_TOP = 18;
 const PLOT_BOTTOM_SPACE = 24;
+const SLOT_GAP = 8;
 
 function numericValue(value) {
     const parsed = Number(value);
@@ -53,9 +54,11 @@ function BarChart({
     valueLabels = true,
     tickEvery = 1,
     legend = true,
+    layout = 'stacked',
     ariaLabel = 'Bar chart',
     emptyText = 'No data yet',
 }) {
+    const grouped = layout === 'grouped';
     const chartHeight = Math.max(80, numericValue(height) || 140);
     const plotBottom = chartHeight - PLOT_BOTTOM_SPACE;
     const plotHeight = plotBottom - PLOT_TOP;
@@ -63,7 +66,9 @@ function BarChart({
         const values = series.map((item) => numericValue(bar.values?.[item.key]));
         return { ...bar, values, total: values.reduce((sum, value) => sum + value, 0) };
     });
-    const maximum = Math.max(0, ...normalizedBars.map((bar) => bar.total));
+    const maximum = grouped
+        ? Math.max(0, ...normalizedBars.flatMap((bar) => bar.values))
+        : Math.max(0, ...normalizedBars.map((bar) => bar.total));
 
     if (maximum === 0) {
         return (
@@ -75,8 +80,16 @@ function BarChart({
 
     const scale = scaleDetails(maximum);
     const plotWidth = WIDTH - PLOT_LEFT - PLOT_RIGHT;
-    const slotWidth = plotWidth / normalizedBars.length;
-    const barWidth = Math.max(1, Math.min(28, slotWidth * 0.64));
+    const slotWidth = Math.max(SLOT_GAP + 1, plotWidth / normalizedBars.length);
+    const slotContentWidth = slotWidth - SLOT_GAP;
+    const barWidth = Math.min(28, slotContentWidth);
+    const groupWidth = Math.min(64, slotContentWidth);
+    const groupedGap = series.length > 1
+        ? Math.min(4, groupWidth / (series.length * 3))
+        : 0;
+    const groupedBarWidth = series.length > 0
+        ? (groupWidth - groupedGap * (series.length - 1)) / series.length
+        : groupWidth;
     const labelInterval = Math.max(1, Math.floor(numericValue(tickEvery) || 1));
     const yPosition = (value) => plotBottom - value / scale.maximum * plotHeight;
 
@@ -102,8 +115,9 @@ function BarChart({
                     })}
                 </g>
                 {normalizedBars.map((bar, barIndex) => {
-                    const x = PLOT_LEFT + slotWidth * barIndex + (slotWidth - barWidth) / 2;
-                    const center = x + barWidth / 2;
+                    const renderedWidth = grouped ? groupWidth : barWidth;
+                    const x = PLOT_LEFT + slotWidth * barIndex + (slotWidth - renderedWidth) / 2;
+                    const center = x + renderedWidth / 2;
                     let cumulative = 0;
                     const title = series.map((item, seriesIndex) => (
                         `${formatNumber(bar.values[seriesIndex])} ${item.label.toLocaleLowerCase()}`
@@ -115,6 +129,21 @@ function BarChart({
                             {series.map((item, seriesIndex) => {
                                 const value = bar.values[seriesIndex];
                                 const segmentHeight = value / scale.maximum * plotHeight;
+                                if (grouped) {
+                                    const groupedX = x + seriesIndex * (groupedBarWidth + groupedGap);
+                                    return (
+                                        <rect
+                                            key={item.key}
+                                            data-series-key={item.key}
+                                            x={groupedX}
+                                            y={yPosition(value)}
+                                            width={groupedBarWidth}
+                                            height={segmentHeight}
+                                            rx="2"
+                                            fill={item.color}
+                                        />
+                                    );
+                                }
                                 cumulative += value;
                                 if (value === 0) return null;
                                 return (
@@ -130,7 +159,24 @@ function BarChart({
                                     />
                                 );
                             })}
-                            {valueLabels && bar.total > 0 ? (
+                            {grouped && valueLabels ? series.map((item, seriesIndex) => {
+                                const value = bar.values[seriesIndex];
+                                if (value === 0) return null;
+                                const groupedX = x + seriesIndex * (groupedBarWidth + groupedGap);
+                                return (
+                                    <text
+                                        key={item.key}
+                                        className={styles.valueLabel}
+                                        data-value={value}
+                                        x={groupedX + groupedBarWidth / 2}
+                                        y={Math.max(10, yPosition(value) - 5)}
+                                        textAnchor="middle"
+                                    >
+                                        {formatNumber(value)}
+                                    </text>
+                                );
+                            }) : null}
+                            {!grouped && valueLabels && bar.total > 0 ? (
                                 <text
                                     className={styles.valueLabel}
                                     data-total={bar.total}

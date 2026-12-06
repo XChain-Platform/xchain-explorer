@@ -12,10 +12,15 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AreaChart, areaPath } from '../../../src/parts/landing/AreaChart.jsx';
+import AreaChartDemo from '../../../src/style-guide/sections/landing/AreaChartDemo.jsx';
 import { TOKEN_VALUES } from '../../../src/style-guide/sections/TokensSection.jsx';
+
+vi.mock('../../../src/style-guide/kit.jsx', () => ({
+    LiveExample: ({ children }) => children,
+}));
 
 const chartStyles = readFileSync(resolve(
     process.cwd(),
@@ -31,6 +36,16 @@ const rising = [
 afterEach(cleanup);
 
 describe('AreaChart', () => {
+    it('has a style guide demo with one representative chart', () => {
+        const view = render(<AreaChartDemo />);
+
+        expect(view.getAllByRole('img')).toHaveLength(1);
+        expect(view.getByRole('img', { name: 'Growth' })).toBeTruthy();
+        expect(view.getByText('$30')).toBeTruthy();
+        expect(view.getByText('$20')).toBeTruthy();
+        expect(view.getByText('$10')).toBeTruthy();
+    });
+
     it('shows the maximum, midpoint, and minimum labels for a rising series', () => {
         const view = render(
             <AreaChart

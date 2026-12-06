@@ -10,6 +10,7 @@
 
 import { fanout } from '../../api/fanout.js';
 import { NETWORK_COINS, networkOf } from '../../api/networks.js';
+import { governanceSectionCounting } from './governanceStats.js';
 
 export async function loadGovernanceStats({ client, coin, network }) {
     const coins = NETWORK_COINS[network ?? networkOf(coin)];
@@ -24,7 +25,9 @@ export async function loadGovernanceStats({ client, coin, network }) {
         stats: current.data,
         chains: reads.map((read) => ({
             coin: read.coin,
-            total: read.ok ? read.data?.polls?.total ?? null : null,
+            total: read.ok && !governanceSectionCounting(read.data, 'polls')
+                ? read.data.polls.total ?? null
+                : null,
         })),
     };
 }

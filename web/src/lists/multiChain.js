@@ -28,8 +28,8 @@ const MAX_ROW_LIMIT = 100;
 
 export { windowPlan };
 
-export function homeRowLimit() {
-    const preferred = Number(getPreference('rows'));
+export function homeRowLimit(storage) {
+    const preferred = Number(getPreference('rows', storage));
     if (!Number.isFinite(preferred)) return DEFAULT_ROW_LIMIT;
     return Math.min(MAX_ROW_LIMIT, Math.max(DEFAULT_ROW_LIMIT, Math.round(preferred / 10) * 10));
 }
@@ -283,13 +283,14 @@ export async function loadMultiChainPage(
     size,
     sortField,
     mapRows,
+    read = client.read,
 ) {
     const normalizedPage = normalizedWhole(page, 1);
     const normalizedSize = normalizedWhole(size, homeRowLimit());
     const windowSize = normalizedPage * normalizedSize;
     const reads = await Promise.all(chains.map(async (chain) => {
         const coin = typeof chain === 'string' ? chain : chain.coin;
-        const body = await client.read(resource, { COIN: coin }, {
+        const body = await read(resource, { COIN: coin }, {
             query: pageQuery(1, windowSize),
         });
         const taggedRows = (Array.isArray(body.data) ? body.data : [])

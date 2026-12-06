@@ -41,10 +41,12 @@ function makeDb(fee) {
         tx_hash: HASH,
         block_index: 100,
         timestamp: 1787000100,
-        source: 'sourceAddress'
+        source: 'sourceAddress',
+        _transaction_fee: fee,
+        _transaction_data: 'x'
     }]);
     db.doQuery.onSecondCall().resolves([]);
-    db.getTransactionData = sinon.stub().resolves({ fee, data: 'x' });
+    db.getTransactionData = sinon.stub().resolves({ fee: 99, data: 'repeat-read' });
     db.getActionSummaryData = sinon.stub().callsFake(async (cfg, actions) => actions);
     return db;
 }
@@ -60,7 +62,7 @@ describe('Database#getTransaction network fee', function () {
         expect(data.network_fee).to.equal(1234);
         expect(data.tx_data).to.equal('x');
         sinon.assert.callCount(db.doQuery, 2);
-        sinon.assert.calledOnce(db.getTransactionData);
+        sinon.assert.notCalled(db.getTransactionData);
     });
 
     it('returns null when the indexed miner fee is null', async function () {
@@ -71,6 +73,6 @@ describe('Database#getTransaction network fee', function () {
         expect(data.network_fee).to.equal(null);
         expect(data.tx_data).to.equal('x');
         sinon.assert.callCount(db.doQuery, 2);
-        sinon.assert.calledOnce(db.getTransactionData);
+        sinon.assert.notCalled(db.getTransactionData);
     });
 });

@@ -32,6 +32,8 @@
 'use strict';
 
 const { readTrackerInfo } = require('../../../connectors/utxo_tracker.js');
+const { listQueryArgs, pagedRowQuery } = require('../../query_sql/data_rows.js');
+const { countTotal } = require('../../query_sql/data_totals.js');
 
 // The total order of a credit, debit or escrow list. An action writes several rows,
 // so the row's own columns break action_index ties and a page edge never splits or
@@ -74,6 +76,20 @@ async function applyTrackerInfo(reader, config, data, info){
     }
 }
 
+function holdersPagePrepared(config){
+    return config.type === 'explorer' || Number.isInteger(config.data.sql.apiOffset);
+}
+
+async function runHoldersPage(reader, config, query, count){
+    const baseArgs = listQueryArgs(reader, config, null);
+    const [rowQuery, rowArgs] = pagedRowQuery(config, query, baseArgs);
+    const [rows, total] = await Promise.all([
+        reader.doQuery(config, rowQuery, rowArgs),
+        countTotal(reader, config, count, baseArgs)
+    ]);
+    return [rows, null, total];
+}
+
 class EntityAddressReaders {
     // TODO: pull balance data from the utxo-tracker API instead of placeholder values
     async getAddress(config){
@@ -90,11 +106,15 @@ class EntityAddressReaders {
             estimated_value: { btc: null, usd: null },
             tracker_available: false
         };
-        let info = await this.getAddressTrackerInfo(config, address);
+        const [info, controllers, addressId] = await Promise.all([
+            this.getAddressTrackerInfo(config, address),
+            this.getAddressControllerBindings(config, address),
+            this.getCompactableAddressId(config, address)
+        ]);
         await applyTrackerInfo(this, config, data, info);
         // Controller bindings still gating this address's native actions
         // (protocol/controller-bound-tokens.md). [] when nothing gates.
-        data.controllers = await this.getAddressControllerBindings(config, config.data.search);
+        data.controllers = controllers;
         // Surface the immutable index_addresses id (mirrors how getToken surfaces
         // tick_id in info). The SDK address compactor reads info.address_id to rewrite
         // an address to its smaller ^<id> wire form (see xchain-sdk addressResolver.js).
@@ -104,7 +124,6 @@ class EntityAddressReaders {
         // indexer's resolveAddressRef rejects such a ^id anyway, this stops the leak at the
         // source. getCompactableAddressId, NOT getAddressId (the internal string<->id
         // resolver), so display/lookup paths are unaffected. null => SDK emits the full address.
-        let addressId = await this.getCompactableAddressId(config, config.data.search);
         data.info = {
             address:    config.data.search,
             address_id: (addressId !== null && addressId !== undefined) ? Number(addressId) : null
@@ -312,7 +331,9 @@ class EntityAddressReaders {
                     WHERE ` + sql.where.data + `
                     ORDER BY ABS(CAST(m.amount AS DECIMAL(65,18))) ` + sql.order + `, m.address_id ` + sql.order + `
                     LIMIT ` + sql.limit;
-        return [query, null, count];
+        if(!holdersPagePrepared(config))
+            return [query, null, count];
+        return runHoldersPage(this, config, query, count);
     }
 }
 

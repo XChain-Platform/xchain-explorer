@@ -33,13 +33,13 @@ afterEach(() => {
 });
 
 describe('StyleGuidePage', () => {
-    it('is registered as the default /styleguide route and renders every section module', () => {
+    it('is registered as the default /styleguide route and renders every section module', async () => {
         window.history.replaceState(null, '', '/styleguide');
         const view = render(
             <Router config={{ defaultNetwork: 'testnet', legacyBase: '/legacy' }} />,
         );
 
-        const heading = screen.getByRole('heading', { name: 'Style guide' });
+        const heading = await screen.findByRole('heading', { name: 'Style guide' });
         const pageHeader = heading.closest('header');
         expect(pageHeader).not.toBeNull();
         expect(within(pageHeader).getByText('XChain Explorer')).toBeTruthy();

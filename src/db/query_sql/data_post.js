@@ -42,7 +42,10 @@ const { redactConfigValue } = require('./passes/config_redaction.js');
 // and /dispensers report the same status and remaining for one dispenser.
 async function dispenserLifecyclePass(db, config, data){
     let idxs   = data.map((r) => r.action_index);
-    let escrow = await db.getDispenserEscrowBatch(config, idxs);
+    let [escrow, status] = await Promise.all([
+        db.getDispenserEscrowBatch(config, idxs),
+        db.getDispenserCurrentStatusBatch(config, idxs)
+    ]);
     // The row's own `status` is the CREATE action's validity and never
     // moves off 'valid', so a listing could not tell an open dispenser
     // from a cancelled one - and the escrow arithmetic above only nets
@@ -50,7 +53,6 @@ async function dispenserLifecyclePass(db, config, data){
     // the terminal action) kept listing its full balance. Serve the
     // lifecycle beside the validity under the same `current_status` key
     // the detail path uses, and apply the detail path's terminal rule.
-    let status = await db.getDispenserCurrentStatusBatch(config, idxs);
     for(let row of data){
         let entry = escrow[String(row.action_index)];
         row.escrow_remaining = (entry) ? entry.escrow_remaining : null;

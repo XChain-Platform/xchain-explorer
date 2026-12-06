@@ -30,11 +30,8 @@ class TransferReaders { async getLists(config){ let out=await buildListsQuery(th
         let args  = [config.data.search];
         // Read leg_ordinal only where the replica has it; an older one pages its legs unsorted, as readLegs does.
         let legOrdinal = await columnsPresent(this, config, 'sends', ['leg_ordinal']) ? 'm.leg_ordinal' : '0 AS leg_ordinal';
-        let rawExplorerOffset = config.type=='explorer' &&
-            !(config.data.offset && config.data.offset.action);
-        let requestedOffset = (config.type=='api')
-            ? Number(sql.apiOffset)
-            : Number(config.data.query && config.data.query.start);
+        let rawExplorerOffset = config.type=='explorer' && !(config.data.offset && config.data.offset.action);
+        let requestedOffset = (config.type=='api') ? Number(sql.apiOffset) : Number(config.data.query && config.data.query.start);
         let pageOffset = (Number.isSafeInteger(requestedOffset) && requestedOffset > 0)
             ? Math.min(requestedOffset, 100000) : 0;
         if(config.type=='explorer' && config.data.offset && config.data.offset.action)
@@ -59,29 +56,32 @@ class TransferReaders { async getLists(config){ let out=await buildListsQuery(th
                     LEFT  JOIN index_actions      a4 ON (a4.id=a1.action_id)`;
         let count = `SELECT count(DISTINCT m.action_index) as total
                     FROM ` + joins + ` WHERE ` + sql.where.data;
-        let query = `SELECT m.action, m.action_index, m.action_format, m.source,
-                    m.destination, m.tick, m.amount, m.block_index, m.timestamp,
-                    m.tx_hash, m.tx_index, m.memo, m.status
-                FROM (
-                WITH filtered_sends AS (
-                    SELECT a4.action, m.action_index, a1.action_format, a2.address as source,
-                        a3.address as destination, t3.tick, m.amount, b1.block_index,
-                        b1.block_time as timestamp, t2.hash as tx_hash, t1.tx_index,
-                        m1.memo, s1.status, ` + legOrdinal + `
-                    FROM ` + joins + ` WHERE ` + sql.where.data + sql.where.offset + `
-                ), page_actions AS (
-                    SELECT DISTINCT action_index
-                    FROM filtered_sends
-                    ORDER BY action_index ` + sql.order + `
-                    LIMIT ` + sql.limit + ` OFFSET ` + pageOffset + `
-                )
-                SELECT m.action, m.action_index, m.action_format, m.source, m.destination,
-                    m.tick, m.amount, m.block_index, m.timestamp, m.tx_hash, m.tx_index,
-                    m.memo, m.status, m.leg_ordinal
-                FROM filtered_sends m
-                    INNER JOIN page_actions p ON (p.action_index=m.action_index)
-                ) m
+        // Page unfiltered and token feeds first; address-like filters preserve their per-leg semantics.
+        let pageFirst = !config.data.type || config.data.type=='token', filterIndex = 0;
+        let pageWhere = sql.where.data.replace(/\?/g, () => 'send_filter.p' + (++filterIndex));
+        let filterCte = filterIndex ? `send_filter AS (SELECT ${Array.from({ length: filterIndex },
+            (_, i) => '? AS p' + (i + 1)).join(', ')}), ` : '';
+        let filterJoin = filterIndex ? ' CROSS JOIN send_filter' : '';
+        let pageQuery = `WITH ` + filterCte + `page_actions AS (
+                    SELECT DISTINCT m.action_index FROM ` + joins + filterJoin + `
+                    WHERE ` + pageWhere + sql.where.offset + ` ORDER BY m.action_index ` + sql.order + `
+                    LIMIT ` + sql.limit + ` OFFSET ` + pageOffset + `)
+                SELECT a4.action, m.action_index, a1.action_format, a2.address as source, a3.address as destination,
+                    t3.tick, m.amount, b1.block_index, b1.block_time as timestamp, t2.hash as tx_hash, t1.tx_index, m1.memo, s1.status
+                FROM ` + joins + ` INNER JOIN page_actions p ON (p.action_index=m.action_index)` + filterJoin + `
+                WHERE ` + pageWhere + `
+                ORDER BY m.action_index ` + sql.order + `, ` + (legOrdinal=='m.leg_ordinal' ? legOrdinal : 'm.action_index') + ` ` + legOrder(config);
+        let filteredQuery = `SELECT m.action, m.action_index, m.action_format, m.source, m.destination,
+                    m.tick, m.amount, m.block_index, m.timestamp, m.tx_hash, m.tx_index, m.memo, m.status
+                FROM (WITH filtered_sends AS (
+                    SELECT a4.action, m.action_index, a1.action_format, a2.address as source, a3.address as destination,
+                        t3.tick, m.amount, b1.block_index, b1.block_time as timestamp, t2.hash as tx_hash, t1.tx_index, m1.memo, s1.status, ` + legOrdinal + `
+                    FROM ` + joins + ` WHERE ` + sql.where.data + sql.where.offset + `),
+                page_actions AS (SELECT DISTINCT action_index FROM filtered_sends
+                    ORDER BY action_index ` + sql.order + ` LIMIT ` + sql.limit + ` OFFSET ` + pageOffset + `)
+                SELECT m.* FROM filtered_sends m INNER JOIN page_actions p ON (p.action_index=m.action_index)) m
                 ORDER BY m.action_index ` + sql.order + `, m.leg_ordinal ` + legOrder(config);
+        let query = pageFirst ? pageQuery : filteredQuery;
         return [query, args, count];
     }
 

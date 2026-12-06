@@ -55,6 +55,93 @@ async function findPendingTransaction(db, config) {
     };
 }
 
+function primaryAction(actions) {
+    return actions.reduce((current, candidate) => {
+        if(current === null) return candidate;
+
+        const currentExecute = current.action === 'EXECUTE';
+        const candidateExecute = candidate.action === 'EXECUTE';
+        if(currentExecute !== candidateExecute)
+            return candidateExecute ? candidate : current;
+
+        return Number(candidate.action_index) < Number(current.action_index)
+            ? candidate
+            : current;
+    }, null);
+}
+
+async function readTransactionRow(db, config) {
+    const where = {
+        tx_hash: ' AND t1.hash=?',
+        tx_index: ' AND m.tx_index=?'
+    }[config.data.type] || '';
+    const query = `SELECT
+                        m.tx_index,
+                        t1.hash as tx_hash,
+                        b1.block_index,
+                        b1.block_time as timestamp,
+                        a1.address as source,
+                        m.fee as _transaction_fee,
+                        m.data as _transaction_data
+                    FROM
+                        transactions m
+                        LEFT  JOIN index_transactions t1 ON (t1.id=m.tx_hash_id)
+                        LEFT  JOIN index_addresses    a1 ON (a1.id=m.source_id)
+                        INNER JOIN blocks             b1 ON (b1.block_index=m.block_index)
+                    WHERE
+                        ${config.data.sql.where.data}${where}
+                    LIMIT 1`;
+    const results = await db.doQuery(config, query, [config.data.search]);
+    return results && results.length ? results[0] : null;
+}
+
+async function readTransactionActions(db, config, txIndex) {
+    if(!txIndex) return [];
+    const query = `SELECT
+                        m.action_index,
+                        a1.action
+                    FROM
+                        actions m
+                        LEFT  JOIN index_actions a1 ON (a1.id=m.action_id)
+                    WHERE
+                        m.tx_index=?
+                    ORDER BY m.action_index DESC `;
+    const results = await db.doQuery(config, query, [txIndex]);
+    return results && results.length ? results : [];
+}
+
+function attachTransactionRow(data, row) {
+    const {
+        _transaction_fee: fee,
+        _transaction_data: transactionData,
+        ...publicRow
+    } = row;
+    Object.assign(data, publicRow);
+    return { fee, data: transactionData };
+}
+
+function attachTransactionPayload(db, data, txData) {
+    data.tx_data = (!db.util.isNull(txData)) ? txData.data : null;
+    data.network_fee = txData && txData.fee !== null && txData.fee !== undefined
+        ? Number(txData.fee)
+        : null;
+}
+
+async function summarizeTransaction(db, config, data) {
+    const includePrimary = config.data.query
+        && config.data.query.include === 'primary_action';
+    const options = includePrimary
+        ? { includeActionData: true, bulkReads: true }
+        : { bulkReads: true };
+    const summary = await db.getActionSummaryData(config, data.actions, options);
+    data.actions = includePrimary ? summary.actions : summary;
+    if(includePrimary){
+        const selected = primaryAction(data.actions);
+        if(selected)
+            data.primary_action = summary.actionData.get(Number(selected.action_index));
+    }
+}
+
 class EntityActionReaders {
     /******************************************************************
      *
@@ -213,64 +300,21 @@ class EntityActionReaders {
     }
 
     async getTransaction(config){
-        let data = {
-            actions: []
-        };
-        let sql   = config.data.sql;
-        let args  = [config.data.search];
-        let where = '';
-        if(config.data.type=='tx_hash')
-            where = ' AND t1.hash=?';
-        if(config.data.type=='tx_index')
-            where = ' AND m.tx_index=?';
-        let query = `SELECT
-                        m.tx_index,
-                        t1.hash as tx_hash,
-                        b1.block_index,
-                        b1.block_time as timestamp,
-                        a1.address as source
-                    FROM
-                        transactions m
-                        LEFT  JOIN index_transactions t1 ON (t1.id=m.tx_hash_id)
-                        LEFT  JOIN index_addresses    a1 ON (a1.id=m.source_id)
-                        INNER JOIN blocks             b1 ON (b1.block_index=m.block_index)
-                    WHERE 
-                        ` + sql.where.data + where + `
-                    LIMIT 1`;
-        let results = await this.doQuery(config, query, args);
-        if(results && results.length)
-            data = Object.assign({}, data, results[0]);
-        else if(config.data.type=='tx_hash'){
-            let pending = await findPendingTransaction(this, config);
+        const data = { actions: [] };
+        const row = await readTransactionRow(this, config);
+        let txData;
+        if(row){
+            txData = attachTransactionRow(data, row);
+            data.actions = await readTransactionActions(this, config, data.tx_index);
+        } else if(config.data.type=='tx_hash'){
+            const pending = await findPendingTransaction(this, config);
             if(pending) return [pending];
         }
-        if(data.tx_index){
-            args = [data.tx_index];
-            query = `SELECT
-                            m.action_index,
-                            a1.action
-                        FROM
-                            actions m
-                            LEFT  JOIN index_actions a1 ON (a1.id=m.action_id)
-                        WHERE 
-                            m.tx_index=?
-                        ORDER BY m.action_index DESC `;
-            results = await this.doQuery(config, query, args);
-            if(results && results.length){
-                for(let row of results){
-                    data.actions.push(row);
-                }
-            }
-        }
-        // Try to lookup raw transaction data
-        let txData = await this.getTransactionData(config, data.tx_hash);
-        data.tx_data = (!this.util.isNull(txData)) ? txData.data : null;
-        data.network_fee = txData && txData.fee !== null && txData.fee !== undefined
-            ? Number(txData.fee)
-            : null;
-        // Get summary data for actions
-        data.actions = await this.getActionSummaryData(config, data.actions);
-        return [data]
+        if(!row)
+            txData = await this.getTransactionData(config, data.tx_hash);
+        attachTransactionPayload(this, data, txData);
+        await summarizeTransaction(this, config, data);
+        return [data];
     }
 
     async getPublicKey(config){

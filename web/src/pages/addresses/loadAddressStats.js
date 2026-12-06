@@ -13,6 +13,13 @@ import { baseOf, btcCoin } from '../../api/networks.js';
 
 const BASE_ORDER = Object.freeze(['BTC', 'LTC', 'DOGE']);
 const ACTIVE_WINDOWS = Object.freeze(['h24', 'd7', 'd30', 'd90']);
+const STATS_SECTIONS = Object.freeze([
+    'used_total',
+    'registered_total',
+    'first_action_time',
+    'active',
+    'newest',
+]);
 
 function orderedCoins(coin, coins) {
     const selected = coin ? [coin] : Array.isArray(coins) ? [...coins] : [];
@@ -50,7 +57,25 @@ function chainRow(read) {
 
 function sumField(reads, select) {
     if (reads.length === 0) return null;
-    return reads.reduce((total, read) => total + select(read.data), 0);
+    const values = reads.map((read) => select(read.data));
+    if (values.some((value) => value == null)) return null;
+    return values.reduce((total, value) => total + value, 0);
+}
+
+function sectionReads(reads, section) {
+    return reads.filter(({ data }) => !data.counting?.includes(section));
+}
+
+function sumSection(reads, section, select) {
+    const selected = sectionReads(reads, section);
+    return selected.length === reads.length ? sumField(selected, select) : null;
+}
+
+function mergedCounting(reads, hasAnswers) {
+    if (!hasAnswers) return [...STATS_SECTIONS];
+    return [...new Set(reads.flatMap(({ data }) => (
+        Array.isArray(data.counting) ? data.counting : []
+    )))];
 }
 
 function mergeNewest(reads, coinOrder) {
@@ -117,23 +142,41 @@ export async function loadAddressStats({ network, coin, coins, readStats, readHo
         settledRead(() => readHolders(holderCoin)),
     ]);
     const answered = reads.filter(({ ok }) => ok);
-    const actionTimes = answered
+    const firstActionReads = sectionReads(answered, 'first_action_time');
+    const actionTimes = firstActionReads
         .map(({ data }) => data.first_action_time)
         .filter((value) => value != null);
     const coinOrder = new Map(coinsInView.map((coinCode, index) => [coinCode, index]));
+    const activeReads = sectionReads(answered, 'active');
+    const activeComplete = activeReads.length === answered.length
+        && activeReads.every(({ data }) => data.active !== null);
+    const newestReads = sectionReads(answered, 'newest');
+    const newestComplete = newestReads.length === answered.length
+        && newestReads.every(({ data }) => Array.isArray(data.newest));
 
     return {
         coins: coinsInView,
         failed: reads.filter(({ ok }) => !ok).map(({ coin: failedCoin }) => failedCoin),
-        used_total: sumField(answered, ({ used_total: value }) => value),
-        registered_total: sumField(answered, ({ registered_total: value }) => value),
-        first_action_time: actionTimes.length > 0 ? Math.min(...actionTimes) : null,
-        active: Object.fromEntries(ACTIVE_WINDOWS.map((window) => [
-            window,
-            sumField(answered, ({ active }) => active[window]),
-        ])),
+        counting: mergedCounting(answered, answered.length > 0),
+        used_total: sumSection(answered, 'used_total', ({ used_total }) => used_total),
+        registered_total: sumSection(
+            answered,
+            'registered_total',
+            ({ registered_total }) => registered_total,
+        ),
+        first_action_time: firstActionReads.length === answered.length && actionTimes.length > 0
+            ? Math.min(...actionTimes)
+            : null,
+        active: answered.length > 0 && !activeComplete ? null : Object.fromEntries(
+            ACTIVE_WINDOWS.map((window) => [
+                window,
+                sumField(activeReads, ({ active }) => active?.[window]),
+            ]),
+        ),
         chains: reads.map(chainRow),
-        newest: mergeNewest(answered, coinOrder),
+        newest: answered.length === 0
+            ? []
+            : newestComplete ? mergeNewest(newestReads, coinOrder) : null,
         holders: mergeHolders(holderCoin, holderRead),
     };
 }

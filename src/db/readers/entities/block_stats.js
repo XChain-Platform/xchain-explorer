@@ -50,7 +50,7 @@ function blockStatsBody(config, rows){
     };
 }
 
-const EntityBlockStatsReaders = class {
+class blockStats {
     // One index walk reads at most 101 rows. No in-process cache is needed;
     // the HTTP tip cache class covers this bounded result.
     async getBlockStats(config){
@@ -61,6 +61,6 @@ const EntityBlockStatsReaders = class {
                 LIMIT 101`, []) || [];
         return [blockStatsBody(config, rows)];
     }
-};
+}
 
-module.exports = EntityBlockStatsReaders.prototype;
+module.exports = blockStats.prototype;

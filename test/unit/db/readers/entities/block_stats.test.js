@@ -34,6 +34,13 @@ const Database = proxyquire('../../../../../src/db/index.js', {
     './connection.js': proxyquire('../../../../../src/db/connection.js', { mariadb: { createPool: () => ({}) } })
 });
 
+describe('getBlockStats composition', function(){
+    it('reaches Database.prototype through the entity reader composition', function(){
+        expect(Database.prototype).to.have.property('getBlockStats')
+            .that.equals(blockStatsMethods.getBlockStats);
+    });
+});
+
 function flat(sql){
     return String(sql).replace(/\s+/g, ' ').trim();
 }

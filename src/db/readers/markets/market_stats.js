@@ -26,7 +26,7 @@
 'use strict';
 
 const { statsReadiness } = require('../../stats_read_model.js');
-const { readStatsCounts } = require('../../stats_counts.js');
+const { readStatsCounts, readTopCounts } = require('../../stats_counts.js');
 
 const TIP_SQL = `SELECT b.block_index, b.block_time FROM blocks b
     ORDER BY b.block_index DESC LIMIT 1`;
@@ -70,6 +70,49 @@ function rankingSql(marketReady){
     legs.push(`(SELECT 'newest' AS leg, id AS market_id FROM markets
         ORDER BY id DESC LIMIT 5)`);
     return legs.join('\nUNION ALL\n');
+}
+
+function rankingBatchDb(db, legs){
+    const requests = [];
+    let resolveNewest;
+    let rejectNewest;
+    const newest = new Promise((resolve, reject) => {
+        resolveNewest = resolve;
+        rejectNewest = reject;
+    });
+    return { newest, query: { doQuery(config, sql, args){
+        return new Promise((resolve, reject) => {
+            requests.push({ config, sql, args, resolve, reject, leg: legs[requests.length] });
+            if(requests.length !== legs.length) return;
+            db.doQuery(config, rankingSql(true)).then(rows => {
+                const ranked = rows || [];
+                for(const request of requests)
+                    request.resolve(ranked.filter(row => row.leg === request.leg));
+                resolveNewest(ranked.filter(row => row.leg === 'newest'));
+            }).catch(error => {
+                for(const request of requests) request.reject(error);
+                rejectNewest(error);
+            });
+        });
+    } } };
+}
+
+async function readRankings(db, config, marketReady){
+    if(!marketReady) return boards(await db.doQuery(config, rankingSql(false)) || []);
+    const requests = [
+        { leg: 'priced', scope: 'market_priced', limit: 10, ties: 'last_index' },
+        { leg: 'volume', scope: 'market_volume', limit: 5, ties: 'last_index' },
+        { leg: 'movers', scope: 'market_change', limit: 5, ties: 'last_index', from: '0' }
+    ];
+    const batch = rankingBatchDb(db, requests.map(request => request.leg));
+    const pending = requests.map(request => readTopCounts(batch.query, config, {
+        scope: request.scope, limit: request.limit, ties: request.ties,
+        from: request.from === undefined ? null : request.from
+    }));
+    const lists = await Promise.all(pending.concat(batch.newest));
+    return {
+        priced: lists[0], volume: lists[1], movers: lists[2], newest: lists[3]
+    };
 }
 
 async function readMarketRows(db, config, ids){
@@ -173,7 +216,7 @@ async function loadMarketStats(db, config){
     const readiness = await statsReadiness(db, config, ['market', 'order']);
     const tip = await readTip(db, config);
     const counts = await readCounts(db, config, readiness.ready);
-    const ranked = boards(await db.doQuery(config, rankingSql(readiness.ready.market)) || []);
+    const ranked = await readRankings(db, config, readiness.ready.market);
     const trades = await db.doQuery(config, LAST_TRADE_SQL) || [];
     const ids = Array.from(new Set([].concat(ranked.priced, ranked.volume, ranked.movers,
         ranked.newest).map(row => Number(row.market_id))));

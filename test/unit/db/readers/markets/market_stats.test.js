@@ -23,6 +23,7 @@ const Utility = require('../../../../../src/lib/utility.js');
 const { createConfigInfoStub } = require('../../../../fixtures/mock-config.js');
 const { makeConfig } = require('../../../../fixtures/mock-query-args.js');
 const { siblingCheckout, skipOrFail } = require('../../../../helpers/sibling_checkout.js');
+const statsCounts = require('../../../../../src/db/stats_counts.js');
 
 const Database = proxyquire('../../../../../src/db/index.js', {
     './connection.js': proxyquire('../../../../../src/db/connection.js', {
@@ -31,8 +32,17 @@ const Database = proxyquire('../../../../../src/db/index.js', {
 });
 
 let readiness = { ready: { market: true, order: true }, counting: [] };
+let topQueries = [];
+async function readTopCounts(db, cfg, options){
+    const tracked = { doQuery: async (config, sql, args) => {
+        topQueries.push({ text: flat(sql), args, options });
+        return await db.doQuery(config, sql, args);
+    } };
+    return await statsCounts.readTopCounts(tracked, cfg, options);
+}
 const marketStatsMethods = proxyquire('../../../../../src/db/readers/markets/market_stats.js', {
-    '../../stats_read_model.js': { statsReadiness: async () => readiness }
+    '../../stats_read_model.js': { statsReadiness: async () => readiness },
+    '../../stats_counts.js': { readStatsCounts: statsCounts.readStatsCounts, readTopCounts }
 });
 
 function flat(sql){
@@ -157,9 +167,35 @@ function expectRanks(rows){
     expect(rows.map(row => row.rank)).to.deep.equal(rows.map((row, index) => index + 1));
 }
 
+function expectRankingStatement(text){
+    expect(text).to.equal(
+        "(SELECT 'priced' AS leg, market_id FROM stats_market " +
+        'WHERE priced=1 ORDER BY market_id DESC LIMIT 10) UNION ALL ' +
+        "(SELECT 'volume' AS leg, market_id FROM stats_market " +
+        'WHERE active=1 ORDER BY volume_num DESC, market_id DESC LIMIT 5) UNION ALL ' +
+        "(SELECT 'movers' AS leg, market_id FROM stats_market WHERE active=1 AND " +
+        'abs_change_num > 0 ORDER BY abs_change_num DESC, market_id DESC LIMIT 5) UNION ALL ' +
+        "(SELECT 'newest' AS leg, id AS market_id FROM markets ORDER BY id DESC LIMIT 5)");
+}
+
+function expectTopQueries(){
+    expect(topQueries.map(query => query.text)).to.deep.equal([
+        'SELECT bucket, value, last_index FROM stats_counts WHERE scope=? ' +
+            'ORDER BY value DESC, last_index DESC LIMIT ?',
+        'SELECT bucket, value, last_index FROM stats_counts WHERE scope=? ' +
+            'ORDER BY value DESC, last_index DESC LIMIT ?',
+        'SELECT bucket, value, last_index FROM stats_counts WHERE scope=? AND value >= ? ' +
+            'ORDER BY value DESC, last_index DESC LIMIT ?'
+    ]);
+    expect(topQueries.map(query => query.args)).to.deep.equal([
+        ['market_priced', 10], ['market_volume', 5], ['market_change', '0', 5]
+    ]);
+}
+
 describe('getMarketStats statement plan and cache', function(){
     beforeEach(function(){
         readiness = { ready: { market: true, order: true }, counting: [] };
+        topQueries = [];
     });
 
     for(const size of ['small', 'large']){
@@ -173,6 +209,8 @@ describe('getMarketStats statement plan and cache', function(){
             expect(captured[0].text).to.include('FROM blocks b');
             expect(captured[1].text).to.include('FROM stats_counts');
             expect(captured[2].text).to.include("'priced' AS leg");
+            expectRankingStatement(captured[2].text);
+            expectTopQueries();
             expect(captured[3].text).to.include('FROM order_matches m');
             expect(captured[4].text).to.include('WHERE m.id IN');
             expect(captured[4].args).to.have.length.at.most(25);

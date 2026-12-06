@@ -133,6 +133,12 @@ describe('price stats reader', function(){
         expect(body.feeds[0].updates).to.equal(4);
         expect(body.feeds[0].block_time).to.equal(1795000003);
     });
+});
+
+describe('price stats reader cache and boundaries', function(){
+    afterEach(function(){
+        delete process.env.EXPLORER_PRICE_STATS_CACHE_MS;
+    });
 
     it('serves the second call from cache and reloads after a reorg', async function(){
         const db = makeDb();

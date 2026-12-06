@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ValidatorsLanding } from '../../../src/pages/validators/ValidatorsLanding.jsx';
@@ -51,12 +51,13 @@ describe('ValidatorsLanding', () => {
             ]);
     });
 
-    it('renders the loading and error states', () => {
+    it('renders the loading and endpoint-pending states', () => {
         const view = render(<ValidatorsLanding data={null} error={null} />);
 
         expect(screen.getByText('Loading validator set health...')).toBeTruthy();
         view.rerender(<ValidatorsLanding data={null} error={new Error('offline')} />);
-        expect(screen.getByText('Validator set health is not available right now.')).toBeTruthy();
+        expect(screen.getByText('Still counting')).toBeTruthy();
+        expect(screen.queryByText(/not available/i)).toBeNull();
     });
 
     it('renders one shared card for a chain without stakes', () => {
@@ -95,7 +96,10 @@ describe('ValidatorsLanding', () => {
             ]);
         expect(screen.getByText("The hub's capability rows cannot be reached right now."))
             .toBeTruthy();
-        expect(screen.getByText('Validator set health is still being counted.')).toBeTruthy();
+        const healthCard = screen.getByRole('heading', { level: 3, name: 'Validator set health' })
+            .closest('section');
+        expect(within(healthCard).getByText('Still counting')).toBeTruthy();
+        expect(within(healthCard).queryByText(/not available/i)).toBeNull();
         expect(screen.queryByText('0 of 0')).toBeNull();
     });
 });
@@ -171,8 +175,8 @@ describe('validators ListPage landing', () => {
         ));
         renderPage(failedClient);
 
-        expect(await screen.findByText('Validator set health is not available right now.'))
-            .toBeTruthy();
+        expect(await screen.findByText('Still counting')).toBeTruthy();
+        expect(screen.queryByText(/not available/i)).toBeNull();
         expect(screen.getByText('Valid stake rows, newest first')).toBeTruthy();
     });
 });

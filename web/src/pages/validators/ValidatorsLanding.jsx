@@ -35,7 +35,7 @@ function LandingRows({ data }) {
 export function ValidatorsLanding({ data, error }) {
     if (data === null) {
         if (error) {
-            return <p className={styles.status}>Validator set health is not available right now.</p>;
+            return <p className={styles.status}>Still counting</p>;
         }
         return (
             <p className={styles.status}>Loading validator set health...</p>

@@ -98,11 +98,7 @@ export function ValidatorSetHealth({ summary }) {
             window="now"
         >
             {!hasValid ? (
-                <p className={styles.empty}>
-                    {isCounting
-                        ? 'Validator set health is still being counted.'
-                        : 'Validator set health is not available right now.'}
-                </p>
+                <p className={styles.empty}>Still counting</p>
             ) : valid.rows === 0 ? (
                 <p className={styles.empty}>No validators have staked on this chain yet.</p>
             ) : (

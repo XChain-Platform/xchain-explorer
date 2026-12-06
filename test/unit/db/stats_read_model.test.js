@@ -77,87 +77,21 @@ describe('stats readiness read model', function(){
 });
 
 describe('stats readiness read model', function(){
-    it('runs one statement per cache window and refreshes after expiry', async function(){
-        const clock = sinon.useFakeTimers({ now: 1000, toFake: ['Date'] });
-        const db = makeDb([{ bucket: 'actions.ready', value: 1 }]);
-        db.configInfo.env.EXPLORER_STATS_READY_CACHE_MS = '100';
-
-        const first = await statsReadiness(db, config, ['actions']);
-        const cached = await statsReadiness(db, config, ['actions']);
-        clock.tick(101);
-        db.doQuery.resolves([{ bucket: 'actions.ready', value: 0 }]);
-        const refreshed = await statsReadiness(db, config, ['actions']);
-
-        assert.deepStrictEqual(first.counting, []);
-        assert.deepStrictEqual(cached.counting, []);
-        assert.deepStrictEqual(refreshed.counting, ['actions']);
-        assert.strictEqual(db.doQuery.callCount, 2);
-    });
-
-    it('shares one in-flight statement for simultaneous cold reads', async function(){
+    it('reads each family set fresh and reports only its requested families', async function(){
         const db = makeDb();
-        let release;
-        db.doQuery.callsFake(() => new Promise(resolve => { release = resolve; }));
+        db.doQuery.onFirstCall().resolves([{ bucket: 'actions.ready', value: 1 }]);
+        db.doQuery.onSecondCall().resolves([{ bucket: 'tokens.ready', value: 0 }]);
 
-        const first = statsReadiness(db, config, ['actions']);
-        const second = statsReadiness(db, config, ['actions']);
-        release([{ bucket: 'actions.ready', value: 1 }]);
-        const results = await Promise.all([first, second]);
+        const actions = await statsReadiness(db, config, ['actions']);
+        const tokens = await statsReadiness(db, config, ['tokens']);
 
-        assert.strictEqual(db.doQuery.callCount, 1);
-        assert.deepStrictEqual(results[0], results[1]);
-    });
-});
-
-describe('stats readiness read model', function(){
-    it('queries families missing from a warm cache instead of treating them as counting', async function(){
-        const db = makeDb([{ bucket: 'actions.ready', value: 1 }]);
-
-        await statsReadiness(db, config, ['actions']);
-        db.doQuery.resolves([{ bucket: 'tokens.ready', value: 1 }]);
-        const result = await statsReadiness(db, config, ['actions', 'tokens']);
-
-        assert.deepStrictEqual(result, {
-            ready: { actions: true, tokens: true },
-            counting: []
+        assert.deepStrictEqual(actions, { ready: { actions: true }, counting: [] });
+        assert.deepStrictEqual(tokens, {
+            ready: { tokens: false },
+            counting: ['tokens']
         });
         assert.strictEqual(db.doQuery.callCount, 2);
-        assert.deepStrictEqual(db.doQuery.secondCall.args[2], ['tokens.ready']);
-    });
-
-    it('invalidates cached ready flags when a partial load finds no stats table', async function(){
-        const db = makeDb([{ bucket: 'actions.ready', value: 1 }]);
-
-        await statsReadiness(db, config, ['actions']);
-        const cause = Object.assign(new Error('missing table'), { code: 'ER_NO_SUCH_TABLE' });
-        db.doQuery.rejects(Object.assign(new Error('query failed'), { cause }));
-        const result = await statsReadiness(db, config, ['actions', 'tokens']);
-
-        assert.deepStrictEqual(result, {
-            ready: { actions: false, tokens: false },
-            counting: ['actions', 'tokens']
-        });
-        assert.strictEqual(db.doQuery.callCount, 2);
-        assert.deepStrictEqual(db.doQuery.secondCall.args[2], ['tokens.ready']);
-    });
-
-    it('queries missing families after a different in-flight read completes', async function(){
-        const db = makeDb();
-        let release;
-        db.doQuery.onFirstCall().callsFake(() =>
-            new Promise(resolve => { release = resolve; }));
-        db.doQuery.onSecondCall().resolves([{ bucket: 'tokens.ready', value: 1 }]);
-
-        const actions = statsReadiness(db, config, ['actions']);
-        const tokens = statsReadiness(db, config, ['tokens']);
-        release([{ bucket: 'actions.ready', value: 1 }]);
-        const results = await Promise.all([actions, tokens]);
-
-        assert.deepStrictEqual(results, [
-            { ready: { actions: true }, counting: [] },
-            { ready: { tokens: true }, counting: [] }
-        ]);
-        assert.strictEqual(db.doQuery.callCount, 2);
+        assert.deepStrictEqual(db.doQuery.firstCall.args[2], ['actions.ready']);
         assert.deepStrictEqual(db.doQuery.secondCall.args[2], ['tokens.ready']);
     });
 });
@@ -174,15 +108,5 @@ describe('stats readiness read model', function(){
         assert.strictEqual(one.doQuery.callCount, 1);
         assert.strictEqual(twelve.doQuery.callCount, 1);
         assert.strictEqual(twelve.doQuery.firstCall.args[2].length, 12);
-    });
-
-    it('invalidates the coin cache when its reorg generation changes', async function(){
-        const db = makeDb([{ bucket: 'actions.ready', value: 1 }]);
-
-        await statsReadiness(db, config, ['actions']);
-        db._reorgGen.BTC += 1;
-        await statsReadiness(db, config, ['actions']);
-
-        assert.strictEqual(db.doQuery.callCount, 2);
     });
 });

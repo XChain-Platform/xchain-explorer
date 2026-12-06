@@ -11,10 +11,10 @@ import { LandingCard } from '../../../parts/landing/LandingCard.jsx';
 import { LiveExample } from '../../kit.jsx';
 
 export const title = 'LandingCard';
-export const order = 120;
+export const order = 110;
 
 function TestIcon({ size, ...props }) {
-    return <svg width={size} height={size} {...props} />;
+    return <svg data-testid="title-icon" width={size} height={size} {...props} />;
 }
 
 export default function LandingCardDemo() {

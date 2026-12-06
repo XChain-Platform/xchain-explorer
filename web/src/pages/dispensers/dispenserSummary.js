@@ -202,6 +202,13 @@ export function statusGroupOf(status) {
 
 export function mergeSummaries(entries = []) {
     const loaded = entries.filter(({ summary }) => summary);
+    const ready = (section) => loaded.every(({ summary }) => summary[section] != null);
+    const counting = [...new Set(loaded.flatMap(({ summary }) => summary.counting || []))];
+    const dispensersReady = ready('dispensers');
+    const dispensesReady = ready('dispenses');
+    const runwayReady = ready('runway');
+    const leaderboardReady = ready('leaderboard');
+    const recordsReady = ready('records');
     const byStatus = Object.fromEntries(STATUS_KEYS.map((status) => [
         status,
         loaded.reduce((total, { summary }) => (
@@ -232,13 +239,13 @@ export function mergeSummaries(entries = []) {
     return {
         coin: loaded.length === 1 ? loaded[0].coin : null,
         now: nullableTime(loaded.map(({ summary }) => summary.now), Math.max),
-        dispensers: {
+        dispensers: dispensersReady ? {
             total: sum((summary) => summary.dispensers?.total),
             new_24h: sum((summary) => summary.dispensers?.new_24h),
             new_7d: sum((summary) => summary.dispensers?.new_7d),
             by_status: byStatus,
-        },
-        dispenses: {
+        } : null,
+        dispenses: dispensesReady ? {
             total: sum((summary) => summary.dispenses?.total),
             valid: sum((summary) => summary.dispenses?.valid),
             failed: sum((summary) => summary.dispenses?.failed),
@@ -253,13 +260,13 @@ export function mergeSummaries(entries = []) {
                 (summary) => summary.dispenses?.weekly || [],
                 ['valid', 'failed'],
             ),
-        },
-        runway: {
+        } : null,
+        runway: runwayReady ? {
             within_7d: sum((summary) => summary.runway?.within_7d),
             next_30d: sum((summary) => summary.runway?.next_30d),
             days: sumBuckets(loaded, (summary) => summary.runway?.days || [], ['count']),
-        },
-        leaderboard: {
+        } : null,
+        leaderboard: leaderboardReady ? {
             trending,
             new: newest,
             expiring_soon: ranked(
@@ -272,8 +279,8 @@ export function mergeSummaries(entries = []) {
                 (summary) => summary.leaderboard?.nearly_sold_out || [],
                 compareRatio,
             ),
-        },
-        records: {
+        } : null,
+        records: recordsReady ? {
             biggest_stock: bestRecord(
                 loaded,
                 'biggest_stock',
@@ -293,7 +300,8 @@ export function mergeSummaries(entries = []) {
                 'top_buyer',
                 (left, right) => compareDescending(left, right, 'valid_dispenses'),
             ),
-        },
+        } : null,
+        counting,
     };
 }
 

@@ -22,6 +22,25 @@ function count(stats, ...path) {
     return numberValue(value);
 }
 
+function sectionPending(stats, section) {
+    return stats?.[section] == null
+        || (Array.isArray(stats?.counting) && stats.counting.includes(section));
+}
+
+function sectionTotal(coins, readsByCoin, section, ...path) {
+    if (coins.some((coin) => sectionPending(readsByCoin.get(coin)?.data, section))) return null;
+    return coins.reduce((total, coin) => (
+        total + count(readsByCoin.get(coin)?.data, section, ...path)
+    ), 0);
+}
+
+function countingSections(coins, readsByCoin) {
+    return [...new Set(coins.flatMap((coin) => {
+        const counting = readsByCoin.get(coin)?.data?.counting;
+        return Array.isArray(counting) ? counting : [];
+    }))];
+}
+
 function selectedNetworkCoins(networkCoins, coins) {
     const requested = Array.isArray(coins) ? coins : networkCoins;
     return requested.filter((coin, index) => (
@@ -30,6 +49,7 @@ function selectedNetworkCoins(networkCoins, coins) {
 }
 
 function sumMonths(coins, readsByCoin) {
+    if (coins.some((coin) => sectionPending(readsByCoin.get(coin)?.data, 'series'))) return null;
     const totals = new Map();
 
     for (const coin of coins) {
@@ -118,7 +138,9 @@ export async function loadStakeStats({ network, coins, readStats, readLatest } =
     const failed = reads.filter(({ ok }) => !ok).map(({ coin }) => coin);
     const byChain = Object.fromEntries(networkCoins.map((coin) => {
         const read = readsByCoin.get(coin);
-        return [coin, read?.ok ? count(read.data, 'stake_rows', 'rows') : null];
+        return [coin, read?.ok && !sectionPending(read.data, 'stake_rows')
+            ? count(read.data, 'stake_rows', 'rows')
+            : null];
     }));
     const successfulCoins = selectedCoins.filter((coin) => readsByCoin.get(coin)?.ok);
 
@@ -139,33 +161,35 @@ export async function loadStakeStats({ network, coins, readStats, readLatest } =
         };
     }
 
-    const totals = successfulCoins.reduce((result, coin) => {
-        const stats = readsByCoin.get(coin).data;
-        result.stakeRows += count(stats, 'stake_rows', 'rows');
-        result.validRows += count(stats, 'valid', 'rows');
-        result.deactivatedRows += count(stats, 'valid', 'deactivated_rows');
-        result.stakers += count(stats, 'valid', 'stakers');
-        result.unstakes.rows += count(stats, 'unstakes', 'rows');
-        result.unstakes.completed += count(stats, 'unstakes', 'completed_rows');
-        result.unstakes.cooling += count(stats, 'unstakes', 'cooling_rows');
-        result.unstakes.invalid += count(stats, 'unstakes', 'invalid_rows');
-        result.unstakes.other += count(stats, 'unstakes', 'other_rows');
-        return result;
-    }, {
-        stakeRows: 0,
-        validRows: 0,
-        deactivatedRows: 0,
-        stakers: 0,
-        unstakes: { rows: 0, completed: 0, cooling: 0, invalid: 0, other: 0 },
-    });
+    const stakeRows = sectionTotal(successfulCoins, readsByCoin, 'stake_rows', 'rows');
+    const validRows = sectionTotal(successfulCoins, readsByCoin, 'valid', 'rows');
+    const deactivatedRows = sectionTotal(
+        successfulCoins,
+        readsByCoin,
+        'valid',
+        'deactivated_rows',
+    );
+    const stakers = sectionTotal(successfulCoins, readsByCoin, 'valid', 'stakers');
+    const unstakeRows = sectionTotal(successfulCoins, readsByCoin, 'unstakes', 'rows');
+    const unstakes = unstakeRows === null ? null : {
+        rows: unstakeRows,
+        completed: sectionTotal(successfulCoins, readsByCoin, 'unstakes', 'completed_rows'),
+        cooling: sectionTotal(successfulCoins, readsByCoin, 'unstakes', 'cooling_rows'),
+        invalid: sectionTotal(successfulCoins, readsByCoin, 'unstakes', 'invalid_rows'),
+        other: sectionTotal(successfulCoins, readsByCoin, 'unstakes', 'other_rows'),
+    };
+    const counting = countingSections(successfulCoins, readsByCoin);
     const stakerCoins = successfulCoins.filter((coin) => (
-        count(readsByCoin.get(coin).data, 'valid', 'rows') > 0
+        !sectionPending(readsByCoin.get(coin).data, 'valid')
+        && count(readsByCoin.get(coin).data, 'valid', 'rows') > 0
     ));
     const stakeRequests = successfulCoins.filter((coin) => (
-        count(readsByCoin.get(coin).data, 'stake_rows', 'rows') > 0
+        !sectionPending(readsByCoin.get(coin).data, 'stake_rows')
+        && count(readsByCoin.get(coin).data, 'stake_rows', 'rows') > 0
     )).map((coin) => ['stakes', coin]);
     const unstakeRequests = successfulCoins.filter((coin) => (
-        count(readsByCoin.get(coin).data, 'unstakes', 'rows') > 0
+        !sectionPending(readsByCoin.get(coin).data, 'unstakes')
+        && count(readsByCoin.get(coin).data, 'unstakes', 'rows') > 0
     )).map((coin) => ['unstakes', coin]);
     const latestReads = await Promise.all([...stakeRequests, ...unstakeRequests].map(([kind, coin]) => (
         readLatestSafely(readLatest, kind, coin)
@@ -175,14 +199,15 @@ export async function loadStakeStats({ network, coins, readStats, readLatest } =
         coins: selectedCoins,
         failed,
         byChain,
-        stakeRows: totals.stakeRows,
-        validRows: totals.validRows,
-        deactivatedRows: totals.deactivatedRows,
-        stakers: totals.stakers,
+        stakeRows,
+        validRows,
+        deactivatedRows,
+        stakers,
         stakerCoins,
-        unstakes: totals.unstakes,
+        unstakes,
         months: sumMonths(successfulCoins, readsByCoin),
         latestStake: stakeResult(newest(latestReads, 'stakes')),
         latestUnstake: unstakeResult(newest(latestReads, 'unstakes'), readsByCoin),
+        ...(counting.length > 0 ? { counting } : {}),
     };
 }

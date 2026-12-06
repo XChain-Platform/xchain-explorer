@@ -122,7 +122,8 @@ describe('addresses landing page', () => {
     it('renders the selected network layout in sheet order above the registered table', async () => {
         const pending = renderApp('/testnet/addresses');
 
-        expect(screen.getByText('ADDRESS actions, newest first')).toBeTruthy();
+        // Pages load as lazy chunks, so the landing copy appears once its chunk resolves.
+        expect(await screen.findByText('ADDRESS actions, newest first')).toBeTruthy();
         await pending;
 
         const pageTitle = screen.getByRole('heading', { level: 1, name: 'Addresses' });

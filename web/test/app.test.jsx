@@ -33,7 +33,8 @@ const transaction = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb
 
 function fixtureClient() {
     const counter = createFetchCounter((url) => {
-        const fixture = fixtures.get(url);
+        const fixture = fixtures.get(url)
+            || fixtures.get(url.replace(/\?include=primary_action$/, ''));
         if (!fixture && url.includes('/api/token/XCHAIN')) {
             return { status: 200, body: { info: {}, supply: {} } };
         }

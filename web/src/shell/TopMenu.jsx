@@ -176,6 +176,10 @@ function DesktopMenu({ links }) {
 
     useDismiss(openKey !== null, () => setOpenKey(null), [menuRef]);
 
+    const closeFromLink = (event) => {
+        if (event.target.closest('a')) setOpenKey(null);
+    };
+
     useLayoutEffect(() => {
         if (openIndex < 0) return undefined;
 
@@ -201,7 +205,7 @@ function DesktopMenu({ links }) {
     }, [links.menus, openIndex, openKey]);
 
     return (
-        <div ref={menuRef} className={styles.desktopMenu}>
+        <div ref={menuRef} className={styles.desktopMenu} onClick={closeFromLink}>
             {TASK_MENUS.map((menu) => {
                 const Icon = menu.icon;
                 const menuId = `${idPrefix}-${menu.key}`;

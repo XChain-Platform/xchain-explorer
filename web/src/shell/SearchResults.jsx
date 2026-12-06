@@ -15,20 +15,21 @@ import {
 } from 'lucide-react';
 import { TokenIcon } from '../actions/TokenIcon.jsx';
 import { apiClient } from '../api/client.js';
-import { fanout } from '../api/fanout.js';
 import { baseOf, btcCoin, CHAIN_LABELS, NETWORK_COINS, networkOf } from '../api/networks.js';
 import { amt, int } from '../parts/format.js';
 import { HeaderLine } from '../parts/HeaderLine.jsx';
 import { PageState } from './PageState.jsx';
 import {
-    bestMatchTokens, matchingPages, searchMatches, singleMatch, typedSearchReads,
+    matchingPages, singleMatch,
 } from './searchPlan.js';
+import { loadSearch, rowIdentity } from './searchLoad.js';
 import styles from './searchResults.module.css';
+
+export { loadSearch } from './searchLoad.js';
 
 const CHAIN = Object.freeze({
     BTC: ['bitcoin', '#F7931A'], DOGE: ['dogecoin', '#C2A633'], LTC: ['litecoin', '#345D9D'],
 });
-const SEARCH_RESULT_LIMIT = 25;
 const SECTION_META = Object.freeze({
     pages: { label: 'Pages', Icon: Files },
     token: { label: 'Tokens', Icon: Coins, path: 'tokens' },
@@ -87,14 +88,6 @@ export function formatSupply(value) {
         : `${prefix}${grouped}.${remainder.toString().padStart(2, '0')}`;
 }
 
-function rowIdentity(match) {
-    const { row, type } = match;
-    if (type === 'address') return row.address;
-    if (type === 'token') return row.tick;
-    if (type === 'transaction') return row.hash ?? row.tx_hash;
-    return row.action_index;
-}
-
 export function matchHref(match) {
     const id = encodeURIComponent(String(rowIdentity(match) ?? ''));
     if (match.type === 'address') return `/${match.coin}/address/${id}`;
@@ -107,81 +100,6 @@ export function matchHref(match) {
 export function pageMatchHref(page, network) {
     if (page.root) return `/${page.path}`;
     return `/${btcCoin(network)}/${page.path}`;
-}
-
-async function typedReads(client, plans, query) {
-    return Promise.all(plans.map(async ({ coin, type }) => {
-        try {
-            const data = await client.read(
-                'typedSearch',
-                { COIN: coin, QUERY: query, TYPE: type },
-                { query: { limit: SEARCH_RESULT_LIMIT } },
-            );
-            return { coin, type, ok: true, data };
-        } catch (error) {
-            return { coin, type, ok: false, error };
-        }
-    }));
-}
-
-async function safeRead(client, resource, params, options) {
-    try {
-        return { ok: true, data: await client.read(resource, params, options) };
-    } catch (error) {
-        return { ok: false, error };
-    }
-}
-
-async function loadBestMatch(client, matches, query) {
-    const exact = bestMatchTokens(matches, query);
-    if (exact.length === 0) return null;
-    const chains = await Promise.all(exact.map(async (match) => {
-        const params = { COIN: match.coin, QUERY: match.row.tick };
-        const [token, holders, markets] = await Promise.all([
-            safeRead(client, 'token', params),
-            safeRead(client, 'tokenHolders', params, { query: { limit: 1 } }),
-            safeRead(client, 'tokenMarkets', { COIN: match.coin, TICK: match.row.tick }),
-        ]);
-        return { coin: match.coin, match, token, holders, markets };
-    }));
-    return { tick: exact[0].row.tick, chains };
-}
-
-async function loadMatchDetails(client, matches, type, resource, queryFor) {
-    const selected = matches.filter((match) => match.type === type).slice(0, SEARCH_RESULT_LIMIT);
-    const reads = await Promise.all(selected.map(async (match) => ({
-        match,
-        read: await safeRead(client, resource, queryFor(match)),
-    })));
-    return new Map(reads.map(({ match, read }) => [
-        `${match.coin}:${rowIdentity(match)}`,
-        read.ok ? read.data : null,
-    ]));
-}
-
-export async function loadSearch({ client, network, query }) {
-    const summaries = await fanout(NETWORK_COINS[network] || [], (coin) => (
-        client.read('search', { COIN: coin, QUERY: query })
-    ));
-    const details = await typedReads(client, typedSearchReads(summaries), query);
-    const matches = searchMatches(details);
-    const [bestMatch, contracts, broadcasts] = await Promise.all([
-        loadBestMatch(client, matches, query),
-        loadMatchDetails(client, matches, 'contract', 'contract', (match) => ({
-            COIN: match.coin,
-            QUERY: match.row.action_index,
-        })),
-        loadMatchDetails(client, matches, 'broadcast', 'action', (match) => ({
-            COIN: match.coin,
-            INDEX: match.row.action_index,
-        })),
-    ]);
-    const failures = [
-        ...summaries.filter((result) => !result.ok),
-        ...details.filter((result) => !result.ok),
-    ].map(({ coin, error }) => ({ coin, error }));
-    const errors = [...new Map(failures.map((failure) => [failure.coin, failure])).values()];
-    return { matches, bestMatch, contracts, broadcasts, errors };
 }
 
 function replaceWith(path) {

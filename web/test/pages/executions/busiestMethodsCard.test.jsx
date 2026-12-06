@@ -12,10 +12,18 @@ import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { BusiestMethodsCard } from '../../../src/pages/executions/BusiestMethodsCard.jsx';
+import { TOKEN_VALUES } from '../../../src/style-guide/sections/TokensSection.jsx';
 
 afterEach(cleanup);
 
 describe('BusiestMethodsCard', () => {
+    it('catalogs the accent token used by the leader bars', () => {
+        expect(TOKEN_VALUES.find(({ name }) => name === '--xc-accent-primary')).toMatchObject({
+            light: '#1A7BAC',
+            dark: '#1A7BAC',
+        });
+    });
+
     it('renders the heading, window, ranked methods, formatted counts, and bar widths', () => {
         const rows = [
             { rank: 1, method: 'poke', count: 6 },

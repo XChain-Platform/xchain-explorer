@@ -10,6 +10,7 @@
 
 import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import landingCardStyles from '../../../src/parts/landing/landingCard.module.css';
 import { ValidatorSetHealth } from '../../../src/pages/validators/ValidatorSetHealth.jsx';
 import { EXPLORER_ICONS } from '../../../src/style-guide/sections/IconsSection.jsx';
 
@@ -63,6 +64,14 @@ afterEach(() => {
 describe('ValidatorSetHealth', () => {
     it('registers its icon in the style guide catalog', () => {
         expect(EXPLORER_ICONS.some(([name]) => name === 'HeartPulse')).toBe(true);
+    });
+
+    it('renders as a hero landing card', () => {
+        const view = render(<ValidatorSetHealth summary={summary()} />);
+        const card = view.getByRole('heading', { name: 'Validator set health' })
+            .closest('section');
+
+        expect(card.classList.contains(landingCardStyles.hero)).toBe(true);
     });
 
     it('renders the health figure, state legend, and four summary tiles', () => {

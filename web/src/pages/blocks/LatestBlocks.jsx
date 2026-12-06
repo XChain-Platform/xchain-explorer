@@ -93,7 +93,6 @@ export function LatestBlocks({ data, coins = [] }) {
             icon={Lucide.Workflow}
             title="Latest blocks"
             window="newest 6 per chain"
-            note={NOTE}
             className={styles.card}
         >
             <div className={styles.chains}>
@@ -106,6 +105,7 @@ export function LatestBlocks({ data, coins = [] }) {
                     />
                 ))}
             </div>
+            <p className={styles.note}>{NOTE}</p>
         </LandingCard>
     );
 }

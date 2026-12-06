@@ -96,7 +96,8 @@
 }
 
 .detail,
-.state {
+.state,
+.note {
     color: var(--xc-text-muted);
     font-size: var(--xc-text-xs);
 }
@@ -107,6 +108,10 @@
 }
 
 .state {
+    margin: 0;
+}
+
+.note {
     margin: 0;
 }
 

@@ -69,7 +69,9 @@ describe('LatestBlocks', () => {
         expect(within(columns[1]).getAllByText('minus 5 min')).toHaveLength(2);
         expect(view.getAllByText('empty').length).toBeGreaterThan(0);
         expect(view.getAllByText('2 actions')).toHaveLength(3);
-        expect(view.getByText(NOTE)).toBeTruthy();
+        const note = view.getByText(NOTE);
+        const grid = columns[0].parentElement;
+        expect(grid.nextElementSibling).toBe(note);
         expect(view.queryByText(/needs new endpoint/i)).toBeNull();
     });
 

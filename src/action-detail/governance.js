@@ -215,6 +215,57 @@ function parseVoteOptions(raw, field, action_index, data){
     }
 }
 
+function classifyVote(db, data){
+    if(!db.util.isNull(data['action_format'])){
+        return ({ 0: 'poll', 1: 'ballot', 2: 'finalize', 3: 'delegation' })[Number(data['action_format'])];
+    }
+    if(!db.util.isNull(data['poll_status'])) return 'poll';
+    if(!db.util.isNull(data['delegator'])) return 'delegation';
+    return 'ballot';
+}
+
+function afterVotePoll(db, action_index, data){
+    if(!db.util.isNull(data['status']) && data['status'] !== 'valid')
+        data['poll_status'] = 'refused';
+    data['options'] = parseVoteOptions(data['options'], 'options', action_index, data);
+    if(data['callback_params']){
+        try { data['callback_params'] = JSON.parse(data['callback_params']); }
+        catch(_) { log.warn('ACTION_DETAIL_JSON_PARSE_FAILED', { action: 'VOTE', field: 'callback_params', action_index, err: _.message }); }
+    }
+}
+
+async function afterVoteFinalize(db, config, action_index, data){
+    let prow = await db.doQuery(config,
+        sql.VOTE_FINALIZED_POLL,
+        [action_index]);
+    if(prow && prow.length){
+        data['poll_ref']       = prow[0].poll_ref;
+        data['poll_status']    = prow[0].poll_status;
+        data['winning_option'] = prow[0].winning_option;
+        data['options'] = parseVoteOptions(prow[0].options, 'finalize options', action_index);
+    }
+}
+
+async function afterVoteBallot(db, config, action_index, data){
+    let rows = await db.doQuery(config,
+        sql.VOTE_BALLOT_CHOICES,
+        [action_index]);
+    if(!rows || !rows.length){
+        data['ballot'] = [];
+        return;
+    }
+    data['poll_ref'] = rows[0].poll_index;
+    data['memo']     = rows[0].memo;
+    let options = parseVoteOptions(rows[0].poll_options, 'ballot options', action_index);
+    data['ballot']   = rows.map(r => ({
+        choice: r.choice,
+        label: options[r.choice] == null ? null : String(options[r.choice]),
+        share: r.share
+    }));
+    let st = await db.doQuery(config, sql.VOTE_BALLOT_STATUS, [action_index]);
+    data['status']   = st && st.length ? st[0].status : null;
+}
+
 const VOTE = {
     // VOTE action. One action_index lands in exactly one of three tables: v0 -> polls
     // (poll definition), v1 -> votes (ballot; one row per chosen option), v3 ->
@@ -232,66 +283,15 @@ const VOTE = {
     // VOTE: disambiguate the four sub-types by wire format. Older rows without a
     // format retain the row-shape probes used before formats were first-class.
     async afterMain({ db, config, action_index }, data) {
-        let kind;
-        if(!db.util.isNull(data['action_format'])){
-            kind = ({ 0: 'poll', 1: 'ballot', 2: 'finalize', 3: 'delegation' })[Number(data['action_format'])];
-        } else if(!db.util.isNull(data['poll_status'])){
-            kind = 'poll';
-        } else if(!db.util.isNull(data['delegator'])){
-            kind = 'delegation';
-        } else {
-            kind = 'ballot';
-        }
+        let kind = classifyVote(db, data);
         data['vote_kind'] = kind;
 
         if(kind=='poll'){
-            // A refused create still owns an inert polls row whose lifecycle column holds
-            // its default, so a create that never became a poll is reported as refused
-            // rather than as one accepting ballots.
-            if(!db.util.isNull(data['status']) && data['status'] !== 'valid')
-                data['poll_status'] = 'refused';
-            // options is a JSON array of labels; callback_params a JSON array of dev params.
-            data['options'] = parseVoteOptions(data['options'], 'options', action_index, data);
-            if(data['callback_params']){
-                try { data['callback_params'] = JSON.parse(data['callback_params']); }
-                catch(_) { log.warn('ACTION_DETAIL_JSON_PARSE_FAILED', { action: 'VOTE', field: 'callback_params', action_index, err: _.message }); }
-            }
+            afterVotePoll(db, action_index, data);
         } else if(kind=='finalize'){
-            // VOTE v2 (poll finalization) is system-synthesized and writes NO
-            // row of its own in polls/votes/vote_delegations keyed by its own
-            // action_index (it flips the v0 poll's summary and writes poll_results).
-            // The three row-shape probes above all miss it, so without this it fell
-            // into the ballot else-branch and the action page badged it a blank
-            // 'ballot'. Resolve the finalized poll by this action's index and tag it
-            // 'finalize' (mirrors the row-less ATTEST v2 / XCALL v1 de-blanking).
-            let prow = await db.doQuery(config,
-                sql.VOTE_FINALIZED_POLL,
-                [action_index]);
-            if(prow && prow.length){
-                data['poll_ref']       = prow[0].poll_ref;
-                data['poll_status']    = prow[0].poll_status;
-                data['winning_option'] = prow[0].winning_option;
-                data['options'] = parseVoteOptions(prow[0].options, 'finalize options', action_index);
-            }
+            await afterVoteFinalize(db, config, action_index, data);
         } else if(kind=='ballot'){
-            // A ballot's chosen options share this action_index; gather them in order.
-            let rows = await db.doQuery(config,
-                sql.VOTE_BALLOT_CHOICES,
-                [action_index]);
-            if(rows && rows.length){
-                data['poll_ref'] = rows[0].poll_index;
-                data['memo']     = rows[0].memo;
-                let options = parseVoteOptions(rows[0].poll_options, 'ballot options', action_index);
-                data['ballot']   = rows.map(r => ({
-                    choice: r.choice,
-                    label: options[r.choice] == null ? null : String(options[r.choice]),
-                    share: r.share
-                }));
-                let st = await db.doQuery(config, sql.VOTE_BALLOT_STATUS, [action_index]);
-                data['status']   = st && st.length ? st[0].status : null;
-            } else {
-                data['ballot'] = [];
-            }
+            await afterVoteBallot(db, config, action_index, data);
         }
     },
 };

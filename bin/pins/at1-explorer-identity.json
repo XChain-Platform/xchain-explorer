@@ -6350,11 +6350,6 @@
         "Oracle track record covers PRICE v1 publishers @regression reads the hub-mirror table and binds the publisher address",
         "Oracle track record covers PRICE v1 publishers @regression reports the publisher's rounds per pair, with counts and the publish window"
       ],
-      "54b2dd3be55d8f7b": [
-        "VOTE detail classification follows action_format keeps a refused rowless format 3 action out of ballot queries",
-        "VOTE detail classification follows action_format runs a ballot query for a format 1 action",
-        "client: rowless VOTE delegation shows that no delegation was recorded without calling it a clear"
-      ],
       "5517e4db7d8c5250": [
         "ChangeDetector attestation events by row version sends nothing for a v5 attests row",
         "ChangeDetector attestation events by row version sends nothing for a v6 attests row",
@@ -9420,6 +9415,12 @@
         "ACTION manifest conformance: explorer explorerRender set @regression every explorerRender action has a showActionDetails dispatch branch in xchain.js",
         "ACTION manifest conformance: explorer explorerRender set @regression every render-dispatch branch has a matching info-* panel (no dangling dispatch)",
         "ACTION manifest conformance: explorer explorerRender set @regression getActionData branches exactly equal the manifest explorerRender slice"
+      ],
+      "99971db94eff7d0f": [
+        "VOTE detail classification follows action_format keeps a refused rowless format 3 action out of ballot queries",
+        "VOTE detail classification follows action_format runs a ballot query for a format 1 action",
+        "VOTE detail structure keeps afterMain within the function length limit",
+        "client: rowless VOTE delegation shows that no delegation was recorded without calling it a clear"
       ],
       "9a05de2ab259255b": [
         "detail pages resolve XC.query address-keyed detail types are validated as addresses",
@@ -13588,7 +13589,7 @@
       },
       "test": {
         "fileCount": 588,
-        "titleCount": 8884,
+        "titleCount": 8885,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13639,7 +13640,7 @@
           "test/unit/action_detail/unparseable/consensus_price_rounds_unparseable.test.js": "ce2d973c24c13ecf",
           "test/unit/action_detail/unparseable/consensus_price_signatures_unparseable.test.js": "c93c871601430058",
           "test/unit/action_detail/unparseable/governance_vote_options_unparseable.test.js": "4bc0a52021c64770",
-          "test/unit/action_detail/vote_format_first.test.js": "54b2dd3be55d8f7b",
+          "test/unit/action_detail/vote_format_first.test.js": "99971db94eff7d0f",
           "test/unit/attestation_batch/attest_batch_label_fn.test.js": "e47fb8abb8b74e70",
           "test/unit/attestation_batch/attestation_batch_reads.test.js": "cd6a31d8029c0060",
           "test/unit/attestation_batch/batch_detail.test.js": "46ec96024c764ef0",

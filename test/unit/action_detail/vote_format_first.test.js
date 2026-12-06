@@ -28,6 +28,16 @@ const POLL_RENDER_SRC = fs.readFileSync(SOURCE.JS_DIR + '/poll_tally_render.js',
 const BALLOT_QUERY = /FROM\s+votes\s+v\b/;
 const config = { coin: 'BTC', data: {} };
 
+describe('VOTE detail structure', function () {
+    it('keeps afterMain within the function length limit', function () {
+        const source = fs.readFileSync(SOURCE.ROOT + '/src/action-detail/governance.js', 'utf8');
+        const method = source.match(/^    async afterMain\(\{ db, config, action_index \}, data\)[\s\S]*?^    },/m);
+
+        assert.ok(method);
+        assert.ok(method[0].split('\n').length <= 60);
+    });
+});
+
 function makeDb(mainRow) {
     const configInfo = createConfigInfoStub();
     const db = new Database({ configInfo, util: new Utility(configInfo) });

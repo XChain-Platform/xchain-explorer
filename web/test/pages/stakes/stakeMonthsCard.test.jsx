@@ -12,10 +12,24 @@ import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { StakeMonthsCard } from '../../../src/pages/stakes/StakeMonthsCard.jsx';
+import { EXPLORER_ICONS } from '../../../src/style-guide/sections/IconsSection.jsx';
+import { TOKEN_VALUES } from '../../../src/style-guide/sections/TokensSection.jsx';
 
 afterEach(cleanup);
 
 describe('StakeMonthsCard', () => {
+    it('catalogs its icon and color tokens in the style guide', () => {
+        expect(EXPLORER_ICONS.map(([name]) => name)).toContain('ChartColumn');
+        expect(TOKEN_VALUES.find(({ name }) => name === '--xc-info')).toMatchObject({
+            light: '#1A7BAC',
+            dark: '#4AA8D8',
+        });
+        expect(TOKEN_VALUES.find(({ name }) => name === '--xc-warning')).toMatchObject({
+            light: '#A8500A',
+            dark: '#F59E0B',
+        });
+    });
+
     it('renders the monthly window, grouped bars, legend, and inactivity note', () => {
         const view = render(<StakeMonthsCard months={[
             { month: '2026-08', stakes: 6, unstakes: 1 },

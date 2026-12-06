@@ -1,0 +1,185 @@
+/*
+ * Copyright © 2025–2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC – https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ */
+
+.root {
+    display: grid;
+    min-width: 0;
+    gap: var(--xc-space-4);
+}
+
+.conventions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--xc-space-2);
+}
+
+.conventionCard {
+    padding: var(--xc-space-3);
+}
+
+.conventionCard h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--xc-space-1);
+    margin: 0;
+    color: var(--xc-text);
+    font-size: var(--xc-text-sm);
+}
+
+.conventionCard h3 svg,
+.groupIcon {
+    color: var(--xc-accent-text);
+}
+
+.conventionCard p,
+.groupDescription {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    line-height: 1.35;
+}
+
+.conventionCard p {
+    margin: var(--xc-space-2) 0 0;
+}
+
+.conventionCard code {
+    color: var(--xc-text);
+    font: inherit;
+    font-family: var(--xc-font-mono);
+}
+
+.groupsSection {
+    display: grid;
+    min-width: 0;
+    gap: var(--xc-space-3);
+}
+
+.sectionHeading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--xc-space-2);
+}
+
+.sectionHeading h2 {
+    margin: 0;
+    color: var(--xc-text);
+    font-size: var(--xc-type-card-title-size);
+}
+
+.sectionHeading > span {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}
+
+.groupGrid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--xc-space-2);
+}
+
+.groupButton {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.groupCard {
+    display: grid;
+    height: 100%;
+    box-sizing: border-box;
+    gap: var(--xc-space-2);
+    padding: var(--xc-space-3);
+}
+
+.groupButton:hover .groupCard,
+.groupButton:focus-visible .groupCard {
+    border-color: var(--xc-accent-text);
+}
+
+.groupButton:focus-visible {
+    outline: 2px solid var(--xc-accent-text);
+    outline-offset: 2px;
+    border-radius: var(--xc-card-radius);
+}
+
+.groupHeading {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--xc-space-2);
+}
+
+.groupHeading strong {
+    min-width: 0;
+    flex: 1;
+    color: var(--xc-text);
+    font-size: var(--xc-text-sm);
+}
+
+.groupIcon {
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+
+.pill {
+    display: inline-flex;
+    min-width: 24px;
+    height: 20px;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--xc-space-2);
+    border: var(--xc-card-border);
+    border-radius: var(--xc-radius-pill);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.groupDescription {
+    display: block;
+}
+
+@media (max-width: 899px) {
+    .conventions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .groupGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 599px) {
+    .conventions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .groupGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sectionHeading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .groupDescription {
+        display: none;
+    }
+}

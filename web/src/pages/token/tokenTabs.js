@@ -24,6 +24,7 @@ import { ListTab } from '../../lists/ListTab.jsx';
 import { columnsFor } from '../../lists/columns.js';
 import { useTabCounts } from '../../lists/useTabCounts.js';
 import { TabBar } from '../../parts/TabBar.jsx';
+import { tokenRouteReads } from './loadToken.js';
 
 export const TOKEN_TAB_GROUPS = Object.freeze([
     Object.freeze({
@@ -174,12 +175,14 @@ export function TokenDataTabs({
     details = null,
 }) {
     const [selected, setSelected] = useState('overview');
-    const params = useMemo(() => ({ COIN: coin, QUERY: tick, TICK: tick }), [coin, tick]);
+    const countRequest = useMemo(() => tokenRouteReads(coin, tick).counts, [coin, tick]);
+    const params = countRequest.params;
     const initialResponses = useMemo(() => ({ markets }), [markets]);
     const countState = useTabCounts({
         visible: TOKEN_DATA_TABS.visible,
         more: TOKEN_DATA_TABS.more,
         params,
+        countsEndpoint: countRequest.endpoint,
         subjectKey: `token:${coin}:${tick}`,
         initialResponses,
         client,

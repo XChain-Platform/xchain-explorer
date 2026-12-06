@@ -103,6 +103,9 @@ describe('other static pages', () => {
         window.history.replaceState(null, '', '/api');
         render(<Router config={{ defaultNetwork: 'testnet', legacyBase: '/legacy' }} />);
 
+        await screen.findByRole('heading', {
+            name: 'The API behind the XChain SDK and the XChain wallet.',
+        });
         const headings = document.querySelectorAll('main h1');
         expect(headings).toHaveLength(1);
         expect(headings[0].textContent).toBe(

@@ -29,6 +29,7 @@
 
 const { ACTION_SUMMARY_FIELDS } = require('../../shared.js');
 const { actionStatusReason } = require('../../../action-detail/shared.js');
+const { bulkActionReader } = require('./batches/query_batching.js');
 
 // Structured logging. Cached at require time: getLogger() resolves lazily on
 // every call, so this reaches the real shipper once api.js has run
@@ -92,8 +93,8 @@ class ActionSummaryReaders {
     // is that the page's lookups now overlap instead of running strictly serially, and the LRU
     // _actionDataCache is warmed exactly as before. Callers must read results by action_index
     // (never rely on ordering). Failures propagate unchanged (same as the old per-row await).
-    async getActionDataBatch(config, actionIndexes){
-        const BATCH_CONCURRENCY = Number(this.config && this.config.BATCH_CONCURRENCY) || 8;
+    async getActionDataBatch(config, actionIndexes, options = {}){
+        const BATCH_CONCURRENCY = Number(options.concurrency) || Number(this.config && this.config.BATCH_CONCURRENCY) || 8;
         // Distinct, insertion-order-preserving set of indexes to fetch.
         let distinct = [];
         let seen = new Set();
@@ -105,18 +106,36 @@ class ActionSummaryReaders {
         // left the page's DB work at O(actions x queries): every index still ran its
         // own type, three ledger-effect, fee and transaction queries. Those legs are
         // identical in shape for every action, so the page runs each of them ONCE over
-        // the whole index set and threads the result in as a preload; only the
-        // per-handler detail queries still fan out. Indexes already in the LRU are
-        // excluded, so a warm page prefetches nothing, and at a single cold index the
-        // query count is unchanged (the type and tx legs merge into one meta query).
+        // the whole index set and threads the result in as a preload. bulkReads also
+        // coalesces matching handler reads; the default path retains bounded per-action
+        // reads for callers that have not opted in. Indexes already in the LRU are
+        // excluded, so a warm page prefetches nothing.
         let cold = distinct.filter((idx) => this.cacheGet(this._actionDataCache, this.cacheKey(config.coin, idx)) === undefined);
         let preload = (cold.length) ? await this.buildActionPreload(config, cold) : null;
         let out = new Map();
+        if(options.bulkReads){
+            const reader = bulkActionReader(this, config, BATCH_CONCURRENCY, distinct.length);
+            const groups = new Map();
+            for(const idx of distinct){
+                const type = preload && preload.types.get(Number(idx));
+                if(!groups.has(type)) groups.set(type, []);
+                groups.get(type).push(idx);
+            }
+            await Promise.all([...groups.values()].map((indexes) => Promise.all(
+                indexes.map(async (idx) => {
+                    try {
+                        out.set(Number(idx), await reader.getActionData(config, idx, preload));
+                    } finally {
+                        reader.finishAction();
+                    }
+                })
+            )));
+            return out;
+        }
         let cursor = 0;
         const worker = async () => {
             while(cursor < distinct.length){
-                let i = cursor++;
-                let idx = distinct[i];
+                let idx = distinct[cursor++];
                 out.set(Number(idx), await this.getActionData(config, idx, preload));
             }
         };
@@ -203,7 +222,7 @@ class ActionSummaryReaders {
         return details;
     }
 
-    async getActionSummaryData(config, actions){
+    async getActionSummaryData(config, actions, options = {}){
         // --- Performance note (Fix B / #3841) ---
         // The page's action rows are enriched via getActionDataBatch(), which resolves the
         // distinct action_index set through getActionData with bounded concurrency instead of
@@ -213,7 +232,9 @@ class ActionSummaryReaders {
         const t0 = Date.now();
         // --- End Fix B ---
         // Pre-resolve every row's action data once, keyed by action_index.
-        let actionData = await this.getActionDataBatch(config, actions.map((a) => a.action_index));
+        const includeActionData = options === true || options.includeActionData === true;
+        const batchOptions = options === true ? {} : options;
+        let actionData = await this.getActionDataBatch(config, actions.map((a) => a.action_index), batchOptions);
         for(let data of actions){
             let info = actionData.get(Number(data.action_index));
             let { details, status, status_reason } = this.projectActionSummary(info);
@@ -234,7 +255,7 @@ class ActionSummaryReaders {
         if(elapsed > 500)
             log.warn('ACTION_SUMMARY_SLOW_PAGE', { method: 'getActionSummaryData', elapsedMs: elapsed,
                 actions: actions.length, note: 'batched getActionData fetch still slow; see #3841' });
-        return actions;
+        return includeActionData ? { actions, actionData } : actions;
     }
 }
 

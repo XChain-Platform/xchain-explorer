@@ -122,19 +122,22 @@ class DispenserPriceReaders {
         const pairs = [...new Set(eligible.map(pairFor))];
         const snapshotTable = this.oracleMirrorSource(config, 'price_snapshots').table;
         const snapshotArgs = [...pairs, tip - (2 * PRICE_WINDOW_SECONDS), tip];
-        const snapshotRows = await this.doQuery(config, snapshotSql(snapshotTable, pairs.length), snapshotArgs) || [];
-        const snapshots = groupRows(snapshotRows, (row) => String(row.coin_pair));
         const modeB = eligible.filter((row) => !this.util.isNull(row.oracle_address));
-        let oraclePrices = new Map();
+        let oracleRead = Promise.resolve([]);
         if(modeB.length){
             const unique = [...new Map(modeB.map((row) => [oracleKey(row), row])).values()];
             const oracleTable = this.oracleMirrorSource(config, 'oracle_prices').table;
             const oracleArgs = [tip - PRICE_WINDOW_SECONDS, tip];
             for(const row of unique)
                 oracleArgs.push(row.oracle_address, row.give_coin, row.give_tick, row.fiat_code);
-            const oracleRows = await this.doQuery(config, oracleSql(oracleTable, unique), oracleArgs) || [];
-            oraclePrices = groupRows(oracleRows, oracleKey);
+            oracleRead = this.doQuery(config, oracleSql(oracleTable, unique), oracleArgs);
         }
+        const [snapshotRows, oracleRows] = await Promise.all([
+            this.doQuery(config, snapshotSql(snapshotTable, pairs.length), snapshotArgs),
+            oracleRead
+        ]);
+        const snapshots = groupRows(snapshotRows, (row) => String(row.coin_pair));
+        const oraclePrices = groupRows(oracleRows, oracleKey);
         for(const row of eligible)
             result[String(row.action_index)] = !hasUsablePrice(this, row, snapshots, oraclePrices, tip);
         return result;

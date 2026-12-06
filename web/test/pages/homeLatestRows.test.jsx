@@ -20,6 +20,33 @@ import { setPreference } from '../../src/shell/preferences.js';
 const source = 'tb1qsource000000000000000000000000000000000';
 const destination = 'tb1qdestination0000000000000000000000000000000';
 
+function initialHome() {
+    return {
+        network: {
+            coin: { price: { usd: 1 } },
+            fee: { low: 1 },
+            network: { block: 2 },
+            totals: { tokens: 1 },
+        },
+        blocks: {
+            total: 2,
+            data: [
+                { actions: { sends: 50, issues: 1 }, block_index: 2, timestamp: 2 },
+                { actions: {}, block_index: 1, timestamp: 1 },
+            ],
+        },
+        history: {
+            total: 1,
+            data: [{
+                action: 'SEND', action_index: 3,
+                details: { amount: 5, destination, source, tick: 'XCHAIN' },
+                timestamp: 3, tx_hash: 'abc',
+            }],
+        },
+        actionsTotal: 1,
+    };
+}
+
 function latestClient(limits = []) {
     return {
         readNetwork: async () => ({
@@ -30,6 +57,7 @@ function latestClient(limits = []) {
         }),
         read: async (resource, _params, options = {}) => {
             if (options.query?.limit) limits.push([resource, options.query.limit]);
+            if (resource === 'home') return initialHome();
             if (resource === 'blocks') {
                 return {
                     data: [
@@ -114,11 +142,7 @@ describe('home latest rows', () => {
         render(<HomePage network="testnet" client={latestClient(limits)} legacyBase="/legacy" />);
 
         await waitFor(() => {
-            expect(limits).toEqual([
-                ['blocks', 10],
-                ['history', 10],
-                ['actions', 10],
-            ]);
+            expect(limits).toEqual([['home', 10]]);
         });
         limits.length = 0;
 
@@ -127,11 +151,7 @@ describe('home latest rows', () => {
         });
 
         await waitFor(() => {
-            expect(limits).toEqual([
-                ['blocks', 50],
-                ['history', 50],
-                ['actions', 50],
-            ]);
+            expect(limits).toEqual([['home', 50]]);
         });
     });
 });

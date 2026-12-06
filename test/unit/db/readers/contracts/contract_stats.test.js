@@ -125,7 +125,6 @@ function windowRows(size){
     });
     return rows;
 }
-
 function fixture(size = 'small'){
     const edgeCount = size === 'large' ? 12 : 1;
     return {
@@ -137,7 +136,6 @@ function fixture(size = 'small'){
         }))
     };
 }
-
 function responseFor(data, options, sql, args){
     if(sql.includes('FROM blocks t')) return options.empty ? [] : [{
         block_index: 68100000n, block_time: 1764900000n, window_from: 68000000n
@@ -163,7 +161,6 @@ function responseFor(data, options, sql, args){
     if(sql.includes('SELECT m.action_index, m.meta_json')) return options.empty ? [] : data.edge;
     throw new Error('unexpected statement: ' + sql + ' args=' + JSON.stringify(args || []));
 }
-
 function makeDb(data = fixture(), options = {}){
     const configInfo = createConfigInfoStub();
     const db = new Database({ configInfo, util: new Utility(configInfo), hubOperational: null });
@@ -179,13 +176,11 @@ function makeDb(data = fixture(), options = {}){
         }]));
     return db;
 }
-
 function calls(db){
     return db.doQuery.getCalls().map(call => ({
         text: flat(call.args[1]), normalized: normalized(call.args[1]), args: call.args[2] || []
     }));
 }
-
 function expectTopStatement(call){
     expect(call.text).to.equal(
         '(SELECT ? AS board, x.bucket, x.value, x.last_index FROM ' +
@@ -199,7 +194,6 @@ function expectTopStatement(call){
         'exec_contract_calls', 'exec_contract_calls', 5
     ]);
 }
-
 function expectSevenStatementPlan(db){
     const captured = calls(db);
     expect(captured).to.have.length(7);

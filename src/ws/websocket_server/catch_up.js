@@ -42,7 +42,7 @@ const log = getLogger();
 
 // The live NEW_ACTION and lifecycle routing rules, shared so a replay reaches exactly
 // the channels the live fan-out would have.
-const { actionChannelKeys, carriesActions, lifecycleChannelKeys } = require('../broadcaster/action_routes.js');
+const { actionDeliveries, carriesActions, lifecycleChannelKeys } = require('../broadcaster/action_routes.js');
 
 // The live detector, whose own lifecycle emitters rebuild a missed row's lifecycle events.
 const ChangeDetector = require('../change_detector.js');
@@ -221,10 +221,10 @@ async function replayActions(server, client, batch, info, filter, tipStale, requ
         if (!await replayBoundary(server, client)) return { eventsReplayed, shed: true };
         if (reorged()) return { eventsReplayed, shed: false, reorged: true };
         const channelKeys = keysOwedRow(requestKeys, ceilings, action);
-        const event = replayEnvelope('NEW_ACTION', info, tipStale, newActionData(action));
-        const routes = actionChannelKeys(client.coin, action.source, action.destinations);
-        eventsReplayed += sendToTargets(server, client, event, action,
-            replayTargets(server, client, routes, filter, channelKeys));
+        for (const delivery of actionDeliveries(client.coin, action, newActionData(action)))
+            eventsReplayed += sendToTargets(server, client,
+                replayEnvelope('NEW_ACTION', info, tipStale, delivery.data), action,
+                replayTargets(server, client, [delivery.channelKey], filter, channelKeys));
 
         const lifecycleEvents = await rowLifecycleEvents(server.explorer.db, client.coin, action, batch);
         if (reorged()) return { eventsReplayed, shed: false, reorged: true };

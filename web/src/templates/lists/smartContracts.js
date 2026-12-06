@@ -17,6 +17,7 @@ import {
     textCell,
     timeCell,
 } from '../../lists/cells.jsx';
+import { contractsLanding } from '../../pages/contracts/contractsLanding.jsx';
 
 const columns = (...definitions) => Object.freeze(definitions.map(Object.freeze));
 
@@ -30,6 +31,7 @@ export const configs = Object.freeze([
         path: 'contracts',
         endpoint: 'contracts',
         multiChain: true,
+        landing: contractsLanding,
         icon: Code2,
         title: 'Contracts',
         columns: columns(

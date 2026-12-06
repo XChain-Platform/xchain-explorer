@@ -28,6 +28,20 @@ function sum(reads, valueOf) {
     return reads.reduce((total, read) => total + numberOrZero(valueOf(read.data)), 0);
 }
 
+function countingSections(reads) {
+    const sections = [];
+    for (const { data } of reads) {
+        for (const section of Array.isArray(data?.counting) ? data.counting : []) {
+            if (typeof section === 'string' && !sections.includes(section)) sections.push(section);
+        }
+    }
+    return sections;
+}
+
+function sectionPending(reads, counting, section) {
+    return counting.includes(section) || reads.some(({ data }) => data?.[section] == null);
+}
+
 function mergeStatuses(reads) {
     const counts = new Map();
     for (const read of reads) {
@@ -167,29 +181,36 @@ function mergeTemplates(reads) {
 function mergeView(reads) {
     if (reads.length === 0) return null;
 
-    const newestTimes = reads
+    const counting = countingSections(reads);
+    const pending = (section) => sectionPending(reads, counting, section);
+
+    const newestTimes = pending('deploys') ? [] : reads
         .map(({ data }) => data?.deploys?.newest_time)
         .filter((value) => value != null)
         .map(Number)
         .filter(Number.isFinite);
 
-    return {
-        contracts_total: sum(reads, (data) => data?.contracts_total),
-        valid_total: sum(reads, (data) => data?.valid_total),
-        by_status: mergeStatuses(reads),
-        deployers: sum(reads, (data) => data?.deployers),
-        code_hashes: sum(reads, (data) => data?.code_hashes),
-        deploys: {
+    const view = {
+        contracts_total: pending('contracts_total')
+            ? null
+            : sum(reads, (data) => data?.contracts_total),
+        valid_total: pending('valid_total') ? null : sum(reads, (data) => data?.valid_total),
+        by_status: pending('by_status') ? null : mergeStatuses(reads),
+        deployers: pending('deployers') ? null : sum(reads, (data) => data?.deployers),
+        code_hashes: pending('code_hashes') ? null : sum(reads, (data) => data?.code_hashes),
+        deploys: pending('deploys') ? null : {
             d7: sum(reads, (data) => data?.deploys?.d7),
             d30: sum(reads, (data) => data?.deploys?.d30),
             newest_time: newestTimes.length === 0 ? null : Math.max(...newestTimes),
         },
-        features: mergeFeatures(reads),
-        newest: mergeRanked(reads, 'newest', 'block_time', true),
-        most_used: mergeRanked(reads, 'most_used', 'calls'),
-        recent_calls: mergeRecentCalls(reads),
-        templates: mergeTemplates(reads),
+        features: pending('features') ? null : mergeFeatures(reads),
+        newest: pending('newest') ? null : mergeRanked(reads, 'newest', 'block_time', true),
+        most_used: pending('most_used') ? null : mergeRanked(reads, 'most_used', 'calls'),
+        recent_calls: pending('recent_calls') ? null : mergeRecentCalls(reads),
+        templates: pending('templates') ? null : mergeTemplates(reads),
     };
+    if (reads.some(({ data }) => Object.hasOwn(data || {}, 'counting'))) view.counting = counting;
+    return view;
 }
 
 export async function loadContractStats({ network, coin = null, readStats } = {}) {

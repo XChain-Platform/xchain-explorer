@@ -12,6 +12,15 @@ import { Clock3 as Clock } from 'lucide-react';
 import { Card } from '../Card.jsx';
 import styles from './landingCard.module.css';
 
+export function WindowPill({ children }) {
+    return (
+        <span className={styles.window}>
+            <Clock size={12} aria-hidden="true" />
+            <span>{children}</span>
+        </span>
+    );
+}
+
 export function LandingCard({
     icon: Icon,
     title,
@@ -34,12 +43,7 @@ export function LandingCard({
                     <Icon size={18} aria-hidden="true" />
                     <span>{title}</span>
                 </h3>
-                {window !== null ? (
-                    <span className={styles.window}>
-                        <Clock size={12} aria-hidden="true" />
-                        <span>{window}</span>
-                    </span>
-                ) : null}
+                {window !== null ? <WindowPill>{window}</WindowPill> : null}
             </div>
             <div className={styles.content}>{children}</div>
             {note !== null ? <p className={styles.note}>{note}</p> : null}

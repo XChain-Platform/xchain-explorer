@@ -305,6 +305,10 @@ const TRANSACTION = {
             type: ['integer', 'null'],
             description: 'Miner fee paid by the transaction, in satoshis',
         },
+        primary_action: {
+            $ref: '#/components/schemas/ActionDetail',
+            description: 'Full detail for the primary action when include=primary_action; absent otherwise',
+        },
         runtime: RUNTIME,
         source: NULLABLE_STRING,
         timestamp: COLUMN_TYPES.D,
@@ -651,14 +655,43 @@ const HOLDER = listBody('HolderRow', {
 });
 HOLDER.description = 'Token holder data';
 
+function countBody(description, fields) {
+    return {
+        type: 'object',
+        description,
+        properties: Object.fromEntries(fields.map((field) => [field, {
+            type: 'integer', minimum: 0,
+        }])),
+        required: fields,
+    };
+}
+
+const HOME = {
+    type: 'object',
+    properties: {
+        network: { $ref: '#/components/schemas/NetworkResponse' },
+        blocks: listBody('Block'),
+        history: listBody('History'),
+        actions: listBody('Action'),
+        actionsTotal: { type: 'integer', description: 'Total number of actions available' },
+        runtime: RUNTIME,
+    },
+    required: ['network', 'blocks', 'history', 'actions', 'actionsTotal'],
+};
+
 const COMPONENT_SCHEMAS = Object.assign(
     Object.fromEntries(ROWS.map(([name, , description, spec, notes, extra]) => [name, rowSchema(description, spec, notes, extra)])),
     {
         ActionDetail: ACTION_DETAIL, AddressInfo: ADDRESS_INFO, Block: BLOCK, Contract: CONTRACT, ExplorerStatus: EXPLORER_STATUS,
+        AddressTabCounts: countBody('Visible address-page tab totals',
+            ['credits', 'debits', 'escrows', 'executions', 'fees', 'sends']),
         ExecutionDetail: EXECUTION_DETAIL,
-        History: HISTORY, Holder: HOLDER, HolderRow: rowSchema('One holder of a token', 'address:s amount:s'),
+        History: HISTORY, Holder: HOLDER, HolderRow: rowSchema('One holder of a token', 'address:s amount:s'), HomeResponse: HOME,
         Market: MARKET, MarketHistory: MARKET_HISTORY, MarketOrder: MARKET_ORDER, Orderbook: ORDERBOOK,
-        Token: TOKEN, Transaction: TRANSACTION,
+        Token: TOKEN,
+        TokenTabCounts: countBody('Visible token-page tab totals',
+            ['history', 'holders', 'issues', 'mints', 'sends']),
+        Transaction: TRANSACTION,
     });
 
 // db method -> row schema of its paged list body.
@@ -674,9 +707,10 @@ const LIST_EXTRAS = {
 
 // db method -> component schema of its whole 200 body.
 const BODY_SCHEMAS = {
-    getAction: 'ActionDetail', getAddress: 'AddressInfo', getBlock: 'Block', getContract: 'Contract', getHolders: 'Holder',
+    getAction: 'ActionDetail', getAddress: 'AddressInfo', getAddressCounts: 'AddressTabCounts',
+    getBlock: 'Block', getContract: 'Contract', getHolders: 'Holder',
     getExecution: 'ExecutionDetail', getOrderbook: 'Orderbook', getStatus: 'ExplorerStatus', getToken: 'Token',
-    getTransaction: 'Transaction',
+    getTokenCounts: 'TokenTabCounts', getTransaction: 'Transaction',
 };
 
 // The next-page cursor a keyset-paged list carries beside total and data.

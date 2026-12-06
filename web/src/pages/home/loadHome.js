@@ -29,7 +29,31 @@ export {
     newestAcross,
 };
 
-export async function loadHome(client, network, coins) {
+async function readLegacyHome(coin, limit, read, readNetwork) {
+    const params = { COIN: coin };
+    const [network, blocks, history, actions] = await Promise.all([
+        readNetwork(coin),
+        read('blocks', params, { query: { limit } }),
+        read('history', params, { query: { limit } }),
+        read('actions', params, { query: { limit } }),
+    ]);
+    return { network, blocks, history, actionsTotal: actions.total, actions };
+}
+
+async function readHomeChain(coin, limit, read, readNetwork) {
+    try {
+        const body = await read('home', { COIN: coin }, { query: { limit } });
+        return body;
+    } catch (error) {
+        // Fall back only when an older server has no aggregate route. Other
+        // failures retain their status and isolate this chain through fanout.
+        const unsupportedClient = error?.message === 'Unexpected resource: home';
+        if (error?.status !== 404 && !unsupportedClient) throw error;
+        return readLegacyHome(coin, limit, read, readNetwork);
+    }
+}
+
+export async function loadHome(client, network, coins, read = client.read, storage) {
     if (!Object.hasOwn(NETWORK_COINS, network)) {
         throw new RangeError(`Invalid network: ${network}`);
     }
@@ -46,27 +70,25 @@ export async function loadHome(client, network, coins) {
         selectedCoins = networkCoins.filter((coin) => coins.includes(coin));
     }
 
-    const limit = homeRowLimit();
+    const limit = homeRowLimit(storage);
+    const readNetwork = read === client.read && typeof client.readNetwork === 'function'
+        ? client.readNetwork
+        : (coin) => read('network', { COIN: coin });
     const chainsRead = fanout(selectedCoins, async (coin) => {
-        const params = { COIN: coin };
-        const [networkBody, blocks, history, actions] = await Promise.all([
-            client.readNetwork(coin),
-            client.read('blocks', params, { query: { limit } }),
-            client.read('history', params, { query: { limit } }),
-            client.read('actions', params, { query: { limit } }),
-        ]);
+        const { network: networkBody, blocks, history, actionsTotal, actions } =
+            await readHomeChain(coin, limit, read, readNetwork);
 
         return {
             network: networkBody,
-            actionsTotal: actions.total,
+            actionsTotal,
             blocksTotal: blocks.total,
             blocks: Array.isArray(blocks.data) ? blocks.data : [],
-            latest: actionRows(coin, history, actions),
+            latest: actionRows(coin, history, actions ?? { data: [] }),
         };
     });
     const bitcoinCoin = btcCoin(network);
     const xchainRead = selectedCoins.includes(bitcoinCoin)
-        ? client.read('token', {
+        ? read('token', {
             COIN: bitcoinCoin,
             QUERY: 'XCHAIN',
         }).then(

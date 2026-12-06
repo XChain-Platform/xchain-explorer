@@ -46,6 +46,7 @@ const { mountJsonRpc }       = require('./http/api_boot/json_rpc.js');
 const { startWebsockets }    = require('./http/api_boot/websocket.js');
 const { createBridgePanelHandlers, mountBridgePanelRoutes, bridgeHubEndpoints } = require('./http/bridge_panel_routes.js');
 const { mountConnectDemoRoutes } = require('./http/connect_demo_routes.js');
+const { applyServerTiming } = require('./observability/request_timing.js');
 
 // Read the .env file before anything below reads an environment variable.
 dotenv.config({ quiet: true });
@@ -156,6 +157,7 @@ function createApp(options = {}){
         ? options.hubEndpoints : HUB_ENDPOINTS;
     const app = options.app || express();
 
+    applyServerTiming(app, appConfigInfo.env);
     // First, so the refusals the guards below answer are stamped no-store too.
     applyCacheControl(app);
     applySecurityHeaders(app, appConfigInfo);

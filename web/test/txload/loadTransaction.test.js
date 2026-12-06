@@ -17,7 +17,7 @@ import { createFetchCounter } from '../helpers/fetchCounter.js';
 import { checkPageLoad } from '../helpers/loadCheck.js';
 
 const HASH = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9';
-const TRANSACTION_URL = `/TBTC/api/transaction/${HASH}/tx_hash`;
+const TRANSACTION_URL = `/TBTC/api/transaction/${HASH}/tx_hash?include=primary_action`;
 const NETWORK_URL = '/TBTC/api/network';
 const ACTION_URL = '/TBTC/api/action/566';
 const TRANSACTION = {
@@ -36,8 +36,9 @@ function setup(respond) {
     return { client, counter };
 }
 
-function successfulLoad(actionCount) {
-    const tx = scaleActions(TRANSACTION, actionCount);
+function successfulLoad(actionCount, embedded = true) {
+    const base = scaleActions(TRANSACTION, actionCount);
+    const tx = embedded ? { ...base, primary_action: ACTION } : base;
     const { client, counter } = setup((url) => {
         if (url === TRANSACTION_URL) return { body: tx };
         if (url === NETWORK_URL) return { body: NETWORK };
@@ -49,12 +50,12 @@ function successfulLoad(actionCount) {
 }
 
 describe('loadTransaction', () => {
-    it('keeps the request budget fixed while selecting the primary action', async () => {
+    it('uses one transaction data call when the primary action is embedded', async () => {
         const small = await successfulLoad(2);
         const large = await successfulLoad(20);
 
         for (const load of [small, large]) {
-            expect(load.counter.urls()).toEqual([TRANSACTION_URL, NETWORK_URL, ACTION_URL]);
+            expect(load.counter.urls()).toEqual([TRANSACTION_URL, NETWORK_URL]);
             expect(load.result).toEqual({
                 miss: false,
                 tx: load.tx,
@@ -65,10 +66,18 @@ describe('loadTransaction', () => {
         }
         expect(checkPageLoad({
             page: 'transaction',
-            expected: 3,
+            expected: 2,
             small: small.counter.urls(),
             large: large.counter.urls(),
         })).toEqual([]);
+    });
+
+    it('falls back to two transaction data calls when the field is absent', async () => {
+        const load = await successfulLoad(2, false);
+        const dataCalls = load.counter.urls().filter((url) => url !== NETWORK_URL);
+
+        expect(dataCalls).toEqual([TRANSACTION_URL, ACTION_URL]);
+        expect(load.result.primary).toEqual(ACTION);
     });
 
     it('returns a miss for an empty action list without reading an action', async () => {

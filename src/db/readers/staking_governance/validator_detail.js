@@ -34,10 +34,12 @@
 // stakes. Returns null when the name exists nowhere on this chain, which the
 // caller answers with an empty page rather than an error.
 async function resolveValidatorIdentity(db, config, search){
-    let pubkeyRow  = await db.doQuery(config,
-        'SELECT id FROM index_pubkeys WHERE pubkey=? LIMIT 1', [search]);
-    let addressRow = await db.doQuery(config,
-        'SELECT id FROM index_addresses WHERE address=? LIMIT 1', [search]);
+    let [pubkeyRow, addressRow] = await Promise.all([
+        db.doQuery(config,
+            'SELECT id FROM index_pubkeys WHERE pubkey=? LIMIT 1', [search]),
+        db.doQuery(config,
+            'SELECT id FROM index_addresses WHERE address=? LIMIT 1', [search])
+    ]);
     let pubkeyId  = (pubkeyRow  && pubkeyRow.length)  ? Number(pubkeyRow[0].id)  : null;
     let addressId = (addressRow && addressRow.length) ? Number(addressRow[0].id) : null;
     // Neither name exists anywhere on this chain: answer without touching `stakes`.
@@ -337,28 +339,30 @@ class ValidatorDetailReaders {
         let limit  = this.detailLimit(config);
         let search = config.data.search;
         let row = await resolveValidatorIdentity(this, config, search);
-        if(!row)
-            return [null];
+        if(!row) return [null];
         let pubkey = row.signing_pubkey;
         let source = row.source;
 
-        let { totals, stakes, unstakes } = await validatorStakeSections(this, config, pubkey, limit);
+        // Keep at most four independent section readers active against the pool at once.
+        let [stakeData, delegationData, rotationData, claimable] = await Promise.all([
+            validatorStakeSections(this, config, pubkey, limit),
+            validatorDelegationSections(this, config, pubkey, limit),
+            validatorRotationAndRewardRows(this, config, pubkey, limit),
+            this.collectTrail(config, source, limit)
+        ]);
+        let [slashData, attestationData, capabilities, registry] = await Promise.all([
+            validatorSlashSections(this, config, pubkey, limit),
+            validatorAttestationSections(this, config, pubkey, limit),
+            this.validatorCapabilityRows(config, pubkey, limit),
+            this.getFederationRegistry(config)
+        ]);
+        let { totals, stakes, unstakes } = stakeData;
+        let { delegations, revocations } = delegationData;
+        let { rotations, rewards } = rotationData;
+        let { capabilitySlashes, contractSlashes } = slashData;
+        let { nodeproofs, attestationQuality } = attestationData;
 
-        let { delegations, revocations } = await validatorDelegationSections(this, config, pubkey, limit);
-
-        let { rotations, rewards } = await validatorRotationAndRewardRows(this, config, pubkey, limit);
-
-        let claimable = await this.collectTrail(config, source, limit);
-
-        let { capabilitySlashes, contractSlashes } = await validatorSlashSections(this, config, pubkey, limit);
-
-        let { nodeproofs, attestationQuality } = await validatorAttestationSections(this, config, pubkey, limit);
-
-        let capabilities = await this.validatorCapabilityRows(config, pubkey, limit);
-
-        // The hub registry decorates, never gates: getFederationRegistry returns null when
-        // no registry is reachable at all, and null means UNKNOWN, not "unregistered".
-        let registry = await this.getFederationRegistry(config);
+        // The hub registry decorates, never gates: null means UNKNOWN, not "unregistered".
         let entry    = (registry && pubkey) ? registry[String(pubkey).toLowerCase()] : null;
 
         return [{

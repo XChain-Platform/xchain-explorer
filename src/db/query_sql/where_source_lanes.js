@@ -85,8 +85,6 @@ const ACTION_BLOCK_METHODS = new Set([
 // transaction's. Both placeholders bind the resolved address id.
 const ACTION_SOURCE_SQL = ' AND (a1.source_id=? OR (a1.source_id IS NULL AND t1.source_id=?))';
 
-const ADDRESS_ID_SQL = `SELECT id FROM index_addresses WHERE address=? LIMIT 1`;
-
 // The actions of one two-party family the address takes part in, each side
 // through its own index: actions.source_id, then transactions.source_id for an
 // action with no source of its own, then the counterparty column. getDispenses
@@ -255,8 +253,8 @@ async function resolveActionSource(db, config){
     let where = config.data.sql && config.data.sql.where;
     if(!where || !Object.prototype.hasOwnProperty.call(where, 'actionSourceAddress'))
         return;
-    let rows  = await db.doQuery(config, ADDRESS_ID_SQL, [where.actionSourceAddress]);
-    let id    = (rows && rows.length) ? Number(rows[0].id) : null;
+    let result = await db.getAddressId(config, where.actionSourceAddress);
+    let id    = result === null ? null : Number(result);
     let binds = where.actionSourceBinds || placeholderCount(ACTION_SOURCE_SQL);
     let twoParty = where.twoPartyLane;
     delete where.actionSourceAddress;

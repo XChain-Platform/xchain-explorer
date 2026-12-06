@@ -15,30 +15,14 @@ import { apiClient } from '../api/client.js';
 import { DataTable } from '../parts/DataTable.jsx';
 import { Panel } from '../parts/Panel.jsx';
 import { columnsFor } from './columns.js';
-import { listQuery, pagerState } from './listPaging.js';
+import { pagerState } from './listPaging.js';
+import {
+    listTabRequest,
+    listTabRequestKey,
+} from './listPrefetch.js';
 import { PagingBar } from './PagingBar.jsx';
 import { countFromResponse, rowsFromResponse } from './useTabCounts.js';
 import styles from './listTab.module.css';
-
-function tabParams(tab, params, record) {
-    return typeof tab.params === 'function'
-        ? tab.params(params, record)
-        : { ...params, ...tab.params };
-}
-
-function isPlainObject(value) {
-    if (value === null || typeof value !== 'object') return false;
-
-    const prototype = Object.getPrototypeOf(value);
-    return prototype === Object.prototype || prototype === null;
-}
-
-function tabQuery(tab, params, record) {
-    const answer = typeof tab.query === 'function'
-        ? tab.query(params, record)
-        : tab.query;
-    return isPlainObject(answer) ? { ...answer } : {};
-}
 
 function pageResponse(response, knownCount, mapResponse) {
     const meta = Array.isArray(response) || !response || typeof response !== 'object'
@@ -70,15 +54,16 @@ export function ListTab({
     id,
     labelledBy,
     legacyBase = '',
+    prefetch = null,
 }) {
     const endpoint = tab.endpoint;
     const hasLocalRows = Array.isArray(localRows);
     const unpaged = tab.unpaged === true || hasLocalRows;
-    const requestParams = tabParams(tab, params, record);
-    const requestQuery = tabQuery(tab, params, record);
-    const requestKey = JSON.stringify([requestParams, requestQuery]);
-    const skipRead = count === 0 || hasLocalRows;
     const [page, setPage] = useState(1);
+    const requestShape = listTabRequest(tab, params, record, page);
+    const firstRequest = listTabRequest(tab, params, record, 1);
+    const requestKey = JSON.stringify([firstRequest.requestParams, firstRequest.options]);
+    const skipRead = count === 0 || hasLocalRows;
     const [result, setResult] = useState(() => (
         !hasLocalRows && response ? pageResponse(response, count, tab.mapResponse) : null
     ));
@@ -96,11 +81,23 @@ export function ListTab({
     useEffect(() => {
         if (response || skipRead || !endpoint) return undefined;
         let active = true;
-        const options = unpaged
-            ? Object.keys(requestQuery).length > 0 ? { query: requestQuery } : undefined
-            : { query: { ...requestQuery, ...listQuery(page) } };
+        const prefetched = page === 1
+            ? prefetch?.take(listTabRequestKey(requestShape))
+            : null;
         setLoading(true);
-        client.read(endpoint, requestParams, options).then((body) => {
+        let request = prefetched;
+        if (!request) {
+            try {
+                request = Promise.resolve(client.read(
+                    endpoint,
+                    requestShape.requestParams,
+                    requestShape.options,
+                ));
+            } catch (reason) {
+                request = Promise.reject(reason);
+            }
+        }
+        request.then((body) => {
             if (active) {
                 setResult(pageResponse(body, count, tab.mapResponse));
                 setLoading(false);
@@ -112,7 +109,7 @@ export function ListTab({
             }
         });
         return () => { active = false; };
-    }, [client, endpoint, page, requestKey, response, skipRead, tab.mapResponse, unpaged]);
+    }, [client, endpoint, page, prefetch, requestKey, response, skipRead, tab.mapResponse, unpaged]);
 
     const displayedResult = hasLocalRows
         ? { meta: {}, rows: localRows, total: localRows.length }
@@ -157,7 +154,7 @@ export function ListTab({
                                 currentRow: (row) => tab.currentRow(row, record) === true,
                             } : {})}
                             context={{
-                                coin: requestParams.COIN,
+                                coin: requestShape.requestParams.COIN,
                                 legacyBase,
                                 list: tab.key,
                                 meta: displayedResult.meta,

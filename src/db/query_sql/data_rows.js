@@ -75,8 +75,6 @@ function listQueryArgs(db, config, args){
 // is cached under the text it actually ran. A reader's page plan (page_ids.js)
 // picks the rows by id first, with the row query's own bind arguments.
 async function runListQuery(db, config, query, args, count, page){
-    let data  = [];
-    let total = null;
     await resolveActionSource(db, config);
     query = laneStatement(config, query);
     let idsSql = page ? laneStatement(config, page.ids) : null;
@@ -92,21 +90,23 @@ async function runListQuery(db, config, query, args, count, page){
         idsSql = idsSql && idsSql + ' OFFSET ?';
         queryArgs.push(config.data.sql.apiOffset);
     }
+    let dataPromise = Promise.resolve([]);
     if(idsSql)
-        data = await idsFirstRows(db, config, page, idsSql, query, queryArgs);
+        dataPromise = idsFirstRows(db, config, page, idsSql, query, queryArgs);
     else if(query!='')
-        data = await db.doQuery(config, query, queryArgs);
+        dataPromise = db.doQuery(config, query, queryArgs);
     // Count query uses only base args (no offset/limit placeholders). A reader
     // whose count drops placeholders the row query carries returns it as a
     // [sql, args] pair; those args take the same list-all null filter. See
     // data_totals.js for which totals are pruned and cached per tip.
+    let totalPromise = Promise.resolve(null);
     if(count){
         let [countSql, countArgs] = Array.isArray(count)
             ? [count[0], listQueryArgs(db, config, count[1])]
             : [count, baseArgs];
-        total = await countTotal(db, config, countSql, countArgs);
+        totalPromise = countTotal(db, config, countSql, countArgs);
     }
-    return [data, total];
+    return Promise.all([dataPromise, totalPromise]);
 }
 
 // For a reader that runs its own row query: append the page's cursor binds and,

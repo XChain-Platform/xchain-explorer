@@ -272,6 +272,10 @@ describe('getContractStats response semantics', function(){
             recent_calls: { calls: 0, contracts: 0, top: null }, templates: [], counting: []
         });
     });
+});
+
+describe('getContractStats ranking and readiness semantics', function(){
+    beforeEach(function(){ readiness = { ready: { contract: true, execution: true }, counting: [] }; });
 
     it('orders unknown status, caps boards, applies ties and preserves missing names', async function(){
         const data = fixture('large');

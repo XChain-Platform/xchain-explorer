@@ -31,7 +31,7 @@ function tokenPath(coin) {
 
 function answerPreview(answer) {
     const lines = JSON.stringify(answer, null, 2).split('\n');
-    if (lines.length <= PREVIEW_LINES + 1) return lines.join('\n');
+    if (lines.length <= PREVIEW_LINES) return lines.join('\n');
     const firstLines = lines.slice(0, PREVIEW_LINES);
     const shownFields = firstLines.filter((line) => /^  "[^"]+":/.test(line)).length;
     const remainingFields = Math.max(Object.keys(answer).length - shownFields, 0);

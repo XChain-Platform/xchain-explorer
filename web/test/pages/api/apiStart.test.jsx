@@ -63,4 +63,26 @@ describe('ApiStart', () => {
         expect(client.read).toHaveBeenCalledTimes(1);
         expect(screen.queryByText('200 OK')).toBeNull();
     });
+
+    it('adds the truncation marker when the formatted answer is exactly 13 lines', async () => {
+        const answer = {
+            field01: 1,
+            field02: 2,
+            field03: 3,
+            field04: 4,
+            field05: 5,
+            field06: 6,
+            field07: 7,
+            field08: 8,
+            field09: 9,
+            field10: 10,
+            runtime: '4ms',
+        };
+        const client = { read: vi.fn().mockResolvedValue(answer) };
+
+        render(<ApiStart coin="TBTC" client={client} origin="https://explorer.example" />);
+
+        expect(await screen.findByText(/\/\/ 0 more fields/)).toBeTruthy();
+        expect(screen.getByText('live answer, 4ms')).toBeTruthy();
+    });
 });

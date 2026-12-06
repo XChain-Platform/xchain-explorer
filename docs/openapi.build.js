@@ -272,12 +272,13 @@ const ROUTES = [
     ['/{COIN}/api/collectibles', 'getCollectibles', null, 'Tokens', 'Collectibles: tokens classified from their ISSUE fields as indivisible (DECIMALS=0) with a frozen ceiling (LOCK_MAX_SUPPLY). No curation is applied'],
     ['/{COIN}/api/collectibles/{QUERY}/{TYPE}', 'getCollectibles', ['block', 'address'], 'Tokens', 'Collectibles filtered by issue block or current owner'],
     // One object whose holder ranking pages by page/limit, so it takes those two alone.
-    ['/{COIN}/api/rich_list/{QUERY}', 'getRichList', 'token', 'Tokens', 'One token’s holder ranking and supply stats: circulating supply, holder count, the summed balances alongside it, and the top holders (capped at the request limit, 100 max) with each holder’s percent of circulating supply. Zero balances are excluded. There is no cross-token ranking route',
+    ['/{COIN}/api/rich_list/{QUERY}', 'getRichList', 'token', 'Tokens', 'One token’s holder ranking and supply stats: circulating supply, holder count, the summed balances alongside it, and the top holders (capped at the request limit, 100 max) with each holder’s percent of circulating supply. Zero balances are excluded. Cross-token holder-count ranking is /stats/tokens, cached per coin because it has no indexed driving column',
         { query: [
             { name: 'page', required: false, schema: { type: 'integer', minimum: 1, default: 1 },
               description: 'Page of the holder ranking, 1 or more. A page whose first row lies past row 100000 answers 400 PAGE_TOO_DEEP; a value that is not a whole number of at least 1 answers 400 INVALID_PAGE' },
             { name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 100, default: 100 },
               description: 'Holders per page; a larger value is clamped to 100. A value that is not a whole number of at least 1 answers 400 INVALID_LIMIT' }] }],
+    ['/{COIN}/api/stats/tokens', 'getTokenStats', null, 'Tokens', 'Token leaderboards for one coin: top 10 by holder count, newest 10, top 10 by actions naming the token in the last 7 days with a per-day count, top 10 by valid dispenses, and top 10 by supply, plus the token count. Cached per coin for up to a minute', { schema: { $ref: '#/components/schemas/TokenStatsResponse' } }],
     ['/{COIN}/api/transaction/{QUERY}/{TYPE}', 'getTransaction', ['tx_hash', 'tx_index'], 'Core', 'Transaction lookup'],
     // ── Markets ───────────────────────────────────────────────────────────
     ['/{COIN}/api/markets', 'getMarkets', null, 'Markets', 'All trading pairs',
@@ -968,6 +969,66 @@ const spec = {
                     runtime: { type: 'string', description: 'Server-side render time, present on every JSON response' },
                 },
                 required: ['network', 'totals', 'fee', 'coin', 'xchain', 'finality'],
+            },
+            TokenStatsEntry: {
+                type: 'object',
+                description: 'A ranked token with its current supply and issuance location. Board-specific metrics are present on the boards that rank by them.',
+                properties: {
+                    rank:        { type: 'integer', minimum: 1 },
+                    tick:        { type: 'string' },
+                    supply:      { type: 'string', pattern: '^[0-9]+(\\.[0-9]+)?$' },
+                    max_supply:  { type: 'string', pattern: '^[0-9]+(\\.[0-9]+)?$' },
+                    decimals:    { type: 'integer', minimum: 0 },
+                    block_index: { type: 'integer' },
+                    block_time:  { type: ['integer', 'null'] },
+                    holders:     { type: 'integer', minimum: 0 },
+                    actions:     { type: 'integer', minimum: 0 },
+                    daily:       { type: 'array', minItems: 7, maxItems: 7, items: { type: 'integer', minimum: 0 } },
+                    dispenses:   { type: 'integer', minimum: 0 },
+                },
+                required: ['rank', 'tick', 'supply', 'max_supply', 'decimals', 'block_index', 'block_time'],
+            },
+            TokenStatsResponse: {
+                type: 'object',
+                description: 'Token count and leaderboards for one coin at one indexer tip.',
+                properties: {
+                    coin: { type: 'string' },
+                    tip: {
+                        type: 'object',
+                        properties: {
+                            block: { type: 'integer' },
+                            time:  { type: 'integer' },
+                        },
+                        required: ['block', 'time'],
+                    },
+                    window: {
+                        type: 'object',
+                        properties: {
+                            days:      { type: 'integer' },
+                            from_time: { type: 'integer' },
+                            to_time:   { type: 'integer' },
+                        },
+                        required: ['days', 'from_time', 'to_time'],
+                    },
+                    tokens_total: { type: ['integer', 'null'], description: 'Token count; null while the indexer is still counting' },
+                    top_by_holders: {
+                        type: ['array', 'null'], items: { $ref: '#/components/schemas/TokenStatsEntry' },
+                        description: 'Top tokens by holder count; null while the indexer is still counting',
+                    },
+                    newest: { type: 'array', items: { $ref: '#/components/schemas/TokenStatsEntry' } },
+                    top_by_activity: { type: 'array', items: { $ref: '#/components/schemas/TokenStatsEntry' } },
+                    top_by_dispenses: {
+                        type: ['array', 'null'], items: { $ref: '#/components/schemas/TokenStatsEntry' },
+                        description: 'Top tokens by valid dispenses; null while the indexer is still counting',
+                    },
+                    top_by_supply: {
+                        type: ['array', 'null'], items: { $ref: '#/components/schemas/TokenStatsEntry' },
+                        description: 'Top tokens by current supply; null while the indexer is still counting',
+                    },
+                    runtime: { type: 'string', description: 'Server-side render time, present on every JSON response' },
+                    counting: { type: 'array', items: { type: 'string' }, description: 'Counter families still being built; their sections are null' },
+                },
+                required: ['coin', 'tip', 'window', 'tokens_total', 'top_by_holders', 'newest', 'top_by_activity', 'top_by_dispenses', 'top_by_supply', 'counting'],
             },
             // The checkpoint routes answer {checkpoints, count}, never the generic
             // {total, data} list envelope. /checkpoints additionally spreads the

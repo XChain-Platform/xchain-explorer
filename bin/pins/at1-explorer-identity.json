@@ -7985,6 +7985,12 @@
         "theme parity probe (behavioural) the render census reads layout-derived keys through Typed OM records the Typed OM value for a layout key and the computed value for any other",
         "theme parity probe (behavioural) the render census reads layout-derived keys through Typed OM refuses a capture from a browser with no Typed OM computedStyleMap"
       ],
+      "82540ad1d0d274fd": [
+        "token stats route preserves representative existing route shapes",
+        "token stats route publishes the typed OpenAPI response contract",
+        "token stats route resolves the token stats path without claiming another stats name",
+        "token stats route uses the tip cache class"
+      ],
       "82666ae359972f98": [
         "explorer order remaining and book depth keep fractional amounts detail page ORDER.afterQuery3: 18dp dust",
         "explorer order remaining and book depth keep fractional amounts detail page ORDER.afterQuery3: 8dp partial",
@@ -13633,8 +13639,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 591,
-        "titleCount": 8905,
+        "fileCount": 594,
+        "titleCount": 8923,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14042,6 +14048,7 @@
           "test/unit/explorer/routes/explorer_list_all_routes.test.js": "53f45d90a9a823fb",
           "test/unit/explorer/routes/explorer_routing.test.js": "c04e83d263571f66",
           "test/unit/explorer/routes/protocol_lifecycle_routes.test.js": "e469e2696bc2d982",
+          "test/unit/explorer/routes/token_stats_route.test.js": "82540ad1d0d274fd",
           "test/unit/explorer/shared_lists/shared_lists_names.test.js": "c23f1c94403319c0",
           "test/unit/explorer/shared_lists/shared_lists_route.test.js": "8c99885039c10bc3",
           "test/unit/explorer/state_proofs/validator_set_retry_hint.test.js": "ed75b98afec63a99",

@@ -11,7 +11,7 @@ import { CalendarHeat } from '../../../parts/landing/CalendarHeat.jsx';
 import { LiveExample } from '../../kit.jsx';
 
 export const title = 'CalendarHeat';
-export const order = 120;
+export const order = 100;
 
 const firstDay = new Date('2026-08-27T00:00:00Z');
 const days = Array.from({ length: 100 }, (_, index) => {

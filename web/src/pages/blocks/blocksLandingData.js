@@ -44,6 +44,9 @@ export async function loadBlocksLanding({ coins, readBlocks, readStats, readStat
         const blocks = blocksByCoin.get(coin);
         const stats = statsByCoin.get(coin);
         const rows = blocks?.ok && Array.isArray(blocks.data?.data) ? blocks.data.data : [];
+        const statsBody = stats?.ok && stats.data && typeof stats.data === 'object'
+            ? stats.data
+            : null;
         const first = rows[0];
 
         return {
@@ -54,7 +57,8 @@ export async function loadBlocksLanding({ coins, readBlocks, readStats, readStat
             } : null,
             total: blocks?.ok ? numberOrNull(blocks.data?.total) : null,
             latest: latestBlocks(rows),
-            avgSeconds: stats?.ok ? (stats.data?.avg_block_seconds ?? null) : null,
+            avgSeconds: statsBody?.avg_block_seconds ?? null,
+            counting: Array.isArray(statsBody?.counting) ? statsBody.counting : [],
             sync: syncOf(status, coin),
             blocksFailed: !blocks?.ok,
             statsFailed: !stats?.ok,
@@ -115,6 +119,7 @@ export function formatGap(s) {
 }
 
 export function formatAverage(s) {
+    if (s === 'Still counting') return s;
     if (s === null || !Number.isFinite(s) || s <= 0) return int(null);
     return formatSeconds(s);
 }

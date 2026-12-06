@@ -23,6 +23,10 @@ export function chainName(coin) {
     return CHAIN_LABELS[baseOf(coin)] ?? coin;
 }
 
+export function governanceSectionCounting(stats, section) {
+    return stats?.[section] == null || stats?.counting?.includes(section) === true;
+}
+
 export function chainItems(coin, chains) {
     const ordered = (chains ?? []).map((chain, order) => ({ ...chain, order }));
     ordered.sort((left, right) => {

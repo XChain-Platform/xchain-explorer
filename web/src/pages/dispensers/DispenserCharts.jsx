@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import * as Lucide from 'lucide-react';
+import { BarChart3, CalendarClock, PieChart } from 'lucide-react';
 import { Card } from '../../parts/Card.jsx';
 import { int } from '../../parts/format.js';
 import { BarChart } from '../../parts/landing/BarChart.jsx';
@@ -82,7 +82,7 @@ export function DispenserCharts({ summary = {} }) {
         <div className={styles.charts}>
             <Card className={styles.card}>
                 <ChartHeader
-                    icon={Lucide.BarChart3}
+                    icon={BarChart3}
                     title="Dispenses per week"
                     subtitle={weeklySubtitle(weeks, dispenses, now)}
                     tone="success"
@@ -97,7 +97,7 @@ export function DispenserCharts({ summary = {} }) {
             </Card>
             <Card className={styles.card}>
                 <ChartHeader
-                    icon={Lucide.PieChart}
+                    icon={PieChart}
                     title="Status"
                     subtitle="All dispensers, all time"
                     tone="info"
@@ -114,7 +114,7 @@ export function DispenserCharts({ summary = {} }) {
             </Card>
             <Card className={styles.card}>
                 <ChartHeader
-                    icon={Lucide.CalendarClock}
+                    icon={CalendarClock}
                     title="Expiry runway"
                     subtitle="Open dispensers closing per day, next 30 days"
                     tone="warning"

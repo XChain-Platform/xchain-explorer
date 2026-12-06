@@ -8,11 +8,14 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { DispenserCharts } from '../../../src/pages/dispensers/DispenserCharts.jsx';
 import { mergeSummaries } from '../../../src/pages/dispensers/dispenserSummary.js';
+import { EXPLORER_ICONS } from '../../../src/style-guide/sections/IconsSection.jsx';
 import fixture from '../../fixtures/dispenserSummary.json';
 
 const ENTRIES = ['TLTC', 'TBTC', 'TDOGE'].map((coin) => ({ coin, summary: fixture[coin] }));
@@ -20,6 +23,22 @@ const ENTRIES = ['TLTC', 'TBTC', 'TDOGE'].map((coin) => ({ coin, summary: fixtur
 afterEach(cleanup);
 
 describe('DispenserCharts', () => {
+    it('uses named Lucide imports registered in the icon catalog', () => {
+        const source = readFileSync(
+            resolve(process.cwd(), 'web/src/pages/dispensers/DispenserCharts.jsx'),
+            'utf8',
+        );
+        const importMatch = source.match(
+            /import\s*\{([^}]*)\}\s*from\s*['"]lucide-react['"]/u,
+        );
+        const importedIcons = importMatch?.[1].split(',').map((name) => name.trim()).sort();
+        const expectedIcons = ['BarChart3', 'CalendarClock', 'PieChart'];
+        const catalogIcons = new Set(EXPLORER_ICONS.map(([name]) => name));
+
+        expect(importedIcons).toEqual(expectedIcons);
+        expect(expectedIcons.every((name) => catalogIcons.has(name))).toBe(true);
+    });
+
     it('renders the merged weekly, status, and runway cards', () => {
         const summary = mergeSummaries(ENTRIES);
         const view = render(<DispenserCharts summary={summary} />);

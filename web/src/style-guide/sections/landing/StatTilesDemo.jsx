@@ -11,7 +11,7 @@ import { StatTiles } from '../../../parts/landing/StatTiles.jsx';
 import { LiveExample } from '../../kit.jsx';
 
 export const title = 'StatTiles';
-export const order = 50;
+export const order = 120;
 
 const items = [
     { key: '24h', value: 6, label: 'active, 24 hours' },
@@ -23,12 +23,7 @@ const items = [
 export default function StatTilesDemo() {
     return (
         <LiveExample label="StatTiles">
-            <StatTiles
-                items={items}
-                selectedKey="30d"
-                onSelect={() => {}}
-                ariaLabel="Address activity windows"
-            />
+            <StatTiles items={items} ariaLabel="Address activity windows" />
         </LiveExample>
     );
 }

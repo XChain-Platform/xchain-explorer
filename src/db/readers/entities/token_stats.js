@@ -179,7 +179,7 @@ async function loadTokenStats(db, config){
     const readiness = await statsReadiness(db, config, ['token']);
     const ready = readiness.ready.token;
     const anchor = await tokenStatsAnchor(db, config);
-    const fromTime = Math.max(0, anchor.time - WINDOW_SECONDS);
+    const fromTime = anchor.time - WINDOW_SECONDS;
 
     let tokensTotal = null;
     let boards = { held: [], dispensed: [], supply: [] };

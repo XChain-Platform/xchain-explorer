@@ -167,11 +167,12 @@ describe('getTokenStats response semantics', function(){
         const db = makeDb(fixture('small'), { empty: true });
         const [body] = await db.getTokenStats(config());
         expect(db.doQuery.callCount).to.equal(5);
-        expect(calls(db)[3].args).to.deep.equal([0, 1]);
+        expect(calls(db)[3].args).to.deep.equal([-604800, 1]);
+        expect(body.window.from_time).to.equal(body.window.to_time - 604800);
         expect(body).to.deep.equal({
             coin: 'TBTC',
             tip: { block: 0, time: 0 },
-            window: { days: 7, from_time: 0, to_time: 0 },
+            window: { days: 7, from_time: -604800, to_time: 0 },
             tokens_total: 0,
             top_by_holders: [],
             newest: [],

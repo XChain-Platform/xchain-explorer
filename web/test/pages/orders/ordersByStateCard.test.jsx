@@ -8,11 +8,28 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
 import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { OrdersByStateCard } from '../../../src/pages/orders/OrdersByStateCard.jsx';
 import styles from '../../../src/pages/orders/ordersByStateCard.module.css';
+
+const STATE_TOKENS = [
+    ['complete', '--xc-success'],
+    ['open', '--xc-info'],
+    ['expired', '--xc-text-muted'],
+    ['cancelled', '--xc-warning'],
+    ['invalid', '--xc-danger-fg'],
+    ['cancelling', '--xc-outcome-4'],
+    ['expiring', '--xc-outcome-2'],
+    ['unknown', '--xc-outcome-unknown'],
+];
+
+const CSS_SOURCE = readFileSync(
+    'web/src/pages/orders/ordersByStateCard.module.css',
+    'utf8',
+);
 
 const FIXTURE = {
     coins: ['TBTC', 'TLTC', 'TDOGE'],
@@ -74,26 +91,34 @@ function fixture(overrides = {}) {
 afterEach(cleanup);
 
 describe('OrdersByStateCard', () => {
+    it('binds every rendered state class to its required literal colour token', () => {
+        const byState = Object.fromEntries(STATE_TOKENS.map(([state]) => [state, 1]));
+        const view = render(<OrdersByStateCard data={fixture({ total: 8, by_state: byState })} />);
+        const chart = view.getByRole('img', { name: 'Orders by state' });
+        const stateElements = [...chart.querySelectorAll('circle[data-segment]')];
+        const card = view.getByRole('heading', { name: 'Orders by state' }).closest('section');
+
+        expect(stateElements.map((element) => element.dataset.segment)).toEqual(
+            STATE_TOKENS.map(([state]) => state),
+        );
+        STATE_TOKENS.forEach(([state, token], index) => {
+            expect(stateElements[index].closest('section')).toBe(card);
+            expect(card.classList.contains(styles[state])).toBe(true);
+
+            const classBlock = CSS_SOURCE.match(new RegExp(`\\.${state} \\{([^}]*)\\}`))?.[1];
+            expect(classBlock).toContain(`--orders-state-${state}: var(${token});`);
+        });
+    });
+
     it('renders the total and the five non-zero states in the specified order and colours', () => {
         const view = render(<OrdersByStateCard data={fixture()} />);
         const chart = view.getByRole('img', { name: 'Orders by state' });
         const arcs = [...chart.querySelectorAll('circle[data-segment]')];
         const legend = view.getByRole('list', { name: 'Orders by state legend' });
         const items = within(legend).getAllByRole('listitem');
-        const card = view.getByRole('heading', { name: 'Orders by state' }).closest('section');
 
         expect(chart.textContent).toContain('44');
         expect(chart.textContent).toContain('orders');
-        expect([
-            styles.complete,
-            styles.open,
-            styles.expired,
-            styles.cancelled,
-            styles.invalid,
-            styles.cancelling,
-            styles.expiring,
-            styles.unknown,
-        ].every((className) => card.classList.contains(className))).toBe(true);
         expect(arcs.map((arc) => arc.dataset.segment)).toEqual([
             'complete', 'open', 'expired', 'cancelled', 'invalid',
         ]);

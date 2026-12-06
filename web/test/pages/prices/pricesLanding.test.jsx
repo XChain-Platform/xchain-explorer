@@ -108,6 +108,11 @@ afterEach(() => {
 describe('prices landing page', () => {
     it('loads the chain landing once and renders the selected layout in order', async () => {
         const client = fakeClient();
+        expect(pricesConfig().landing).toEqual({
+            load: loadPriceLanding,
+            Body: PricesBody,
+            listTitle: null,
+        });
         const view = renderPrices(client);
 
         expect(await screen.findByText('Round 14,404, 8 min ago')).toBeTruthy();

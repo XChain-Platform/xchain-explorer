@@ -153,6 +153,15 @@ function mergePageCoverage(value, tag, selectorLists, matchedSets) {
   }
 }
 
+function pageSheets(value, tag) {
+  const sheets = object(value, `Page ${tag}.sheets`), out = {};
+  for (const id of Object.keys(sheets).sort()) {
+    hexHash(sheets[id], `Page ${tag}.sheets.${id}`);
+    out[id] = sheets[id];
+  }
+  return out;
+}
+
 function validateCaptureWindow(run, page, tag) {
   const label = `Page ${tag}`;
   if (!run || typeof run !== 'object' || Array.isArray(run))
@@ -178,7 +187,8 @@ function buildBaseline(manifest, options) {
   const pages = object(manifest.pages, 'Capture manifest pages');
   if (!Object.keys(pages).length) fail('Capture manifest contains no pages');
 
-  const outputPages = {}, selectorLists = {}, matchedSets = {};
+  const outputPages = {}, selectorLists = {}, matchedSets = {}, commonSheets = {}, sheetPages = {};
+  let themeIds, themePage;
   for (const tag of Object.keys(pages).sort()) {
     const page = object(pages[tag], `Page ${tag}`);
     validateCaptureWindow(manifest.run, page, tag);
@@ -192,6 +202,17 @@ function buildBaseline(manifest, options) {
     if (page.light.rule.keys !== page.dark.rule.keys) fail(`Page ${tag} modes have different rule key counts`);
     if (page.light.rend.keys !== page.dark.rend.keys) fail(`Page ${tag} modes have different render key counts`);
     assert.deepEqual(lightCensus, darkCensus);
+    const sheets = pageSheets(page.sheets, tag);
+    const currentThemeIds = Object.keys(sheets).filter((id) => /\/themes\//.test(id));
+    if (themeIds && JSON.stringify(currentThemeIds) !== JSON.stringify(themeIds))
+      fail(`Pages ${themePage} and ${tag} have different theme stylesheet sets`);
+    if (!themeIds) { themeIds = currentThemeIds; themePage = tag; }
+    for (const id of Object.keys(sheets)) {
+      if (commonSheets[id] !== undefined && commonSheets[id] !== sheets[id])
+        fail(`Stylesheet ${id} has hash ${commonSheets[id]} on page ${sheetPages[id]} and ` +
+          `${sheets[id]} on page ${tag}`);
+      if (commonSheets[id] === undefined) { commonSheets[id] = sheets[id]; sheetPages[id] = tag; }
+    }
     mergePageCoverage(page.coverage, tag, selectorLists, matchedSets);
     outputPages[tag] = {
       url: page.url,
@@ -211,6 +232,8 @@ function buildBaseline(manifest, options) {
     };
   }
 
+  const sheets = {};
+  for (const id of Object.keys(commonSheets).sort()) sheets[id] = commonSheets[id];
   return {
     note: 'Parity baseline captured with a schema-identified probe. ' +
       'Compare only with captures whose probe schema matches.',
@@ -218,6 +241,7 @@ function buildBaseline(manifest, options) {
     venue: options.venue,
     phase: manifest.phase,
     probe: probeSchema,
+    sheets,
     layers: {
       rule: 'Properties declared by admitted first-party stylesheets (rendered census values for non-theme custom-only ' +
         'rules), read on the first matching element, hashed per mode because a token-resolved value differs by mode.',
@@ -280,6 +304,7 @@ function fixture(propertyCount = probeSchema.properties.count) {
   return {
     phase: 'before', probe: schema, run: { id: 'self-test-run', startedAt: 100, exportedAt: 200 },
     pages: { home: { url: '/RDOGE', probe: schema, runId: 'self-test-run', capturedAt: 150,
+      sheets: { '/css/xchain.css': 'aaaaaaaa', '/themes/classic/tokens.css': 'bbbbbbbb' },
       light: mode('22222222', 'white | black'), dark: mode('33333333', 'black | white'),
       coverage: { sheets: { '/css/xchain.css': { selectors: ['body', '.card'], matched: ['body'] } } } } },
   };

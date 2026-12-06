@@ -168,9 +168,11 @@ const probe = (function () {
   const DECLARED_JOIN = ' || ';
   const RUN_MAX_AGE_MS = 6 * 60 * 60 * 1000;
   const RUN_PREFIX = 'xcParityRun:';
-  const fp = o => { const s = Object.keys(o).sort().map(k => k+'='+o[k]).join('\n');
+  const textHash = s => {
     let h = 5381; for (let i=0;i<s.length;i++) h = ((h*33)^s.charCodeAt(i))>>>0;
-    return { hash: h.toString(16).padStart(8,'0'), keys: Object.keys(o).length }; };
+    return h.toString(16).padStart(8,'0'); };
+  const fp = o => { const s = Object.keys(o).sort().map(k => k+'='+o[k]).join('\n');
+    return { hash: textHash(s), keys: Object.keys(o).length }; };
   const censusHash = values => fp(values.reduce((o, value) => { o[value] = '1'; return o; }, {})).hash;
   const schema = Object.freeze({ version: 2,
     anchors: Object.freeze({ count: A.length, hash: censusHash(A) }),
@@ -221,6 +223,14 @@ const probe = (function () {
     return '@supports '+text;
   };
   const sheetId = href => { try { return new URL(href, location.href).pathname; } catch(e) { return href; } };
+  const ruleText = r => { if (typeof r.cssText === 'string') return r.cssText;
+    const out = [typeof r.selectorText === 'string' ? r.selectorText : ''];
+    if (r.style) for (const p of Array.from(r.style)) out.push(p+'='+r.style.getPropertyValue(p));
+    return out.join('\n'); };
+  const sheetHash = rules => textHash(Array.from(rules).map(ruleText).join('\n'));
+  const sortedHashes = hashes => { const out = {};
+    for (const id of Object.keys(hashes).sort()) out[id] = hashes[id];
+    return out; };
   const sortedCoverage = coverage => { const covered = {};
     for (const id of Object.keys(coverage).sort()) covered[id] = {
       selectors: Array.from(coverage[id].selectors).sort(), matched: Array.from(coverage[id].matched).sort() };
@@ -233,7 +243,8 @@ const probe = (function () {
       out[prefix+p] = (LAYOUT.has(p) && cm) ? String(cm.get(p)).trim() : cs.getPropertyValue(p).trim(); }
     return untyped; };
   const ruleSnap = () => {
-    const snap = {}, coverage = {}, un = [], emptyDeclared = [], seen = new Map(); let rules = 0, sheets = 0, untyped = 0;
+    const snap = {}, coverage = {}, sheetHashes = {}, un = [], emptyDeclared = [], seen = new Map();
+    let rules = 0, sheets = 0, untyped = 0;
     const cover = (href, sel, matched) => { const id = sheetId(href);
       const row = coverage[id] || (coverage[id] = { selectors: new Set(), matched: new Set() });
       row.selectors.add(sel); if (matched) row.matched.add(sel); };
@@ -245,6 +256,7 @@ const probe = (function () {
       if (!seen.has(sh)) { seen.set(sh, conditions); sheets++; }
       conditions.add(cond);
       let rs; try { rs = sh.cssRules; } catch(e) { snap['__UNREADABLE__ '+sh.href] = String(e); return; }
+      sheetHashes[sheetId(sh.href)] = sheetHash(rs);
       for (const r of rs) walk(r, sh.href, cond); };
     const walk = (r, baseHref, cond = '') => {
       // An @import rule carries its sheet in .styleSheet, the only way to reach it.
@@ -298,7 +310,8 @@ const probe = (function () {
       else { let n = -1; try { n = sh.cssRules.length; } catch(e) {}
         if (n === 0 && !EMPTY_BY_DESIGN.has(sheetId(link.href))) snap['__UNREADABLE__ '+link.href] = 'linked stylesheet loaded no rules'; }
     }
-    return { rules, snap, un: un.sort(), sheets, coverage: sortedCoverage(coverage), emptyDeclared, untyped };
+    return { rules, snap, un: un.sort(), sheets, sheetHashes: sortedHashes(sheetHashes),
+      coverage: sortedCoverage(coverage), emptyDeclared, untyped };
   };
   // Credit content only from the first match the census reads. Count layout keys read
   // as used values without Typed OM; both counts stay out of `o` so hashes do not move.
@@ -385,6 +398,8 @@ const probe = (function () {
     }
     if (modeSaw.light === modeSaw.dark)
       invalid.push('the theme switch did not take: body mode witness stayed '+modeSaw.light);
+    if (JSON.stringify(held.light.sheetHashes) !== JSON.stringify(held.dark.sheetHashes))
+      invalid.push('light and dark passes saw different stylesheet hashes');
     // A rejected capture deletes that phase and tag's __xcResult entry, so export
     // cannot carry an older good one forward, and leaves the __xc: snapshot keys alone.
     if (invalid.length) return reject(tag, phase, invalid);
@@ -400,11 +415,12 @@ const probe = (function () {
       coverage.sheets[id] = { selectors: Array.from(new Set(light.selectors.concat(dark.selectors))).sort(),
         matched: Array.from(new Set(light.matched.concat(dark.matched))).sort() };
     }
+    res.sheets = held.light.sheetHashes;
     res.coverage = coverage;
     res.probe = schema;
     localStorage['__xcResult:'+phase+':'+tag] = JSON.stringify({
       runId: status.run.id, capturedAt: Date.now(), url: location.pathname+location.search,
-      probe: schema, light: res.light, dark: res.dark, coverage,
+      probe: schema, light: res.light, dark: res.dark, sheets: res.sheets, coverage,
     });
     return res;
   };

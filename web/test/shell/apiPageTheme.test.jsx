@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { ApiReference } from '../../src/pages/api/ApiReference.jsx';
 import styles from '../../src/shell/apiPage.module.css';
-import { Router } from '../../src/shell/Router.jsx';
 
 const stylesheet = readFileSync(
     resolve(process.cwd(), 'web/src/shell/apiPage.module.css'),
@@ -34,8 +34,7 @@ afterEach(cleanup);
 
 describe('API page theme', () => {
     it('wraps Swagger UI in the themed module class', () => {
-        window.history.replaceState(null, '', '/api');
-        const { container } = render(<Router config={{ defaultNetwork: 'testnet' }} />);
+        const { container } = render(<ApiReference />);
 
         const swagger = container.querySelector('#swagger-ui');
 

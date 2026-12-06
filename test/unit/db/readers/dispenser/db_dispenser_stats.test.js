@@ -124,6 +124,40 @@ function seedDispense(sqlite, index){
         index % 4 === 0 ? 2 : 1);
 }
 
+function insertWindowDispense(sqlite, action, dispenser, block, time){
+    sqlite.prepare('INSERT INTO blocks (block_index,block_time) VALUES (?,?)').run(block, time);
+    sqlite.prepare('INSERT INTO actions (action_index,block_index,action_id) VALUES (?,?,1)')
+        .run(action, block);
+    sqlite.prepare(`INSERT INTO dispenses (action_index,dispenser_action_index,
+        give_coin_id,give_tick_id,give_amount,get_coin_id,get_amount,destination_id,status_id)
+        VALUES (?,?,?,?,?,?,?,?,1)`).run(action, dispenser, 1, 1, '1', 1, '1', 10001);
+}
+
+function configureTrending(sqlite){
+    sqlite.exec(`DELETE FROM dispenses;
+        DELETE FROM actions WHERE action_index >= 100000;
+        DELETE FROM blocks WHERE block_index >= 10000 AND block_index < 50000;`);
+    const allOrder = [40, 30, 20, 10, 50];
+    for(let index = 0; index < allOrder.length; index++) sqlite.prepare(`UPDATE stats_dispenser
+        SET valid=?, tries=?, last_time=? WHERE dispenser_action_index=?`)
+        .run(500 - index * 100, 50 - index, NOW - index, allOrder[index]);
+    const recent = new Map([[30, 4], [10, 3], [50, 2], [20, 1]]);
+    const weekly = new Map([[20, 9], [50, 8], [10, 7], [30, 6], [40, 5]]);
+    let serial = 0;
+    for(const [id, total] of weekly){
+        const recentCount = recent.get(id) || 0;
+        for(let count = recentCount; count < total; count++){
+            serial++;
+            insertWindowDispense(sqlite, 200000 + serial, id, 20000 + serial,
+                NOW - (2 * DAY) + serial);
+        }
+    }
+    for(const [id, total] of recent) for(let count = 0; count < total; count++){
+        serial++;
+        insertWindowDispense(sqlite, 300000 + serial, id, 30000 + serial, NOW - 3600 + serial);
+    }
+}
+
 function seedCounts(sqlite, options){
     const week = mondayStart(NOW);
     const rows = [
@@ -214,13 +248,15 @@ describe('Database#getDispenserStats statement plan and cache', function(){
         }
     });
 
-    it('uses six post-readiness statements when no dispenser is live', async function(){
+    it('uses seven post-readiness statements when no dispenser is live', async function(){
         const value = fixture(this, 3, 0);
         try {
             await value.db.getDispenserStats(config());
-            expect(value.db.capturedQueries).to.have.length(6);
-            expect(value.db.capturedQueries.some(call => call.text.includes('FROM dispenser_edits m')))
-                .to.equal(false);
+            expect(value.db.capturedQueries).to.have.length(7);
+            const edits = value.db.capturedQueries.filter(call =>
+                call.text.includes('FROM dispenser_edits m'));
+            expect(edits).to.have.length(1);
+            expect(edits[0].args).to.deep.equal([null]);
         } finally { closeFixture(value); }
     });
 
@@ -258,12 +294,15 @@ describe('Database#getDispenserStats response semantics', function(){
     it('maps statuses, expiration, escrow, records, windows and weekly buckets', async function(){
         const value = fixture(this, 4, 2, 3);
         try {
+            value.sqlite.prepare('UPDATE dispenses SET status_id=1 WHERE dispenser_action_index=40').run();
             const [body] = await value.db.getDispenserStats(config());
             const rows = body.leaderboard.new.all;
             const byId = new Map(rows.map(row => [row.action_index, row]));
             expect(byId.get('10').status).to.equal('open');
             expect(byId.get('20').status).to.equal('cancelling');
             expect(byId.get('30').status).to.equal('unknown');
+            expect(body.leaderboard.trending['7d'].find(row => row.action_index === '40').status)
+                .to.equal('invalid');
             expect(body.dispensers.by_status.invalid).to.equal(1);
             expect(byId.get('10').expiration).to.equal(NOW + 9 * DAY);
             expect(byId.get('10').escrow_remaining).to.equal('20');
@@ -281,14 +320,30 @@ describe('Database#getDispenserStats response semantics', function(){
     it('orders all three trending windows and reports the effective last time', async function(){
         const value = fixture(this, 6, 2);
         try {
+            configureTrending(value.sqlite);
             const [body] = await value.db.getDispenserStats(config());
-            for(const key of ['24h', '7d', 'all']){
-                const board = body.leaderboard.trending[key];
-                expect(board).to.have.length.at.most(5);
-                expect(board[0].valid).to.be.at.least(board[board.length - 1].valid);
-            }
+            expect(body.leaderboard.trending['24h'].map(row => row.action_index))
+                .to.deep.equal(['30', '10', '50', '20']);
+            expect(body.leaderboard.trending['7d'].map(row => row.action_index))
+                .to.deep.equal(['20', '50', '10', '30', '40']);
+            expect(body.leaderboard.trending.all.map(row => row.action_index))
+                .to.deep.equal(['40', '30', '20', '10', '50']);
             expect(body.dispenses.last_time).to.be.a('number');
             expect(body.runway.next_30d).to.equal(1);
+        } finally { closeFixture(value); }
+    });
+
+    it('keeps the better all-time tie breaker at the five-row boundary', async function(){
+        const value = fixture(this, 7, 2);
+        try {
+            const update = value.sqlite.prepare(`UPDATE stats_dispenser SET valid=?, tries=?,
+                last_time=? WHERE dispenser_action_index=?`);
+            for(let id = 10; id <= 40; id += 10) update.run(110 - id, 100, NOW, id);
+            update.run(50, 10, NOW - 10, 50);
+            update.run(50, 1, NOW, 60);
+            const [body] = await value.db.getDispenserStats(config());
+            expect(body.leaderboard.trending.all.map(row => row.action_index))
+                .to.deep.equal(['10', '20', '30', '40', '50']);
         } finally { closeFixture(value); }
     });
 });

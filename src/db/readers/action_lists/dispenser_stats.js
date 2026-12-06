@@ -32,7 +32,7 @@ const ANCHOR_SQL = `SELECT (SELECT b.block_index FROM blocks b ORDER BY b.block_
     (SELECT MIN(a.action_index) FROM actions a WHERE a.block_index >= (SELECT b.block_index FROM blocks b WHERE b.block_time >= ? ORDER BY b.block_time ASC, b.block_index ASC LIMIT 1)) AS week_action,
     (SELECT MIN(a.action_index) FROM actions a WHERE a.block_index >= (SELECT b.block_index FROM blocks b WHERE b.block_time >= ? ORDER BY b.block_time ASC, b.block_index ASC LIMIT 1)) AS day_action`;
 const RANK_FIELDS = `s.dispenser_action_index, s.status, s.tries, s.valid, s.last_time, s.stock_num, s.lot_num`;
-const RANKED_SQL = `SELECT * FROM (SELECT 'all' AS leg, ${RANK_FIELDS} FROM stats_dispenser s WHERE s.valid > 0 ORDER BY s.valid DESC, s.dispenser_action_index DESC LIMIT 5) ranked_all
+const RANKED_SQL = `SELECT * FROM (SELECT 'all' AS leg, ${RANK_FIELDS} FROM stats_dispenser s WHERE s.valid > 0 ORDER BY s.valid DESC, s.tries DESC, s.last_time DESC, s.dispenser_action_index DESC LIMIT 5) ranked_all
     UNION ALL SELECT * FROM (SELECT 'attempted' AS leg, ${RANK_FIELDS} FROM stats_dispenser s WHERE s.tries > 0 ORDER BY s.tries DESC, s.valid DESC, s.dispenser_action_index DESC LIMIT 1) ranked_attempted
     UNION ALL SELECT * FROM (SELECT 'stock' AS leg, ${RANK_FIELDS} FROM stats_dispenser s WHERE s.stock_num IS NOT NULL ORDER BY s.stock_num DESC, s.dispenser_action_index DESC LIMIT 1) ranked_stock
     UNION ALL SELECT * FROM (SELECT 'lot' AS leg, ${RANK_FIELDS} FROM stats_dispenser s WHERE s.lot_num IS NOT NULL ORDER BY s.lot_num ASC, s.dispenser_action_index DESC LIMIT 1) ranked_lot
@@ -196,13 +196,14 @@ function collectRows(db, rawRows, windows, ranked){
     }
     return { rows, buyer, lastTime };
 }
-async function applyExpirations(db, config, rows, liveIds){
-    if(!liveIds.length) return;
-    const marks = liveIds.map(() => '?').join(',');
+async function applyExpirations(db, config, rows, liveIds, ready){
+    if(!ready) return;
+    const ids = liveIds.length ? liveIds : [null];
+    const marks = ids.map(() => '?').join(',');
     const sql = `SELECT m.dispenser_action_index, m.expiration FROM dispenser_edits m
         INNER JOIN index_statuses s ON (s.id=m.status_id) WHERE m.dispenser_action_index IN (${marks})
         AND m.expiration IS NOT NULL AND s.status='valid' ORDER BY m.action_index ASC`;
-    const edits = await db.doQuery(config, sql, liveIds) || [];
+    const edits = await db.doQuery(config, sql, ids) || [];
     for(const edit of edits){
         const row = rows.get(String(edit.dispenser_action_index));
         if(row) row.expiration = nullableNumber(edit.expiration);
@@ -363,7 +364,9 @@ async function loadDispenserStats(db, config){
     const collected = collectRows(db, rawRows, windows, ranked);
     const liveIds = readiness.ready.dispenser ? Array.from(collected.rows.values()).filter(row =>
         row.status === 'open' || row.status === 'cancelling').map(row => row.action_index) : [];
-    await applyExpirations(db, config, collected.rows, liveIds); await applyEscrow(db, config, collected.rows, liveIds);
+    if(!empty) await applyExpirations(db, config, collected.rows, liveIds,
+        readiness.ready.dispenser);
+    await applyEscrow(db, config, collected.rows, liveIds);
     return bodyParts(db, { config, now, ready: readiness.ready, counting: readiness.counting,
         nativeCoin: native, weeksFrom, counts, windows, ranked, rows: collected.rows,
         buyer: collected.buyer, lastTime: collected.lastTime });

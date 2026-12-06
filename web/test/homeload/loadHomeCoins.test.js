@@ -20,6 +20,19 @@ import { statCards } from '../../src/pages/home/statCards.js';
 import { createFetchCounter } from '../helpers/fetchCounter.js';
 
 function bodyFor(url) {
+    if (url.includes('/api/home?')) {
+        return {
+            network: {
+                coin: { price: { usd: '60000.00' } },
+                fee: { low: '3' },
+                network: { block: '5500000' },
+                totals: { tokens: 3 },
+            },
+            actionsTotal: 10,
+            blocks: { total: 0, data: [] },
+            history: { total: 0, data: [] },
+        };
+    }
     if (url.endsWith('/api/network')) {
         return {
             coin: { price: { usd: '60000.00' } },
@@ -47,10 +60,7 @@ describe('loadHome selected coins', () => {
         const { counter, result } = await run(['TDOGE']);
 
         expect(counter.urls()).toEqual([
-            '/TDOGE/api/network',
-            '/TDOGE/api/blocks?limit=10',
-            '/TDOGE/api/history?limit=10',
-            '/TDOGE/api/actions?limit=10',
+            '/TDOGE/api/home?limit=10',
         ]);
         expect(result.chains.map(({ coin }) => coin)).toEqual(['TDOGE']);
         expect(result.xchain).toEqual({ ok: false, skipped: true });
@@ -61,14 +71,8 @@ describe('loadHome selected coins', () => {
 
         expect(result.chains.map(({ coin }) => coin)).toEqual(['TBTC', 'TLTC']);
         expect(counter.urls()).toEqual([
-            '/TBTC/api/network',
-            '/TBTC/api/blocks?limit=10',
-            '/TBTC/api/history?limit=10',
-            '/TBTC/api/actions?limit=10',
-            '/TLTC/api/network',
-            '/TLTC/api/blocks?limit=10',
-            '/TLTC/api/history?limit=10',
-            '/TLTC/api/actions?limit=10',
+            '/TBTC/api/home?limit=10',
+            '/TLTC/api/home?limit=10',
             '/TBTC/api/token/XCHAIN',
         ]);
         expect(statCards(result)[1].sub).toBe('Across BTC and LTC');

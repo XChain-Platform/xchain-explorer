@@ -27,6 +27,7 @@
 
 const { makeConfig } = require('../../../fixtures/mock-query-args.js');
 const { RESULT_CACHES } = require('../../../../src/db/query_sql/data_cache.js');
+const { pruneCountJoins } = require('../../../../src/db/query_sql/count_joins.js');
 
 // The seed fills every column of row 7 with 7 (see plan_seed.js), so one value
 // names an existing address, ticker, block, contract and key at once. An
@@ -80,9 +81,12 @@ function isSelect(sql) {
         !/information_schema/i.test(sql);
 }
 
+// A tip-cached list total runs its COUNT with the count-neutral joins pruned
+// (data_totals.js), so the issued text is the pruned form of the builder's.
 function statementKind(sql, triples) {
-    for (const [rowSql, , countSql] of triples) {
-        if (countSql && sql === countSql) return 'count';
+    for (const [rowSql, , rawCount] of triples) {
+        const countSql = Array.isArray(rawCount) ? rawCount[0] : rawCount;
+        if (countSql && (sql === countSql || sql === pruneCountJoins(countSql))) return 'count';
         if (rowSql && sql.startsWith(rowSql)) return 'row';
     }
     return null;

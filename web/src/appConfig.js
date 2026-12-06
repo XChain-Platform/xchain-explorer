@@ -9,6 +9,11 @@
 // contact legal@dankest.llc.
 
 const DEFAULT_THEME = Object.freeze({});
+const CONFIG_FETCH_OPTIONS = Object.freeze({
+  cache: 'no-cache',
+  credentials: 'same-origin',
+  mode: 'cors',
+});
 
 export const DEFAULT_CONFIG = Object.freeze({
   legacyBase: 'https://explorer.xchain.io',
@@ -77,7 +82,7 @@ function errorMessage(error) {
 
 export async function loadConfig(fetch, networks) {
   try {
-    const response = await fetch('/config.json', { cache: 'no-cache' });
+    const response = await fetch('/config.json', CONFIG_FETCH_OPTIONS);
     const isSuccess = typeof response?.status === 'number'
       ? response.status >= 200 && response.status < 300
       : response?.ok === true;

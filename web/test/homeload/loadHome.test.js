@@ -22,16 +22,33 @@ import { checkPageLoad } from '../helpers/loadCheck.js';
 
 const COINS = ['TBTC', 'TDOGE', 'TLTC'];
 const EXPECTED_URLS = [
-    ...COINS.flatMap((coin) => [
-        `/${coin}/api/network`,
-        `/${coin}/api/blocks?limit=10`,
-        `/${coin}/api/history?limit=10`,
-        `/${coin}/api/actions?limit=10`,
-    ]),
+    ...COINS.map((coin) => `/${coin}/api/home?limit=10`),
     '/TBTC/api/token/XCHAIN',
 ];
 
 function bodyFor(url, rowCount = 2) {
+    if (url.includes('/api/home?')) {
+        return {
+            network: { totals: { tokens: 3 } },
+            actionsTotal: 10,
+            blocks: {
+                total: rowCount,
+                data: Array.from({ length: rowCount }, (_, id) => ({ id })),
+            },
+            history: {
+                total: rowCount,
+                data: Array.from({ length: rowCount }, (_, action_index) => ({
+                    action: 'SEND',
+                    action_index,
+                    details: {
+                        destination: `destination-${action_index}`,
+                        source: `sender-${action_index}`,
+                        tick: 'XCHAIN',
+                    },
+                })),
+            },
+        };
+    }
     if (url.endsWith('/api/network')) {
         return { totals: { tokens: 3 } };
     }
@@ -69,10 +86,10 @@ async function run(rowCount = 2, respond = (url) => ({ body: bodyFor(url, rowCou
 afterEach(() => localStorage.clear());
 
 describe('loadHome', () => {
-    it('performs the exact 13-read testnet plan', async () => {
+    it('performs the exact four-read testnet plan', async () => {
         const { counter, result } = await run();
 
-        expect(counter.count()).toBe(13);
+        expect(counter.count()).toBe(4);
         expect(counter.urls()).toEqual(EXPECTED_URLS);
         expect(result.chains.map(({ coin }) => coin)).toEqual(COINS);
         expect(result.chains[0]).toMatchObject({
@@ -100,20 +117,20 @@ describe('loadHome', () => {
                 .map((url) => url.replace('limit=10', 'limit=100')));
         expect(checkPageLoad({
             page: 'Home',
-            expected: 13,
+            expected: 4,
             small: small.counter.urls(),
             large: large.counter.urls(),
         })).toEqual([]);
     });
 
-    it('isolates a twice-failed TDOGE blocks read', async () => {
+    it('isolates a twice-failed TDOGE home read', async () => {
         const { counter, result } = await run(2, (url) => (
-            url === '/TDOGE/api/blocks?limit=10'
+            url === '/TDOGE/api/home?limit=10'
                 ? { status: 500, body: { error: 'failed' } }
                 : { body: bodyFor(url) }
         ));
 
-        expect(counter.urls().filter((url) => url === '/TDOGE/api/blocks?limit=10'))
+        expect(counter.urls().filter((url) => url === '/TDOGE/api/home?limit=10'))
             .toHaveLength(2);
         expect(result.chains.map(({ coin, ok }) => ({ coin, ok }))).toEqual([
             { coin: 'TBTC', ok: true },
@@ -140,13 +157,32 @@ describe('loadHome', () => {
         const { result } = await run(2, (url) => {
             const coin = COINS.find((candidate) => url.startsWith(`/${candidate}/`));
             return {
-                body: url.includes('/api/actions?')
-                    ? { total: totals[coin], data: [] }
+                body: url.includes('/api/home?')
+                    ? { ...bodyFor(url), actionsTotal: totals[coin] }
                     : bodyFor(url),
             };
         });
 
         expect(statCards(result).find(({ label }) => label === 'Actions')?.value).toBe(66);
+    });
+
+    it('falls back per coin to the four legacy reads on a 404', async () => {
+        const { counter, result } = await run(2, (url) => (
+            url === '/TDOGE/api/home?limit=10'
+                ? { status: 404, body: { error: 'missing' } }
+                : { body: bodyFor(url) }
+        ));
+
+        expect(counter.urls().filter((url) => url.includes('/api/home?'))).toHaveLength(3);
+        expect(counter.urls()).toContain('/TBTC/api/token/XCHAIN');
+        expect(counter.urls().filter((url) => url.startsWith('/TDOGE/'))).toEqual([
+            '/TDOGE/api/home?limit=10',
+            '/TDOGE/api/network',
+            '/TDOGE/api/blocks?limit=10',
+            '/TDOGE/api/history?limit=10',
+            '/TDOGE/api/actions?limit=10',
+        ]);
+        expect(result.chains.every(({ ok }) => ok)).toBe(true);
     });
 
     it('rejects a network outside NETWORK_COINS', async () => {

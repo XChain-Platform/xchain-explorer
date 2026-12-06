@@ -1,7 +1,7 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DetailPage } from '../../../src/templates/DetailPage.jsx';
@@ -9,6 +9,40 @@ import { configs } from '../../../src/templates/details/block.js';
 import { schemaFixture } from '../../helpers/schemaFixture.js';
 
 afterEach(cleanup);
+
+function deferred() {
+    let resolve;
+    let reject;
+    const promise = new Promise((accept, decline) => {
+        resolve = accept;
+        reject = decline;
+    });
+    return { promise, reject, resolve };
+}
+
+function blockRecord() {
+    return {
+        block_index: '163736',
+        timestamp: '1795834344',
+        actions_hash: 'actions-hash',
+        contract_hash: 'contract-hash',
+        ledger_hash: 'ledger-hash',
+        state_hash: 'state-hash',
+    };
+}
+
+function renderBlock(client, pageConfig = configs[0]) {
+    return render(
+        <DetailPage
+            coin="TBTC"
+            network="testnet"
+            type="block"
+            query="163736"
+            client={client}
+            pageConfig={pageConfig}
+        />,
+    );
+}
 
 describe('block detail config', () => {
     it('declares the block endpoint, route parameters, and Actions tab', () => {
@@ -82,5 +116,101 @@ describe('block detail config', () => {
             { COIN: 'TBTC', QUERY: '163736' },
             { query: { limit: 10 } },
         );
+    });
+
+    it('starts the default Actions read with the header and consumes it once', async () => {
+        const header = deferred();
+        const actions = deferred();
+        const client = {
+            read: vi.fn((endpoint) => (
+                endpoint === 'block' ? header.promise : actions.promise
+            )),
+        };
+
+        renderBlock(client);
+
+        await waitFor(() => expect(client.read).toHaveBeenCalledTimes(2));
+        expect(client.read).toHaveBeenNthCalledWith(
+            1,
+            'block',
+            { COIN: 'TBTC', QUERY: '163736' },
+        );
+        expect(client.read).toHaveBeenNthCalledWith(
+            2,
+            'blockHistory',
+            { COIN: 'TBTC', QUERY: '163736' },
+            { query: { limit: 10 } },
+        );
+
+        await act(async () => {
+            header.resolve(blockRecord());
+            await header.promise;
+        });
+        expect(await screen.findByRole('heading', { name: 'Block 163,736' })).toBeTruthy();
+
+        await act(async () => {
+            actions.resolve({ data: [], total: 0 });
+            await actions.promise;
+        });
+        expect(await screen.findByText('No actions')).toBeTruthy();
+        expect(client.read.mock.calls.filter(([endpoint]) => endpoint === 'blockHistory'))
+            .toHaveLength(1);
+    });
+
+    it('waits for the record before selecting a functional default tab', async () => {
+        const header = deferred();
+        const actions = deferred();
+        const client = {
+            read: vi.fn((endpoint) => (
+                endpoint === 'block' ? header.promise : actions.promise
+            )),
+        };
+        const pageConfig = { ...configs[0], defaultTab: () => 'actions' };
+
+        renderBlock(client, pageConfig);
+
+        await waitFor(() => expect(client.read).toHaveBeenCalledTimes(1));
+        expect(client.read).toHaveBeenCalledWith(
+            'block',
+            { COIN: 'TBTC', QUERY: '163736' },
+        );
+        expect(client.read.mock.calls.some(([endpoint]) => endpoint === 'blockHistory'))
+            .toBe(false);
+
+        await act(async () => {
+            header.resolve(blockRecord());
+            await header.promise;
+        });
+        await waitFor(() => expect(client.read.mock.calls.filter(
+            ([endpoint]) => endpoint === 'blockHistory',
+        )).toHaveLength(1));
+    });
+
+    it('ignores an orphaned tab rejection when the header fails', async () => {
+        const header = deferred();
+        const actions = deferred();
+        const unhandled = vi.fn();
+        window.addEventListener('unhandledrejection', unhandled);
+        const client = {
+            read: vi.fn((endpoint) => (
+                endpoint === 'block' ? header.promise : actions.promise
+            )),
+        };
+
+        renderBlock(client);
+        await waitFor(() => expect(client.read).toHaveBeenCalledTimes(2));
+
+        await act(async () => {
+            actions.reject(new Error('Actions failed'));
+            await Promise.resolve();
+            header.reject(new Error('Header failed'));
+            await Promise.resolve();
+        });
+
+        expect(await screen.findByRole('heading', { name: 'Could not load this page' }))
+            .toBeTruthy();
+        expect(screen.getByText('Header failed')).toBeTruthy();
+        expect(unhandled).not.toHaveBeenCalled();
+        window.removeEventListener('unhandledrejection', unhandled);
     });
 });

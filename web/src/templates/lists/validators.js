@@ -4,6 +4,9 @@
 import { Fragment, createElement, useState } from 'react';
 import {
     BadgeCheck,
+    CalendarCheck,
+    ChartColumn,
+    ChartPie,
     Coins,
     Gavel,
     GitBranch,
@@ -27,9 +30,11 @@ import {
     tokenCell,
 } from '../../lists/cells.jsx';
 import { loadRewardStats } from '../../pages/rewards/loadRewardStats.js';
-import { RewardsLanding } from '../../pages/rewards/RewardsLanding.jsx';
+import { RewardsLanding as RewardStatsLanding } from '../../pages/rewards/RewardsLanding.jsx';
+import rewardStyles from '../../pages/rewards/rewardsLanding.module.css';
 import { ValidatorsLanding } from '../../pages/validators/ValidatorsLanding.jsx';
 import { loadValidatorsLanding } from '../../pages/validators/validatorsLanding.js';
+import { LandingCard } from '../../parts/landing/LandingCard.jsx';
 import partStyles from '../../parts/parts.module.css';
 
 function column(definition, field = definition.key, options = {}) {
@@ -110,6 +115,69 @@ function proofSummary(response, requestedHeight) {
     const height = proof.height ?? requestedHeight;
     const capabilityCount = Object.keys(proof.capabilities ?? {}).length;
     return `Proof returned for height ${height} with ${capabilityCount} capabilities.`;
+}
+
+const REWARD_STATS_COINS = new Set(['BTC', 'TBTC', 'RBTC']);
+const REWARD_STATS_FIELDS = [
+    'rewards',
+    'rewards_24h',
+    'rewards_7d',
+    'daily',
+    'by_type',
+];
+
+function rewardStatsPending(data, error) {
+    if (error || data === null || data === undefined) return true;
+    const counting = Array.isArray(data.counting) ? data.counting : [];
+    return counting.length > 0 || REWARD_STATS_FIELDS.some((field) => data[field] == null);
+}
+
+function RewardCountingCard({ icon, title, window, tone }) {
+    return createElement(
+        LandingCard,
+        { icon, title, window, tone },
+        createElement('p', null, 'Still counting'),
+    );
+}
+
+function RewardsCountingLanding() {
+    return createElement(
+        'section',
+        {
+            'aria-label': 'Validator reward statistics',
+            className: rewardStyles.landing,
+        },
+        createElement(RewardCountingCard, {
+            icon: ChartColumn,
+            title: 'Rewards per day',
+            window: 'all 100 full days, UTC',
+            tone: 'hero',
+        }),
+        createElement(
+            'div',
+            { className: rewardStyles.lowerGrid },
+            createElement(RewardCountingCard, {
+                icon: CalendarCheck,
+                title: 'Days with a reward',
+                window: 'all 100 full days, UTC',
+            }),
+            createElement(RewardCountingCard, {
+                icon: ChartPie,
+                title: 'By reward type',
+                window: 'all time',
+            }),
+        ),
+    );
+}
+
+function RewardsLanding(props) {
+    if (!REWARD_STATS_COINS.has(props.coin)) {
+        return createElement(RewardStatsLanding, props);
+    }
+    if (rewardStatsPending(props.data, props.error)) {
+        return createElement(RewardsCountingLanding);
+    }
+    return createElement(RewardStatsLanding, props);
 }
 
 export function ValidatorSetProof({ coin, client = apiClient }) {

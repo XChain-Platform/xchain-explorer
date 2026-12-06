@@ -11,6 +11,14 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const { loadRewardStatsMock } = vi.hoisted(() => ({
+    loadRewardStatsMock: vi.fn(),
+}));
+
+vi.mock('../../../src/pages/rewards/loadRewardStats.js', () => ({
+    loadRewardStats: loadRewardStatsMock,
+}));
+
 import { ListPage } from '../../../src/templates/ListPage.jsx';
 import { listConfig } from '../../../src/templates/listRegistry.js';
 import fixture from './rewardStats.fixture.json';
@@ -33,6 +41,15 @@ const REWARD_ROWS = [
         amount: 5,
     },
 ];
+
+const COUNTING_STATS = {
+    rewards: null,
+    rewards_24h: null,
+    rewards_7d: null,
+    daily: null,
+    by_type: null,
+    counting: ['rewards', 'rewards_24h', 'rewards_7d', 'daily', 'by_type'],
+};
 
 function pageClient({ stats = fixture, rejectStats = false } = {}) {
     return {
@@ -67,6 +84,12 @@ function follows(first, second) {
 }
 
 beforeEach(() => {
+    loadRewardStatsMock.mockReset();
+    loadRewardStatsMock.mockImplementation(({ client, coin }) => (
+        ['BTC', 'TBTC', 'RBTC'].includes(coin)
+            ? client.read('rewardStats', { COIN: coin })
+            : Promise.resolve(null)
+    ));
     window.localStorage.clear();
     window.history.replaceState({}, '', '/TBTC/rewards');
 });
@@ -114,9 +137,29 @@ describe('rewards list page', () => {
         const client = pageClient({ rejectStats: true });
         renderPage('TBTC', client);
 
+        expect(await screen.findAllByText('Still counting')).toHaveLength(3);
         expect(screen.getByText('Newest first')).toBeTruthy();
         expect(await screen.findByRole('table')).toBeTruthy();
         expect(client.read.mock.calls.filter(([endpoint]) => endpoint === 'rewardStats'))
             .toHaveLength(1);
+    });
+
+    it('shows every null section listed as counting and keeps the rewards list', async () => {
+        const client = pageClient({ stats: COUNTING_STATS });
+        renderPage('TBTC', client);
+
+        const table = await screen.findByRole('table');
+        const headings = [
+            screen.getByRole('heading', { level: 3, name: 'Rewards per day' }),
+            screen.getByRole('heading', { level: 3, name: 'Days with a reward' }),
+            screen.getByRole('heading', { level: 3, name: 'By reward type' }),
+        ];
+
+        expect(screen.getAllByText('Still counting')).toHaveLength(3);
+        expect(screen.queryByText('–')).toBeNull();
+        for (const heading of headings) {
+            expect(heading.closest('section').textContent).toContain('Still counting');
+            expect(follows(heading, table)).toBe(true);
+        }
     });
 });

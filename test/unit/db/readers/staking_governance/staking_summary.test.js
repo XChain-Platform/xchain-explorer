@@ -184,6 +184,10 @@ describe('getStakingSummary response', function(){
         assert.strictEqual(body.unstakes.next_release_block, 165500);
         assert.strictEqual(body.valid.stakers, 13);
     });
+});
+
+describe('getStakingSummary response edge cases', function(){
+    beforeEach(function(){ readiness = { ready: { staking: true }, counting: [] }; });
 
     it('orders invalid statuses and preserves null quality and newest seek results', async function(){
         const counters = counterRows();

@@ -21,6 +21,7 @@ const path = require('path');
 const proxyquire = require('proxyquire');
 const { expect } = require('chai');
 const { siblingCheckout, skipOrFail } = require('../../../../helpers/sibling_checkout.js');
+const Database = require('../../../../../src/db/index.js');
 
 let readiness = { ready: { execution: true }, counting: [] };
 const readers = proxyquire('../../../../../src/db/readers/contracts/execution_stats.js', {
@@ -88,6 +89,12 @@ function expectBoundedExecutionReads(calls){
         expect(recent || walk, call.sql).to.equal(true);
     }
 }
+
+describe('contract execution statistics reader composition', () => {
+    it('reaches Database.prototype', () => {
+        expect(Database.prototype.getExecutionStats).to.be.a('function');
+    });
+});
 
 describe('contract execution statistics reader statement plan', () => {
     beforeEach(() => { readiness = { ready: { execution: true }, counting: [] }; });

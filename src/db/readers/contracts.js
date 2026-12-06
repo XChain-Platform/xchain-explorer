@@ -60,5 +60,6 @@ const { composeReaderParts } = require('../reader_parts.js');
 const contractMethods  = require('./contracts/contracts.js');
 const stateMethods     = require('./contracts/state.js');
 const executionMethods = require('./contracts/executions.js');
+const executionStatsMethods = require('./contracts/execution_stats.js');
 
-module.exports = composeReaderParts(contractMethods, stateMethods, executionMethods);
+module.exports = composeReaderParts(contractMethods, stateMethods, executionMethods, executionStatsMethods);

@@ -192,7 +192,7 @@ async function loadExecutionStats(db, config, readiness){
     return buildBody(config.coin, tip, allTimeSections(allTime), recent, detail, readiness.counting);
 }
 
-const ContractExecutionStatsReaders = class ContractExecutionStatsReaders {
+class executionStats {
     async getExecutionStats(config){
         const coin = config.coin;
         const ttl = parseInt(this.configInfo.env.EXPLORER_EXECUTION_STATS_CACHE_MS, 10) || 60000;
@@ -215,6 +215,6 @@ const ContractExecutionStatsReaders = class ContractExecutionStatsReaders {
                 delete this._executionStatsLoads[coin];
         }
     }
-};
+}
 
-module.exports = ContractExecutionStatsReaders.prototype;
+module.exports = executionStats.prototype;

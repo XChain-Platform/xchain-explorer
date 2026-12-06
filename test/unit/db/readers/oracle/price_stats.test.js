@@ -163,6 +163,12 @@ describe('price stats reader cache and boundaries', function(){
         expect(body.batches).to.deep.equal({ total: 0, newest: null });
         expect(db.calls).to.have.length(3);
     });
+});
+
+describe('price stats reader availability and schema', function(){
+    afterEach(function(){
+        delete process.env.EXPLORER_PRICE_STATS_CACHE_MS;
+    });
 
     it('answers unavailable feed fields after only the batch statement', async function(){
         const db = makeDb({ mirror: false });

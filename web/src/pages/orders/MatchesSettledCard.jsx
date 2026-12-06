@@ -18,10 +18,12 @@ const MUTED_LINE_STYLE = {
     color: 'var(--xc-text-muted)',
 };
 
+const token = (role) => `var(--xc-${role})`;
+
 const MATCH_SEGMENTS = [
     ['instant_settled', 'instant, settled', 'var(--xc-success)'],
-    ['coinpay_settled', 'coinpay, settled', 'var(--xc-info)'],
-    ['coinpay_waiting', 'coinpay, waiting for payment', 'var(--xc-warning)'],
+    ['coinpay_settled', 'coinpay, settled', token('info')],
+    ['coinpay_waiting', 'coinpay, waiting for payment', token('warning')],
     ['coinpay_expired', 'coinpay, expired unpaid', 'var(--xc-danger-fg)'],
     ['other', 'other', 'var(--xc-text-muted)'],
 ];

@@ -69,9 +69,15 @@ describe('MatchesSettledCard', () => {
         const view = render(<MatchesSettledCard data={fixture} />);
         const legend = view.getByRole('list', { name: 'How matches settled legend' });
         const entries = within(legend).getAllByRole('listitem');
+        const segments = [...view.container.querySelectorAll('[data-segment]')];
 
         expect(view.getByText('10')).toBeTruthy();
         expect(view.getByText('matches')).toBeTruthy();
+        expect(segments.map((segment) => segment.style.background)).toEqual([
+            'var(--xc-success)',
+            'var(--xc-info)',
+            'var(--xc-warning)',
+        ]);
         expect(entries).toHaveLength(3);
         expect(entries.map((entry) => entry.textContent)).toEqual([
             'instant, settled4',

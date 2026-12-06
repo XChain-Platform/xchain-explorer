@@ -75,6 +75,7 @@ export const TOKEN_VALUES = Object.freeze([
     themed('--xc-success', '#146F34', '#4ADE80'),
     themed('--xc-success-bg', 'rgba(20, 111, 52, 0.10)', 'rgba(74, 222, 128, 0.14)'),
     themed('--xc-surface', '#FFFFFF', '#151B28'),
+    themed('--xc-surface-raised', '#FFFFFF', '#1B2231'),
     same('--xc-table-cell-padding-block', '8px'),
     same('--xc-table-cell-padding-inline', '8px'),
     themed('--xc-table-row-divider', '1px solid #818B9B', '1px solid #5F6D83', false),

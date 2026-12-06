@@ -18,6 +18,8 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
+import { PricesBody } from '../../pages/prices/PricesLanding.jsx';
+import { loadPriceLanding } from '../../pages/prices/priceLanding.js';
 
 const columns = (...definitions) => Object.freeze(definitions.map(Object.freeze));
 
@@ -28,6 +30,11 @@ export const configs = Object.freeze([
         icon: DollarSign,
         title: 'Prices',
         multiChain: true,
+        landing: {
+            load: loadPriceLanding,
+            Body: PricesBody,
+            listTitle: null,
+        },
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),

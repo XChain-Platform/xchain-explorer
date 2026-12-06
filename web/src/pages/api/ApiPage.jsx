@@ -44,7 +44,9 @@ export function ApiPage({ network, client }) {
 
     return (
         <main className={styles.page}>
-            <ApiHero endpointCount={endpointCount} groupCount={groupCount} />
+            <header>
+                <ApiHero endpointCount={endpointCount} groupCount={groupCount} />
+            </header>
             <ApiStart coin={btcCoin(network)} client={client} />
             <ApiGroups openapi={renderedSpec} onPick={setRequestedTag} />
             <ApiReference spec={renderedSpec} requestedTag={requestedTag} />

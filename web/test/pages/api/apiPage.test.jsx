@@ -56,10 +56,11 @@ describe('ApiPage', () => {
 
         const { container } = render(<ApiPage network="testnet" />);
 
-        expect(screen.getByRole('heading', {
+        const heroHeading = screen.getByRole('heading', {
             level: 1,
             name: 'The API behind the XChain SDK and the XChain wallet.',
-        })).toBeTruthy();
+        });
+        expect(heroHeading.closest('header')).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Use the XChain SDK' })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'What you can read' })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Reference' })).toBeTruthy();

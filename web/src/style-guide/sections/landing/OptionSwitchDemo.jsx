@@ -11,7 +11,7 @@ import { OptionSwitch } from '../../../parts/landing/OptionSwitch.jsx';
 import { LiveExample } from '../../kit.jsx';
 
 export const title = 'OptionSwitch';
-export const order = 50;
+export const order = 110;
 
 const options = [
     { value: 'usd', label: 'USD' },

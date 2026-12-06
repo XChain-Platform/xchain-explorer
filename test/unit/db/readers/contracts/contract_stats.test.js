@@ -13,41 +13,33 @@
  ********************************************************************/
 
 'use strict';
-
 const fs = require('fs');
 const path = require('path');
 const proxyquire = require('proxyquire');
 const sinon = require('sinon');
 const { expect } = require('chai');
-
 const Utility = require('../../../../../src/lib/utility.js');
 const { activationTime } = require('../../../../../src/contract/owner_withdraw.js');
 const { createConfigInfoStub } = require('../../../../fixtures/mock-config.js');
 const { makeConfig } = require('../../../../fixtures/mock-query-args.js');
 const { siblingCheckout, skipOrFail } = require('../../../../helpers/sibling_checkout.js');
-
 const Database = proxyquire('../../../../../src/db/index.js', {
     './connection.js': proxyquire('../../../../../src/db/connection.js', { mariadb: { createPool: () => ({}) } })
 });
-
 let readiness = { ready: { contract: true, execution: true }, counting: [] };
 const statsMethods = proxyquire('../../../../../src/db/readers/contracts/contract_stats.js', {
     '../../stats_read_model.js': { statsReadiness: async () => readiness }
 });
 const ACTIVATION = activationTime('testnet');
-
 function flat(sql){
     return String(sql).replace(/\s+/g, ' ').trim();
 }
-
 function normalized(sql){
     return flat(sql).replace(/IN \((?:\?,?)+\)/g, 'IN (?)');
 }
-
 function config(){
     return makeConfig({ coin: 'TDOGE', type: 'api', data: { method: 'getContractStats', search: null } });
 }
-
 function contractRow(board, id, extras = {}){
     return {
         board, action_index: id, code_hash: 'hash-' + id, cooldown_blocks: null,
@@ -55,7 +47,6 @@ function contractRow(board, id, extras = {}){
         block_index: 68000000 + id, timestamp: 1763000000 + id, status: 'valid', ...extras
     };
 }
-
 function counterRows(size){
     const statuses = size === 'large'
         ? [['valid', 40], ['invalid-a', 8], ['invalid-b', 7], ['unknown', 5]]
@@ -72,7 +63,6 @@ function counterRows(size){
         { scope: 'contract_nooptin_time', bucket: String(ACTIVATION - 1).padStart(12, '0'), value: 1, last_index: 0 }
     ]);
 }
-
 function topRows(size){
     const templateCount = size === 'large' ? 6 : 1;
     const usedCount = size === 'large' ? 40 : 2;
@@ -88,13 +78,11 @@ function topRows(size){
     }));
     return templates.concat(used);
 }
-
 function selectedTopRows(size, board, limit){
     return topRows(size).filter(row => row.board === board)
         .sort((a, b) => Number(b.value) - Number(a.value) || Number(b.last_index) - Number(a.last_index))
         .slice(0, limit);
 }
-
 function detailRows(size){
     const count = size === 'large' ? 5 : 2;
     const rows = [];
@@ -105,7 +93,6 @@ function detailRows(size){
     }
     return rows;
 }
-
 function sourceRows(size){
     const newestCount = size === 'large' ? 8 : 1;
     const newest = Array.from({ length: newestCount }, (unused, index) => contractRow('newest', 6441 + index, {

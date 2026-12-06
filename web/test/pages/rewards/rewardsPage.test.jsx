@@ -20,6 +20,7 @@ vi.mock('../../../src/pages/rewards/loadRewardStats.js', () => ({
 }));
 
 import { ListPage } from '../../../src/templates/ListPage.jsx';
+import { TOKEN_VALUES } from '../../../src/style-guide/sections/TokensSection.jsx';
 import { listConfig } from '../../../src/templates/listRegistry.js';
 import fixture from './rewardStats.fixture.json';
 
@@ -100,6 +101,17 @@ afterEach(() => {
 });
 
 describe('rewards list page', () => {
+    it('keeps the primary accent identical in the standard light and dark themes', () => {
+        const accentPrimary = TOKEN_VALUES.find(({ name }) => name === '--xc-accent-primary');
+
+        expect(accentPrimary).toEqual({
+            name: '--xc-accent-primary',
+            light: '#1A7BAC',
+            dark: '#1A7BAC',
+            paint: false,
+        });
+    });
+
     it('renders the TBTC statistics in order before the rewards table', async () => {
         const client = pageClient();
         renderPage('TBTC', client);

@@ -268,8 +268,9 @@ export function ListPage({
     };
     const landingProps = { ...landingState, ...landingContext };
     const listSub = typeof landing?.listSub === 'function'
-        ? landing.listSub(landingContext)
+        ? landing.listSub({ ...landingContext, ...landingState })
         : landing?.listSub;
+    const hasListTitle = typeof landing?.listTitle === 'string' && landing.listTitle !== '';
     const selectBottomPage = (nextPage) => {
         panelTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
         setPage(nextPage);
@@ -285,11 +286,11 @@ export function ListPage({
                     mark={Icon ? <Icon className={styles.icon} aria-hidden="true" /> : null}
                     title={pageConfig.title}
                     sub={multiChain ? multiChainLine(coins, network) : chainLine(coin, network)}
-                    actions={landing ? [<Actions key="landing-actions" {...landingProps} />] : []}
+                    actions={Actions ? [<Actions key="landing-actions" {...landingProps} />] : []}
                 />
             </div>
-            {landing ? <Body {...landingProps} /> : null}
-            {landing ? (
+            {Body ? <Body {...landingProps} /> : null}
+            {hasListTitle ? (
                 <div className={styles.listHeading}>
                     <h2 id="list-section-title" className={styles.listTitle}>
                         {landing.listTitle}
@@ -301,7 +302,7 @@ export function ListPage({
             ) : null}
             <PageState loading={loading && result === null} error={error}>
                 <Panel
-                    labelledBy={landing ? 'list-section-title' : 'list-page-title'}
+                    labelledBy={hasListTitle ? 'list-section-title' : 'list-page-title'}
                     className={listStyles.listPanel}
                 >
                     <span ref={panelTop} className={listStyles.panelTop} aria-hidden="true" />

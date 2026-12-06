@@ -119,6 +119,8 @@ describe('ListPage landing slot', () => {
             coin: null,
             network: 'testnet',
             coins: ['TBTC', 'TDOGE', 'TLTC'],
+            data: { label: 'Network landing' },
+            error: null,
         });
         expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby'))
             .toBe('list-section-title');
@@ -171,5 +173,130 @@ describe('ListPage landing slot', () => {
         expect(screen.getByRole('table')).toBeTruthy();
         expect(screen.getByRole('cell', { name: 'Row' })).toBeTruthy();
         expect(screen.getByText('Latest records')).toBeTruthy();
+    });
+
+    it('renders no header control when landing actions are absent', async () => {
+        const pageConfig = {
+            ...baseConfig,
+            landing: {
+                load: vi.fn().mockResolvedValue({ label: 'Ready' }),
+                Body: LandingBody,
+                listTitle: 'Available records',
+            },
+        };
+
+        render(
+            <ListPage
+                coin="TBTC"
+                path="records"
+                client={fixtureClient()}
+                pageConfig={pageConfig}
+            />,
+        );
+
+        await screen.findByRole('table');
+        const header = screen.getByText('Records').closest('header');
+        expect(within(header).queryByRole('button')).toBeNull();
+    });
+
+    it('renders the heading and list when the landing body is absent', async () => {
+        const pageConfig = {
+            ...baseConfig,
+            landing: {
+                load: vi.fn().mockResolvedValue({ label: 'Ready' }),
+                Actions: LandingActions,
+                listTitle: 'Available records',
+            },
+        };
+
+        render(
+            <ListPage
+                coin="TBTC"
+                path="records"
+                client={fixtureClient()}
+                pageConfig={pageConfig}
+            />,
+        );
+
+        expect(await screen.findByRole('heading', {
+            level: 2,
+            name: 'Available records',
+        })).toBeTruthy();
+        expect(screen.queryByTestId('landing-body')).toBeNull();
+        expect(screen.getByRole('table')).toBeTruthy();
+    });
+
+    it('labels the list by the page title when the landing title is null', async () => {
+        const pageConfig = {
+            ...baseConfig,
+            landing: {
+                load: vi.fn().mockResolvedValue({ label: 'Ready' }),
+                Actions: LandingActions,
+                Body: LandingBody,
+                listTitle: null,
+                listSub: 'Latest records',
+            },
+        };
+
+        render(
+            <ListPage
+                coin="TBTC"
+                path="records"
+                client={fixtureClient()}
+                pageConfig={pageConfig}
+            />,
+        );
+
+        await screen.findByRole('table');
+        expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+        expect(screen.queryByText('Latest records')).toBeNull();
+        expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby'))
+            .toBe('list-page-title');
+    });
+
+    it('passes loading and loaded state to a functional list subtitle', async () => {
+        let resolveLanding;
+        const load = vi.fn(() => new Promise((resolve) => {
+            resolveLanding = resolve;
+        }));
+        const listSub = vi.fn(({ data }) => data?.label ?? 'Landing loading');
+        const pageConfig = {
+            ...baseConfig,
+            landing: {
+                load,
+                listTitle: 'Available records',
+                listSub,
+            },
+        };
+
+        render(
+            <ListPage
+                coin="TBTC"
+                network="testnet"
+                path="records"
+                client={fixtureClient()}
+                pageConfig={pageConfig}
+            />,
+        );
+
+        expect(screen.getByText('Landing loading')).toBeTruthy();
+        expect(listSub).toHaveBeenNthCalledWith(1, {
+            coin: 'TBTC',
+            network: 'testnet',
+            coins: ['TBTC'],
+            data: null,
+            error: null,
+        });
+
+        resolveLanding({ label: 'Landing loaded' });
+
+        expect(await screen.findByText('Landing loaded')).toBeTruthy();
+        expect(listSub).toHaveBeenLastCalledWith({
+            coin: 'TBTC',
+            network: 'testnet',
+            coins: ['TBTC'],
+            data: { label: 'Landing loaded' },
+            error: null,
+        });
     });
 });

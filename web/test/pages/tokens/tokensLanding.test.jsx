@@ -14,7 +14,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { App } from '../../../src/App.jsx';
-import { createApiClient } from '../../../src/api/client.js';
+import { createApiClient, createClient } from '../../../src/api/client.js';
 import { loadTokenStats } from '../../../src/pages/tokens/loadTokenStats.js';
 import {
     TokensBody,
@@ -226,12 +226,31 @@ describe('tokens landing page', () => {
         const counter = createFetchCounter(() => {
             throw new Error('No request expected');
         });
-        const client = createApiClient({ fetch: counter.fetch, sleep: async () => {} });
+        const client = createClient({
+            templates: {},
+            isCoin: () => true,
+            fetch: counter.fetch,
+            sleep: async () => {},
+            now: () => Date.now(),
+        });
         const data = await tokensLanding.load({ client, network: 'testnet', coins: COINS });
 
         expect(counter.count()).toBe(0);
         render(<TokensBody data={data} error={null} />);
         expect(screen.getAllByText('Still counting')).toHaveLength(5);
+    });
+
+    it('fetches token stats when the endpoint key is published', async () => {
+        const counter = createFetchCounter((url) => {
+            const match = url.match(STATS_PATH);
+            if (!match) throw new Error(`Unexpected URL: ${url}`);
+            return { body: statsBody(match[1], 3) };
+        });
+        const client = createApiClient({ fetch: counter.fetch, sleep: async () => {} });
+
+        await tokensLanding.load({ client, network: 'testnet', coins: COINS });
+
+        expect(counter.urls()).toEqual(COINS.map((coin) => `/${coin}/api/stats/tokens`));
     });
 
     it('shows counting states instead of partial figures when one chain fails', async () => {

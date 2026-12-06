@@ -150,7 +150,7 @@ describe('list totals cache: lifetime', function(){
         await countTotal(db, cfg(), COUNT, []);
         await countTotal(db, cfg(), COUNT, []);
         expect(state.counts).to.have.length(2);
-        expect(db._listTotalsCache).to.equal(undefined);
+        expect(db._listTotalsCache.size).to.equal(0);
     });
 
     it('shares one count between simultaneous cold requests', async function(){

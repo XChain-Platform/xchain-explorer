@@ -62,28 +62,28 @@ const PAGE_PLANS = Object.freeze([
         page: 'home',
         path: '/testnet',
         heading: 'XChain Testnet Explorer',
-        expected: 13,
+        expected: 4,
         sizes: [10, 50],
     },
     {
         page: 'token VELVETDUCK',
         path: '/TDOGE/token/VELVETDUCK',
         heading: "OoakosiMo's Imaginary Secretary: Velvet Duck",
-        expected: 9,
+        expected: 5,
         sizes: [10, 50],
     },
     {
         page: 'token XCHAIN',
         path: '/TBTC/token/XCHAIN',
         heading: 'XCHAIN',
-        expected: 8,
+        expected: 4,
         sizes: [10, 50],
     },
     {
         page: 'address',
         path: `/TBTC/address/${ADDRESS}`,
         heading: ADDRESS,
-        expected: 10,
+        expected: 5,
         sizes: [10, 50],
     },
     {
@@ -129,12 +129,42 @@ function scaleFixtureBody(url, body, listRows, actionRows) {
 }
 
 function fixtureAnswer(url, listRows, actionRows) {
-    const fixture = FIXTURES.get(url);
+    const fixture = FIXTURES.get(url)
+        || FIXTURES.get(url.replace(/\?include=primary_action$/, ''));
     if (fixture) {
         return {
             status: fixture.status,
             body: scaleFixtureBody(url, fixture.body, listRows, actionRows),
         };
+    }
+
+    const tokenCounts = url.match(/^\/([^/]+)\/api\/counts\/token\/(.+)$/);
+    if (tokenCounts) {
+        const [, coin, tick] = tokenCounts;
+        const total = (path) => Number(FIXTURES.get(`/${coin}/api/${path}?limit=1`)?.body?.total) || 0;
+        return { body: [{
+            history: total(`history/${tick}/token`),
+            holders: total(`holders/${tick}`),
+            issues: total(`issues/${tick}/token`),
+            mints: total(`mints/${tick}/token`),
+            sends: total(`sends/${tick}/token`),
+        }] };
+    }
+
+    const addressCounts = url.match(/^\/([^/]+)\/api\/counts\/address\/(.+)$/);
+    if (addressCounts) {
+        const [, coin, address] = addressCounts;
+        const total = (name) => Number(
+            FIXTURES.get(`/${coin}/api/${name}/${address}/address?limit=1`)?.body?.total,
+        ) || 0;
+        return { body: [{
+            credits: total('credits'),
+            debits: total('debits'),
+            escrows: total('escrows'),
+            executions: total('executions'),
+            fees: total('fees'),
+            sends: total('sends'),
+        }] };
     }
 
     if (url.endsWith('?limit=1') || url.includes('/api/bridge-transfers/')) {

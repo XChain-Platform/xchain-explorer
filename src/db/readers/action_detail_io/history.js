@@ -156,7 +156,10 @@ class ActionHistoryReaders {
         if(total)
             history = await historyPageRows(this, config, sql, cursor, source, where, args);
         // Get summary data for actions
-        let data = await this.getActionSummaryData(config, history);
+        let data = await this.getActionSummaryData(config, history, {
+            bulkReads: true,
+            concurrency: config.actionSummaryConcurrency
+        });
         return [data, total];
     }
 
@@ -275,8 +278,8 @@ class ActionHistoryReaders {
     // query. The effect prefetch is narrowed by each index's handler `effects` flags,
     // the SAME flags attachLedgerEffects gates on, so the prefetched set and the consumed
     // set are equal by construction and a page of non-ledger actions queries none of them.
-    // Per-handler detail queries are deliberately untouched: they differ per action type
-    // and batching them is the high-risk half of this change.
+    // Per-handler detail reads consume this preload after getActionDataBatch groups the
+    // page by action type and coalesces matching query shapes into bulk statements.
     async buildActionPreload(config, action_indexes){
         let idxs = (action_indexes || []).map((i) => Number(i));
         if(!idxs.length) return null;
@@ -306,18 +309,23 @@ class ActionHistoryReaders {
                 if(flags[key] !== false) effectIndexes[key].push(idx);
             if(!this.util.isNull(row.tx_hash)) hashes.push(String(row.tx_hash));
         }
-        preload.effects = await actionDetail.prefetchLedgerEffects(this, config, effectIndexes);
-        let fees = await this.getActionFeeDataBatch(config, typed);
+        const [effects, fees, txs, emitted] = await Promise.all([
+            actionDetail.prefetchLedgerEffects(this, config, effectIndexes),
+            this.getActionFeeDataBatch(config, typed),
+            this.getTransactionDataBatch(config, hashes),
+            this.getEmissionProvenanceBatch(config, typed)
+        ]);
+        preload.effects = effects;
         // Absence in the fee query means "no fee row", which is the null the single-index
         // path returns; record it explicitly so has() is authoritative for typed indexes.
         for(let idx of typed)
             preload.fees.set(idx, fees.has(idx) ? fees.get(idx) : null);
-        preload.txs = await this.getTransactionDataBatch(config, hashes);
+        preload.txs = txs;
         // Emission provenance is a shared leg like the fee and tx legs: identical in shape
         // for every action, so it runs ONCE over the page instead of once per action.
         // Asking per-action put the page's per-index query count back above the ceiling
         // action-preload-parity guards.
-        preload.emitted = await this.getEmissionProvenanceBatch(config, typed);
+        preload.emitted = emitted;
         return preload;
     }
 }

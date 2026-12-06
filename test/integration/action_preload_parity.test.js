@@ -39,63 +39,54 @@
 'use strict';
 
 const { expect } = require('chai');
-const db         = require('./helpers/db-setup');
+const db = require('./helpers/db-setup');
 const { createApp } = require('./helpers/app-setup');
+const { skipOrFail } = require('../helpers/sibling_checkout');
+const fixture = require('./action_preload_parity.test/support/fixture.js');
+const {
+    ACTION_TYPES,
+    ACTION_INDEXES,
+    STATEMENT_INDEXES,
+    handlerIndexes,
+    batchChildren,
+    EXTRA_CREDITS,
+    EXTRA_DEBITS,
+    EXTRA_ESCROWS,
+    EXTRA_FEES,
+    cfg,
+    configureFixture,
+    indexerSqlDirectory,
+    recreateOwnedHandlerTables,
+    seedEveryHandlerType,
+    seedStatementCountActions,
+    seedOrderedHandlerChildren
+} = fixture;
 
 let explorer, configInfo, database, util;
 let baseline = new Map();
-let batched  = new Map();
+let batched = new Map();
+let bulkRead = new Map();
+let handlerBaseline = new Map();
+let handlerBulkRead = new Map();
+let fixtureStarted = false;
 
-// Every action_index the baseline fixture seeds.
-const ACTION_INDEXES = Array.from({ length: 30 }, (_, i) => i + 1);
-
-function cfg() {
-    return { coin: 'RBTC', data: {} };
-}
-
-// The single-index and batched effect queries share an ORDER BY, so a fixture
-// with one row per action proves nothing about grouping. These rows give the
-// comparison teeth: several ticks under one action, two amounts under one tick,
-// and two addresses at an identical tick+amount (the ORDER BY's last tie-break).
-const EXTRA_CREDITS = `
-    INSERT INTO credits (action_index, address_id, tick_id, amount) VALUES
-    (3, 1, 2, '10.00000000'),
-    (3, 3, 2, '90.00000000'),
-    (3, 4, 3, '5.00000000'),
-    (3, 5, 1, '1000.00000000'),
-    (5, 1, 1, '2000.00000000'),
-    (5, 2, 2, '7.50000000'),
-    (5, 4, 2, '7.50000000')`;
-
-const EXTRA_DEBITS = `
-    INSERT INTO debits (action_index, address_id, tick_id, amount) VALUES
-    (3, 2, 3, '33.00000000'),
-    (3, 5, 3, '33.00000000'),
-    (7, 1, 1, '12.00000000')`;
-
-const EXTRA_ESCROWS = `
-    INSERT INTO escrows (action_index, address_id, tick_id, amount) VALUES
-    (7, 2, 2, '1.00000000'),
-    (7, 3, 2, '2.00000000')`;
-
-// No fee rows exist in the baseline fixture, so without these the fee leg would
-// be compared only in its "absent" shape.
-const EXTRA_FEES = `
-    INSERT INTO fees (action_index, tick_id, amount, method, destination_id,
-                      gas_cost, gas_price, xchain_amount, payment_mode,
-                      native_coin_amount, native_coin, oracle_round,
-                      fee_preference, status_id, fee_version) VALUES
-    (3,  1, '0.00100000', 2, 2, 21000, '0.00000010', '0.00021000', 2, NULL, NULL, NULL, 2, 1, 2),
-    (7,  1, '0.00050000', 1, 3, 10500, '0.00000020', '0.00021000', 1, '0.00000500', 'BTC', 7, 1, 1, 2),
-    (11, 2, '0.00200000', 2, 1, 42000, '0.00000010', '0.00042000', 2, NULL, NULL, NULL, 3, 1, 1)`;
+configureFixture(db, __dirname);
 
 before(async function () {
     this.timeout(30000);
+    const indexerSql = indexerSqlDirectory();
+    if(!indexerSql.usable)
+        return skipOrFail(this, indexerSql, 'action preload real-handler parity');
     await db.setupDatabase();
+    fixtureStarted = true;
+    await recreateOwnedHandlerTables(indexerSql.path);
     await db.query(EXTRA_CREDITS);
     await db.query(EXTRA_DEBITS);
     await db.query(EXTRA_ESCROWS);
     await db.query(EXTRA_FEES);
+    await seedEveryHandlerType();
+    await seedStatementCountActions();
+    await seedOrderedHandlerChildren();
     ({ explorer, configInfo } = await createApp());
     database = explorer.db;
     util     = database.util;
@@ -103,10 +94,10 @@ before(async function () {
 
 after(async function () {
     this.timeout(10000);
-    await db.teardownDatabase();
+    if(fixtureStarted) await db.teardownDatabase();
 });
 
-function registerPayloadParityTests() {
+function registerPayloadIdentityTests() {
     it('resolves every seeded action through the batch path', function () {
         expect(batched.size).to.equal(ACTION_INDEXES.length);
         for (const idx of ACTION_INDEXES)
@@ -121,6 +112,15 @@ function registerPayloadParityTests() {
         }
     });
 
+    it('keeps the bulk-read payload byte-identical for every seeded action', function () {
+        for(const idx of ACTION_INDEXES)
+            expect(util.jsonStringify(bulkRead.get(idx)), 'bulk payload drift at action_index ' + idx)
+                .to.equal(util.jsonStringify(baseline.get(idx)));
+    });
+
+}
+
+function registerPayloadDetailTests() {
     it('preserves per-index ledger-effect row ORDER, not just row membership', function () {
         // Membership-only equality would pass a grouping bug that reordered rows,
         // so assert the ordered projection of each effect array explicitly.
@@ -228,8 +228,88 @@ describe('getActionData page preload: golden parity', function () {
         database._actionDataCache.clear();
         batched = await database.getActionDataBatch(cfg(), ACTION_INDEXES.slice());
         database._actionDataCache.clear();
+        bulkRead = await database.getActionDataBatch(cfg(), ACTION_INDEXES.slice(), { bulkReads: true });
+        database._actionDataCache.clear();
     });
 
-    registerPayloadParityTests();
+    registerPayloadIdentityTests();
+    registerPayloadDetailTests();
     registerQueryCountTest();
+});
+
+function registerHandlerParityTests(){
+    it('executes every registered handler and preserves its payload bytes', function () {
+        expect(handlerIndexes.size).to.equal(ACTION_TYPES.length);
+        for(const type of ACTION_TYPES){
+            for(const idx of handlerIndexes.get(type))
+                expect(util.jsonStringify(handlerBulkRead.get(idx)), type + ' at action_index ' + idx)
+                    .to.equal(util.jsonStringify(handlerBaseline.get(idx)));
+        }
+    });
+
+    it('preserves ordered EXECUTE emissions and BATCH children', function () {
+        for(const idx of handlerIndexes.get('EXECUTE') || []){
+            expect(handlerBaseline.get(idx).emissions.map((row) => Number(row.position))).to.deep.equal([0, 1, 2]);
+            expect(handlerBulkRead.get(idx).emissions.map((row) => Number(row.position))).to.deep.equal([0, 1, 2]);
+        }
+        for(const idx of handlerIndexes.get('BATCH') || []){
+            const expected = handlerBaseline.get(idx).actions.map((row) => Number(row.action_index));
+            const actual = handlerBulkRead.get(idx).actions.map((row) => Number(row.action_index));
+            expect(expected).to.deep.equal(batchChildren.get(idx));
+            expect(actual).to.deep.equal(expected);
+        }
+    });
+
+    it('preserves ordered LIST metadata and owner transfers', function () {
+        for(const idx of handlerIndexes.get('LIST') || []){
+            const expected = handlerBaseline.get(idx);
+            const actual = handlerBulkRead.get(idx);
+            expect(expected.name).to.equal('late');
+            expect(expected.state.owner).to.equal('bcrt1qqvpsxqcrqvpsxqcrqvpsxqcrqvpsxqcruj60yu');
+            expect(actual.name).to.equal(expected.name);
+            expect(actual.description).to.equal(expected.description);
+            expect(actual.state.owner).to.equal(expected.state.owner);
+        }
+    });
+
+    it('keeps real mixed-handler statements flat at 5 and 50 actions', async function () {
+        const realQuery = database.doQuery.bind(database);
+        const counts = [];
+        let count = 0;
+        database.doQuery = async function (...args) {
+            count++;
+            return realQuery(...args);
+        };
+        try {
+            for(const size of [5, 50]){
+                database._actionDataCache.clear();
+                database.schemaTableMemo = {};
+                database.schemaColumnMemo = {};
+                count = 0;
+                await database.getActionDataBatch(cfg(), STATEMENT_INDEXES.slice(0, size), { bulkReads: true });
+                counts.push(count);
+            }
+        } finally {
+            database.doQuery = realQuery;
+            database._actionDataCache.clear();
+        }
+        expect(counts).to.deep.equal([25, 25]);
+    });
+}
+
+describe('getActionData bulk reads: real handler SQL parity', function () {
+    this.timeout(120000);
+
+    before(async function () {
+        const indexes = ACTION_TYPES.flatMap((type) => handlerIndexes.get(type));
+        for(const idx of indexes){
+            database._actionDataCache.clear();
+            handlerBaseline.set(idx, await database.getActionData(cfg(), idx));
+        }
+        database._actionDataCache.clear();
+        handlerBulkRead = await database.getActionDataBatch(cfg(), indexes, { bulkReads: true });
+        database._actionDataCache.clear();
+    });
+
+    registerHandlerParityTests();
 });

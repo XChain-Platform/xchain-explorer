@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   applyColorPreference,
   loadTheme,
+  startThemeRequests,
   THEME_STORAGE_KEY,
 } from '../../src/theme/loadTheme.js';
 import { copyThemeFiles } from '../../vite.config.mjs';
@@ -31,6 +32,11 @@ const index = [
   { id: 'xchain', name: 'XChain' },
 ];
 const temporaryDirectories = [];
+const FETCH_OPTIONS = {
+  cache: 'no-cache',
+  credentials: 'same-origin',
+  mode: 'cors',
+};
 
 afterEach(() => {
   for (const directory of temporaryDirectories.splice(0)) {
@@ -159,7 +165,7 @@ describe('loadTheme', () => {
 
     await loadTheme({ theme: { default: 'xchain' } }, setup);
 
-    expect(fetch).toHaveBeenCalledWith('/themes/xchain.json', { cache: 'no-cache' });
+    expect(fetch).toHaveBeenCalledWith('/themes/xchain.json', FETCH_OPTIONS);
     expect(fetch.mock.calls.some(([requestPath]) => requestPath.includes('missing'))).toBe(false);
     expect(setup.storage.setItem).not.toHaveBeenCalled();
   });
@@ -170,7 +176,7 @@ describe('loadTheme', () => {
 
     await loadTheme({ theme: { file: '/custom/theme.json', default: 'xchain' } }, setup);
 
-    expect(fetch).toHaveBeenCalledWith('/custom/theme.json', { cache: 'no-cache' });
+    expect(fetch).toHaveBeenCalledWith('/custom/theme.json', FETCH_OPTIONS);
     expect(setup.root.properties.get('--xc-bg')).toBe('#F4F1FF');
   });
 
@@ -195,6 +201,19 @@ describe('loadTheme', () => {
 
     expect(setup.root.properties.get('--xc-bg')).toBe('#F4F1FF');
     expect(setup.storage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('fetches a configured fallback when the speculative default does not match', async () => {
+    const fetch = fetchThemes();
+    const setup = options({ fetch });
+    const requests = startThemeRequests(setup);
+
+    await loadTheme({ theme: { default: 'midnight' } }, { ...setup, requests });
+
+    expect(fetch).toHaveBeenCalledWith('/themes/xchain.json', FETCH_OPTIONS);
+    expect(fetch).toHaveBeenCalledWith('/themes/midnight.json', FETCH_OPTIONS);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(setup.root.properties.get('--xc-bg')).toBe('#F4F1FF');
   });
 
   it('applies Light immediately and stops following a dark media query', async () => {

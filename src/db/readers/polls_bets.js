@@ -41,6 +41,9 @@
 'use strict';
 
 const { composeReaderParts } = require('../reader_parts.js');
+const pollReaders = require('./polls_bets/polls.js');
+const betReaders = require('./polls_bets/bets.js');
+const oracleReaders = require('./polls_bets/oracle.js');
+const governanceStatsReaders = require('./polls_bets/governance_stats.js');
 
-module.exports = composeReaderParts(require('./polls_bets/polls.js'), require('./polls_bets/bets.js'),
-    require('./polls_bets/oracle.js'), require('./polls_bets/governance_stats.js'));
+module.exports = composeReaderParts(pollReaders, betReaders, oracleReaders, governanceStatsReaders);

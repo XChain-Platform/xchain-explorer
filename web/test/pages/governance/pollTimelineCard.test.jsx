@@ -9,8 +9,10 @@
 // contact legal@dankest.llc.
 
 import { cleanup, render, screen, within } from '@testing-library/react';
+import { Flag, FlagOff, UserRound } from 'lucide-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PollTimelineCard } from '../../../src/pages/governance/PollTimelineCard.jsx';
+import { EXPLORER_ICONS } from '../../../src/style-guide/sections/IconsSection.jsx';
 import fixture from './governanceStats.fixture.json';
 
 const latest = fixture.latest;
@@ -34,6 +36,18 @@ function rowBody(row) {
 }
 
 describe('PollTimelineCard', () => {
+    it('catalogs every timeline-specific icon', () => {
+        expect(EXPLORER_ICONS.filter(([name]) => [
+            'Flag',
+            'FlagOff',
+            'UserRound',
+        ].includes(name))).toEqual([
+            ['Flag', Flag],
+            ['FlagOff', FlagOff],
+            ['UserRound', UserRound],
+        ]);
+    });
+
     it('renders the latest poll events in story order', () => {
         render(<PollTimelineCard latest={latest} coin="TDOGE" />);
 

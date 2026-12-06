@@ -26,6 +26,14 @@ const chartStyles = readFileSync(resolve(
     process.cwd(),
     'web/src/parts/landing/areaChart.module.css',
 ), 'utf8');
+const demoSource = readFileSync(resolve(
+    process.cwd(),
+    'web/src/style-guide/sections/landing/AreaChartDemo.jsx',
+), 'utf8');
+const landingCardHeader = readFileSync(resolve(
+    process.cwd(),
+    'web/src/style-guide/sections/landing/LandingCardDemo.jsx',
+), 'utf8').split('\n').slice(0, 9).join('\n');
 
 const rising = [
     { t: '2026-01-01', value: 10 },
@@ -36,6 +44,10 @@ const rising = [
 afterEach(cleanup);
 
 describe('AreaChart', () => {
+    it('uses the complete landing demo license header', () => {
+        expect(demoSource.startsWith(landingCardHeader)).toBe(true);
+    });
+
     it('has a style guide demo with one representative chart', () => {
         const view = render(<AreaChartDemo />);
 

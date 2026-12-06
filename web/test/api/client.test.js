@@ -209,6 +209,7 @@ describe('API client', () => {
             swapMatches: '/{COIN}/api/swap_matches',
             sweeps: '/{COIN}/api/sweeps',
             tokens: '/{COIN}/api/tokens',
+            tokenStats: '/{COIN}/api/stats/tokens',
             block: '/{COIN}/api/block/{QUERY}',
             dispenser: '/{COIN}/api/action/{QUERY}',
             market: '/{COIN}/api/market/{TICK1}/{TICK2}',

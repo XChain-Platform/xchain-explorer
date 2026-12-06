@@ -185,7 +185,7 @@ function assertNoUnboundedSourceReads(db){
     }
 }
 
-describe('Database#getOrderStats', function(){
+function useClock(){
     beforeEach(function(){
         readiness = { ready: { order: true }, counting: [] };
         process.env.EXPLORER_ORDER_STATS_CACHE_MS = '60000';
@@ -196,7 +196,10 @@ describe('Database#getOrderStats', function(){
         delete process.env.EXPLORER_ORDER_STATS_CACHE_MS;
         sinon.restore();
     });
+}
 
+describe('Database#getOrderStats', function(){
+    useClock();
     it('keeps the same two statements from three to 300 orders', async function(){
         const small = fixture(this, seedSmall);
         const large = fixture(this, seedLarge);
@@ -214,7 +217,10 @@ describe('Database#getOrderStats', function(){
             assertNoUnboundedSourceReads(large.db);
         } finally { close(small, large); }
     });
+});
 
+describe('Database#getOrderStats', function(){
+    useClock();
     it('folds invalid reasons, matches and bounded time buckets', async function(){
         const value = fixture(this, seedLarge);
         try {
@@ -269,7 +275,10 @@ describe('Database#getOrderStats', function(){
             expect(body.matches.total).to.equal(0);
         } finally { close(value); }
     });
+});
 
+describe('Database#getOrderStats', function(){
+    useClock();
     it('serves warm calls, invalidates on reorg and shares cold loads', async function(){
         const value = fixture(this, seedSmall);
         try {

@@ -132,7 +132,7 @@ async function readAllTime(db, config){
         ],
     });
     const methods = await readTopCounts(db, config,
-        { scope: 'exec_method', limit: 20, ties: 'last_index' });
+        { scope: 'exec_method', limit: 21, ties: 'last_index' });
     return { stats, methods };
 }
 

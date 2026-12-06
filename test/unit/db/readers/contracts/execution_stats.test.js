@@ -55,10 +55,11 @@ function baseScenario(total = 4){
     };
 }
 
-function resultFor(sql, scenario){
+function resultFor(sql, args, scenario){
     if(/FROM blocks b\s+ORDER BY b\.block_index DESC/.test(sql)) return scenario.tip;
     if(/^SELECT scope, bucket, value, last_index FROM stats_counts/.test(sql)) return scenario.counters;
-    if(/^SELECT bucket, value, last_index FROM stats_counts/.test(sql)) return scenario.methods;
+    if(/^SELECT bucket, value, last_index FROM stats_counts/.test(sql))
+        return scenario.methods.slice(0, Number(args[args.length - 1]));
     if(/SELECT\s+SUM\(m\.block_index >= \?\)/.test(sql)) return scenario.recent;
     if(/'largest' AS row_kind/.test(sql)) return scenario.detail;
     throw new Error('Unexpected SQL: ' + sql);
@@ -70,7 +71,7 @@ function harness(scenario = baseScenario()){
         configInfo: { env: {} }, _reorgGen: {},
         async doQuery(config, sql, args = []){
             calls.push({ sql: sql.replace(/\s+/g, ' ').trim(), raw: sql, args });
-            return resultFor(calls[calls.length - 1].sql, scenario);
+            return resultFor(calls[calls.length - 1].sql, args, scenario);
         },
     };
     return { db, calls, config: { coin: 'TDOGE' } };
@@ -153,16 +154,18 @@ describe('contract execution statistics response folding', () => {
     it('uses a Map for user method names, reorders ties, and caps at twenty', async () => {
         const scenario = baseScenario(30);
         scenario.methods = [
-            { bucket: 'toString', value: '3', last_index: '10' },
-            { bucket: '__proto__', value: '3', last_index: '12' },
-            { bucket: 'toString', value: '2', last_index: '20' },
-            ...Array.from({ length: 20 }, (_, i) => ({ bucket: 'm' + i, value: '1', last_index: String(i) })),
             { bucket: 'constructor', value: '99', last_index: '999' },
+            { bucket: 'toString', value: '5', last_index: '20' },
+            { bucket: '__proto__', value: '3', last_index: '12' },
+            ...Array.from({ length: 18 }, (_, i) => ({ bucket: 'm' + i, value: '1', last_index: String(17 - i) })),
         ];
         const body = await read(harness(scenario));
         expect(body.methods).to.have.length(20);
         expect(body.methods[0]).to.deep.equal({ method: 'toString', count: 5, last_index: 20 });
         expect(body.methods[1]).to.deep.equal({ method: '__proto__', count: 3, last_index: 12 });
+        expect(body.methods.map(row => row.method)).to.deep.equal([
+            'toString', '__proto__', ...Array.from({ length: 18 }, (_, i) => 'm' + i),
+        ]);
         expect(body.methods.some(row => row.method === 'constructor')).to.equal(false);
     });
 

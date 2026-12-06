@@ -366,9 +366,13 @@ function detailAttestVote_renderVoteChoice(data, kind){
         $('#info-vote .vote-memo').text(isNull(data.memo) ? '-' : data.memo);
     }
     if(kind=='delegation'){
-        $('#info-vote .vote-deleg-token').html(isNull(data.delegation_tick) ? '-' : formatLink(tokenUrl(XC.coin, data.delegation_tick), data.delegation_tick, data.delegation_tick));
-        $('#info-vote .vote-delegator').html(isNull(data.delegator) ? '-' : formatLink('/' + XC.coin + '/address/' + data.delegator, data.delegator));
+        let recorded = !isNull(data.delegator);
+        $('#info-vote .vote-deleg-token').html(recorded
+            ? (isNull(data.delegation_tick) ? '-' : formatLink(tokenUrl(XC.coin, data.delegation_tick), data.delegation_tick, data.delegation_tick))
+            : 'No delegation recorded (action refused or not applied)');
+        $('#info-vote .vote-delegator').html(recorded ? formatLink('/' + XC.coin + '/address/' + data.delegator, data.delegator) : '-');
         // delegate_to NULL is a CLEAR (revoke) of any standing delegation.
-        $('#info-vote .vote-delegate-to').html(isNull(data.delegate_to) ? '<span class="badge text-bg-secondary">cleared</span>' : formatLink('/' + XC.coin + '/address/' + data.delegate_to, data.delegate_to));
+        $('#info-vote .vote-delegate-to').html(!recorded ? '-' :
+            (isNull(data.delegate_to) ? '<span class="badge text-bg-secondary">cleared</span>' : formatLink('/' + XC.coin + '/address/' + data.delegate_to, data.delegate_to)));
     }
 }

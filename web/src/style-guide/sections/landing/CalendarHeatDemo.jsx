@@ -8,28 +8,22 @@
 // contact legal@dankest.llc.
 
 import { CalendarHeat } from '../../../parts/landing/CalendarHeat.jsx';
-import { OptionSwitch } from '../../../parts/landing/OptionSwitch.jsx';
-import { StatTiles } from '../../../parts/landing/StatTiles.jsx';
 import { LiveExample } from '../../kit.jsx';
 
 export const title = 'CalendarHeat';
-export const order = 120;
+export const order = 100;
 
-function dayRange(firstDay, count) {
-    const first = new Date(`${firstDay}T00:00:00Z`);
-    return Array.from({ length: count }, (_, index) => {
-        const date = new Date(first);
-        date.setUTCDate(first.getUTCDate() + index);
-        return { day: date.toISOString().slice(0, 10), value: index % 9 };
-    });
-}
-
-const rewardDays = dayRange('2026-08-27', 100);
+const firstDay = new Date('2026-08-27T00:00:00Z');
+const days = Array.from({ length: 100 }, (_, index) => {
+    const date = new Date(firstDay);
+    date.setUTCDate(firstDay.getUTCDate() + index);
+    return { day: date.toISOString().slice(0, 10), value: index % 9 };
+});
 
 export default function CalendarHeatDemo() {
     return (
         <LiveExample label="CalendarHeat">
-            <CalendarHeat days={rewardDays} ariaLabel="Reward days" />
+            <CalendarHeat days={days} ariaLabel="Reward days" />
         </LiveExample>
     );
 }

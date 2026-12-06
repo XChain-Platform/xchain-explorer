@@ -8,10 +8,16 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
 import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ChainStatTile } from '../../../src/parts/landing/ChainStatTile.jsx';
 import styles from '../../../src/parts/landing/chainStatTile.module.css';
+
+const stylesheet = readFileSync(
+    'web/src/parts/landing/chainStatTile.module.css',
+    'utf8',
+);
 
 function TestIcon({ size, ...props }) {
     return <svg data-testid="tile-icon" width={size} height={size} {...props} />;
@@ -73,6 +79,15 @@ describe('ChainStatTile', () => {
         expect(view.getByText(
             'These are the validator set; 6 have since deactivated.',
         )).toBeTruthy();
+    });
+
+    it('keeps the value and unit together when the tile narrows', () => {
+        const figureRule = stylesheet.match(/\.figure\s*\{(?<declarations>[^}]*)\}/u)
+            ?.groups?.declarations;
+
+        expect(figureRule).toContain('flex-wrap: nowrap;');
+        expect(figureRule).toContain('white-space: nowrap;');
+        expect(figureRule).not.toMatch(/flex-wrap:\s*wrap;/u);
     });
 
     it('keeps a note beside its value and applies success and warning tones', () => {

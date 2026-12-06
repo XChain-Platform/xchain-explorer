@@ -33,9 +33,10 @@
 .figure {
     display: flex;
     min-width: 0;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: baseline;
     gap: var(--xc-space-2);
+    white-space: nowrap;
 }
 
 .value {

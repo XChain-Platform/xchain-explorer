@@ -8,10 +8,13 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { BigFigure, LandingCard } from '../../../src/parts/landing/LandingCard.jsx';
+
+const stylesheet = readFileSync('web/src/parts/landing/landingCard.module.css', 'utf8');
 
 function TestIcon({ size, ...props }) {
     return <svg data-testid="title-icon" width={size} height={size} {...props} />;
@@ -69,6 +72,16 @@ describe('LandingCard', () => {
 
         expect(card.className).toContain('hero');
         expect(card.classList.contains('caller-class')).toBe(true);
+    });
+
+    it('styles the hero with catalogued Explorer tokens', () => {
+        const heroRule = stylesheet.match(/\.hero\s*\{(?<declarations>[^}]*)\}/u)
+            ?.groups?.declarations;
+
+        expect(heroRule).toContain('border: 1px solid var(--xc-border);');
+        expect(heroRule).toContain('background: var(--xc-bg-muted);');
+        expect(stylesheet).not.toContain('--xc-hero-border');
+        expect(stylesheet).not.toContain('--xc-hero-bg');
     });
 });
 

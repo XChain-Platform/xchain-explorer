@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { Clock } from 'lucide-react';
+import { Clock3 as Clock } from 'lucide-react';
 import { Card } from '../Card.jsx';
 import styles from './landingCard.module.css';
 

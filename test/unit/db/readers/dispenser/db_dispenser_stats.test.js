@@ -13,7 +13,6 @@
  ********************************************************************/
 
 'use strict';
-
 const proxyquire = require('proxyquire');
 const sinon = require('sinon');
 const { expect } = require('chai');
@@ -28,7 +27,6 @@ const Database = proxyquire('../../../../../src/db/index.js', {
         mariadb: { createPool: () => ({}) }
     })
 });
-
 let readiness = { ready: { dispenser: true, dispense_week: true }, counting: [] };
 const statsMethods = proxyquire('../../../../../src/db/readers/action_lists/dispenser_stats.js', {
     '../../stats_read_model.js': { statsReadiness: async () => readiness }
@@ -132,7 +130,6 @@ function insertWindowDispense(sqlite, action, dispenser, block, time){
         give_coin_id,give_tick_id,give_amount,get_coin_id,get_amount,destination_id,status_id)
         VALUES (?,?,?,?,?,?,?,?,1)`).run(action, dispenser, 1, 1, '1', 1, '1', 10001);
 }
-
 function configureTrending(sqlite){
     sqlite.exec(`DELETE FROM dispenses;
         DELETE FROM actions WHERE action_index >= 100000;
@@ -290,7 +287,6 @@ describe('Database#getDispenserStats response semantics', function(){
         sinon.useFakeTimers({ now: NOW * 1000 });
     });
     afterEach(function(){ sinon.restore(); });
-
     it('maps statuses, expiration, escrow, records, windows and weekly buckets', async function(){
         const value = fixture(this, 4, 2, 3);
         try {
@@ -316,7 +312,6 @@ describe('Database#getDispenserStats response semantics', function(){
             expect(body.counting).to.deep.equal([]);
         } finally { closeFixture(value); }
     });
-
     it('orders all three trending windows and reports the effective last time', async function(){
         const value = fixture(this, 6, 2);
         try {
@@ -332,7 +327,6 @@ describe('Database#getDispenserStats response semantics', function(){
             expect(body.runway.next_30d).to.equal(1);
         } finally { closeFixture(value); }
     });
-
     it('keeps the better all-time tie breaker at the five-row boundary', async function(){
         const value = fixture(this, 7, 2);
         try {

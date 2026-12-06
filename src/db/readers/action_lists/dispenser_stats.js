@@ -43,7 +43,6 @@ const WINDOWS_SQL = `SELECT 'd' AS leg, p.dispenser_action_index, NULL AS action
     FROM dispenses p LEFT JOIN index_statuses ps ON (ps.id=p.status_id) WHERE p.action_index >= ? GROUP BY p.dispenser_action_index UNION ALL
     SELECT 'n' AS leg, d.action_index AS dispenser_action_index, d.action_index, 0 AS tries_7d, 0 AS valid_7d, 0 AS tries_24h, 0 AS valid_24h, NULL AS last_action
     FROM dispensers d INNER JOIN index_statuses cs ON (cs.id=d.status_id) WHERE d.action_index >= ? AND cs.status='valid'`;
-
 const ROW_FIELDS = `d.action_index, ia.address, gt.tick AS give_tick, gc.coin AS give_coin, d.give_amount, d.give_ownership, d.give_escrow, kt.tick AS get_tick,
     kc.coin AS get_coin, d.get_amount, f.code AS fiat, d.fiat_amount, cs.status AS create_status, ls.status AS current_status, d.expiration, b.block_time AS created_time`;
 function mondayWeeksFrom(now){ return now - ((now - 345600) % WEEK) - (103 * WEEK); }
@@ -398,5 +397,4 @@ class DispenserStatsReaders {
         }
     }
 }
-
 module.exports = DispenserStatsReaders.prototype;

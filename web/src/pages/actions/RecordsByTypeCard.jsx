@@ -75,9 +75,9 @@ export function RecordsByTypeCard({ records }) {
             icon={Layers}
             title="Records by type"
             window="all time"
-            note={NOTE}
         >
             {content}
+            <p className={styles.note}>{NOTE}</p>
         </LandingCard>
     );
 }

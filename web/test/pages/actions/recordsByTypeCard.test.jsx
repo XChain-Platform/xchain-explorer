@@ -28,15 +28,15 @@ describe('RecordsByTypeCard', () => {
         expect(screen.getByRole('heading', { level: 3, name: 'Records by type' })).toBeTruthy();
         expect(screen.getByText('all time')).toBeTruthy();
 
-        const cells = within(screen.getByRole('list', { name: 'Record totals by type' }))
-            .getAllByRole('listitem');
+        const grid = screen.getByRole('list', { name: 'Record totals by type' });
+        const cells = within(grid).getAllByRole('listitem');
         expect(cells).toHaveLength(3);
         expect(cells.map((cell) => cell.textContent)).toEqual([
             'Sends17,190',
             'Prices4,517',
             'Custom29',
         ]);
-        expect(screen.getByText(NOTE)).toBeTruthy();
+        expect(grid.nextElementSibling).toBe(screen.getByText(NOTE));
     });
 
     it('renders the unavailable state for null records', () => {

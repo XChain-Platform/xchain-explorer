@@ -203,10 +203,64 @@ describe('addresses landing page', () => {
         expect(result.newest).toBeNull();
 
         render(<AddressesLandingBody data={result} error={null} />);
-        expect(screen.getAllByText('Still counting')).toHaveLength(2);
+        expect(screen.getAllByText('Still counting')).toHaveLength(3);
         expect(screen.queryByText('0')).toBeNull();
         expect(screen.queryByText('–')).toBeNull();
         expect(screen.queryByText(/not available right now/i)).toBeNull();
+    });
+
+    it.each([
+        ['registered_total', null, []],
+        ['registered_total', 1, ['registered_total']],
+        ['first_action_time', null, []],
+        ['first_action_time', 1756000000, ['first_action_time']],
+    ])('renders %s as still counting when its value or counting marker is incomplete', (
+        section,
+        value,
+        counting,
+    ) => {
+        const data = {
+            ...addressStatsBody('TBTC'),
+            coins: ['TBTC'],
+            failed: [],
+            counting,
+            chains: [],
+            newest: [],
+            holders: null,
+            [section]: value,
+        };
+
+        render(<AddressesLandingBody data={data} error={null} />);
+
+        expect(screen.getByText('Still counting')).toBeTruthy();
+    });
+
+    it('nulls every aggregate when one chain stats request fails', async () => {
+        const result = await loadAddressStats({
+            network: 'testnet',
+            coins: ['TBTC', 'TLTC'],
+            readStats: (one) => one === 'TLTC'
+                ? Promise.reject(new Error('failed'))
+                : addressStatsBody(one),
+            readHolders: () => richListBody('TBTC'),
+        });
+
+        expect(result.failed).toEqual(['TLTC']);
+        expect(result.counting).toEqual(expect.arrayContaining([
+            'used_total',
+            'registered_total',
+            'first_action_time',
+            'active',
+            'newest',
+        ]));
+        expect(result.used_total).toBeNull();
+        expect(result.registered_total).toBeNull();
+        expect(result.first_action_time).toBeNull();
+        expect(result.active).toBeNull();
+        expect(result.newest).toBeNull();
+        expect(result.chains).toEqual(expect.arrayContaining([
+            expect.objectContaining({ coin: 'TLTC', failed: true }),
+        ]));
     });
 
     it('shows one availability line for a landing error', () => {

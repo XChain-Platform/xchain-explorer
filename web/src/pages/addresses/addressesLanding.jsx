@@ -40,8 +40,10 @@ export function AddressesLandingBody({ data, error }) {
         return <small className={styles.state}>Address figures are not available right now.</small>;
     }
 
-    const heroCounting = data !== null && isCounting(data, 'used_total', 'active', 'chains');
+    const heroCounting = data !== null
+        && isCounting(data, 'used_total', 'first_action_time', 'active', 'chains');
     const newestCounting = data !== null && isCounting(data, 'newest');
+    const registrationsCounting = data !== null && isCounting(data, 'registered_total');
 
     return (
         <div className={styles.body}>
@@ -62,14 +64,18 @@ export function AddressesLandingBody({ data, error }) {
                 ) : <NewestAddresses data={data} />}
                 <BiggestHolders data={data} />
             </div>
-            {data !== null && data.registered_total !== null ? (
+            {data !== null ? (
                 <div className={styles.note}>
                     <Info size={16} aria-hidden="true" />
-                    <span>
-                        The table below lists ADDRESS registrations only (addresses that saved fee
-                        or memo preferences), {registrationCount(data.registered_total)}. The figures
-                        above count every address that has acted.
-                    </span>
+                    {registrationsCounting ? (
+                        <small className={styles.state}>Still counting</small>
+                    ) : (
+                        <span>
+                            The table below lists ADDRESS registrations only (addresses that saved
+                            fee or memo preferences), {registrationCount(data.registered_total)}.
+                            The figures above count every address that has acted.
+                        </span>
+                    )}
                 </div>
             ) : null}
         </div>
@@ -79,6 +85,7 @@ export function AddressesLandingBody({ data, error }) {
 function listSub({ data }) {
     if (data !== null
         && data.failed?.length === 0
+        && !data.counting?.includes('registered_total')
         && typeof data.registered_total === 'number') {
         return `${data.registered_total.toLocaleString('en-US')} ADDRESS actions, newest first`;
     }

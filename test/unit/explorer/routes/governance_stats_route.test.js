@@ -118,6 +118,11 @@ describe('governance stats OpenAPI contract', function(){
         expect(operation.tags).to.deep.equal(['Governance']);
         expect(schema).to.deep.equal({ $ref: '#/components/schemas/GovernanceStats' });
         expect(spec.components.schemas.GovernanceStats.required).to.deep.equal(Object.keys(BODY));
+        const latest = spec.components.schemas.GovernanceStats.properties.latest.properties;
+        for(const field of ['decided_early', 'min_voters_met', 'quorum_met']){
+            expect(latest[field]).to.deep.equal({ type: 'integer', enum: [0, 1] });
+            expect(latest[field].enum.every(Number.isInteger)).to.equal(true);
+        }
     });
 });
 

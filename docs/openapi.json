@@ -23448,7 +23448,11 @@
                 ]
               },
               "decided_early": {
-                "type": "boolean"
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
               },
               "weight_mode": {
                 "type": "string"
@@ -23467,14 +23471,22 @@
                 "type": "integer"
               },
               "min_voters_met": {
-                "type": "boolean"
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
               },
               "quorum": {
                 "type": "string",
                 "pattern": "^[0-9]+(\\.[0-9]+)?$"
               },
               "quorum_met": {
-                "type": "boolean"
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
               },
               "block_index": {
                 "type": "integer"

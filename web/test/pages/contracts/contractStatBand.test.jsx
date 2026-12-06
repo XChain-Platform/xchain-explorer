@@ -16,6 +16,7 @@ import {
 
 import { ContractStatBand } from '../../../src/pages/contracts/ContractStatBand.jsx';
 import { loadContractStats } from '../../../src/pages/contracts/loadContractStats.js';
+import { EXPLORER_ICONS } from '../../../src/style-guide/sections/IconsSection.jsx';
 import { contractStatsBody } from '../../fixtures/contractStats.js';
 
 const COINS = ['TBTC', 'TLTC', 'TDOGE'];
@@ -179,6 +180,9 @@ describe('ContractStatBand', () => {
     });
 
     it('uses the four-to-two column layout and only catalogued color tokens', () => {
+        const iconNames = EXPLORER_ICONS.map(([name]) => name);
+
+        expect(iconNames).toEqual(expect.arrayContaining(['CircleCheck', 'FileCode2']));
         expect(stylesheet).toContain('grid-template-columns: repeat(4, minmax(0, 1fr));');
         expect(stylesheet).toContain('@media (max-width: 900px)');
         expect(stylesheet).toContain('grid-template-columns: repeat(2, minmax(0, 1fr));');

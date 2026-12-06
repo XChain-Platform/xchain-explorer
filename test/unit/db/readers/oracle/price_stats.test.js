@@ -96,6 +96,10 @@ describe('price stats reader', function(){
         delete process.env.EXPLORER_PRICE_STATS_CACHE_MS;
     });
 
+    it('is composed onto Database.prototype', function(){
+        expect(Database.prototype.getPriceStats).to.equal(priceStatsMethods.getPriceStats);
+    });
+
     it('keeps one three-statement bulk plan at small and large sizes', async function(){
         const small = makeDb({ batches: 2, feedCount: 3, updates: 6 });
         const large = makeDb({ batches: 900, feedCount: 40, updates: 400 });

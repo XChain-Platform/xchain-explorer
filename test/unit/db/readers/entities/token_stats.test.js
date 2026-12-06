@@ -204,6 +204,10 @@ describe('getTokenStats response semantics', function(){
         for(const key of ['top_by_holders', 'newest', 'top_by_activity', 'top_by_dispenses', 'top_by_supply'])
             expect(body[key].map(row => row.rank)).to.deep.equal(body[key].map((row, index) => index + 1));
     });
+});
+
+describe('getTokenStats response semantics', function(){
+    beforeEach(function(){ readiness = { ready: { token: true }, counting: [] }; });
 
     it('nulls stats-backed sections and skips their statements while token counting is incomplete', async function(){
         readiness = { ready: { token: false }, counting: ['token'] };

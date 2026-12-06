@@ -30,12 +30,33 @@
     flex: 0 0 auto;
 }
 
+.figure {
+    display: flex;
+    min-width: 0;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: var(--xc-space-2);
+    white-space: nowrap;
+}
+
 .value {
     color: var(--xc-text);
     font-size: var(--xc-text-xl);
     font-variant-numeric: tabular-nums;
     font-weight: 700;
     line-height: 1.1;
+}
+
+.unit {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+    font-weight: 600;
+}
+
+.description {
+    margin: 0;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
 }
 
 .lines {

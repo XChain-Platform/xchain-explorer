@@ -55,13 +55,27 @@ function cardsFor(fiat) {
 }
 
 describe('CoinPriceCards', () => {
-    it('catalogs every card token and Lucide icon', () => {
-        const catalogTokens = new Set(TOKEN_VALUES.map(({ name }) => name));
+    it('catalogs every card token and retains the merged style-guide entries', () => {
+        const tokenNames = TOKEN_VALUES.map(({ name }) => name);
+        const catalogTokens = new Set(tokenNames);
         const cardTokens = cardStyles.match(/--xc-[a-z0-9-]+/gu) ?? [];
-        const catalogIcons = new Set(EXPLORER_ICONS.map(([name]) => name));
+        const iconNames = EXPLORER_ICONS.map(([name]) => name);
+        const catalogIcons = new Set(iconNames);
 
+        expect(catalogTokens.size).toBe(tokenNames.length);
         expect(cardTokens.every((token) => catalogTokens.has(token))).toBe(true);
-        expect(['Minus', 'TrendingDown', 'TrendingUp'].every(
+        expect([
+            '--xc-hero-bg',
+            '--xc-hero-border',
+            '--xc-hero-pill-down-bg',
+            '--xc-hero-pill-down-text',
+            '--xc-hero-pill-up-bg',
+            '--xc-hero-pill-up-text',
+            '--xc-hero-text',
+            '--xc-hero-text-muted',
+        ].every((token) => catalogTokens.has(token))).toBe(true);
+        expect(catalogIcons.size).toBe(iconNames.length);
+        expect(['Minus', 'TrendingDown', 'TrendingUp', 'Trophy'].every(
             (icon) => catalogIcons.has(icon),
         )).toBe(true);
     });

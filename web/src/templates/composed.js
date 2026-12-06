@@ -19,6 +19,9 @@ import { HeaderLine } from '../parts/HeaderLine.jsx';
 import { StatCard } from '../parts/StatCard.jsx';
 import { int } from '../parts/format.js';
 import homeStyles from '../pages/home/home.module.css';
+import { GovernanceLanding } from '../pages/governance/GovernanceLanding.jsx';
+import { chainName } from '../pages/governance/governanceStats.js';
+import { loadGovernanceStats } from '../pages/governance/loadGovernanceStats.js';
 import { tableColumns } from './ListPage.jsx';
 import pageStyles from './composedPage.module.css';
 import { configs as governanceLists } from './lists/governance.js';
@@ -56,6 +59,12 @@ export const configs = Object.freeze([
         title: 'Governance',
         description: 'Token polls and network parameter proposals are separate governance systems.',
         sources: Object.freeze(governanceSources),
+        landing: Object.freeze({
+            load: loadGovernanceStats,
+            Body: GovernanceLanding,
+            listTitle: 'Polls and proposals',
+            listSub: ({ coin }) => `${chainName(coin)} (${coin}), newest first`,
+        }),
     }),
     Object.freeze({
         path: 'mempool',

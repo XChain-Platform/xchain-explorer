@@ -72,18 +72,38 @@ const fixture = {
 afterEach(cleanup);
 
 describe('MatchesSettledCard', () => {
-    it('declares every settlement color as a literal Explorer token in the module', () => {
-        const segmentSource = source.match(
-            /const MATCH_SEGMENTS = \[(?<segments>[\s\S]*?)\n\];/u,
-        )?.groups?.segments;
-
-        expect(segmentSource?.match(/var\(--xc-[a-z0-9-]+\)/gu)).toEqual([
+    it('passes every settlement state its exact literal Explorer token', () => {
+        const data = {
+            ...fixture,
+            matches: {
+                total: 5,
+                instant_settled: 1,
+                coinpay_settled: 1,
+                coinpay_waiting: 1,
+                coinpay_expired: 1,
+                other: 1,
+            },
+        };
+        const view = render(<MatchesSettledCard data={data} />);
+        const entries = within(
+            view.getByRole('list', { name: 'How matches settled legend' }),
+        ).getAllByRole('listitem');
+        const segments = [...view.container.querySelectorAll('[data-segment]')];
+        const colors = [
             'var(--xc-success)',
             'var(--xc-info)',
             'var(--xc-warning)',
             'var(--xc-danger-fg)',
             'var(--xc-text-muted)',
-        ]);
+        ];
+        const segmentSource = source.match(
+            /const MATCH_SEGMENTS = \[(?<segments>[\s\S]*?)\n\];/u,
+        )?.groups?.segments;
+
+        expect(segments.map((segment) => segment.style.background)).toEqual(colors);
+        expect(entries.map((entry) => entry.firstElementChild.style.background))
+            .toEqual(colors);
+        expect(segmentSource?.match(/var\(--xc-[a-z0-9-]+\)/gu)).toEqual(colors);
         expect(source).not.toMatch(/var\(--xc-\$\{/u);
     });
 

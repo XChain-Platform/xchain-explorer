@@ -42,6 +42,8 @@ describe('ChainStatTile', () => {
         expect(view.getAllByRole('listitem').map((line) => (
             within(line).getByText(/Bitcoin|Litecoin|Dogecoin/).textContent
         ))).toEqual(['Bitcoin', 'Litecoin', 'Dogecoin']);
+        expect(view.container.querySelector(`.${styles.unit}`)).toBeNull();
+        expect(view.container.querySelector(`.${styles.description}`)).toBeNull();
     });
 
     it('omits the big value when value is null', () => {
@@ -51,6 +53,26 @@ describe('ChainStatTile', () => {
 
         expect(view.queryByText('554,361')).toBeNull();
         expect(view.container.querySelector(`.${styles.value}`)).toBeNull();
+    });
+
+    it('renders a unit beside the value and a description below it', () => {
+        const view = render(
+            <ChainStatTile
+                icon={TestIcon}
+                label="Valid stakes"
+                value="18"
+                unit="of 20 rows"
+                description="These are the validator set; 6 have since deactivated."
+            />,
+        );
+        const value = view.getByText('18');
+        const unit = view.getByText('of 20 rows');
+
+        expect(value.parentElement).toBe(unit.parentElement);
+        expect(value.nextElementSibling).toBe(unit);
+        expect(view.getByText(
+            'These are the validator set; 6 have since deactivated.',
+        )).toBeTruthy();
     });
 
     it('keeps a note beside its value and applies success and warning tones', () => {
@@ -90,12 +112,21 @@ describe('ChainStatTile', () => {
 
     it('replaces chain lines with a busy Loading state', () => {
         const view = render(
-            <ChainStatTile icon={TestIcon} label="Sync" lines={lines} loading />,
+            <ChainStatTile
+                icon={TestIcon}
+                label="Sync"
+                unit="of 20 rows"
+                description="Validator set details"
+                lines={lines}
+                loading
+            />,
         );
         const loading = view.getByText('Loading');
 
         expect(loading.getAttribute('aria-busy')).toBe('true');
         expect(view.queryAllByRole('listitem')).toHaveLength(0);
         expect(view.queryByText('Bitcoin')).toBeNull();
+        expect(view.queryByText('of 20 rows')).toBeNull();
+        expect(view.queryByText('Validator set details')).toBeNull();
     });
 });

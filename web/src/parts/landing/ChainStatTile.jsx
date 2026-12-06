@@ -25,6 +25,8 @@ function ChainStatTile({
     icon: Icon,
     label,
     value = null,
+    unit = null,
+    description = null,
     lines = [],
     window = null,
     loading = false,
@@ -36,7 +38,15 @@ function ChainStatTile({
                 <Icon size={14} aria-hidden="true" />
                 <span>{label}</span>
             </div>
-            {value !== null ? <div className={styles.value}>{value}</div> : null}
+            {value !== null ? (
+                <div className={styles.figure}>
+                    <div className={styles.value}>{value}</div>
+                    {unit !== null ? <span className={styles.unit}>{unit}</span> : null}
+                </div>
+            ) : null}
+            {value !== null && description !== null ? (
+                <p className={styles.description}>{description}</p>
+            ) : null}
             {loading ? (
                 <p className={styles.loading} aria-busy="true">Loading</p>
             ) : null}

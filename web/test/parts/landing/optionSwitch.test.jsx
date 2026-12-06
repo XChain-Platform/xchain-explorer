@@ -8,10 +8,18 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { OptionSwitch } from '../../../src/parts/landing/OptionSwitch.jsx';
+import { TOKEN_VALUES } from '../../../src/style-guide/sections/TokensSection.jsx';
+
+const styles = readFileSync(resolve(
+    process.cwd(),
+    'web/src/parts/landing/optionSwitch.module.css',
+), 'utf8');
 
 const options = [
     { value: 'usd', label: 'USD' },
@@ -34,6 +42,13 @@ function renderSwitch(props = {}) {
 afterEach(cleanup);
 
 describe('OptionSwitch', () => {
+    it('uses only tokens catalogued by the Explorer style guide', () => {
+        const cataloguedTokens = new Set(TOKEN_VALUES.map((token) => token.name));
+        const usedTokens = [...new Set(styles.match(/--xc-[a-z0-9-]+/gu))];
+
+        expect(usedTokens.every((token) => cataloguedTokens.has(token))).toBe(true);
+    });
+
     it('renders radio options in order with the chosen option checked and tabbable', () => {
         const view = renderSwitch();
         const group = view.getByRole('radiogroup', { name: 'Fiat currency' });

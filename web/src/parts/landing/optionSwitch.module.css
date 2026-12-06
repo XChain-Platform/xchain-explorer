@@ -14,7 +14,7 @@
     gap: 2px;
     max-width: 100%;
     padding: 3px;
-    border: 1px solid var(--xc-control-border);
+    border: 1px solid var(--xc-border);
     border-radius: var(--xc-radius-pill);
 }
 
@@ -35,8 +35,8 @@
 }
 
 .option[aria-checked='true'] {
-    background: var(--xc-control-selected);
-    color: var(--xc-control-selected-text);
+    background: var(--xc-brand-blue);
+    color: var(--xc-on-accent);
 }
 
 .option:focus-visible {

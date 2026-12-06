@@ -17,20 +17,6 @@ import { HubRegistrationCard } from './HubRegistrationCard.jsx';
 import { ValidatorSetHealth } from './ValidatorSetHealth.jsx';
 import styles from './validatorsLanding.module.css';
 
-const EMPTY_VALID = Object.freeze({
-    rows: 0,
-    newest_join: null,
-    active_signing_keys: 0,
-    latest_deactivation_block: null,
-});
-
-const EMPTY_SUMMARY = Object.freeze({
-    valid: EMPTY_VALID,
-    hub_status: null,
-    capabilities: null,
-    attestations: null,
-});
-
 function LandingRows({ data }) {
     return (
         <>
@@ -49,11 +35,7 @@ function LandingRows({ data }) {
 export function ValidatorsLanding({ data, error }) {
     if (data === null) {
         if (error) {
-            return (
-                <div className={styles.landing}>
-                    <LandingRows data={EMPTY_SUMMARY} />
-                </div>
-            );
+            return <p className={styles.status}>Validator set health is not available right now.</p>;
         }
         return (
             <p className={styles.status}>Loading validator set health...</p>
@@ -69,14 +51,12 @@ export function ValidatorsLanding({ data, error }) {
         );
     }
 
-    const summary = data.valid == null ? { ...data, valid: EMPTY_VALID } : data;
-
     return (
         <div className={styles.landing}>
             {hasCounting ? (
                 <p className={styles.status}>Some figures are still being counted.</p>
             ) : null}
-            <LandingRows data={summary} />
+            <LandingRows data={data} />
         </div>
     );
 }

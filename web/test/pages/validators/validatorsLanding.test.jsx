@@ -56,13 +56,7 @@ describe('ValidatorsLanding', () => {
 
         expect(screen.getByText('Loading validator set health...')).toBeTruthy();
         view.rerender(<ValidatorsLanding data={null} error={new Error('offline')} />);
-        expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
-            .toEqual([
-                'Validator set health',
-                'Hub registration',
-                'Capability coverage',
-                'Attestation share',
-            ]);
+        expect(screen.getByText('Validator set health is not available right now.')).toBeTruthy();
     });
 
     it('renders one shared card for a chain without stakes', () => {
@@ -83,7 +77,8 @@ describe('ValidatorsLanding', () => {
             <ValidatorsLanding
                 data={{
                     ...stakingSummary,
-                    counting: ['capabilities'],
+                    counting: ['valid', 'capabilities'],
+                    valid: null,
                     capabilities: null,
                 }}
                 error={null}
@@ -100,6 +95,8 @@ describe('ValidatorsLanding', () => {
             ]);
         expect(screen.getByText("The hub's capability rows cannot be reached right now."))
             .toBeTruthy();
+        expect(screen.getByText('Validator set health is still being counted.')).toBeTruthy();
+        expect(screen.queryByText('0 of 0')).toBeNull();
     });
 });
 
@@ -174,7 +171,7 @@ describe('validators ListPage landing', () => {
         ));
         renderPage(failedClient);
 
-        expect(await screen.findByText("The hub's capability rows cannot be reached right now."))
+        expect(await screen.findByText('Validator set health is not available right now.'))
             .toBeTruthy();
         expect(screen.getByText('Valid stake rows, newest first')).toBeTruthy();
     });

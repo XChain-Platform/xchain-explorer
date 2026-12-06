@@ -44,19 +44,15 @@ const marketStatsMethods = proxyquire('../../../../../src/db/readers/markets/mar
     '../../stats_read_model.js': { statsReadiness: async () => readiness },
     '../../stats_counts.js': { readStatsCounts: statsCounts.readStatsCounts, readTopCounts }
 });
-
 function flat(sql){
     return String(sql).replace(/\s+/g, ' ').trim();
 }
-
 function normalized(sql){
     return flat(sql).replace(/IN \((?:\?,?)+\)/g, 'IN (?)');
 }
-
 function config(){
     return makeConfig({ coin: 'TDOGE', type: 'api', data: { method: 'getMarketStats' } });
 }
-
 function marketRow(id){
     const row = {
         id, tick1_id: id, tick2_id: id + 100, tick1: 'TOKEN' + id, tick2: 'QUOTE' + id,
@@ -73,7 +69,6 @@ function marketRow(id){
     if(id === 10) row.tick2_price = '2e-10';
     return row;
 }
-
 function largeFixture(){
     const rows = Array.from({ length: 60 }, (value, index) => marketRow(index + 1));
     for(const id of [4, 6]) rows[id - 1].tick1_id = 0;
@@ -103,7 +98,6 @@ function largeFixture(){
             give_amount: '2', get_amount: '1', block_index: 67962552, block_time: 1791067539 }
     };
 }
-
 function smallFixture(){
     return {
         rows: [marketRow(1), marketRow(2), marketRow(3)],
@@ -113,7 +107,6 @@ function smallFixture(){
         trade: null
     };
 }
-
 function rankingRows(sql, data){
     const out = [];
     for(const [leg, ids] of Object.entries(data.ranked)){
@@ -122,13 +115,11 @@ function rankingRows(sql, data){
     }
     return out;
 }
-
 function countRows(data){
     return Object.entries(data.counts).map(([bucket, value]) => ({
         scope: 'total', bucket, value, last_index: '67990000'
     }));
 }
-
 function queryResult(sql, args, data, options){
     if(sql.includes('FROM blocks b'))
         return options.empty ? [] : [{ block_index: 67990000, block_time: 1796510739 }];
@@ -144,7 +135,6 @@ function queryResult(sql, args, data, options){
     if(sql.includes('m.tick1_24hr_price')) return [{ ...data.rows[0] }];
     throw new Error('unexpected statement: ' + sql);
 }
-
 function makeDb(data = smallFixture(), options = {}){
     const configInfo = createConfigInfoStub();
     configInfo.env.EXPLORER_MARKET_STATS_CACHE_MS = '60000';
@@ -156,17 +146,14 @@ function makeDb(data = smallFixture(), options = {}){
         queryResult(flat(query), args, data, options));
     return db;
 }
-
 function calls(db){
     return db.doQuery.getCalls().map(call => ({
         text: flat(call.args[1]), normalized: normalized(call.args[1]), args: call.args[2] || []
     }));
 }
-
 function expectRanks(rows){
     expect(rows.map(row => row.rank)).to.deep.equal(rows.map((row, index) => index + 1));
 }
-
 function expectRankingStatement(text){
     expect(text).to.equal(
         "(SELECT 'priced' AS leg, market_id FROM stats_market " +
@@ -177,27 +164,22 @@ function expectRankingStatement(text){
         'abs_change_num > 0 ORDER BY abs_change_num DESC, market_id DESC LIMIT 5) UNION ALL ' +
         "(SELECT 'newest' AS leg, id AS market_id FROM markets ORDER BY id DESC LIMIT 5)");
 }
-
 function expectTopQueries(){
+    const top = 'SELECT bucket, value, last_index FROM stats_counts WHERE scope=? ' +
+        'ORDER BY value DESC, last_index DESC LIMIT ?';
+    const floor = top.replace('scope=? ', 'scope=? AND value >= ? ');
     expect(topQueries.map(query => query.text)).to.deep.equal([
-        'SELECT bucket, value, last_index FROM stats_counts WHERE scope=? ' +
-            'ORDER BY value DESC, last_index DESC LIMIT ?',
-        'SELECT bucket, value, last_index FROM stats_counts WHERE scope=? ' +
-            'ORDER BY value DESC, last_index DESC LIMIT ?',
-        'SELECT bucket, value, last_index FROM stats_counts WHERE scope=? AND value >= ? ' +
-            'ORDER BY value DESC, last_index DESC LIMIT ?'
+        top, top, floor
     ]);
     expect(topQueries.map(query => query.args)).to.deep.equal([
         ['market_priced', 10], ['market_volume', 5], ['market_change', '0', 5]
     ]);
 }
-
 describe('getMarketStats statement plan and cache', function(){
     beforeEach(function(){
         readiness = { ready: { market: true, order: true }, counting: [] };
         topQueries = [];
     });
-
     for(const size of ['small', 'large']){
         it('uses the same five bulk statements for a ' + size + ' cold load', async function(){
             const db = makeDb(size === 'large' ? largeFixture() : smallFixture());
@@ -218,7 +200,6 @@ describe('getMarketStats statement plan and cache', function(){
             expect(body.counting).to.deep.equal([]);
         });
     }
-
     it('keeps normalized SQL text and order independent of data size', async function(){
         const small = makeDb(smallFixture());
         const large = makeDb(largeFixture());
@@ -227,7 +208,6 @@ describe('getMarketStats statement plan and cache', function(){
         expect(calls(small).map(call => call.normalized))
             .to.deep.equal(calls(large).map(call => call.normalized));
     });
-
     it('serves warm, reorg-invalidated and concurrent calls with bounded loads', async function(){
         const db = makeDb();
         await db.getMarketStats(config());
@@ -244,12 +224,10 @@ describe('getMarketStats statement plan and cache', function(){
         expect(left).to.deep.equal(right);
     });
 });
-
 describe('getMarketStats response semantics', function(){
     beforeEach(function(){
         readiness = { ready: { market: true, order: true }, counting: [] };
     });
-
     it('answers the exact empty-chain shape in four statements', async function(){
         const db = makeDb(smallFixture(), { empty: true });
         const [body] = await db.getMarketStats(config());
@@ -262,7 +240,6 @@ describe('getMarketStats response semantics', function(){
         });
         expect(calls(db).some(call => call.text.includes('WHERE m.id IN'))).to.equal(false);
     });
-
     it('nulls unavailable families and skips their stats statements', async function(){
         readiness = { ready: { market: false, order: false }, counting: ['market', 'order'] };
         const db = makeDb();
@@ -275,7 +252,6 @@ describe('getMarketStats response semantics', function(){
         expect(calls(db).some(call => call.text.includes('stats_market'))).to.equal(false);
         expect(body.newest).to.have.length(3);
     });
-
     it('keeps market and order readiness independent', async function(){
         readiness = { ready: { market: false, order: true }, counting: ['market'] };
         const [orderReady] = await makeDb().getMarketStats(config());
@@ -286,14 +262,11 @@ describe('getMarketStats response semantics', function(){
         expect(marketReady.markets_total).to.equal(3);
         expect(marketReady.fills_total).to.equal(null);
     });
-
 });
-
 describe('getMarketStats ranked boards', function(){
     beforeEach(function(){
         readiness = { ready: { market: true, order: true }, counting: [] };
     });
-
     it('caps and ranks each board using indexed statement order', async function(){
         const data = largeFixture();
         const db = makeDb(data);
@@ -315,12 +288,10 @@ describe('getMarketStats ranked boards', function(){
         expect(body.native_volume_24h).to.equal(String(data.nativeVolume));
     });
 });
-
 describe('getMarketStats market and trade orientation', function(){
     beforeEach(function(){
         readiness = { ready: { market: true, order: true }, counting: [] };
     });
-
     it('orients figures like getMarkets and expands stored exponents', async function(){
         const data = largeFixture();
         const db = makeDb(data);

@@ -44,6 +44,9 @@ const RESULT_CACHES = {
     getTokens:   ['_tokensCache',   'EXPLORER_TOKENS_CACHE'],
     getBalances: ['_balancesCache', 'EXPLORER_BALANCES_CACHE']
 };
+Object.defineProperty(RESULT_CACHES, 'getGovernanceStats', {
+    value: ['_governanceStatsCache', 'EXPLORER_GOVERNANCE_STATS_CACHE']
+});
 
 // Resolves the cache this request belongs to and answers a live entry. Returns
 // the cache name and key getData carries to the store below, plus `hit`: the

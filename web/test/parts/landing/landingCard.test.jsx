@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
     BigFigure, LandingCard, WindowPill,
 } from '../../../src/parts/landing/LandingCard.jsx';
+import WindowPillDemo from '../../../src/style-guide/sections/landing/WindowPillDemo.jsx';
 
 const stylesheet = readFileSync('web/src/parts/landing/landingCard.module.css', 'utf8');
 
@@ -25,6 +26,14 @@ function TestIcon({ size, ...props }) {
 afterEach(cleanup);
 
 describe('WindowPill', () => {
+    it('has a focused style-guide demo with representative text', () => {
+        const demo = WindowPillDemo();
+        const pill = demo.props.children;
+
+        expect(pill.type).toBe(WindowPill);
+        expect(pill.props.children).toBe('last 24 h');
+    });
+
     it('renders its text beside an svg icon', () => {
         const view = render(<WindowPill>last 24 h</WindowPill>);
         const pill = view.getByText('last 24 h').parentElement;

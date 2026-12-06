@@ -12,6 +12,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ChainSplit } from '../../../src/parts/landing/ChainSplit.jsx';
+import ChainSplitDemo from '../../../src/style-guide/sections/landing/ChainSplitDemo.jsx';
 
 afterEach(cleanup);
 
@@ -22,6 +23,16 @@ const items = [
 ];
 
 describe('ChainSplit', () => {
+    it('has a focused style-guide demo with representative data', () => {
+        const demo = ChainSplitDemo();
+        const split = demo.props.children;
+
+        expect(split.type).toBe(ChainSplit);
+        expect(split.props.names).toBe(true);
+        expect(split.props.label).toBe('Markets by chain');
+        expect(split.props.items).toEqual(items);
+    });
+
     it('keeps item order, formats numbers, and exposes item and row labels', () => {
         const view = render(<ChainSplit items={items} names label="Markets by chain" />);
         const row = view.container.firstElementChild;

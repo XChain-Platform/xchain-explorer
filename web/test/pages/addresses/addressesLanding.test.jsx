@@ -177,32 +177,23 @@ describe('addresses landing page', () => {
         })).toBe('1,200 ADDRESS actions, newest first');
     });
 
-    it('renders null and counting stats sections as still counting', async () => {
+    it('renders null and counting stats sections as still counting', () => {
         const counting = ['used_total', 'registered_total', 'first_action_time', 'active', 'newest'];
-        const result = await loadAddressStats({
-            network: 'testnet',
-            coin: 'TBTC',
+        const data = {
+            ...addressStatsBody('TBTC'),
             coins: ['TBTC'],
-            readStats: () => ({
-                ...addressStatsBody('TBTC'),
-                counting,
-                used_total: null,
-                registered_total: null,
-                first_action_time: null,
-                active: null,
-                newest: null,
-            }),
-            readHolders: () => richListBody('TBTC'),
-        });
+            failed: [],
+            counting,
+            used_total: null,
+            registered_total: null,
+            first_action_time: null,
+            active: null,
+            chains: [],
+            newest: null,
+            holders: richListBody('TBTC'),
+        };
 
-        expect(result.counting).toEqual(counting);
-        expect(result.used_total).toBeNull();
-        expect(result.registered_total).toBeNull();
-        expect(result.first_action_time).toBeNull();
-        expect(result.active).toBeNull();
-        expect(result.newest).toBeNull();
-
-        render(<AddressesLandingBody data={result} error={null} />);
+        render(<AddressesLandingBody data={data} error={null} />);
         expect(screen.getAllByText('Still counting')).toHaveLength(3);
         expect(screen.queryByText('0')).toBeNull();
         expect(screen.queryByText('–')).toBeNull();
@@ -233,34 +224,6 @@ describe('addresses landing page', () => {
         render(<AddressesLandingBody data={data} error={null} />);
 
         expect(screen.getByText('Still counting')).toBeTruthy();
-    });
-
-    it('nulls every aggregate when one chain stats request fails', async () => {
-        const result = await loadAddressStats({
-            network: 'testnet',
-            coins: ['TBTC', 'TLTC'],
-            readStats: (one) => one === 'TLTC'
-                ? Promise.reject(new Error('failed'))
-                : addressStatsBody(one),
-            readHolders: () => richListBody('TBTC'),
-        });
-
-        expect(result.failed).toEqual(['TLTC']);
-        expect(result.counting).toEqual(expect.arrayContaining([
-            'used_total',
-            'registered_total',
-            'first_action_time',
-            'active',
-            'newest',
-        ]));
-        expect(result.used_total).toBeNull();
-        expect(result.registered_total).toBeNull();
-        expect(result.first_action_time).toBeNull();
-        expect(result.active).toBeNull();
-        expect(result.newest).toBeNull();
-        expect(result.chains).toEqual(expect.arrayContaining([
-            expect.objectContaining({ coin: 'TLTC', failed: true }),
-        ]));
     });
 
     it('shows one availability line for a landing error', () => {

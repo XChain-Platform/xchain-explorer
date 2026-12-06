@@ -123,4 +123,16 @@ describe('ValidatorSetHealth', () => {
         expect(view.queryByRole('img', { name: 'Valid stake rows by state' })).toBeNull();
         expect(view.queryByText('Active stake')).toBeNull();
     });
+
+    it('renders only its counting state for a null valid section', () => {
+        const view = render(
+            <ValidatorSetHealth summary={{ ...summary(), valid: null }} />,
+        );
+
+        expect(view.getByRole('heading', { name: 'Validator set health' })).toBeTruthy();
+        expect(view.getByText('Still counting')).toBeTruthy();
+        expect(view.queryByText(/not available/i)).toBeNull();
+        expect(view.queryByRole('img', { name: 'Valid stake rows by state' })).toBeNull();
+        expect(view.queryByText('Active stake')).toBeNull();
+    });
 });

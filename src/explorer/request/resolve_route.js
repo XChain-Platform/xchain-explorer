@@ -187,6 +187,11 @@ function matchDataRoute(explorer, st, parts, info){
     return { match, searchType };
 }
 
+function trailingLiteralsMatch(parts, urlPath){
+    return parts.slice(3).every((part, index) => String(part).startsWith('{') ||
+        String(part).toLowerCase() === String(urlPath[index + 3]).toLowerCase());
+}
+
 /**
  * Test one route table entry against the request path.
  */
@@ -205,14 +210,14 @@ function matchUrl(explorer, st, url, parts, info){
     // route cannot swallow a deeper one: /contract/{QUERY} must not match
     // /contract/{QUERY}/state.
 
-    // The 4th- and 5th-segment literals must match too when the route declares
-    // them (.../stats/tokens, .../state vs .../balance). Without these checks,
-    // same-length routes sharing parts[1]/parts[2] are indistinguishable and
-    // the first-defined one wins, shadowing the other.
-    } else if(!match && parts.length==st.urlPath.length && parts[1]==String(st.urlPath[1]).toLowerCase() &&
+    // Keep the request-kind and resource guards literal. From the fourth
+    // segment onward, match every declared literal so sibling shapes such as
+    // stats/tokens, state/balance and counts/address/counts/token cannot
+    // shadow each other.
+    } else if(!match && parts.length==st.urlPath.length &&
+        parts[1]==String(st.urlPath[1]).toLowerCase() &&
         parts[2]==String(st.urlPath[2]).toLowerCase() &&
-        (explorer.util.isNull(parts[3]) || String(parts[3]).startsWith('{') || String(parts[3]).toLowerCase()==String(st.urlPath[3]).toLowerCase()) &&
-        (explorer.util.isNull(parts[4]) || String(parts[4]).startsWith('{') || String(parts[4]).toLowerCase()==String(st.urlPath[4]).toLowerCase())){
+        trailingLiteralsMatch(parts, st.urlPath)){
         ({ match, searchType } = matchDataRoute(explorer, st, parts, info));
     }
 
@@ -232,13 +237,14 @@ function matchUrl(explorer, st, url, parts, info){
 /**
  * Fill the request config from the route that claimed this path.
  */
-function applyRouteMatch(explorer, req, st, info, searchType){
+function applyRouteMatch(explorer, req, st, parts, info, searchType){
     let cfg = st.cfg;
     if(cfg.type=='html')
         cfg.file = info;
     if(['api','explorer'].includes(cfg.type)){
         cfg.data.method = info[0];
-        cfg.data.search = st.urlPath[3];
+        const queryAt = parts.indexOf('{QUERY}');
+        cfg.data.search = st.urlPath[queryAt === -1 ? 3 : queryAt];
         cfg.data.type   = searchType;
         // Explorer requests carry the paging position in the query string.
         if(cfg.type=='explorer'){
@@ -263,7 +269,7 @@ function matchRoute(explorer, req, st){
 
         // A matched route fills the request config with what it names.
         if(match){
-            applyRouteMatch(explorer, req, st, info, searchType);
+            applyRouteMatch(explorer, req, st, parts, info, searchType);
             break;
         }
     }

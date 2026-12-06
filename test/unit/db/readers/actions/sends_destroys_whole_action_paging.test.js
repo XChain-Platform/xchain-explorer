@@ -54,22 +54,38 @@ function boundaryContext(method){
     };
 }
 
+async function assertWholeActionSelection(method, reader, cte){
+    const cfg = config(method);
+    if(method=='getSends'){
+        cfg.data.type = 'token';
+        cfg.data.sql.where.data = 't3.tick=?';
+    }
+    const [query, , count] = await reader.call({}, cfg);
+
+    if(method=='getSends'){
+        assert.match(query, /^WITH send_filter AS/);
+        assert.match(query, /page_actions AS \([\s\S]*SELECT DISTINCT m\.action_index FROM sends m/);
+        assert.match(query, /ORDER BY m\.action_index DESC[\s\S]*LIMIT 2 OFFSET 0/);
+        assert.match(query, /INNER JOIN page_actions p ON \(p\.action_index=m\.action_index\)/);
+        assert.doesNotMatch(query, /filtered_sends/);
+    } else {
+        assert.match(query, /^SELECT m\.action, m\.action_index/);
+        assert.match(query, new RegExp('WITH ' + cte + ' AS'));
+        assert.match(query, /SELECT DISTINCT action_index[\s\S]*LIMIT 2 OFFSET 0/);
+        assert.match(query, new RegExp('FROM\\s+' + cte + ' m[\\s\\S]*page_actions p'));
+    }
+    assert.match(query, /ORDER BY m\.action_index DESC, m\.leg_ordinal ASC/);
+    assert.doesNotMatch(query, /page_actions p[\s\S]*LIMIT 2/);
+    assert.match(count, /count\(DISTINCT m\.action_index\) as total/);
+}
+
 describe('SEND and DESTROY whole-action paging', () => {
     for(const [method, reader, cte] of [
         ['getSends', transfers.getSends, 'filtered_sends'],
         ['getDestroys', tokens.getDestroys, 'filtered_destroys']
     ]){
         it(method + ' limits distinct actions and returns every selected leg', async () => {
-            const cfg = config(method);
-            const [query, , count] = await reader.call({}, cfg);
-
-            assert.match(query, /^SELECT m\.action, m\.action_index/);
-            assert.match(query, new RegExp('WITH ' + cte + ' AS'));
-            assert.match(query, /SELECT DISTINCT action_index[\s\S]*LIMIT 2 OFFSET 0/);
-            assert.match(query, new RegExp('FROM\\s+' + cte + ' m[\\s\\S]*page_actions p'));
-            assert.match(query, /ORDER BY m\.action_index DESC, m\.leg_ordinal ASC/);
-            assert.doesNotMatch(query, /page_actions p[\s\S]*LIMIT 2/);
-            assert.match(count, /count\(DISTINCT m\.action_index\) as total/);
+            await assertWholeActionSelection(method, reader, cte);
         });
 
         it(method + ' applies API offsets to actions instead of legs', async () => {

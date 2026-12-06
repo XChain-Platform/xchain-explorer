@@ -90,10 +90,26 @@ async function read(context, name, params, {
     cacheMs = 0,
     method = 'GET',
     body,
-} = {}) {
+} = {}, consumePrefetch = true) {
     const target = buildUrl(context, name, params, query);
     const normalizedMethod = String(method).toUpperCase();
     const requestKey = `${normalizedMethod}:${target}:${body === undefined ? '' : JSON.stringify(body)}`;
+    const prefetched = consumePrefetch ? livePrefetch(context, requestKey) : null;
+    if (prefetched) {
+        queueMicrotask(() => {
+            if (context.prefetches.get(requestKey) === prefetched) {
+                context.prefetches.delete(requestKey);
+            }
+        });
+        // A taken boot read fills the cache as the page's own read would, so a
+        // later reader of the same cached data (the footer's network read) reuses it.
+        if (cacheMs > 0) {
+            prefetched.then((responseBody) => {
+                context.cache.set(requestKey, { body: responseBody, expiresAt: context.now() + cacheMs });
+            }, () => {});
+        }
+        return prefetched;
+    }
     const cached = context.cache.get(requestKey);
     if (cached && context.now() < cached.expiresAt) {
         return cached.body;
@@ -116,6 +132,40 @@ async function read(context, name, params, {
     return responseBody;
 }
 
+// A boot read the page never asks for again must not answer a later visit with
+// boot-time data, so a settled prefetch is handed over only for a short window.
+export const PREFETCH_TTL_MS = 10000;
+
+function livePrefetch(context, requestKey) {
+    const pending = context.prefetches.get(requestKey);
+    if (!pending) return null;
+    const settledAt = context.prefetchSettled.get(pending);
+    if (settledAt !== undefined && context.now() - settledAt > PREFETCH_TTL_MS) {
+        context.prefetches.delete(requestKey);
+        return null;
+    }
+    return pending;
+}
+
+function prefetch(context, name, params, options = {}) {
+    const target = buildUrl(context, name, params, options.query);
+    const method = String(options.method ?? 'GET').toUpperCase();
+    const bodyKey = options.body === undefined ? '' : JSON.stringify(options.body);
+    const requestKey = `${method}:${target}:${bodyKey}`;
+    const existing = livePrefetch(context, requestKey);
+    if (existing) return existing;
+
+    const pending = read(context, name, params, options, false);
+    context.prefetches.set(requestKey, pending);
+    pending.then(() => context.prefetchSettled.set(pending, context.now()), () => {});
+    pending.catch(() => {
+        if (context.prefetches.get(requestKey) === pending) {
+            context.prefetches.delete(requestKey);
+        }
+    });
+    return pending;
+}
+
 export function createClient({
     templates,
     isCoin,
@@ -133,10 +183,13 @@ export function createClient({
         timeoutMs,
         inFlight: new Map(),
         cache: new Map(),
+        prefetches: new Map(),
+        prefetchSettled: new WeakMap(),
     };
     return {
         url: (name, params, query) => buildUrl(context, name, params, query),
         read: (name, params, options) => read(context, name, params, options),
+        prefetch: (name, params, options) => prefetch(context, name, params, options),
     };
 }
 
@@ -171,6 +224,7 @@ export function createApiClient({
         ...client,
         read,
         readNetwork: (coin) => read('network', { COIN: coin }),
+        readTabCounts: (name, params) => read(name, params, { cacheMs: TAB_COUNT_CACHE_MS }),
         readCount: (name, params, query = {}) => client.read(
             name,
             params,

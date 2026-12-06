@@ -14,8 +14,7 @@ import {
 } from '../api/networks.js';
 import { viewCell } from '../lists/cells.jsx';
 import { VIEW_LISTS } from '../lists/columns.js';
-import { listQuery, pagerState } from '../lists/listPaging.js';
-import { loadMultiChainPage } from '../lists/multiChain.js';
+import { pagerState } from '../lists/listPaging.js';
 import { PagingBar } from '../lists/PagingBar.jsx';
 import { countFromResponse, rowsFromResponse } from '../lists/useTabCounts.js';
 import { DataTable } from '../parts/DataTable.jsx';
@@ -27,6 +26,7 @@ import { chainCoins, usePreference } from '../shell/preferences.js';
 import { chainDescriptor } from '../shell/SearchResults.jsx';
 import listStyles from '../lists/listTab.module.css';
 import { listConfig } from './listRegistry.js';
+import { readListPage } from './listReads.js';
 import styles from './listPage.module.css';
 
 const FORMATTERS = Object.freeze({
@@ -194,17 +194,14 @@ export function ListPage({
         let active = true;
         setError(null);
         setLoading(true);
-        const request = multiChain
-            ? loadMultiChainPage(
-                client,
-                coins,
-                endpoint,
-                page,
-                rowsPerPage,
-                pageConfig.multiChainSort,
-                pageConfig.mapRows,
-            )
-            : client.read(endpoint, { COIN: coin }, { query: listQuery(page, rowsPerPage) });
+        const request = readListPage({
+            client,
+            coin,
+            coins,
+            pageConfig,
+            page,
+            rowsPerPage,
+        });
         request.then(
             (response) => {
                 if (active) {

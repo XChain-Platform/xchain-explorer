@@ -94,7 +94,9 @@
  * this whole file into the devtools console on the page under test (or append
  * it as a <script> element). Then:
  *
+ *     __XC.begin('before')
  *     __XC('<page-tag>', 'before')   // pre-change baseline
+ *     __XC.begin('after')
  *     __XC('<page-tag>', 'after')    // post-change, same tag
  *
  * Each call snapshots BOTH modes, stores the full snapshots in localStorage
@@ -164,6 +166,8 @@ const probe = (function () {
   const LAYOUT = new Set(['width','height','margin-top','margin-right','margin-bottom','margin-left',
     'top','right','bottom','left','grid-template-columns','grid-template-rows']);
   const DECLARED_JOIN = ' || ';
+  const RUN_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+  const RUN_PREFIX = 'xcParityRun:';
   const fp = o => { const s = Object.keys(o).sort().map(k => k+'='+o[k]).join('\n');
     let h = 5381; for (let i=0;i<s.length;i++) h = ((h*33)^s.charCodeAt(i))>>>0;
     return { hash: h.toString(16).padStart(8,'0'), keys: Object.keys(o).length }; };
@@ -332,8 +336,25 @@ const probe = (function () {
       .map(p => cs.getPropertyValue(p).trim()).join(' | '); };
   const modeWitness = () => getComputedStyle(document.body)
     .getPropertyValue('--bs-primary-text-emphasis').trim();
+  const runError = (phase, run) => {
+    if (!run || typeof run.id !== 'string' || !run.id || !Number.isFinite(run.startedAt))
+      return 'phase '+phase+' has no run; call __XC.begin(\''+phase+'\') before capture or export';
+    if (Date.now() - run.startedAt > RUN_MAX_AGE_MS)
+      return 'phase '+phase+' run expired after '+RUN_MAX_AGE_MS+'ms; call __XC.begin(\''+phase+'\') again';
+    return '';
+  };
+  const readRun = phase => { let run = null;
+    try { run = JSON.parse(localStorage[RUN_PREFIX+phase] || 'null'); } catch(e) {}
+    return { run, error: runError(phase, run) }; };
+  const reject = (tag, phase, invalid) => {
+    localStorage.removeItem('__xcResult:'+phase+':'+tag);
+    console.error('[theme-parity] capture rejected:\n  '+invalid.join('\n  '));
+    return { invalid };
+  };
   const capture = function (tag, phase) {
-    if (!document.body) return { invalid: ['the page has no body element to capture'] };
+    const status = readRun(phase);
+    if (status.error) return reject(tag, phase, [status.error]);
+    if (!document.body) return reject(tag, phase, ['the page has no body element to capture']);
     // The application marks the mode on BODY (updateTheme() in
     // src/content/js/xchain.js), and themes/*/tokens.css declares the --xc-*
     // surface tokens on whichever element carries the attribute. Marking
@@ -364,10 +385,9 @@ const probe = (function () {
     }
     if (modeSaw.light === modeSaw.dark)
       invalid.push('the theme switch did not take: body mode witness stayed '+modeSaw.light);
-    // Persist nothing from a rejected capture: a degenerate "after" must not be
-    // able to overwrite a good stored "before".
-    if (invalid.length) { console.error('[theme-parity] capture rejected:\n  '+invalid.join('\n  '));
-      return { invalid }; }
+    // A rejected capture deletes that phase and tag's __xcResult entry, so export
+    // cannot carry an older good one forward, and leaves the __xc: snapshot keys alone.
+    if (invalid.length) return reject(tag, phase, invalid);
     for (const mode of ['light','dark']) {
       localStorage['__xc:'+phase+':'+tag+'|'+mode+'|rule'] = JSON.stringify(held[mode].snap);
       localStorage['__xc:'+phase+':'+tag+'|'+mode+'|rend'] = JSON.stringify(held[mode+'|rend']);
@@ -383,16 +403,29 @@ const probe = (function () {
     res.coverage = coverage;
     res.probe = schema;
     localStorage['__xcResult:'+phase+':'+tag] = JSON.stringify({
-      url: location.pathname+location.search, probe: schema, light: res.light, dark: res.dark, coverage,
+      runId: status.run.id, capturedAt: Date.now(), url: location.pathname+location.search,
+      probe: schema, light: res.light, dark: res.dark, coverage,
     });
     return res;
   };
   capture.schema = schema;
+  capture.begin = phase => { const startedAt = Date.now();
+    const random = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+    const run = { id: startedAt.toString(36)+'-'+random, startedAt };
+    localStorage[RUN_PREFIX+phase] = JSON.stringify(run);
+    return run;
+  };
   capture.export = phase => {
+    const status = readRun(phase);
+    if (status.error) throw new Error(status.error);
     const prefix = '__xcResult:'+phase+':', pages = {};
-    for (const key of Object.keys(localStorage).sort())
-      if (key.indexOf(prefix) === 0) pages[key.slice(prefix.length)] = JSON.parse(localStorage[key]);
-    return { phase, probe: schema, pages };
+    for (const key of Object.keys(localStorage).sort()) if (key.indexOf(prefix) === 0) {
+      const page = JSON.parse(localStorage[key]);
+      if (page.runId === status.run.id) pages[key.slice(prefix.length)] = page;
+    }
+    return { phase, run: { id: status.run.id, startedAt: status.run.startedAt, exportedAt: Date.now() },
+      probe: schema, pages };
   };
   return capture;
 })();

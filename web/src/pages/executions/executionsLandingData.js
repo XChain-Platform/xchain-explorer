@@ -39,6 +39,23 @@ function sumOf(stats, readValue) {
     return stats.reduce((sum, value) => sum + readValue(value), 0);
 }
 
+function countingSections(stats) {
+    return [...new Set(stats.flatMap((body) => (
+        Array.isArray(body.counting) ? body.counting : []
+    )))];
+}
+
+function sectionAvailable(stats, property, counting, aliases = [property]) {
+    return stats.length > 0
+        && aliases.every((section) => !counting.includes(section))
+        && stats.every((body) => body[property] != null);
+}
+
+function totalAvailable(stats, counting) {
+    return sectionAvailable(stats, 'total', counting)
+        && stats.every((body) => typeof body.total === 'number');
+}
+
 function compareMethodNames(left, right) {
     if (left < right) return -1;
     if (left > right) return 1;
@@ -137,39 +154,67 @@ function mergeMethods(scopeStats) {
 export function mergeExecutionsLanding({ network, coin, coins, reads }) {
     const readsByCoin = new Map(reads.map((read) => [read.coin, read.stats]));
     const networkCoins = networkCoinsInDisplayOrder(network);
+    const answeredNetworkStats = networkCoins
+        .map((networkCoin) => readsByCoin.get(networkCoin))
+        .filter((stats) => stats != null);
+    const networkCounting = countingSections(answeredNetworkStats);
     const chains = networkCoins.map((networkCoin) => {
         const stats = readsByCoin.get(networkCoin) ?? null;
         return {
             coin: networkCoin,
             label: CHAIN_LABELS[baseOf(networkCoin)],
-            total: stats?.total ?? null,
+            total: stats !== null
+                && totalAvailable([stats], Array.isArray(stats.counting) ? stats.counting : [])
+                ? stats.total
+                : null,
         };
     });
-    const unavailable = chains
-        .filter(({ total }) => total === null)
-        .map(({ label }) => label);
-    const answeredNetworkStats = networkCoins
-        .map((networkCoin) => readsByCoin.get(networkCoin))
-        .filter((stats) => stats != null);
+    const unavailable = networkCoins.flatMap((networkCoin) => (
+        readsByCoin.get(networkCoin) == null
+            ? [CHAIN_LABELS[baseOf(networkCoin)]]
+            : []
+    ));
     const scopeCoins = coin ? [coin] : (coins ?? []);
     const scopeReads = scopeCoins
         .map((scopeCoin) => ({ coin: scopeCoin, stats: readsByCoin.get(scopeCoin) }))
         .filter(({ stats }) => stats != null);
     const scopeStats = scopeReads.map(({ stats }) => stats);
-    const hasScope = scopeStats.length > 0;
+    const counting = countingSections(scopeStats);
+    const hasTotal = totalAvailable(scopeStats, counting);
+    const hasNetworkTotal = totalAvailable(answeredNetworkStats, networkCounting);
+    const hasRecent = sectionAvailable(scopeStats, 'recent', counting);
+    const hasStatus = sectionAvailable(
+        scopeStats,
+        'by_status',
+        counting,
+        ['status', 'by_status'],
+    );
+    const hasGas = sectionAvailable(scopeStats, 'gas', counting, ['gas', 'callers'])
+        && scopeStats.every((stats) => stats.callers != null);
+    const hasMethods = sectionAvailable(
+        scopeStats,
+        'methods',
+        counting,
+        ['methods', 'constructor_calls'],
+    ) && scopeStats.every((stats) => stats.constructor_calls != null);
 
     return {
         chains,
         unavailable,
+        counting,
         total: {
-            value: hasScope ? sumOf(scopeStats, (stats) => stats.total) : null,
-            networkTotal: sumOf(answeredNetworkStats, (stats) => stats.total),
+            value: hasTotal && hasNetworkTotal
+                ? sumOf(scopeStats, (stats) => stats.total)
+                : null,
+            networkTotal: hasNetworkTotal
+                ? sumOf(answeredNetworkStats, (stats) => stats.total)
+                : null,
             networkLabel: NETWORK_LABELS[network].toLowerCase(),
         },
-        recent: hasScope ? mergeRecent(scopeStats) : null,
-        status: hasScope ? mergeStatus(scopeStats) : null,
-        gas: hasScope ? mergeGas(scopeReads) : null,
-        methods: hasScope ? mergeMethods(scopeStats) : null,
+        recent: hasRecent ? mergeRecent(scopeStats) : null,
+        status: hasStatus ? mergeStatus(scopeStats) : null,
+        gas: hasGas ? mergeGas(scopeReads) : null,
+        methods: hasMethods ? mergeMethods(scopeStats) : null,
     };
 }
 

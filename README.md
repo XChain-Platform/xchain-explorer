@@ -4,8 +4,8 @@
 # XChain Platform Explorer
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.28.0-blue" alt="Version">
-  <img src="https://img.shields.io/badge/tests-9%2C466%2B%20passing-brightgreen" alt="Tests">
+  <img src="https://img.shields.io/badge/version-1.0.0-blue" alt="Version">
+  <img src="https://img.shields.io/badge/tests-9%2C686%2B%20passing-brightgreen" alt="Tests">
   <img src="https://img.shields.io/badge/node-%3E%3D22-green" alt="Node">
   <img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blue" alt="License">
 </p>
@@ -226,7 +226,7 @@ neither source sets one, so these defaults hold on an unconfigured box:
 | Command | Description |
 |---|---|
 | `npm run api` | Start the explorer (HTTP + HTTPS servers) |
-| `npm test` | Run unit tests (~8,651 tests) |
+| `npm test` | Run unit tests (~8,870 tests) |
 | `npm run test:integration` | Integration tests (~154 tests, requires MariaDB) |
 | `npm run test:conformance` | Real-schema conformance canary against the indexer's live DDL (34 tests) |
 | `npm run test:e2e` | End-to-end tests (57 tests, requires full stack) |
@@ -240,9 +240,9 @@ neither source sets one, so these defaults hold on an unconfigured box:
 | `npm run test:fuzz` | Fuzz tests (property-based, 11 tests) |
 | `npm run test:fuzz:deep` | Fuzz tests with `FUZZ_ITERATIONS=10000` (11 tests) |
 | `npm run test:performance` | Performance tests (baseline, throughput, concurrency, pool, memory, 34 tests) |
-| `npm run test:chaos` | Chaos engineering tests (57 tests) |
+| `npm run test:chaos` | Chaos engineering tests (58 tests) |
 | `npm run test:chaos:db` | Chaos: database resilience (15 tests) |
-| `npm run test:chaos:api` | Chaos: API overload (9 tests) |
+| `npm run test:chaos:api` | Chaos: API overload (10 tests) |
 | `npm run test:chaos:network` | Chaos: network partition (14 tests) |
 | `npm run test:chaos:resource` | Chaos: resource saturation (8 tests) |
 | `npm run test:chaos:external` | Chaos: external dependency failure (15 tests) |

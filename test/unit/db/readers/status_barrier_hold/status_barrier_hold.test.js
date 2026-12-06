@@ -102,3 +102,46 @@ describe('Database#getStatus oracle-sync barrier hold', () => {
         });
     }
 });
+
+describe('Database#getStatus indexer health cache', () => {
+    beforeEach(setup);
+    afterEach(teardown);
+
+    it('shares one indexer health read across concurrent and repeated status polls', async () => {
+        laggingWithAdmissibleNextBlock(12);
+        const stallClearsAt = Date.now() + 120000;
+        const post = sinon.stub(axios, 'post').resolves({
+            data: { result: { stallClass: 'future_block_wait', stallClearsAt } }
+        });
+
+        const reports = await Promise.all(Array.from({ length: 20 }, () =>
+            db.getStatus(cfg({ coin: 'RBTC' }))));
+        for(let i = 0; i < 5; i++) reports.push(await db.getStatus(cfg({ coin: 'RBTC' })));
+
+        expect(post.callCount).to.equal(1);
+        for(const [data] of reports)
+            expect(data.indexer_wait_clears_at['RBTC']).to.equal(new Date(stallClearsAt).toISOString());
+    });
+
+    it('caches a failed indexer health read for the same window', async () => {
+        laggingWithAdmissibleNextBlock(12);
+        const post = sinon.stub(axios, 'post').rejects(new Error('rate limited'));
+
+        const reports = [];
+        for(let i = 0; i < 3; i++) reports.push(await db.getStatus(cfg({ coin: 'RBTC' })));
+
+        expect(post.callCount).to.equal(1);
+        for(const [data] of reports) expect(data.indexer_wait_clears_at['RBTC']).to.equal(null);
+    });
+
+    it('allows tests and operators to disable the indexer health cache window', async () => {
+        laggingWithAdmissibleNextBlock(12);
+        db.indexerHealthCacheMs = 0;
+        const post = sinon.stub(axios, 'post').resolves({ data: { result: { stallClass: 'none' } } });
+
+        await db.getStatus(cfg({ coin: 'RBTC' }));
+        await db.getStatus(cfg({ coin: 'RBTC' }));
+
+        expect(post.callCount).to.equal(2);
+    });
+});

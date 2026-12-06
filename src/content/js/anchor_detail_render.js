@@ -158,8 +158,8 @@ function renderAnchorBundleHeader(d){
 }
 
 // The per-chain table: one row per section, in section_index order, each with the
-// height, sequence and roots that section alone commits to. This is the whole
-// payload of a bundle, so an empty one is a broken read rather than an absence.
+// height, sequence and roots that section alone commits to. An empty v0 bundle is
+// incomplete, while a v3 fold can carry a complete header with no sections.
 function renderAnchorSections(d){
     let row      = d || {};
     let t        = anchorRenderTraits(row);
@@ -167,8 +167,8 @@ function renderAnchorSections(d){
     if(!t.bundle)
         return anchorEmpty('This anchor carries a single checkpoint rather than a bundle of per-chain sections.');
     if(!sections.length)
-        return anchorEmpty(anchorArchiveRow(row)
-            ? 'This folded anchor carries no checkpoint sections in this cycle.'
+        return anchorEmpty(t.version === 3
+            ? 'This folded anchor carried no checkpoint sections. See the status above for the indexer verdict.'
             : 'This bundle reports no checkpoint sections, so this is an incomplete read.');
 
     let html = '<div class="small text-muted mb-1">' + sections.length + ' chain'

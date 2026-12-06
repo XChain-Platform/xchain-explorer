@@ -79,7 +79,7 @@ describe('packaging: engines.node ceiling', function () {
     it('excludes Node 23 and above', function () {
         const range = pkg.engines && pkg.engines.node;
         assert.ok(boundedBelow23(range),
-            `engines.node="${range}" admits Node 23+, where isolated-vm cannot build. Use ">=22.0.0 <23".`);
+            `engines.node="${range}" admits Node 23+, which the consensus runtime pin does not admit. Use ">=22.0.0 <23".`);
     });
 
     it('still admits the pinned canonical runtime (.nvmrc: Node 22)', function () {

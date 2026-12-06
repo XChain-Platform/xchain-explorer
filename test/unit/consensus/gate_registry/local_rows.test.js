@@ -23,7 +23,19 @@ const EXPECTED_ROWS = [
     {
         key: 'owner_withdraw_opt_in.OWNER_WITHDRAW_OPT_IN',
         unit: 'time',
-        value: { mainnet: UNARMED, testnet: 1790492400, regtest: 0 },
+        value: { mainnet: 0, testnet: 1790492400, regtest: 0 },
+    },
+    {
+        key: 'dispenser_delay_protocol_time_activation.DISPENSER_DELAY_PROTOCOL_TIME_ACTIVATION',
+        unit: 'height',
+        value: {
+            mainnet: 0,
+            'BTC:testnet': 156230,
+            'LTC:testnet': 4912984,
+            'DOGE:testnet': 67989993,
+            testnet: UNARMED,
+            regtest: 0,
+        },
     },
 ];
 
@@ -49,7 +61,8 @@ describe('local gate registry rows', function () {
 
         assert.deepStrictEqual(registry.rows, EXPECTED_ROWS);
         for (const row of registry.rows) {
-            assert.deepStrictEqual(Object.keys(row.value).sort(), ['mainnet', 'regtest', 'testnet']);
+            for (const network of ['mainnet', 'regtest', 'testnet'])
+                assert.ok(Object.prototype.hasOwnProperty.call(row.value, network));
         }
     });
 

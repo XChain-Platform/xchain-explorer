@@ -46,9 +46,9 @@ A capture can also come back as `{ invalid: [reasons] }` with no hashes at
 all. That is not a failed comparison, it is a refusal to mint evidence: the
 probe rejects a run where no stylesheet matched `SHEET`, where a sheet was
 unreadable, where a first-party linked sheet did not load, was absent from
-`document.styleSheets`, or loaded no rules, where the rule snapshot came back empty, where the render census
-matched no anchor, where the browser had no Typed OM `computedStyleMap` for the
-layout-derived keys, where a declared-path longhand is empty with no readable
+`document.styleSheets`, or loaded no rules, where the rule snapshot came back empty, where the first match
+actually sampled for every render-census selector stayed inside `body` or the shared nav/footer shell, where the browser had no Typed OM
+`computedStyleMap` for the layout-derived keys, where a declared-path longhand is empty with no readable
 owning shorthand, or where the Bootstrap mode witness on `body` does not change.
 A comment-only component sheet on the probe's empty-by-design list may load with zero rules; a disk-backed unit test
 pins that list exactly so new or newly populated sheets cannot drift through the exemption.
@@ -95,9 +95,9 @@ node tools/theme-parity/capture-baseline.js \
 ```
 
 That command intentionally rejects the dated baseline with `Render census
-property count (23) incompatible with current probe (29)`. The file remains a
+anchor count (31) incompatible with current probe (35)`. The file remains a
 historical record, but it cannot be supplied as evidence for the current
-29-property probe.
+35-anchor probe.
 
 `--check` also requires the `probe` schema object the builder writes. Once a
 baseline's pages pass, a missing `probe`, or the bare script path the
@@ -110,11 +110,11 @@ a baseline fails the suite.
 
 ## Dated baselines in this directory
 
-Every dated baseline is a record and stays as it is.
+Every dated baseline is retained as a record.
 
-- `baseline-2026-10-20.json` is a probe schema version 1 record, which the
-  current schema version 2 probe refuses (`Baseline schema version (1)
-  incompatible with current probe (2)`), so no dated baseline is valid
+- `baseline-2026-10-20.json` is a 31-anchor, probe schema version 1 record,
+  which the current 35-anchor probe refuses (`Render census anchor count (31)
+  incompatible with current probe (35)`), so no dated baseline is valid
   evidence until a schema version 2 capture lands and clears
   `AWAITING_VALID_BASELINE` in
   `test/unit/content/components/theme_parity_baselines.test.js`. It is a real
@@ -140,8 +140,9 @@ The classic file has a different shape from builder output:
 - It stores results per mode (`pages.<tag>.light` and `.dark`, each with
   `rule` and `rend`), adds `status` and `consoleErrors`, and has no `probe`,
   `phase`, `layers`, `url` or `anchors`.
-- Its `rend` key counts fit the current 31-anchor by 29-property census on
-  every page, so the render layer was taken with the current probe.
+- Its `rend` key counts project the classic capture onto the current 35-anchor
+  by 29-property census by treating the four new component anchors as absent
+  on every page. Its captured hashes remain historical.
 - Its rule hashes differ between light and dark on `coin_home` (`57f9d752` and
   `bd312d81`) and `market` (`9e7495f9` and `4b513a3b`), and match on the other
   four pages, with equal key counts in each pair. That is expected on the
@@ -215,7 +216,7 @@ predates the component layer: its per-page `cssRules` counts are one revision
 behind, and so is its rule hash on any page that now mounts a component
 (`coin_home` has mounted stat tiles since 2026-09-26).
 
-**rend** - a fixed census of 31 anchor selectors x 29 properties, read
+**rend** - a fixed census of 35 anchor selectors x 29 properties, read
 regardless of which stylesheet won. This layer does differ between modes, so it
 is the one that can catch a dark-mode regression. The census covers every box
 property on all four sides. It held 23 properties when the 2026-08-20 baseline

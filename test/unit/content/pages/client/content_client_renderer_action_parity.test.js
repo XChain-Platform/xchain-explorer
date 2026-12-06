@@ -151,6 +151,7 @@ function voteDetail(data) {
         function formatLink(href, text){ return '<a href="' + href + '">' + text + '</a>'; }
         function formatAmount(v){ return String(v); }
         ${extractFn('isNull')}
+        ${extractFn('escapeHtml')}
     `);
     dom.window.eval(extractFn('detailAttestVote_renderVoteFinalize'));
     dom.window.eval(extractFn('detailAttestVote_renderPollSummary'));
@@ -162,7 +163,8 @@ function voteDetail(data) {
     dom.window.showVoteDetails(data);
     return {
         text: (cls) => dom.window.$('#info-vote .' + cls).text().trim(),
-        href: (cls) => dom.window.$('#info-vote .' + cls + ' a').attr('href')
+        href: (cls) => dom.window.$('#info-vote .' + cls + ' a').attr('href'),
+        count: (cls, selector) => dom.window.$('#info-vote .' + cls).find(selector).length
     };
 }
 

@@ -1,0 +1,28 @@
+/*********************************************************************
+ *
+ * Copyright © 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ *
+ **********************************************************************/
+
+.p-stage-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--xc-radius-lg); background: var(--xc-bg-muted); }
+.p-stage-frame iframe, .p-stage-frame video, .p-stage-frame > img { width: 100%; height: 100%; border: 0; display: block; object-fit: contain; }
+.p-stage-frame audio { width: 100%; }
+.p-stage-poster { width: 100%; height: 100%; display: block; object-fit: cover; filter: brightness(.72); }
+.p-stage-action { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--xc-space-2); color: var(--xc-surface); text-align: center; font-size: var(--xc-text-xs); }
+.p-stage-action .s-btn { background: var(--xc-surface); color: var(--xc-text); }
+.p-thumbs { display: flex; gap: var(--xc-space-2); margin-top: var(--xc-space-3); }
+.p-thumb { display: flex; align-items: center; gap: var(--xc-space-2); min-width: 0; color: var(--xc-text-muted); font-size: var(--xc-text-sm); }
+.p-thumb img { width: var(--xc-space-8); height: var(--xc-space-8); border-radius: var(--xc-radius-md); object-fit: cover; }
+
+@media (max-width: 720px) {
+    .p-stage-frame { aspect-ratio: 16 / 9; }
+    .p-stage-action { padding: var(--xc-space-3); }
+}

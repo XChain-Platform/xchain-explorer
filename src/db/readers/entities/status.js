@@ -36,6 +36,7 @@ const IndexerConnector = require('../../../connectors/indexer.js');
 const { staleFailClosed } = require('../../shared.js');
 const { listAnyCoinItemsAtTip } = require('./list_item_gates.js');
 const { statusMeasurementFields } = require('./status_fields.js');
+const { readIndexerBarrierDeadline } = require('./status_indexer_health.js');
 
 // The /status report before any coin has been measured. A module function rather
 // than a method: Database.prototype carries the family's public readers and
@@ -101,24 +102,6 @@ function measureTipAge(data, coin, nowSec, tipSec){
     data.tip_future_seconds[coin] = (tipDelta === null) ? null : Math.max(0, -tipDelta);
 }
 
-async function readIndexerBarrierDeadline(coinConfigs, coin){
-    let parsed = coinCodeParser(coinConfigs)(coin);
-    let url = IndexerConnector.resolveIndexerUrl(parsed ? parsed.coin : null,
-                                                  parsed ? parsed.network : null);
-    if(!url) return null;
-    try {
-        let health = await new IndexerConnector(url).health();
-        let clearsAt = health && Number(health.stallClearsAt);
-        // The indexer classes a stall future_block_wait while stallClearsAt is ahead and
-        // barrier_defer/wedged once it has passed, so only the first names a clear instant.
-        if(!health || health.stallClass !== 'future_block_wait' || !Number.isFinite(clearsAt) || clearsAt <= 0)
-            return null;
-        return new Date(clearsAt).toISOString();
-    } catch(e){
-        return null;
-    }
-}
-
 // WHY a coin's indexer trails, read off the stamp of the block it is waiting on.
 async function measureIndexerState(db, data, coin, nowSec, coinConfigs){
     // Why the indexer is behind, not just that it is. A chain whose
@@ -151,7 +134,10 @@ async function measureIndexerState(db, data, coin, nowSec, coinConfigs){
                 // slow indexer and one holding this block on an oracle-sync
                 // barrier intentionally share the same public state.
                 data.indexer_state[coin] = 'behind';
-                data.indexer_wait_clears_at[coin] = await readIndexerBarrierDeadline(coinConfigs, coin);
+                let parsed = coinCodeParser(coinConfigs)(coin);
+                let url = IndexerConnector.resolveIndexerUrl(parsed ? parsed.coin : null,
+                                                              parsed ? parsed.network : null);
+                data.indexer_wait_clears_at[coin] = await readIndexerBarrierDeadline(db, url);
             }
         }
     }

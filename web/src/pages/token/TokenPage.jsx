@@ -1,0 +1,152 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+import { useEffect, useMemo, useState } from 'react';
+import { apiClient } from '../../api/client.js';
+import { baseOf, COINS, networkOf } from '../../api/networks.js';
+import { PageState } from '../../shell/PageState.jsx';
+import { rawFilePathRule } from '../../tis/dataRefs.js';
+import { loadTis } from '../../tis/loadTis.js';
+import { DetailsTab } from './DetailsTab.jsx';
+import { loadToken } from './loadToken.js';
+import { OverviewTab } from './OverviewTab.jsx';
+import { TokenHeader } from './TokenHeader.jsx';
+import { TokenDataTabs } from './tokenTabs.js';
+import styles from './token.module.css';
+
+const INITIAL_STATE = Object.freeze({ loading: true, miss: false, data: null, error: null });
+
+function filePath(client, coin, index) {
+    const fileClient = typeof client.url === 'function' ? client : apiClient;
+    return fileClient.url('fileRaw', { COIN: coin, INDEX: index });
+}
+
+async function loadPageData(client, coin, tick, providedTis, readMetadata) {
+    const data = await loadToken(client, coin, tick);
+    if (data.miss || providedTis !== undefined) return { ...data, tis: providedTis ?? null };
+    const published = await loadTis(data.token?.info?.description, {
+        client,
+        coin,
+        tick,
+        rawPath: (fileCoin, index) => filePath(client, fileCoin, index),
+        readMetadata,
+    });
+    return { ...data, tis: published.tis };
+}
+
+function useTokenData(client, coin, tick, tis, readMetadata) {
+    const [revision, setRevision] = useState(0);
+    const [state, setState] = useState(INITIAL_STATE);
+    useEffect(() => {
+        let active = true;
+        setState(INITIAL_STATE);
+        loadPageData(client, coin, tick, tis, readMetadata).then(
+            (data) => {
+                if (active) setState({ loading: false, miss: data.miss, data, error: null });
+            },
+            (error) => {
+                if (active) setState({ loading: false, miss: false, data: null, error });
+            },
+        );
+        return () => { active = false; };
+    }, [client, coin, readMetadata, revision, tick, tis]);
+    return [state, () => setRevision((value) => value + 1)];
+}
+
+function iconUrl(client, coin, tick) {
+    const iconClient = typeof client.url === 'function' ? client : apiClient;
+    return iconClient.url('icon', {
+        BASE: baseOf(coin),
+        network: networkOf(coin),
+        tick,
+    });
+}
+
+function tisIconUrl(tis) {
+    const images = Array.isArray(tis?.images) ? tis.images : [];
+    const icon = images.find((image) => (
+        image && /icon/i.test(`${image.name ?? ''} ${image.role ?? ''}`)
+    )) ?? images[0];
+    return icon?.data || null;
+}
+
+async function readText(path) {
+    const response = await globalThis.fetch(path, { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error(`${path} returned ${response.status}`);
+    return response.text();
+}
+
+function TokenContent({ data, client, coin, tick, overview, readPublishedText }) {
+    const rawPath = (fileCoin, index) => filePath(client, fileCoin, index);
+    const isFilePath = rawFilePathRule(rawPath, COINS);
+    const tabsClient = useMemo(() => (
+        typeof client.readCount === 'function'
+            ? client
+            : { ...client, readCount: async () => ({ total: 0, data: [] }) }
+    ), [client]);
+    const overviewPanel = overview ?? (
+        <OverviewTab
+            tis={data.tis}
+            isFilePath={isFilePath}
+            readText={readPublishedText}
+        />
+    );
+
+    return (
+        <>
+            <TokenHeader
+                token={data.token}
+                network={data.network}
+                market={data.market}
+                tis={data.tis}
+                imageUrl={tisIconUrl(data.tis) || iconUrl(client, coin, tick)}
+            />
+            <div className={styles.tabs}>
+                <TokenDataTabs
+                    coin={coin}
+                    tick={tick}
+                    markets={data.markets}
+                    client={tabsClient}
+                    overview={overviewPanel}
+                    details={<DetailsTab token={data.token} />}
+                />
+            </div>
+        </>
+    );
+}
+
+export function TokenPage(props) {
+    const {
+        coin, id, tick = id, client = apiClient, tis,
+        overview = null, readMetadata, readPublishedText = readText,
+    } = props;
+    const [state, retry] = useTokenData(client, coin, tick, tis, readMetadata);
+    return (
+        <main className={styles.page}>
+            <PageState
+                loading={state.loading}
+                notFound={state.miss}
+                error={state.error}
+                onRetry={retry}
+            >
+                {state.data ? (
+                    <TokenContent
+                        data={state.data}
+                        client={client}
+                        coin={coin}
+                        tick={tick}
+                        overview={overview}
+                        readPublishedText={readPublishedText}
+                    />
+                ) : null}
+            </PageState>
+        </main>
+    );
+}

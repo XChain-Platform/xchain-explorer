@@ -37,7 +37,7 @@ function capture({ links, sheets }) {
   const modeCss = '[data-bs-theme="light"] { --bs-primary-text-emphasis: #052c65; } '
     + '[data-bs-theme="dark"] { --bs-primary-text-emphasis: #6ea8fe; }';
   const dom = new JSDOM(`<!doctype html><html><head><style>${modeCss}</style></head>`
-    + '<body data-bs-theme="light"></body></html>', {
+    + '<body data-bs-theme="light"><div class="card"></div></body></html>', {
     url: 'http://localhost:18080/RDOGE', runScripts: 'outside-only',
   });
   for (const entry of links) {

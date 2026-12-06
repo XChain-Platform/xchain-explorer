@@ -15,7 +15,7 @@
  * XChain Explorer - Indexer Connector
  *
  * Minimal JSON-RPC client for the colocated xchain-indexer API. The explorer uses it to
- * proxy read-only native-coin fee endpoints (`feequote`, `feeschedule`) so the authoritative
+ * proxy read-only native-coin fee endpoints (`feequote`, `feequoteexact`, `feeschedule`) so the authoritative
  * fee + oracle-price logic stays single-sourced in the indexer rather than being duplicated
  * (and drifting) here.
  *
@@ -135,12 +135,10 @@ class XChainIndexerConnector {
     constructor(url){
         this.url     = url;
         this.timeout = Number(configEnv().INDEXER_API_TIMEOUT_MS) || 5000;
-        // Optional API key for the indexer's fail-closed federation-read gate
-        // (getstakeweightsbycapability is a FEDERATION_READ method). When the peer
-        // indexer has INDEXER_API_KEY set, this must be presented or the gated call
-        // gets a 401; plumbing it here lets a hardened indexer serve the explorer's
-        // validator-set proof without INDEXER_ALLOW_UNAUTHENTICATED=true. Unset
-        // keeps behavior byte-identical for open-gate/regtest indexers. Never logged.
+        // Optional API key for feequoteexact and the indexer's fail-closed
+        // federation-read gate. A hardened indexer rejects either gated call
+        // without it. Unset keeps open-gate and regtest behavior unchanged.
+        // Never log this value.
         this.apiKey  = configEnv().EXPLORER_INDEXER_API_KEY || '';
     }
 
@@ -176,6 +174,12 @@ class XChainIndexerConnector {
     // Native-coin fee pre-flight for a single action. See xchain-indexer Actions.computeFeeQuote.
     async feequote({ action, params, source, feeOutputSats }){
         return this.call('feequote', { action, params, source, feeOutputSats });
+    }
+
+    // Keyed native-coin fee quote for EXECUTE. The caller limits this public
+    // proxy to EXECUTE before this method can reach the indexer.
+    async feequoteexact({ action, params, source, feeOutputSats }){
+        return this.call('feequoteexact', { action, params, source, feeOutputSats });
     }
 
     // Oracle usage fee quote for a Mode B dispenser. See xchain-indexer

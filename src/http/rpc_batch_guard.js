@@ -87,7 +87,9 @@ function makeRpcBatchGuard(maxBatch){
  *
  * The router's own wrong-version reply omits the jsonrpc member, and a
  * non-JSON POST reaches it as the {} default. Answer here so every refusal
- * carries jsonrpc "2.0". In a mixed batch, only valid calls reach the router.
+ * carries jsonrpc "2.0". Drop valid notification elements from batches because
+ * every exposed method is a read and the router does not await notifications;
+ * avoid letting dispatched work outlive the concurrency-gate slot.
  *
  * @returns {function} Express middleware.
  */
@@ -108,16 +110,22 @@ function rpcVersionGuard(req, res, next){
     if(!Array.isArray(body)) return next();
 
     const valid = body.filter((call) => call.jsonrpc === '2.0');
-    if(valid.length === body.length) return next();
     const invalidReplies = body.filter((call) => call.jsonrpc !== '2.0').map(versionErrorReply);
-    if(valid.length === 0) return res.status(200).json(invalidReplies);
+    const dispatchable = valid.filter((call) => call.id != null);
+    if(dispatchable.length === 0){
+        if(invalidReplies.length) return res.status(200).json(invalidReplies);
+        return res.status(204).end();
+    }
+    if(dispatchable.length === body.length) return next();
 
-    req.body = valid;
-    const send = res.send.bind(res);
-    res.send = function mergeVersionErrors(reply){
-        res.send = send;
-        return send(Array.isArray(reply) ? reply.concat(invalidReplies) : invalidReplies);
-    };
+    req.body = dispatchable;
+    if(invalidReplies.length){
+        const send = res.send.bind(res);
+        res.send = function mergeVersionErrors(reply){
+            res.send = send;
+            return send(Array.isArray(reply) ? reply.concat(invalidReplies) : invalidReplies);
+        };
+    }
     next();
 }
 

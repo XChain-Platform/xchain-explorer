@@ -1,0 +1,6 @@
+.chainCell {
+    display: flex;
+    align-items: center;
+    gap: var(--xc-space-2);
+    min-width: 0;
+}

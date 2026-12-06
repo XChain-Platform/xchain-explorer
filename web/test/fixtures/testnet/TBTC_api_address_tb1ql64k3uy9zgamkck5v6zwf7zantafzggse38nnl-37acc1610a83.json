@@ -1,0 +1,30 @@
+{
+  "url": "/TBTC/api/address/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+  "status": 200,
+  "body": {
+    "address": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+    "balances": {
+      "confirmed": "0.00349830",
+      "pending": "0.00000000",
+      "received": "0.00349830"
+    },
+    "controllers": [],
+    "estimated_value": {
+      "btc": "0.00349830",
+      "usd": null
+    },
+    "info": {
+      "address": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+      "address_id": 2
+    },
+    "mempool_ready": true,
+    "tracker_available": true,
+    "type": "p2wpkh",
+    "utxos": {
+      "confirmed": 13,
+      "pending": 0
+    },
+    "runtime": "12ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:53.887Z"
+}

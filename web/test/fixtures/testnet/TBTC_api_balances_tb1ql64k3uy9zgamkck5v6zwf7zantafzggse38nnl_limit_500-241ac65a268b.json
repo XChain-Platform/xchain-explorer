@@ -1,0 +1,54 @@
+{
+  "url": "/TBTC/api/balances/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl?limit=500",
+  "status": 200,
+  "body": {
+    "address": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+    "data": [
+      {
+        "amount": "7",
+        "coin_price": "0",
+        "decimals": 0,
+        "supply": "1000",
+        "tick": "CARDCOMMON"
+      },
+      {
+        "amount": "1",
+        "coin_price": "0",
+        "decimals": 0,
+        "supply": "100",
+        "tick": "CARDRARE"
+      },
+      {
+        "amount": "60",
+        "coin_price": "0",
+        "decimals": 0,
+        "supply": "70",
+        "tick": "DOGE.BRIDGEQA"
+      },
+      {
+        "amount": "9071",
+        "coin_price": "0",
+        "decimals": 0,
+        "supply": "9990",
+        "tick": "JAVIERTEST"
+      },
+      {
+        "amount": "1000",
+        "coin_price": "0",
+        "decimals": 0,
+        "supply": "1000",
+        "tick": "PARQA28"
+      },
+      {
+        "amount": "12985.0467107",
+        "coin_price": "0",
+        "decimals": 8,
+        "supply": "3033378.7069607",
+        "tick": "XCHAIN"
+      }
+    ],
+    "total": 6,
+    "runtime": "2ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:54.154Z"
+}

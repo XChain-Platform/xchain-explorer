@@ -11,7 +11,7 @@
  * contact legal@dankest.llc.
  *
  **********************************************************************
- * Handler-only throughput tests: excludes the production ingress chain.
+ * Full-ingress throughput tests: includes the production HTTP chain.
  * Measures maximum sustained requests/second using autocannon.
  *
  * Requires: MariaDB on port 3307 (docker compose -f test/integration/fixtures/docker-compose.test.yml up -d)
@@ -65,6 +65,11 @@ const SCENARIOS = [
     },
 ];
 
+function expectNoRefusals(result) {
+    const non2xx = result.non2xx || 0;
+    expect(non2xx, `Expected only 2xx responses, got ${non2xx} non-2xx responses`).to.equal(0);
+}
+
 describe('Throughput: sustained RPS under load', function () {
 
     before(async function () {
@@ -88,6 +93,7 @@ describe('Throughput: sustained RPS under load', function () {
                 connections: CONNECTIONS,
                 duration:    DURATION,
             });
+            expectNoRefusals(result);
 
             const rps       = result.requests.average;
             const totalReqs = result.requests.total;
@@ -114,6 +120,7 @@ describe('Throughput: sustained RPS under load', function () {
             duration:    DURATION,
             pipelining:  5,
         });
+        expectNoRefusals(result);
 
         const rps = result.requests.average;
         expect(rps).to.be.at.least(10,

@@ -16381,6 +16381,112 @@
       },
       "x-registered": "express"
     },
+    "/{COIN}/api/feequoteexact": {
+      "get": {
+        "operationId": "feequoteexact",
+        "tags": [
+          "Fees"
+        ],
+        "summary": "Exact native-coin fee quote for EXECUTE (keyed indexer proxy)",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "EXECUTE"
+              ]
+            },
+            "description": "Must be EXECUTE"
+          },
+          {
+            "in": "query",
+            "name": "params",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 8192
+            },
+            "description": "Pipe-delimited EXECUTE parameters, exactly as encoded on the wire"
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Source address the action would be sent from"
+          },
+          {
+            "in": "query",
+            "name": "feeOutputSats",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "Native-coin fee output size in sats, if already composed"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "description": "Exact-quote rate limit exceeded; retry after the response Retry-After interval",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The upstream indexer could not be reached or errored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "EXPLORER_INDEXER_API_KEY is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Runs the indexer feequoteexact method with the explorer's server-side key. Only EXECUTE is accepted, and the key is never returned to the client."
+      },
+      "x-registered": "express"
+    },
     "/{COIN}/api/feeschedule": {
       "get": {
         "operationId": "feeschedule",
@@ -16736,7 +16842,6 @@
           "Checkpoints"
         ],
         "summary": "Verify a checkpoint: 2f+1 signatures, canonical string, validator set",
-        "description": "The checkpoint and validator set both come from the hub mirror. The validator_source and anchored fields describe that trust source; verified=true means the served signatures meet quorum over the served set and must not be used as a source for pinned trust roots.",
         "parameters": [
           {
             "$ref": "#/components/parameters/coin"
@@ -19479,6 +19584,12 @@
               "null"
             ]
           },
+          "give_ownership": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "give_tick": {
             "type": [
               "string",
@@ -20767,6 +20878,12 @@
               "null"
             ]
           },
+          "get_ownership": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "give_action_index": {
             "type": [
               "string",
@@ -20783,6 +20900,12 @@
           "give_coin": {
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "give_ownership": {
+            "type": [
+              "integer",
               "null"
             ]
           },
@@ -21334,6 +21457,12 @@
               "null"
             ]
           },
+          "get_ownership": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "give_action_index": {
             "type": [
               "string",
@@ -21344,6 +21473,12 @@
           "give_coin": {
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "give_ownership": {
+            "type": [
+              "integer",
               "null"
             ]
           },
@@ -22333,7 +22468,7 @@
           },
           "balances": {
             "type": "object",
-            "description": "Balances of COIN (BTC, LTC, DOGE, etc) as decimal strings",
+            "description": "Balances of COIN as decimal strings. Confirmed includes immature coinbase outputs; immature is that unspendable portion and is null when the tracker does not report it.",
             "properties": {
               "confirmed": {
                 "type": [
@@ -22348,6 +22483,12 @@
                 ]
               },
               "received": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "immature": {
                 "type": [
                   "string",
                   "null"
@@ -23641,6 +23782,13 @@
           "block_index": {
             "type": "string",
             "pattern": "^[0-9]+$"
+          },
+          "network_fee": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Miner fee paid by the transaction, in satoshis"
           },
           "runtime": {
             "type": "string",

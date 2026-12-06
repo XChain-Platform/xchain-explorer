@@ -1,0 +1,28 @@
+{
+  "url": "/TBTC/api/executions/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl/address?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "EXECUTE",
+        "action_format": 0,
+        "action_index": "566",
+        "block_index": "163736",
+        "caller": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "contract_index": "563",
+        "emitted_count": 1,
+        "gas_limit": "1000000",
+        "gas_used": "1399",
+        "method_name": "withdraw",
+        "status": "valid",
+        "timestamp": "1795834344",
+        "tx_hash": "988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+        "tx_index": "427"
+      }
+    ],
+    "next_before": "566",
+    "total": 21,
+    "runtime": "1ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:55.505Z"
+}

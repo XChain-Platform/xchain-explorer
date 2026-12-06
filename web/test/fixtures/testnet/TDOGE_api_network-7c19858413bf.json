@@ -1,0 +1,75 @@
+{
+  "url": "/TDOGE/api/network",
+  "status": 200,
+  "body": {
+    "coin": {
+      "name": "Dogecoin",
+      "symbol": "DOGE",
+      "price": {
+        "btc": "1.00000000",
+        "usd": "0.00"
+      }
+    },
+    "fee": {
+      "low": 1117,
+      "medium": 1117,
+      "high": 1117
+    },
+    "finality": {
+      "BTC": 6,
+      "LTC": 12,
+      "DOGE": 60
+    },
+    "network": {
+      "block": 68127136,
+      "time": 1796162928,
+      "unconfirmed": 0,
+      "unconfirmed_node": 1
+    },
+    "totals": {
+      "addresses": 0,
+      "airdrops": 3,
+      "anchor_actions": 454,
+      "batches": 10,
+      "broadcasts": 2,
+      "callbacks": 3,
+      "coinpays": 2,
+      "coinpay_expires": 3,
+      "coinpay_obligations": 5,
+      "destroys": 7,
+      "dispensers": 26,
+      "dispenses": 64,
+      "dividends": 6,
+      "files": 6,
+      "issues": 77,
+      "links": 0,
+      "lists": 35,
+      "messages": 3,
+      "mints": 6,
+      "orders": 31,
+      "order_cancels": 8,
+      "order_edits": 1,
+      "order_matches": 8,
+      "prices": 4418,
+      "sends": 52,
+      "sleeps": 1,
+      "swaps": 14,
+      "sweeps": 1,
+      "swap_cancels": 3,
+      "swap_edits": 2,
+      "swap_matches": 5,
+      "tokens": 58,
+      "full_node_verifications": 0
+    },
+    "xchain": {
+      "name": "XChain",
+      "symbol": "XCHAIN",
+      "price": {
+        "btc": "0.00000000",
+        "usd": "0.00"
+      }
+    },
+    "runtime": "39ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:45.592Z"
+}

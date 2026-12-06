@@ -23,9 +23,11 @@ const {
 } = require('./explorer_checkpoints.test/support/helpers.js');
 const tipReaders = require('../../../src/db/readers/health/tip.js');
 const IndexerConnector = require('../../../src/connectors/indexer.js');
+const gateRegistry = require('../../../src/consensus/gate_registry');
 const { canonicalCheckpointString } = require('../../../src/explorer/proofs.js');
 
 const DIGEST = 'd4'.repeat(32);
+const CHECKPOINT_SUPERSEDE_KEY = 'checkpoint_supersede_activation.CHECKPOINT_SUPERSEDE_ACTIVATION';
 
 // The hub signs the checkpoint over StateCheckpointEngine's canonicalCheckpoint, whose
 // one copy lives in the sibling hub's canonical_forms.js. The explorer re-types the same
@@ -109,7 +111,8 @@ async function reportsLowestSuperseder(){
 }
 
 async function refusesFieldsBelowGate(){
-    const cp = { ...CP, network: 'mainnet' };
+    const activation = gateRegistry.get(CHECKPOINT_SUPERSEDE_KEY)['BTC:testnet'];
+    const cp = { ...CP, network: 'testnet', snapshot_block: activation - 1 };
     const metadata = {
         chain: cp.chain, network: cp.network, block_index: cp.block_index,
         checkpoint_seq: cp.checkpoint_seq, supersedes_from: 400, rules_digest: DIGEST

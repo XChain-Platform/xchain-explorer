@@ -39,6 +39,10 @@
 const { getLogger } = require('../../observability');
 const log = getLogger();
 
+function dispenserEndTable(actionType) {
+    return actionType === 'DISPENSER_CLOSE' ? 'dispenser_closes' : 'dispenser_expires';
+}
+
 class LifecycleEvents {
 
     // Resolve failure-sensitive lifecycle reads before any row is emitted. A read
@@ -46,7 +50,7 @@ class LifecycleEvents {
     async prefetchLifecycleReads(config, batch) {
         if (!batch || batch.lifecycleReads !== undefined) return;
         const reads = {
-            betParents: new Map(), dispenserMutations: new Map(),
+            betParents: new Map(), dispenserMutations: new Map(), dispenserParents: new Map(),
             orderMatchSettlements: new Map(), coinpayObligations: new Map(),
             attestRows: new Map(), attestExpiries: new Map()
         };
@@ -60,6 +64,12 @@ class LifecycleEvents {
                 else if (action.action === 'DISPENSER_CANCEL' || action.action === 'DISPENSER_EDIT')
                     reads.dispenserMutations.set(key, await this.db.getValidDispenserMutationIndex(
                         config, action.action, action.action_index));
+                else if (action.action === 'DISPENSE')
+                    reads.dispenserParents.set(key,
+                        await this.db.getDispenseDispenserIndex(config, action.action_index));
+                else if (action.action === 'DISPENSER_CLOSE' || action.action === 'DISPENSER_EXPIRE')
+                    reads.dispenserParents.set(key, await this.db.getDispenserLifecycleDispenserIndex(
+                        config, dispenserEndTable(action.action), action.action_index));
                 else if (action.action === 'ORDER_MATCH') {
                     const settlement = await this.db.getOrderMatchSettlement(config, action.action_index);
                     reads.orderMatchSettlements.set(key, settlement);
@@ -82,6 +92,8 @@ class LifecycleEvents {
                 throw e;
             }
         }
+        if (batch.parties === undefined && typeof this.db.getLifecycleParties === 'function')
+            batch.parties = await readLifecycleParties(this, config, batch.actions || []);
         batch.lifecycleReads = reads;
     }
 
@@ -188,22 +200,24 @@ function attestEvent(type, fields, action) {
 
 // The parties of an action the indexer mints itself (it has no source), as an array
 // for the frame's `destinations`, which address routing and the SDK's address guard
-// both read. Null for any other action type, and null when the batch read failed, so
-// the frame still goes out on its other channels. Without a batch the action reads
-// alone.
+// both read. Null for any other action type. A failed read rejects the batch before
+// its frames or cursor can advance. Without a batch the action reads alone.
 async function lifecyclePartiesOf(detector, config, action, batch) {
     if (typeof detector.db.getLifecycleParties !== 'function') return null;
     const scope = batch || { actions: [action] };
-    if (scope.parties === undefined) {
-        try {
-            scope.parties = await detector.db.getLifecycleParties(config, scope.actions);
-        } catch (e) {
-            scope.parties = null;
-            log.warn('CHANGE_DETECTOR_LIFECYCLE_PARTIES_FAILED', { coin: config.coin, err: e && e.message });
-        }
-    }
+    if (scope.parties === undefined)
+        scope.parties = await readLifecycleParties(detector, config, scope.actions);
     const parties = scope.parties ? scope.parties.get(String(action.action_index)) : null;
     return parties ? [...parties] : null;
+}
+
+async function readLifecycleParties(detector, config, actions) {
+    try {
+        return await detector.db.getLifecycleParties(config, actions);
+    } catch (e) {
+        log.warn('CHANGE_DETECTOR_LIFECYCLE_PARTIES_FAILED', { coin: config.coin, err: e && e.message });
+        throw e;
+    }
 }
 
 // The payload every lifecycle event starts from, before its family's enrichment.
@@ -228,7 +242,7 @@ async function enrichAndRouteLifecycleEvent(
         await enrichOrderMatch(detector, coin, config, action, lifecycleEvent, batch);
     }
 
-    await routeDispenserEvent(detector, config, actionType, action, lifecycleEvent);
+    await routeDispenserEvent(detector, config, actionType, action, lifecycleEvent, batch);
     if (actionType === 'DISPENSER_CANCEL' || actionType === 'DISPENSER_EDIT') {
         return routeValidDispenserMutation(
             detector, config, actionType, action, lifecycleEvent, batch);
@@ -243,20 +257,26 @@ async function enrichAndRouteLifecycleEvent(
     return true;
 }
 
-async function routeDispenserEvent(detector, config, actionType, action, lifecycleEvent) {
+async function routeDispenserEvent(detector, config, actionType, action, lifecycleEvent, batch) {
     if (actionType === 'DISPENSE') {
         try {
-            lifecycleEvent.data.dispenser_action_index =
+            const reads = batch && batch.lifecycleReads;
+            const parent = reads ? reads.dispenserParents.get(String(action.action_index)) :
                 await detector.db.getDispenseDispenserIndex(config, action.action_index);
+            lifecycleEvent.data.dispenser_action_index = parent === undefined ? null : parent;
         } catch (e) {
             lifecycleEvent.data.dispenser_action_index = null;
+            log.warn('CHANGE_DETECTOR_DISPENSER_PARENT_READ_FAILED', {
+                coin: config.coin, action: actionType, action_index: action.action_index,
+                err: e && e.message
+            });
         }
     }
 
     if (actionType !== 'DISPENSE' &&
         actionType !== 'DISPENSER_CLOSE' && actionType !== 'DISPENSER_EXPIRE') return;
     if (actionType === 'DISPENSER_CLOSE' || actionType === 'DISPENSER_EXPIRE') {
-        await enrichDispenserEnd(detector, config, actionType, action, lifecycleEvent);
+        await enrichDispenserEnd(detector, config, actionType, action, lifecycleEvent, batch);
     }
     lifecycleEvent.channel = 'dispenser';
 }
@@ -302,14 +322,19 @@ async function enrichOrderMatch(detector, coin, config, action, lifecycleEvent, 
 
 // The dispenser family's close and expiry: the parent dispenser's action_index,
 // read from the lifecycle table the action type names.
-async function enrichDispenserEnd(detector, config, actionType, action, lifecycleEvent) {
-    const table = actionType === 'DISPENSER_CLOSE' ? 'dispenser_closes' : 'dispenser_expires';
+async function enrichDispenserEnd(detector, config, actionType, action, lifecycleEvent, batch) {
+    const table = dispenserEndTable(actionType);
     try {
-        lifecycleEvent.data.dispenser_action_index =
+        const reads = batch && batch.lifecycleReads;
+        const parent = reads ? reads.dispenserParents.get(String(action.action_index)) :
             await detector.db.getDispenserLifecycleDispenserIndex(config, table, action.action_index);
+        lifecycleEvent.data.dispenser_action_index = parent === undefined ? null : parent;
     } catch (e) {
-        // Non-fatal: emit the base event with a null parent index
         lifecycleEvent.data.dispenser_action_index = null;
+        log.warn('CHANGE_DETECTOR_DISPENSER_PARENT_READ_FAILED', {
+            coin: config.coin, action: actionType, action_index: action.action_index,
+            err: e && e.message
+        });
     }
 }
 

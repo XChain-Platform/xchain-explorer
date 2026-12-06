@@ -125,10 +125,10 @@ function page(mode, payload) {
         const handle = { fail: function (f) { if (mode === 'fail') f(payload); return handle; } };
         return handle;
     };
-    // The fragment wraps its work in $(document).ready; the document is already
-    // loaded here, so the callback runs on the next microtask.
+    // The fragment wraps its work in $(document).ready, which jQuery runs on a
+    // later task; a ready handler queued after it resolves once it has run.
     w.eval(inlineScript());
-    return new Promise(resolve => setTimeout(() => resolve(w.$), 0));
+    return new Promise(resolve => w.$(function () { setTimeout(() => resolve(w.$), 0); }));
 }
 
 const CALL_ID = 'a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0a1b2';

@@ -69,14 +69,14 @@ class ChannelFanout {
     // Send an event to every client subscribed to one channel. An entityId narrows the
     // key to a single entity (coin:channel:id); without one the frame goes to the
     // coin-wide channel (coin:channel) that anyone can watch.
-    broadcastToChannel(coin, channel, event, actionData, entityId) {
+    broadcastToChannel(coin, channel, event, actionData, entityId, eventForClient) {
         let channelKey;
         if (entityId) {
             channelKey = coin + ':' + channel + ':' + entityId;
         } else {
             channelKey = coin + ':' + channel;
         }
-        this.broadcastToChannelKey(channelKey, event, actionData);
+        this.broadcastToChannelKey(channelKey, eventForClient || event, actionData);
     }
 
     // Broadcast to a specific channel key with filter evaluation. `replayed` marks a
@@ -94,11 +94,13 @@ class ChannelFanout {
             const client = clients.get(clientId);
             if (!client) continue;
             if (replayed && actionRow && actionRow.joined && actionRow.joined.has(clientId + '|' + channelKey)) continue;
+            const clientEvent = typeof event === 'function' ? event(client, channelKey) : event;
+            if (!clientEvent) continue;
 
-            if (!deliverToSubscriber(this, client, filter, event, actionData, actionRow, channelKey)) continue;
+            if (!deliverToSubscriber(this, client, filter, clientEvent, actionData, actionRow, channelKey)) continue;
 
             // Track once subscriptions for removal
-            if (spendsOnce(filter, event, channelKey)) {
+            if (spendsOnce(filter, clientEvent, channelKey)) {
                 toRemove.push({ clientId, channelKey });
             }
         }
@@ -109,9 +111,17 @@ class ChannelFanout {
 
     // Record a key that went live while a row is in flight (its replay ceiling is that
     // row), so the row's lifecycle frames reach it once, from the replay, never live too.
-    markJoinedMidRow(coin, clientId, channelKey) {
+    markJoinedMidRow(coin, clientId, channelKey, replayCursor) {
         const row = this._actionRows && this._actionRows.get(coin);
-        if (row && row.joined) row.joined.add(clientId + '|' + channelKey);
+        if (!row || !row.joined) return;
+        let rowIndex;
+        try { rowIndex = BigInt(row.action.action_index); } catch (_) { return; }
+        if (replayCursor < rowIndex) row.joined.add(clientId + '|' + channelKey);
+    }
+
+    pruneJoinedMidRow(coin, clientId, channelKey) {
+        const row = this._actionRows && this._actionRows.get(coin);
+        if (row && row.joined) row.joined.delete(clientId + '|' + channelKey);
     }
 
     // Spend one client's once subscription on a channel key after a frame was delivered
@@ -278,6 +288,7 @@ function deliverToSubscriber(broadcaster, client, filter, event, actionData, act
 function removeOnceSubscriptions(broadcaster, channelManager, subscribers, clients, toRemove) {
     for (const { clientId, channelKey: key } of toRemove) {
         const client = clients.get(clientId);
+        broadcaster.pruneJoinedMidRow(client && client.coin, clientId, key);
         subscribers.delete(clientId);
         if (subscribers.size === 0) channelManager.subscriptions.delete(key);
         if (client) {

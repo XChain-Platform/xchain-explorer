@@ -171,9 +171,11 @@ describe('Security: Rate Limiting: compute-bound route limiters', function () {
         // Each is a JSON-RPC round trip into the colocated indexer, and the fees page
         // puts a clickable quote sandbox on top of them.
         expect(explorerSource).to.match(/api\/feequote',\s*feeQuoteLimiter/);
+        expect(explorerSource).to.match(/api\/feequoteexact',\s*feeQuoteExactLimiter/);
         expect(explorerSource).to.match(/api\/oraclefeequote',\s*feeQuoteLimiter/);
         expect(explorerSource).to.match(/api\/feeschedule',\s*feeQuoteLimiter/);
         expect(explorerSource).to.include('EXPLORER_FEE_QUOTE_RATE_LIMIT_RPM');
+        expect(explorerSource).to.include('EXPLORER_FEE_QUOTE_EXACT_RATE_LIMIT_RPM');
     });
 });
 

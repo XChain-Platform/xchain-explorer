@@ -57,7 +57,23 @@ describe('vm-query', () => {
             'no JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME':                     { JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME: undefined },
             'an older consensus epoch':                                   { CONSENSUS_VERSION: '2' },
             'a newer consensus epoch':                                    { CONSENSUS_VERSION: '9' },
-            'a divergent MAX_CODE_SIZE':                                  { MAX_CODE_SIZE: 32768 }
+            'a divergent MAX_CODE_SIZE':                                  { MAX_CODE_SIZE: 32768 },
+            'no consensus runtime check':                                 { checkConsensusRuntime: undefined },
+            'a V8 runtime mismatch': {
+                checkConsensusRuntime: () => ({ ok: false, mismatches: [
+                    { key: 'v8', actual: 'different', expected: 'pinned' }
+                ] }),
+                describeRuntimeMismatch: () => 'v8: running "different" != pinned "pinned"'
+            },
+            'a modules runtime mismatch': {
+                checkConsensusRuntime: () => ({ ok: false, mismatches: [
+                    { key: 'modules', actual: '137', expected: '127' }
+                ] }),
+                describeRuntimeMismatch: () => 'modules: running "137" != pinned "127"'
+            },
+            'a runtime check that throws': {
+                checkConsensusRuntime: () => { throw new Error('runtime probe failed'); }
+            }
         };
 
         for(const [label, consensus] of Object.entries(DRIFTED)){
@@ -132,6 +148,23 @@ describe('vm-query', () => {
             const vmq = loadVmQuery(fakeVmModule(null, { CONSENSUS_VERSION: '2' }));
             expect(vmq.consensusFault()).to.contain('CONSENSUS_VERSION 2');
             expect(vmq.consensusFault()).to.contain(vmq.REQUIRED_VM_CONSENSUS_VERSION);
+        });
+
+        it('reports runtime mismatch details on one line with the correct repair', async () => {
+            const vmq = loadVmQuery(fakeVmModule(null, {
+                checkConsensusRuntime: () => ({ ok: false, mismatches: [
+                    { key: 'modules', actual: '137', expected: '127' }
+                ] }),
+                describeRuntimeMismatch: () => 'modules:\n  running "137" != pinned "127"'
+            }));
+            expect(vmq.consensusFault()).to.equal(
+                'the host JS engine is off the consensus runtime pin: modules: running "137" != pinned "127"');
+            try {
+                await vmq.simulate(dbStub(), CFG, 1, { method: 'x' }, 'BTC', 'regtest');
+                throw new Error('should have thrown');
+            } catch(e) {
+                expect(e.message).to.contain('Use the canonical Node runtime');
+            }
         });
     });
 });

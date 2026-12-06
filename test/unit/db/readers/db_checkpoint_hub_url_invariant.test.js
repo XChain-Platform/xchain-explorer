@@ -221,6 +221,7 @@ describe('checkpoint hub selector wiring', function () {
         expect(selector.status()).to.deep.equal({
             current: 'http://pinned-hub:10000',
             candidates: ['http://pinned-hub:10000'],
+            trusted: ['http://pinned-hub:10000'],
             pinned: true
         });
         expect(selector.advance('test')).to.equal('http://pinned-hub:10000');

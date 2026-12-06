@@ -1,0 +1,246 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
+import { Bed, Coins, Gauge, Info, Landmark, Printer, Recycle } from 'lucide-react';
+import { ActionDetails } from '../actions/ActionDetails.jsx';
+import { TokenIcon } from '../actions/TokenIcon.jsx';
+import { actionDetails } from '../actions/details/index.js';
+import { useFitSentence } from '../actions/useFitSentence.js';
+import { ago, amt, date, int } from '../parts/format.js';
+import partStyles from '../parts/parts.module.css';
+import { addressHref, contractHref } from './addressHref.js';
+import cellStyles from './cells.module.css';
+
+const DASH = '–';
+
+function tableCell(sentence) {
+    return sentence.closest('td') ?? sentence;
+}
+
+export function FittedDetails({ coin, segments }) {
+    const sentenceRef = useFitSentence({ getCell: tableCell });
+    return <ActionDetails coin={coin} segments={segments} sentenceRef={sentenceRef} />;
+}
+
+function present(value) {
+    return value !== null && value !== undefined && value !== '';
+}
+
+function valueOrDash(value, format = String) {
+    return present(value) ? format(value) : DASH;
+}
+
+export function blockCell(label, key = 'block_index') {
+    return {
+        label,
+        key,
+        width: '7rem',
+        render(row, index, { coin } = {}) {
+            const value = row[key];
+            if (!present(value)) return DASH;
+            const text = int(value);
+            if (!present(coin)) return text;
+            const coinPath = encodeURIComponent(coin);
+            const block = encodeURIComponent(value);
+            return <a href={`/${coinPath}/block/${block}`}>{text}</a>;
+        },
+    };
+}
+
+export function timeCell(label, key = 'timestamp') {
+    return {
+        label,
+        key,
+        width: '8rem',
+        render(row) {
+            const value = row[key];
+            if (!present(value)) return DASH;
+            return <time title={date(value)}>{ago(value)}</time>;
+        },
+    };
+}
+
+export function actionCell(label, key = 'action') {
+    return {
+        label,
+        key,
+        width: '13rem',
+        render: (row) => valueOrDash(row[key]),
+    };
+}
+
+export function detailsCell(label) {
+    const key = 'details';
+    return {
+        label,
+        key,
+        wrap: true,
+        render(row, index, context = {}) {
+            if (!present(row.action)) return DASH;
+            const coin = context.coin;
+            const info = { ...row, ...(row.details ?? {}) };
+            return (
+                <FittedDetails
+                    coin={coin}
+                    segments={actionDetails(row.action, info, coin)}
+                />
+            );
+        },
+    };
+}
+
+export function addressCell(label, key) {
+    return {
+        label,
+        key,
+        render(row, index, context = {}) {
+            const value = row[key];
+            if (!present(value)) return DASH;
+            return (
+                <a
+                    href={addressHref(value, context.coin ?? '')}
+                    title={value}
+                >
+                    <span style={{ display: 'block', minWidth: 0 }}>
+                        <AddressText address={value} className={cellStyles.linkedAddress} />
+                    </span>
+                </a>
+            );
+        },
+    };
+}
+
+export function contractCell(label, key) {
+    return {
+        label,
+        key,
+        width: '8rem',
+        render(row, index, { coin } = {}) {
+            const value = row[key];
+            if (!present(value)) return DASH;
+            return <a href={contractHref(value, coin ?? '')}>{int(value)}</a>;
+        },
+    };
+}
+
+export function tokenCell(label, key, fallbackKey) {
+    return {
+        label,
+        key,
+        width: '11rem',
+        render(row, index, context = {}) {
+            const tick = row[key];
+            if (!present(tick)) return valueOrDash(row[fallbackKey]);
+            return (
+                <a href={`/${encodeURIComponent(context.coin ?? '')}/token/${encodeURIComponent(tick)}`}>
+                    <TokenIcon coin={context.coin} tick={tick} />
+                    {tick}
+                </a>
+            );
+        },
+    };
+}
+
+export function amountCell(label, key) {
+    return {
+        label,
+        key,
+        width: '8rem',
+        render: (row) => valueOrDash(row[key], amt),
+    };
+}
+
+export function numberCell(label, key) {
+    return {
+        label,
+        key,
+        width: '8rem',
+        render: (row) => valueOrDash(row[key], int),
+    };
+}
+
+export function textCell(label, key) {
+    return {
+        label,
+        key,
+        render: (row) => valueOrDash(row[key]),
+    };
+}
+
+export function viewCell() {
+    return {
+        label: 'View',
+        key: 'view',
+        align: 'right',
+        width: '7rem',
+        render(row, index, { coin } = {}) {
+            if (present(row.action_index)) {
+                return (
+                    <a
+                        className={partStyles.viewButton}
+                        href={`/${coin}/action/${encodeURIComponent(row.action_index)}`}
+                        aria-label={`View action ${row.action_index}`}
+                    >
+                        View
+                    </a>
+                );
+            }
+            if (present(row.tx_hash)) {
+                return (
+                    <a
+                        className={partStyles.viewButton}
+                        href={`/${coin}/tx/${encodeURIComponent(row.tx_hash)}`}
+                        aria-label="View transaction"
+                    >
+                        View
+                    </a>
+                );
+            }
+            return null;
+        },
+    };
+}
+
+export function locksCell(label) {
+    const key = 'locks';
+    const lockIcons = [
+        ['lock_max_supply', Coins, 'Max supply locked'],
+        ['lock_mint', Printer, 'Mint locked'],
+        ['lock_mint_supply', Landmark, 'Mint supply locked'],
+        ['lock_max_mint', Gauge, 'Max mint locked'],
+        ['lock_description', Info, 'Description locked'],
+        ['lock_sleep', Bed, 'Sleep locked'],
+        ['lock_callback', Recycle, 'Callback locked'],
+    ];
+    return {
+        label,
+        key,
+        width: '9rem',
+        render(row) {
+            const locks = lockIcons.filter(([name]) => (
+                row[name] === true || Number(row[name]) === 1
+            ));
+            if (locks.length === 0) return 'None';
+            return (
+                <span style={{ display: 'inline-flex', gap: '8px', color: 'var(--xc-text-muted)' }}>
+                    {locks.map(([name, Icon, lockLabel]) => (
+                        <Icon
+                            key={name}
+                            size={15}
+                            title={lockLabel}
+                            aria-label={lockLabel}
+                        />
+                    ))}
+                </span>
+            );
+        },
+    };
+}

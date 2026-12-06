@@ -36,13 +36,14 @@ describe('Broadcaster', function () {
             wsServer.channelManager.subscribe(client, ['blocks']);
 
             changeDetector.emit('block', 'BTC', {
-                block_index: 100, block_hash: 'abc', block_time: 1234, tx_count: 5, action_count: 2
+                block_index: 100, block_hash: 'abc', block_identity: 'private', block_time: 1234, tx_count: 5, action_count: 2
             });
 
             expect(client.ws.send.calledOnce).to.be.true;
             const msg = JSON.parse(client.ws.send.firstCall.args[0]);
             expect(msg.type).to.equal('NEW_BLOCK');
             expect(msg.data.block_index).to.equal(100);
+            expect(msg.data).to.not.have.property('block_identity');
         });
 
         // getBlocksSince's COUNT(*) columns arrive as BigInt; zero, non-zero, Number and

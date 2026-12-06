@@ -32,7 +32,9 @@ function serverWithIndices(maxBlock, maxAction) {
     return makeServer({ explorer: { db: {
         getMaxBlockIndex:   sinon.stub().resolves(maxBlock),
         getMaxActionIndex:  sinon.stub().resolves(maxAction),
-        getAddressBalances: sinon.stub().resolves([])
+        getAddressBalances: sinon.stub().resolves([]),
+        getAddressBalanceCeiling: sinon.stub().resolves('0'),
+        getAddressBalancesPage: sinon.stub().resolves({ balances: [], nextCursor: null, done: true })
     } } });
 }
 

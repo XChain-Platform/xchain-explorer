@@ -59,6 +59,28 @@ function buildFeeQuoteLimiter(host){
 }
 
 /**
+ * The exact EXECUTE fee-quote bucket.
+ */
+function buildFeeQuoteExactLimiter(host){
+    const { rateLimit, limitedHandler, configEnv } = host;
+    // An exact quote runs caller-selected VM code upstream, so it stays below
+    // the lookup-only feequote bucket and matches the local VM query ceiling.
+    const feeQuoteExactPolicy = {
+        limit:    parseInt(configEnv().EXPLORER_FEE_QUOTE_EXACT_RATE_LIMIT_RPM, 10) || 20,
+        envVar:   'EXPLORER_FEE_QUOTE_EXACT_RATE_LIMIT_RPM',
+        windowMs: 60 * 1000,
+        message:  { error: 'Too many exact fee requests', code: 'RATE_LIMITED' }
+    };
+    return rateLimit({
+        windowMs:        feeQuoteExactPolicy.windowMs,
+        limit:           feeQuoteExactPolicy.limit,
+        standardHeaders: true,
+        legacyHeaders:   false,
+        handler:         limitedHandler({ service: 'Explorer', name: 'fee-quote-exact', ...feeQuoteExactPolicy })
+    });
+}
+
+/**
  * The POST pre-flight bucket.
  */
 function buildPreflightPostLimiter(host){
@@ -264,4 +286,4 @@ function buildVmQueryLimiter(host){
     return vmQueryLimiter;
 }
 
-module.exports = { buildFeeQuoteLimiter, buildFeeQuotePostLimiter, buildPreflightPostLimiter, buildBatchLimiter, buildWalletReadsLimiter, buildCheckpointLimiters, buildProofLimiters, buildVmQueryLimiter };
+module.exports = { buildFeeQuoteLimiter, buildFeeQuoteExactLimiter, buildFeeQuotePostLimiter, buildPreflightPostLimiter, buildBatchLimiter, buildWalletReadsLimiter, buildCheckpointLimiters, buildProofLimiters, buildVmQueryLimiter };

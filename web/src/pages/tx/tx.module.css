@@ -1,0 +1,39 @@
+.main {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+}
+
+.hash,
+.technical dd {
+    font-family: var(--xc-font-mono);
+    font-size: var(--xc-text-sm);
+}
+
+.hash {
+    overflow-wrap: anywhere;
+}
+
+.txIdentity h1 {
+    font-family: inherit;
+}
+
+.art svg {
+    width: 42%;
+    height: 42%;
+    stroke-width: 1.5;
+}
+
+.address {
+    display: inline-flex;
+    max-width: 100%;
+    color: inherit;
+}
+
+.muted {
+    color: var(--xc-text-muted);
+}
+
+.actionsTable {
+    min-width: 680px;
+}

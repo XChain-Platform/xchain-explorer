@@ -1,0 +1,220 @@
+.main {
+    width: min(100%, 1440px);
+    margin: 0 auto;
+    padding-block: 0 var(--xc-space-4);
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--xc-space-2);
+    margin-bottom: var(--xc-space-2);
+}
+
+.stat {
+    padding: var(--xc-space-3);
+}
+
+.statSub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--xc-space-2);
+}
+
+.statSub > span + span::before {
+    margin-right: var(--xc-space-2);
+    color: var(--xc-text-muted);
+    content: "·";
+}
+
+.lists {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    gap: var(--xc-space-2);
+    align-items: start;
+}
+
+.listCard {
+    min-width: 0;
+}
+
+.cardTop {
+    display: none;
+}
+
+.listHead {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--xc-space-2);
+    margin-bottom: var(--xc-space-2);
+}
+
+.listTitle {
+    margin: 0;
+    color: var(--xc-text);
+    font-size: var(--xc-type-card-title-size);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.latestRows {
+    min-width: 0;
+}
+
+.latestRows[aria-busy='true'] {
+    opacity: 0.6;
+}
+
+.listCard > [role='alert'] {
+    margin-block: var(--xc-space-2);
+}
+
+.latestRow {
+    display: grid;
+    min-width: 0;
+    min-height: 36px;
+    align-items: center;
+    gap: var(--xc-space-2);
+    border-bottom: 1px solid color-mix(in srgb, var(--xc-border) 35%, transparent);
+}
+
+.latestRow:last-child {
+    border-bottom: 0;
+}
+
+.blockRow {
+    grid-template-columns: 7rem minmax(0, 1fr) 5.5rem;
+}
+
+.actionRow {
+    grid-template-columns: 6.5rem minmax(0, 1fr) 5.5rem auto;
+}
+
+.blockIdentity,
+.actionDetails {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--xc-space-2);
+}
+
+.blockIdentity {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.blockHolds,
+.actionDetails > :last-child {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.blockHolds,
+.age {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+.age {
+    width: 5.5rem;
+    justify-self: end;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.actionBadge {
+    max-width: 100%;
+    justify-self: start;
+    overflow: hidden;
+}
+
+.actionBadge a {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.listCard a {
+    color: var(--xc-link);
+    text-decoration: none;
+}
+
+.listCard a:hover,
+.listCard a:focus-visible {
+    text-decoration: underline;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.pagingTop {
+    border-bottom: 1px solid var(--xc-border);
+}
+
+.pagingBottom {
+    border-top: 1px solid var(--xc-border);
+}
+
+@media (max-width: 1000px) {
+    .stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .lists {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 720px) {
+    .main {
+        padding-block: 0 var(--xc-space-3);
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .stats > :last-child {
+        grid-column: 1 / -1;
+    }
+
+    .listCard {
+        padding: var(--xc-space-2);
+    }
+
+    .blockRow {
+        grid-template-columns: 6.5rem minmax(0, 1fr) 5.5rem;
+    }
+
+    .actionRow {
+        grid-template-columns: minmax(0, 1fr) 5.5rem auto;
+        grid-template-areas:
+            "badge age view"
+            "details details details";
+        row-gap: 2px;
+        padding-block: var(--xc-space-1);
+    }
+
+    .actionBadge {
+        grid-area: badge;
+    }
+
+    .actionDetails {
+        grid-area: details;
+        font-size: var(--xc-text-sm);
+    }
+
+    .actionRow .age {
+        grid-area: age;
+    }
+
+    .actionRow > :last-child {
+        grid-area: view;
+    }
+}

@@ -1,0 +1,75 @@
+{
+  "url": "/TBTC/api/network",
+  "status": 200,
+  "body": {
+    "coin": {
+      "name": "Bitcoin",
+      "symbol": "BTC",
+      "price": {
+        "btc": "1.00000000",
+        "usd": "0.00"
+      }
+    },
+    "fee": {
+      "low": 20,
+      "medium": 20,
+      "high": 20
+    },
+    "finality": {
+      "BTC": 6,
+      "LTC": 12,
+      "DOGE": 60
+    },
+    "network": {
+      "block": 164310,
+      "time": 1796170039,
+      "unconfirmed": 1,
+      "unconfirmed_node": 17
+    },
+    "totals": {
+      "addresses": 0,
+      "airdrops": 0,
+      "anchor_actions": 0,
+      "batches": 8,
+      "broadcasts": 1,
+      "callbacks": 0,
+      "coinpay_expires": 0,
+      "coinpay_obligations": 1,
+      "coinpays": 1,
+      "destroys": 1,
+      "dispensers": 2,
+      "dispenses": 3,
+      "dividends": 0,
+      "files": 4,
+      "issues": 46,
+      "links": 2,
+      "lists": 0,
+      "messages": 1,
+      "mints": 226,
+      "order_cancels": 1,
+      "order_edits": 1,
+      "order_matches": 2,
+      "orders": 11,
+      "prices": 0,
+      "sends": 18,
+      "sleeps": 0,
+      "swap_cancels": 0,
+      "swap_edits": 0,
+      "swap_matches": 0,
+      "swaps": 1,
+      "sweeps": 0,
+      "tokens": 28,
+      "full_node_verifications": 0
+    },
+    "xchain": {
+      "name": "XChain",
+      "symbol": "XCHAIN",
+      "price": {
+        "btc": "0.00000000",
+        "usd": "0.00"
+      }
+    },
+    "runtime": "87ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:43.606Z"
+}

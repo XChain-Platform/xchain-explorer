@@ -119,6 +119,18 @@ describe('multipart FILE raw route stored output', function () {
         expect(res._headers['X-XChain-Compression']).to.equal('deflate-raw');
         expect(res._headers['X-XChain-Stored-Length']).to.equal(String(stored.length));
     });
+
+    it('holds and releases the concurrency slot around multipart work', async function () {
+        const bytes = Buffer.from('slot-accounted multipart bytes');
+        const res = streamRes();
+        const release = sinon.spy();
+        res.holdSlot = sinon.stub().returns(release);
+
+        await makeExplorer(routeDb(completeRecord([bytes]))).processFileRawRequest(req(), res);
+
+        expect(res.holdSlot.calledOnce).to.equal(true);
+        expect(release.calledOnce).to.equal(true);
+    });
 });
 describe('multipart FILE raw route stored output', function () {
     it('settles when the response closes during the compressed inspection pass', async function () {

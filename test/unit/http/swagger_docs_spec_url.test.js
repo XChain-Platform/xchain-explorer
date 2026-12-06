@@ -57,6 +57,18 @@ function assetApp() {
     return host.app;
 }
 
+function recordingAssetApp() {
+    const calls = { icon: 0, relay: 0 };
+    const host = {
+        app: express(),
+        processIconRequest(req, res) { calls.icon++; res.sendStatus(200); },
+        processRelayRequest(req, res) { calls.relay++; res.sendStatus(200); }
+    };
+    mounts.mountAssetRoutes.call(host, { express, fs }, { static: [] });
+    host.app.use((req, res) => res.sendStatus(204));
+    return { app: host.app, calls };
+}
+
 describe('API docs page spec URL', function () {
     it('points Swagger UI at /openapi.json', function () {
         expect(initializerUrl()).to.equal('/openapi.json');
@@ -73,5 +85,16 @@ describe('API docs page spec URL', function () {
         const res = await request(assetApp()).get('/json/xchain-platform-api.json').buffer(true).parse(rawBody);
         expect(res.status).to.equal(200);
         expect(res.body.equals(SPEC_BYTES), 'legacy URL serves a different document').to.equal(true);
+    });
+
+    it('lets non-read methods on icon and relay fall through', async function () {
+        const venue = recordingAssetApp();
+        expect((await request(venue.app).post('/relay/api')).status).to.equal(204);
+        expect((await request(venue.app).post('/icon/api')).status).to.equal(204);
+        expect(venue.calls).to.deep.equal({ icon: 0, relay: 0 });
+
+        expect((await request(venue.app).get('/relay')).status).to.equal(200);
+        expect((await request(venue.app).head('/icon/item.png')).status).to.equal(200);
+        expect(venue.calls).to.deep.equal({ icon: 1, relay: 1 });
     });
 });

@@ -189,6 +189,7 @@ function voteDetail(data) {
         function formatLink(href, text){ return '<a href="' + href + '">' + text + '</a>'; }
         function formatAmount(v){ return String(v); }
         ${extractFn(CLIENT_SRC, 'isNull')}
+        ${extractFn(CLIENT_SRC, 'escapeHtml')}
     `);
     dom.window.eval(extractFn(CLIENT_SRC, 'detailAttestVote_renderVoteFinalize'));
     dom.window.eval(extractFn(CLIENT_SRC, 'detailAttestVote_renderPollSummary'));

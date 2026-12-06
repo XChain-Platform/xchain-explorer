@@ -1,0 +1,24 @@
+{
+  "url": "/TLTC/api/search/XCHAIN/broadcast?limit=25",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action_index": "34",
+        "memo": null,
+        "message": "xchain playground ping #1",
+        "status": "valid"
+      }
+    ],
+    "total": 1,
+    "totals": {
+      "addresses": 0,
+      "broadcasts": 1,
+      "contracts": 2,
+      "tokens": 0,
+      "transactions": 0
+    },
+    "runtime": "1ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:58.292Z"
+}

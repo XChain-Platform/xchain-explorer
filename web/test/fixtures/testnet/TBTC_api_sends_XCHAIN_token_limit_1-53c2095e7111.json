@@ -1,0 +1,26 @@
+{
+  "url": "/TBTC/api/sends/XCHAIN/token?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "SEND",
+        "action_format": 0,
+        "action_index": "410",
+        "amount": "1",
+        "block_index": "155482",
+        "destination": "tb1qsmw5f8hs2mmgeh9msu9eqkz8wz9e3e4h0w5xq6",
+        "memo": null,
+        "source": "tb1qhh9nvn5ktez94u02agrhvltgv2u9ssusktxxk4",
+        "status": "invalid: DESTINATION (format)",
+        "tick": "XCHAIN",
+        "timestamp": "1791367585",
+        "tx_hash": "4ebe1c08e576610ae6f2387a8d9d89e25030905ec0577e70850b2f07715925bd",
+        "tx_index": "279"
+      }
+    ],
+    "total": 1,
+    "runtime": "3ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:53.361Z"
+}

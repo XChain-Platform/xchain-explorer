@@ -32,6 +32,7 @@ const { makeConfig }           = require('../../../fixtures/mock-query-args.js')
 const XChainExplorer           = require('../../../../src/XChainExplorer.js');
 const { startWebsockets }      = require('../../../../src/http/api_boot/websocket.js');
 const { createExplorerDrain }  = require('../../../../src/http/shutdown.js');
+const { composeBlockIdentity } = require('../../../../src/db/connection/block_identity.js');
 
 const Database = proxyquire('../../../../src/db/index.js', {
     './connection.js': proxyquire('../../../../src/db/connection.js', { mariadb: { createPool: () => ({}) } })
@@ -41,16 +42,20 @@ const Database = proxyquire('../../../../src/db/index.js', {
 // the request-path tip read, the identity read at an earlier height, the poll's
 // tip and row reads, and counts every other statement as a page/id read.
 function makeChain(){
-    const chain = { height: 100, ledger: 'L100', actions: 'A100', reads: 0, addressId: 4 };
-    chain.replaceTip = (ledger, actions) => { chain.ledger = ledger; chain.actions = actions; };
+    const chain = { height: 100, blockTime: 1000, ledger: 'L100', actions: 'A100', txs: ['T100'], reads: 0, addressId: 4 };
+    chain.replaceTip = (ledger, actions, txs = chain.txs) => {
+        chain.ledger = ledger; chain.actions = actions; chain.txs = txs;
+    };
     chain.route = async (config, sql) => {
         sql = String(sql);
+        if(/FROM transactions t/.test(sql))
+            return chain.txs.map((tx_hash, tx_index) => ({ block_index: chain.height, tx_index, tx_hash }));
         if(/MAX\(block_index\)/.test(sql))
-            return [{ tip: chain.height, block_hash: chain.ledger, actions_hash: chain.actions }];
+            return [{ tip: chain.height, block_time: chain.blockTime, block_hash: chain.ledger, actions_hash: chain.actions }];
         if(/ORDER BY b1\.block_index DESC/.test(sql))
-            return [{ block_index: chain.height, block_hash: chain.ledger }];
+            return [{ block_index: chain.height, block_time: chain.blockTime, block_hash: chain.ledger, actions_hash: chain.actions }];
         if(/WHERE b1\.block_index=\?/.test(sql))
-            return [{ block_hash: chain.ledger, actions_hash: chain.actions }];
+            return [{ block_index: chain.height, block_time: chain.blockTime, block_hash: chain.ledger, actions_hash: chain.actions }];
         chain.reads++;
         if(/FROM\s+index_addresses/.test(sql)) return [{ id: chain.addressId }];
         if(/count\(\*\)/i.test(sql)) return [{ total: 1 }];
@@ -102,9 +107,21 @@ describe('the result cache across a same-height reorg', function () {
 
     it('the generation token carries the height and the block identity', async () => {
         const { chain, db } = t;
-        expect(await db.resultCacheGeneration({ coin: 'BTC' })).to.equal('100:L100/A100');
+        const expected = () => '100:' + composeBlockIdentity({
+            block_hash: chain.ledger, actions_hash: chain.actions, block_time: chain.blockTime
+        }, chain.txs);
+        expect(await db.resultCacheGeneration({ coin: 'BTC' })).to.equal(expected());
         chain.replaceTip('L100b', 'A100');
-        expect(await db.resultCacheGeneration({ coin: 'BTC' })).to.equal('100:L100b/A100');
+        expect(await db.resultCacheGeneration({ coin: 'BTC' })).to.equal(expected());
+    });
+
+    it('changes the generation when only an ordered transaction hash changes', async () => {
+        const { chain, db } = t;
+        const before = await db.resultCacheGeneration({ coin: 'BTC' });
+        chain.replaceTip('L100', 'A100', ['T100b']);
+        const after = await db.resultCacheGeneration({ coin: 'BTC' });
+        expect(after).to.not.equal(before);
+        expect(db._reorgGen.BTC).to.equal(1);
     });
 
 });
@@ -134,8 +151,13 @@ describe('the id/action caches across a same-height reorg', function () {
         chain.height = 101; chain.replaceTip('L101', 'A101');
         // The row at height 100 still reads L101 in this stub, so model the real
         // chain: height 100 keeps its block.
-        chain.route = ((route) => async (config, sql, args) => (/WHERE b1\.block_index=\?/.test(String(sql)) && args[0] === 100)
-            ? [{ block_hash: 'L100', actions_hash: 'A100' }] : route(config, sql, args))(chain.route);
+        chain.route = ((route) => async (config, sql, args) => {
+            if(/FROM transactions t/.test(String(sql)) && args[0] === 100)
+                return [{ block_index: 100, tx_index: 0, tx_hash: 'T100' }];
+            if(/WHERE b1\.block_index=\?/.test(String(sql)) && args[0] === 100)
+                return [{ block_index: 100, block_time: 1000, block_hash: 'L100', actions_hash: 'A100' }];
+            return route(config, sql, args);
+        })(chain.route);
         db.doQuery.callsFake(chain.route);
         await db.resultCacheGeneration(cfg);
         expect(await db.getAddressId(cfg, 'P1')).to.equal(4);

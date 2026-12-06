@@ -20,16 +20,15 @@
  * "would-be" state changes and emissions are returned for display only and
  * are never committed).
  *
- * xchain-vm is an OPTIONAL dependency (its isolated-vm native module only
- * builds on Node 22), so it is lazy-required on first use and every entry
- * point degrades to a typed error when the module is unavailable. The whole
+ * xchain-vm is an OPTIONAL dependency, so every entry point degrades to a
+ * typed error when the module is unavailable, and the module is resolved
+ * once when this file loads rather than on each query. The whole
  * feature is gated behind EXPLORER_VM_QUERY_ENABLED (default off): running
  * arbitrary on-chain code, however sandboxed, is a compute surface an
  * operator must consciously enable.
  */
 
 const crypto = require('crypto');
-
 // Every environment read goes through config.js's live read-through view of
 // process.env, so config.js stays the one place the gate lets env be read. The
 // view is looked up per read so that requiring this module never loads config.js,
@@ -101,8 +100,8 @@ const MAX_METHOD_BYTES = 64;
 const MAX_PARAMS       = 32;
 const MAX_PARAM_BYTES  = 1024;
 
-// Resolve xchain-vm eagerly (guarded): a host whose isolated-vm never built
-// (wrong Node major, standalone checkout without the vendored copy) records a
+// Resolve xchain-vm eagerly (guarded): a host where the optional dependency is
+// unavailable records a
 // sticky load error and every call short-circuits on it. Eager rather than
 // on-first-use so the unit suite's proxyquire stub of 'xchain-vm' actually
 // intercepts the require (proxyquire only sees requires made during module load).
@@ -138,18 +137,8 @@ const REQUIRED_VM_CONSENSUS_EXPORTS = [
 
 // Fail-closed consensus gate on the VENDORED VM, evaluated once at load.
 //
-// The deployed public explorer is a systemd unit, not a container, so the fleet
-// flag-day checker cannot reach it, and its vendored xchain-vm sat at a quarter
-// of the canonical size unnoticed: the version string was one patch behind while
-// the bytes were 116KB behind, which is why bin/check-explorer-vm-drift.sh
-// compares bytes over SSH and not versions.
-// That check is external and read-only, so it can be skipped: an operator who
-// sets EXPLORER_VM_QUERY_ENABLED without running it would have the explorer
-// simulate contract calls in a VM with none of the contract-era gates, and
-// answer with numbers no indexer agrees with, on the same service that also
-// serves contract-state proofs. This makes the check unskippable for the
-// answers that matter: a drifted VM refuses to simulate instead of simulating
-// wrongly.
+// Keep the external byte comparison as an operator precondition, but make the
+// consensus surface and runtime checks unskippable for simulated answers.
 //
 // It is deliberately COARSER than the byte comparison and does not replace it:
 // a running process has no canonical copy to diff against, so it can only ask
@@ -171,6 +160,18 @@ function computeConsensusFault(mod){
     if(typeof mod.MAX_CODE_SIZE === 'number' && mod.MAX_CODE_SIZE !== MAX_CODE_SIZE)
         return 'the vendored xchain-vm enforces MAX_CODE_SIZE ' + mod.MAX_CODE_SIZE +
             ', the protocol constant is ' + MAX_CODE_SIZE;
+    if(typeof mod.checkConsensusRuntime !== 'function')
+        return 'the vendored xchain-vm does not expose its consensus runtime check';
+    try {
+        const runtime = mod.checkConsensusRuntime();
+        if(!runtime || !runtime.ok) {
+            const detail = typeof mod.describeRuntimeMismatch === 'function'
+                ? mod.describeRuntimeMismatch(runtime) : JSON.stringify(runtime && runtime.mismatches || []);
+            return 'the host JS engine is off the consensus runtime pin: ' + String(detail).replace(/\s+/g, ' ').trim();
+        }
+    } catch(e) {
+        return 'the consensus runtime check failed: ' + (e && e.message ? e.message : String(e));
+    }
     return null;
 }
 const vmConsensusFault = computeConsensusFault(XChainVM);
@@ -227,7 +228,7 @@ class VmQueryError extends Error {
 
 function getVm(){
     if(!XChainVM)
-        throw new VmQueryError('VM_MODULE_UNAVAILABLE', 'xchain-vm is not available on this host (isolated-vm requires Node 22)', 503);
+        throw new VmQueryError('VM_MODULE_UNAVAILABLE', 'the optional xchain-vm dependency is not available on this host', 503);
     if(!vmInstance)
         vmInstance = new XChainVM(VM_OPTIONS);
     return vmInstance;
@@ -272,7 +273,7 @@ function assertServing(){
     if(vmConsensusFault)
         throw new VmQueryError('VM_QUERY_VM_DRIFT',
             'contract simulation is disabled: ' + vmConsensusFault +
-            '. Refresh the deployed xchain-vm (bin/vendor-vm.sh) and restart, or leave ' +
+            '. Use the canonical Node runtime, refresh xchain-vm if it drifted, and restart, or leave ' +
             'EXPLORER_VM_QUERY_ENABLED off; simulating in a non-canonical VM would answer ' +
             'with results no indexer agrees with', 503);
 }

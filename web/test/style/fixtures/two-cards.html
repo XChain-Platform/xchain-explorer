@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Style survey fixture</title>
+    <style>
+        :root {
+            --xc-card-bg: #ffffff;
+            --xc-card-border: #334155;
+            --xc-card-text: #0f172a;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --xc-card-bg: #0f172a;
+                --xc-card-border: #94a3b8;
+                --xc-card-text: #f8fafc;
+            }
+        }
+
+        ._card_x {
+            color: var(--xc-card-text);
+            background: var(--xc-card-bg);
+            border: 1px solid var(--xc-card-border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="_card_x">First card</div>
+    <div class="_card_x">Second card</div>
+</body>
+</html>

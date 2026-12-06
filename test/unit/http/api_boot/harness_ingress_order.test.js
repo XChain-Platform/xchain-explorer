@@ -14,11 +14,9 @@
 
 'use strict';
 
-// The chaos harnesses boot the explorer without createApp, which a unit test
-// cannot load. They must still run behind production's own body steps in
-// production's order, never a literal express.json(): that is the ingress the
-// load results are meant to describe. The behaviour of the steps themselves is
-// pinned in json_body.test.js; this pins that each harness mounts them.
+// The chaos harnesses boot through createApp so their load reaches production's
+// ingress guards in production order. This pins that delegation and the factory
+// order without loading either harness or its external services.
 
 const fs = require('fs');
 const path = require('path');
@@ -29,28 +27,57 @@ const HARNESSES = [
     'chaos/helpers/chaos-setup.js',
     'chaos/api_overload.test.js'
 ];
+const PERF_HARNESS = 'performance/helpers/perf-setup.js';
+const API_SOURCE = fs.readFileSync(path.resolve(TEST_ROOT, '..', 'src', 'api.js'), 'utf8');
+const CREATE_APP_SOURCE = API_SOURCE.slice(
+    API_SOURCE.indexOf('function createApp(options = {})'),
+    API_SOURCE.indexOf('async function startApi()')
+);
 
 describe('chaos harness ingress', function () {
     for(const relative of HARNESSES) {
         describe(relative, function () {
             const source = fs.readFileSync(path.join(TEST_ROOT, relative), 'utf8');
-            const at = needle => source.indexOf(needle);
-
             it('mounts no bare express.json parser', function () {
                 expect(source).to.not.match(/express\.json\(/);
             });
 
-            it('mounts CORS, then the production body ceiling, then the explorer, then the refusal handler', function () {
-                const order = ['app.use(cors(', 'applyJsonBody(app, XChainExplorer)',
-                    'new XChainExplorer(', 'applyBodyErrorHandler(app)'].map(at);
-                expect(order.every(index => index >= 0), 'every step is present: ' + order.join(',')).to.equal(true);
-                expect(order).to.deep.equal([...order].sort((a, b) => a - b));
-            });
-
-            it('mounts the limiter ahead of the body parser, so a throttled body is never read', function () {
-                expect(at('rateLimit({'), 'limiter is mounted').to.be.at.least(0);
-                expect(at('rateLimit({')).to.be.below(at('applyJsonBody(app, XChainExplorer)'));
+            it('boots through the production app factory', function () {
+                expect(source).to.include('createApiApp({ configInfo, hubEndpoints: null })');
+                expect(source).to.not.match(/new XChainExplorer\(/);
+                expect(source).to.not.match(/applyJsonBody\(/);
+                expect(source).to.not.match(/applyBodyErrorHandler\(/);
+                expect(source).to.not.match(/rateLimit\(\{/);
             });
         });
     }
+});
+
+describe('production app ingress used by the chaos harnesses', function () {
+    const at = needle => CREATE_APP_SOURCE.indexOf(needle);
+
+    it('mounts CORS, the limiter, the body ceiling, the explorer, then the refusal handler', function () {
+        const order = ['applyCors(app', 'applyRateLimits(app', 'applyJsonBody(app, XChainExplorer)',
+            'new XChainExplorer(', 'applyBodyErrorHandler(app)'].map(at);
+        expect(order.every(index => index >= 0), 'every step is present: ' + order.join(',')).to.equal(true);
+        expect(order).to.deep.equal([...order].sort((a, b) => a - b));
+    });
+
+    it('mounts the limiter ahead of the body parser, so a throttled body is never read', function () {
+        expect(at('applyRateLimits(app')).to.be.below(at('applyJsonBody(app, XChainExplorer)'));
+    });
+});
+
+describe('performance harness ingress', function () {
+    const source = fs.readFileSync(path.join(TEST_ROOT, PERF_HARNESS), 'utf8');
+
+    it('boots through the production app factory', function () {
+        expect(source).to.match(/require\('\.\.\/\.\.\/\.\.\/src\/api\.js'\)/);
+        expect(source).to.match(/createApiApp\(\{ configInfo, hubEndpoints: null \}\)/);
+        expect(source).to.not.match(/new XChainExplorer\(/);
+    });
+
+    it('mounts no bare JSON parser', function () {
+        expect(source).to.not.match(/express\.json\(/);
+    });
 });

@@ -216,18 +216,35 @@ function resolveArtworkTitle(topTitle, entries){
     return false;
 }
 
-// True when url is an http(s) string. video/audio are on-chain token metadata
-// (attacker-controlled) and the youtube/soundcloud branches below only test
-// for a substring, which a "javascript:...//youtube" value also matches; the
-// scheme check has to run before that test, not stand in for it.
+// True when url is an http(s) string. video/audio are on-chain token metadata,
+// so the scheme check runs before either an embed or a media element is built.
 function isHttpUrl(url){
     return typeof url === 'string' && (url.startsWith('http://') || url.startsWith('https://'));
 }
 
-// Build and show the video element, gated to an http(s) source: escapeHtml
-// alone does not stop a javascript: URI, which does not need any of the five
-// characters it escapes, and the youtube test below is a bare substring match
-// that a "javascript:...//youtube" value also passes.
+function tokenMediaHostMatches(url, hosts, allowSubdomains){
+    try {
+        var parsed = new URL(url);
+        if(parsed.protocol !== 'https:') return false;
+        var hostname = parsed.hostname.toLowerCase();
+        return hosts.some(function(host){
+            return hostname === host || (allowSubdomains && hostname.endsWith('.' + host));
+        });
+    } catch(_){
+        return false;
+    }
+}
+
+function isYoutubeEmbedHost(url){
+    return tokenMediaHostMatches(url, ['youtube.com', 'www.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'], false);
+}
+
+function isSoundcloudHost(url){
+    return tokenMediaHostMatches(url, ['soundcloud.com'], true);
+}
+
+// Build and show the video element, gated to an http(s) source. Embed frames
+// keep their provider origin only because the hostname checks stay exact.
 function tokenContent_displayVideo(video){
     $('#video-header').show();
     var el  = $('#video-wrapper'),
@@ -235,9 +252,9 @@ function tokenContent_displayVideo(video){
         ext = arr[arr.length-1].toLowerCase();
     if(!isHttpUrl(video)) return;
     var html;
-    if(/youtube/.test(video)){
+    if(isYoutubeEmbedHost(video)){
         el   = $('#video-wrapper-youtube');
-        html = '<iframe src="' + escapeHtml(video) + '" frameborder="0" allowfullscreen class="embedded-video"></iframe>';
+        html = '<iframe src="' + escapeHtml(video) + '" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" frameborder="0" allowfullscreen class="embedded-video"></iframe>';
     } else {
         var type = '';
         if(ext=='mp4') type = 'video/mp4';
@@ -257,9 +274,9 @@ function tokenContent_displayAudio(audio){
     var el = $('#audio-wrapper');
     if(!isHttpUrl(audio)) return;
     var html;
-    if(/soundcloud/.test(audio)){
+    if(isSoundcloudHost(audio)){
         el = $('#audio-wrapper-soundcloud');
-        html = '<iframe src="https://w.soundcloud.com/player/?url=' + escapeHtml(audio) + '" frameborder="0" allowfullscreen class="soundcloud-audio"></iframe>';
+        html = '<iframe src="https://w.soundcloud.com/player/?url=' + escapeHtml(audio) + '" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" frameborder="0" allowfullscreen class="soundcloud-audio"></iframe>';
     } else {
         // `audio` is an on-chain media URL (attacker-controlled); escape it.
         html = '<audio src="' + escapeHtml(audio) + '" autoplay="true" controls loop preload></audio>';

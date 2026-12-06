@@ -291,7 +291,7 @@ function showActionDatatable(type, data, dataType=null, autoWidth=true, ){
                 html += '    <td>' + formatLink('/' + XC.coin + '/action/' + info.action_index, formatAmount(info.action_index)) + '</td>';
                 html += '    <td>' + info.action + '</td>';
                 html += '    <td>' + getActionDetails(info.action, details) + '</td>';
-                html += '    <td>' + ((info.status==null || info.status==='') ? '-' : info.status) + '</td>';
+                html += '    <td>' + ((info.status==null || info.status==='') ? '-' : escapeHtml(info.status)) + '</td>';
                 html += '    <td>' + formatLink('/' + XC.coin + '/action/' + info.action_index, 'view', null, true) + '</td>';
                 html += '</tr>';
             } else {
@@ -336,7 +336,7 @@ function detailAnchorPrice_actionRow(type, info, idx, dataType, cls){
         if(dataType=='Union')
             html += '    <td>' + (isNull(info.list_action_index) ? '-'
                 : formatLink('/' + XC.coin + '/action/' + info.list_action_index, formatAmount(info.list_action_index))) + '</td>';
-        html += '    <td>' + info.status + '</td>';
+        html += '    <td>' + escapeHtml(info.status) + '</td>';
         html += '</tr>';
     } else if(['send','airdrop','destroy'].includes(type)){
         return detailAnchorPrice_transferRow(type, info, idx, cls);
@@ -363,7 +363,7 @@ function detailAnchorPrice_transferRow(type, info, idx, cls){
         // describes rather than only inside the raw transaction data.
         // Escaped and null-guarded exactly as the destroy legs are.
         html += '    <td>' + escapeHtml(isNull(info.memo) ? '' : info.memo) + '</td>';
-        html += '    <td>' + (isNull(info.status) ? '' : info.status) + '</td>';
+        html += '    <td>' + escapeHtml(isNull(info.status) ? '' : info.status) + '</td>';
     } else if(type=='airdrop'){
         // The list is an ACTION index (airdrops.list_action_index names the LIST
         // action that defined the recipients), not a token.
@@ -371,12 +371,12 @@ function detailAnchorPrice_transferRow(type, info, idx, cls){
         html += '    <td>' + formatLink(tokenUrl(XC.coin, info.tick), info.tick, info.tick) + '</td>';
         html += '    <td>' + formatAmount(info.amount) + '</td>';
         html += '    <td>' + escapeHtml(isNull(info.memo) ? '' : info.memo) + '</td>';
-        html += '    <td>' + (isNull(info.status) ? '' : info.status) + '</td>';
+        html += '    <td>' + escapeHtml(isNull(info.status) ? '' : info.status) + '</td>';
     } else {
         html += '    <td>' + formatLink(tokenUrl(XC.coin, info.tick), info.tick, info.tick) + '</td>';
         html += '    <td>' + formatAmount(info.amount) + '</td>';
         html += '    <td>' + escapeHtml(isNull(info.memo) ? '' : info.memo) + '</td>';
-        html += '    <td>' + (isNull(info.status) ? '' : info.status) + '</td>';
+        html += '    <td>' + escapeHtml(isNull(info.status) ? '' : info.status) + '</td>';
     }
     html += '</tr>';
     return html;

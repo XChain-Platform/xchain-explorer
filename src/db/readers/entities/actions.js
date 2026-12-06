@@ -265,6 +265,9 @@ class EntityActionReaders {
         // Try to lookup raw transaction data
         let txData = await this.getTransactionData(config, data.tx_hash);
         data.tx_data = (!this.util.isNull(txData)) ? txData.data : null;
+        data.network_fee = txData && txData.fee !== null && txData.fee !== undefined
+            ? Number(txData.fee)
+            : null;
         // Get summary data for actions
         data.actions = await this.getActionSummaryData(config, data.actions);
         return [data]

@@ -23,6 +23,7 @@
 'use strict';
 
 const https = require('https');
+const { listenerTimeoutOptions } = require('./http_listener.js');
 
 /**
  * The HTTPS listener, which serves requests securely.
@@ -40,7 +41,9 @@ function startTlsListener(app, config, runtime, port, host, log){
     if (!config.API.ssl)
         return null;
 
-    let httpsServer = https.createServer(config.API.ssl, app);
+    // Apply the same concurrency-gate timeout to both listeners and cap clients
+    // that trickle request bodies.
+    let httpsServer = https.createServer({ ...config.API.ssl, ...listenerTimeoutOptions() }, app);
     // The HTTPS listener is secondary (prod fronts TLS at Apache and ships no SSL
     // files, so this path is dev/regtest only). A bind failure here must not take the
     // process down: log a warning and keep serving over HTTP. Same async-'error'

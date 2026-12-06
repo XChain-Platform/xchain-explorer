@@ -926,13 +926,13 @@
         // Request information on this address and update the header with this information
         if(addressId.length) loadApiData(XC.coin, 'address', addressId, null, function(o){
             if(o && o.address){
-                $('#address').html(o.address);
+                $('#address').text(o.address);
                 // Native-coin balance/UTXO figures come from the utxo-tracker. When it is not
                 // reachable the API returns nulls; show "Unavailable" rather than blank or null.
                 let na     = function(v){ return (v===null||v===undefined) ? 'Unavailable' : v; };
                 let fmtAmt = function(v){ return (v===null||v===undefined) ? 'Unavailable' : (formatAmount(bcformat(v, 8)) + ' ' + XC.coin); };
                 let fmtInt = function(v){ return (v===null||v===undefined) ? 'Unavailable' : numeral(v).format('0,0'); };
-                $('#address-type').html(na(o.type));
+                $('#address-type').text(na(o.type));
                 $('#balance-confirmed').text(fmtAmt(o.balances.confirmed));
                 $('#balance-pending').text(fmtAmt(o.balances.pending));
                 $('#total-received').text(fmtAmt(o.balances.received));

@@ -1,0 +1,102 @@
+{
+  "url": "/TDOGE/api/mints?limit=8",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "MINT",
+        "action_format": 0,
+        "action_index": "5488",
+        "amount": "1",
+        "block_index": "68001392",
+        "destination": null,
+        "memo": null,
+        "source": "nYE1cteYw35ztiQqRAHY9TcXMgH75116d4",
+        "status": "valid",
+        "tick": "MINTQA",
+        "timestamp": "1792173252",
+        "tx_hash": "664b5b222a2172f1aa108d37d85c4ab53342c33bb7aa0b7a89b55d30f6c9b482",
+        "tx_index": "5426"
+      },
+      {
+        "action": "MINT",
+        "action_format": 0,
+        "action_index": "4464",
+        "amount": "100",
+        "block_index": "67973211",
+        "destination": null,
+        "memo": null,
+        "source": "ncauxATVYDoXTNSNnfWsvFocw22rrMfCxD",
+        "status": "valid",
+        "tick": "PLGDOGE",
+        "timestamp": "1791302228",
+        "tx_hash": "165b8ab056c7eb3ac82a6978e4059c35c1b338aa821bce562dcd5fc1c323baac",
+        "tx_index": "4409"
+      },
+      {
+        "action": "MINT",
+        "action_format": 0,
+        "action_index": "3623",
+        "amount": "22.36067977",
+        "block_index": "67945410",
+        "destination": "nrTckb2dXoiBbhFRDpSVQVucW72etMUBHF",
+        "memo": null,
+        "source": "C:DOGE:3258",
+        "status": "valid",
+        "tick": "SN1CKTW1ZZLP",
+        "timestamp": "1790650266",
+        "tx_hash": "3397e23b5e6e779ebb20413e54d5e7449479af3857fdd5562557c29a59717c40",
+        "tx_index": "3591"
+      },
+      {
+        "action": "MINT",
+        "action_format": 0,
+        "action_index": "3272",
+        "amount": "22.36067977",
+        "block_index": "67937947",
+        "destination": "nrTckb2dXoiBbhFRDpSVQVucW72etMUBHF",
+        "memo": null,
+        "source": "C:DOGE:3258",
+        "status": "valid",
+        "tick": "SN1CKTW1ZZLP",
+        "timestamp": "1790462103",
+        "tx_hash": "617094603c92ec851099f02facbaa9703ad4e536f757639356140eaa770d2944",
+        "tx_index": "3252"
+      },
+      {
+        "action": "MINT",
+        "action_format": 0,
+        "action_index": "1955",
+        "amount": "1",
+        "block_index": "67908250",
+        "destination": null,
+        "memo": null,
+        "source": "ndDEAAyn7DcGeaQ6chBWH2vaSdYAXVGNhc",
+        "status": "valid",
+        "tick": "MGRTEST",
+        "timestamp": "1789769550",
+        "tx_hash": "f678e741205abea348d081e97eb36baeb82c9b1cd9370a17a5399556309b8915",
+        "tx_index": "1951"
+      },
+      {
+        "action": "MINT",
+        "action_format": 0,
+        "action_index": "1942",
+        "amount": "500",
+        "block_index": "67908207",
+        "destination": null,
+        "memo": null,
+        "source": "ndNNBSVgGUvHfh6k3xYmZVstV7nLRacsnH",
+        "status": "valid",
+        "tick": "MGRTEST",
+        "timestamp": "1789767884",
+        "tx_hash": "a7283ef928009fd6805f14366b2f7b949c3519a31c3364d15f83ff25c0003c23",
+        "tx_index": "1938"
+      }
+    ],
+    "next_before": "1942",
+    "total": 6,
+    "runtime": "1ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:46.968Z"
+}

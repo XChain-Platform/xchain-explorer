@@ -1,0 +1,34 @@
+{
+  "url": "/TBTC/api/fees/tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl/address?limit=1",
+  "status": 200,
+  "body": {
+    "data": [
+      {
+        "action": "EXECUTE",
+        "action_format": 0,
+        "action_index": "566",
+        "amount": "0.01399",
+        "block_index": "163736",
+        "destination": null,
+        "fee_preference": "1",
+        "fee_version": "2",
+        "gas_cost": "1399",
+        "gas_price": "0.00001",
+        "method": "1",
+        "native_coin": null,
+        "native_coin_amount": null,
+        "oracle_round": null,
+        "payment_mode": "2",
+        "source": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+        "tick": "XCHAIN",
+        "timestamp": "1795834344",
+        "tx_hash": "988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9",
+        "tx_index": "427",
+        "xchain_amount": "0.01399"
+      }
+    ],
+    "total": 29,
+    "runtime": "6ms"
+  },
+  "fetchedAt": "2026-12-01T22:11:55.241Z"
+}

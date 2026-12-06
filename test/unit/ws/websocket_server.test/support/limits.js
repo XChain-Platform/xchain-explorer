@@ -95,6 +95,50 @@ describe('WebSocketServer#_onMessage rate limiter (sliding decay, not tumbling w
     });
 });
 
+describe('WebSocketServer request reply backpressure', function () {
+    afterEach(() => sinon.restore());
+
+    it('sheds a backed-up client instead of buffering another request reply', function () {
+        const broadcaster = { maxBackpressure: 64, shedBackedUpClient: sinon.spy() };
+        const s = makeServer({ broadcaster });
+        const client = makeRateClient();
+        client.ws = { readyState: 1, bufferedAmount: 65, send: sinon.spy() };
+
+        s.send(client, { type: 'error', data: { code: 'RATE_LIMITED' } });
+
+        expect(client.ws.send.called).to.equal(false);
+        expect(broadcaster.shedBackedUpClient.calledOnceWithExactly(client)).to.equal(true);
+    });
+
+    it('does not buffer RATE_LIMITED replies once the socket is backed up', function () {
+        const broadcaster = { maxBackpressure: 64, shedBackedUpClient: sinon.spy() };
+        const s = makeServer({ broadcaster, maxMsgPerSec: 1, maxSubscriptions: 1 });
+        const client = makeRateClient();
+        client.msgCount = 4;
+        client.ws = { readyState: 1, bufferedAmount: 65, send: sinon.spy() };
+
+        s.onMessage(client, Buffer.from('1'));
+
+        expect(client.ws.send.called).to.equal(false);
+        expect(broadcaster.shedBackedUpClient.calledOnceWithExactly(client)).to.equal(true);
+    });
+
+    it('does not exempt repeated blocks-only catch-up completions', async function () {
+        const broadcaster = { maxBackpressure: 64, shedBackedUpClient: sinon.spy() };
+        const s = makeServer({ broadcaster });
+        const client = makeRateClient();
+        client.ws = { readyState: 1, bufferedAmount: 65, send: sinon.spy() };
+        sinon.stub(s, 'getCoinInfo').returns({ chain: 'BTC', network: 'mainnet' });
+
+        for (let i = 0; i < 100; i++) {
+            await s.handleCatchUp(client, '0', {}, 'request-' + i, ['BTC:blocks']);
+        }
+
+        expect(client.ws.send.called).to.equal(false);
+        expect(broadcaster.shedBackedUpClient.calledWith(client)).to.equal(true);
+    });
+});
+
 // Drive a real upgrade and a real oversized frame, because the previous
 // cap was installed as `ws._maxPayload` on the WebSocket, which reads fine to any
 // property-asserting test while the ws Receiver (the only reader of maxPayload) ran

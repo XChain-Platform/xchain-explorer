@@ -41,8 +41,9 @@ function mountJsonRpc(app, configInfo, jsonRpcController){
     // ping draws a pooled connection for its SELECT 1 probe. Mounted here, in front of
     // the router rather than globally, so it governs the dispatcher that amplifies and
     // never sees POST /{COIN}/api/preflight, which parses its own much larger body.
-    // Both bounds above have already been charged by this point, so an oversize batch
-    // is never free. Default 20, matching encoder/decoder/utxo-tracker.
+    // Drop batch notifications in the version guard below so every element that
+    // reaches the router is awaited while the concurrency slot remains held.
+    // Default 20, matching encoder/decoder/utxo-tracker.
     app.use(makeRpcBatchGuard(resolveMaxBatch(configInfo.env.EXPLORER_MAX_RPC_BATCH, 20)));
 
     // The JSON-RPC handler, registered last so explorer routes take priority.

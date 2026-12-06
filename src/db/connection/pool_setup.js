@@ -33,6 +33,7 @@
 'use strict';
 
 const poolSizing = require('../../mirror/pool_sizing');
+const SESSION_INIT_SQL = "SET SESSION sql_mode='STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'";
 
 // The driver's timezone option only issues SET time_zone for the session; it
 // still builds DATE and DATETIME values with the host's local zone. Columns
@@ -90,6 +91,15 @@ function resetPoolMaps(db){
     db.baseCoin = {};
 }
 
+function installPoolMaps(db, source){
+    db.pools         = source.pools;
+    db.decoderDb     = source.decoderDb;
+    db.decoderPools  = source.decoderPools;
+    db.decoderApiUrl = source.decoderApiUrl;
+    db.checkpointDb  = source.checkpointDb;
+    db.baseCoin      = source.baseCoin;
+}
+
 // Fill the maps for one coin/network whose config carries an indexer database
 // entry. `info` is the coin's whole config block and `net` the network key in it.
 function setNetworkPools(db, mariadb, info, coin, net){
@@ -143,6 +153,7 @@ function indexerPoolConfig(cfg){
         // frozen server cannot strand callers before or during a statement.
         acquireTimeout:   queryTimeout,
         insertIdAsNumber: true,
+        initSql:          SESSION_INIT_SQL,
         queryTimeout,
         // Run the session at +00:00 like the indexer and decoder writers, so
         // UNIX_TIMESTAMP() and NOW() agree with their UTC-literal DATETIME columns
@@ -223,6 +234,7 @@ function setDecoderPool(db, mariadb, dcfg, cfg, key){
                     connectionLimit:  poolSizing.resolvePoolSize('decoder'),
                     acquireTimeout:   queryTimeout,
                     insertIdAsNumber: true,
+                    initSql:          SESSION_INIT_SQL,
                     queryTimeout,
                     // Session at +00:00: mempool first_seen is a UTC-literal DATETIME
                     timezone:         'Z',
@@ -261,4 +273,4 @@ function setCheckpointDb(db, kcfg, cfg, key, coin, net){
     }
 }
 
-module.exports = { resetPoolMaps, setNetworkPools };
+module.exports = { resetPoolMaps, installPoolMaps, setNetworkPools };

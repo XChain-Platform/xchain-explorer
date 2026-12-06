@@ -27,6 +27,8 @@
 
 'use strict';
 
+const { attachBlockIdentities } = require('../../connection/block_identity.js');
+
 // The first pass of getActionsSince: the action rows themselves. `db` is the Database
 // instance the method runs on, passed in because this is a plain function rather than a
 // method, so the cut adds no name to Database.prototype.
@@ -141,6 +143,7 @@ class SyncFeedReaders {
                         b1.block_index,
                         b1.block_time,
                         t1.hash as block_hash,
+                        t2.hash as actions_hash,
                         t3.hash as contract_hash,
                         t4.hash as state_hash,
                         (SELECT COUNT(*) FROM transactions t WHERE t.block_index=b1.block_index) as tx_count,
@@ -149,6 +152,7 @@ class SyncFeedReaders {
                     FROM
                         blocks b1
                         LEFT JOIN index_transactions t1 ON (t1.id=b1.ledger_hash_id)
+                        LEFT JOIN index_transactions t2 ON (t2.id=b1.actions_hash_id)
                         LEFT JOIN index_transactions t3 ON (t3.id=b1.contract_hash_id)
                         LEFT JOIN index_transactions t4 ON (t4.id=b1.state_hash_id)
                     WHERE
@@ -156,6 +160,27 @@ class SyncFeedReaders {
                     ORDER BY b1.block_index ASC
                     LIMIT ?`;
         let results = await this.doQuery(config, query, [sinceBlockIndex, limit]);
+        await attachBlockIdentities(this, config, results || []);
+        return results || [];
+    }
+
+    // Private identity read for the change detector's delivered-block check.
+    async getBlockHashesSince(config, sinceBlockIndex, limit) {
+        let query = `SELECT
+                        b1.block_index,
+                        b1.block_time,
+                        t1.hash as block_hash,
+                        t2.hash as actions_hash
+                    FROM
+                        blocks b1
+                        LEFT JOIN index_transactions t1 ON (t1.id=b1.ledger_hash_id)
+                        LEFT JOIN index_transactions t2 ON (t2.id=b1.actions_hash_id)
+                    WHERE
+                        b1.block_index > ?
+                    ORDER BY b1.block_index ASC
+                    LIMIT ?`;
+        let results = await this.doQuery(config, query, [sinceBlockIndex, limit]);
+        await attachBlockIdentities(this, config, results || []);
         return results || [];
     }
 

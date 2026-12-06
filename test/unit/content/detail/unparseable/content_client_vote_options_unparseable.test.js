@@ -19,6 +19,7 @@ const CONTENT = path.join(ROOT, 'src', 'content');
 const JQUERY = fs.readFileSync(path.join(CONTENT, 'js', 'jquery.min.js'), 'utf8');
 const NUMERAL = fs.readFileSync(path.join(CONTENT, 'js', 'numeral.js'), 'utf8');
 const VOTE_SRC = fs.readFileSync(path.join(CONTENT, 'js', 'xchain', 'detail_attest_vote.js'), 'utf8');
+const FORMATTERS_SRC = fs.readFileSync(path.join(CONTENT, 'js', 'formatters.js'), 'utf8');
 const ACTION_HTML = fs.readFileSync(path.join(CONTENT, 'html', 'action.html'), 'utf8');
 
 const { extractFn } = require('../../../../helpers/source_slice');
@@ -43,6 +44,7 @@ function renderVote(data) {
         function tokenUrl(coin, tick){ return '/' + coin + '/token/' + encodeURIComponent(String(tick)); }
         function formatLink(href, text){ return '<a href="' + href + '">' + text + '</a>'; }
         function formatAmount(value){ return String(value); }
+        ${extractFn(FORMATTERS_SRC, 'escapeHtml')}
     `);
     [
         'detailAttestVote_renderVoteFinalize',

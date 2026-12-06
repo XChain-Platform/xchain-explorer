@@ -21,9 +21,11 @@
 
 const request    = require('supertest');
 const sinon      = require('sinon');
+const zlib       = require('zlib');
 const { expect } = require('chai');
 
 const IndexerConnector = require('../../../../src/connectors/indexer.js');
+const compression = require('../../../../src/http/compression.js');
 const { CACHE_CLASSES } = require('../../../../src/http/cache_control.js');
 const { buildApp, state } = require('./support/app.js');
 
@@ -104,6 +106,60 @@ describe('cache control: successful answers that are never cached', function () 
         const res = await request(app).get('/BTC/api/mempool');
         expect(res.status).to.equal(200);
         expect(res.headers['cache-control']).to.equal('no-store');
+    });
+});
+
+describe('cache control: raw FILE stored-form fallbacks', function () {
+    beforeEach(() => { state.fileRaw = null; });
+    afterEach(() => { state.fileRaw = null; sinon.restore(); });
+
+    function file(bytes) {
+        return { raw_data: bytes, data: 'FILE|0|x.bin|application/octet-stream|B|memo|||||1' };
+    }
+
+    function rawFileApp() {
+        const { app, explorer } = buildApp();
+        explorer.db.pools = { BTC: {} };
+        return app;
+    }
+
+    it('does not cache a decompression guard failure', async () => {
+        const bytes = Buffer.from('stored');
+        state.fileRaw = file(bytes);
+        sinon.stub(compression, 'planServedBytes').throws(new Error('reader fault'));
+        const res = await request(rawFileApp()).get('/BTC/api/file/1/raw');
+        expect(res.status).to.equal(200);
+        expect(res.headers['x-xchain-compression-error']).to.equal('GUARD_FAILURE');
+        expect(res.headers['cache-control']).to.equal('no-store');
+    });
+
+    it('does not cache an indexer-dependent ambiguous FILE selection', async () => {
+        const bytes = Buffer.from('stored');
+        state.fileRaw = file(bytes);
+        sinon.stub(compression, 'planServedBytes').returns({
+            bytes, inflated: false, storedForm: true, error: 'AMBIGUOUS_BATCH_FILE'
+        });
+        const res = await request(rawFileApp()).get('/BTC/api/file/2/raw');
+        expect(res.status).to.equal(200);
+        expect(res.headers['x-xchain-compression-error']).to.equal('AMBIGUOUS_BATCH_FILE');
+        expect(res.headers['cache-control']).to.equal('no-store');
+    });
+
+    it('keeps byte-derived invalid deflate responses immutable', async () => {
+        state.fileRaw = file(Buffer.from('not deflate'));
+        const res = await request(rawFileApp()).get('/BTC/api/file/3/raw');
+        expect(res.status).to.equal(200);
+        expect(res.headers['x-xchain-compression-error']).to.equal('INVALID_DEFLATE_STREAM');
+        expect(res.headers['cache-control']).to.equal(CACHE_CLASSES.immutable);
+    });
+
+    it('keeps a successfully inflated FILE immutable', async () => {
+        state.fileRaw = file(zlib.deflateRawSync(Buffer.from('original bytes')));
+        const res = await request(rawFileApp()).get('/BTC/api/file/4/raw');
+        expect(res.status).to.equal(200);
+        expect(res.headers).to.not.have.property('x-xchain-compression-error');
+        expect(res.headers['cache-control']).to.equal(CACHE_CLASSES.immutable);
+        expect(res.body.equals(Buffer.from('original bytes'))).to.equal(true);
     });
 });
 

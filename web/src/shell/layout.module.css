@@ -1,0 +1,47 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ */
+
+.shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.content {
+    flex: 1 0 auto;
+}
+
+.container {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding-right: 12px;
+    padding-left: 12px;
+}
+
+.footer {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}
+
+.footer .container {
+    padding-top: var(--xc-space-4);
+    padding-bottom: var(--xc-space-4);
+}
+
+@media (max-width: 720px) {
+    .container {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+}

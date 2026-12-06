@@ -8,6 +8,7 @@
 [data-bs-theme="dark"] {
     --xc-console-sidebar-width: 16rem;
     --xc-console-sidebar-width-collapsed: 4.25rem;
+    --xc-console-nav-z-index: 1040;
     --xc-console-grid-gap: 0.75rem;
     --xc-console-stats-max-width: 1320px;
     --xc-console-body-letter-spacing: 0.01em;

@@ -30,6 +30,7 @@
 
 const netmod  = require('net');
 const crypto  = require('crypto');
+const DEFAULTS = require('./defaults');
 const { isPrivateAddress, directEgressOptions, egressSignal } = require('../../http/ssrf_guard');
 // The same decompression the live /{COIN}/api/file/{index}/raw route applies
 // (XChainExplorer.processFileRawRequest), so an `action:` FILE resolves to the
@@ -87,8 +88,7 @@ async function fetchActionSource(dl, src, depth, flavor, deps){
         if(!picked) throw new Error('action: JSON has no usable image');
         const inline = decodeInlineDataUrl(picked, 'action');
         if(inline) return inline;
-        let next = resolveDescriptionToSource(picked);
-        if(!next) next = { scheme: 'image_url', url: picked };
+        const next = resolveSelectedImageSource(picked, resolveDescriptionToSource);
         return await dl.fetchSourceBytes(next, depth - 1, flavor);
     }
     return bytes;
@@ -101,6 +101,15 @@ function decodeInlineDataUrl(picked, label){
     const buf = Buffer.from(inline[1], 'base64');
     if(!buf.length) throw new Error(`${label}: empty after base64 decode`);
     return buf;
+}
+
+function resolveSelectedImageSource(picked, resolveDescriptionToSource){
+    const resolved = resolveDescriptionToSource(picked);
+    if(!resolved) return { scheme: 'image_url', url: picked };
+    if(/^https?:\/\//i.test(picked) &&
+        (resolved.scheme === 'image_url' || resolved.scheme === 'arweave_url'))
+        return Object.assign({}, resolved, { url: picked });
+    return resolved;
 }
 
 // stamp: the image bytes are inline in the description.
@@ -146,8 +155,7 @@ async function fetchDocumentSource(dl, src, depth, flavor, deps){
         if(!picked) throw new Error(`${src.scheme}: JSON has no usable image`);
         const inline = decodeInlineDataUrl(picked, src.scheme);
         if(inline) return inline;
-        let next = resolveDescriptionToSource(picked);
-        if(!next) next = { scheme: 'image_url', url: picked };
+        const next = resolveSelectedImageSource(picked, resolveDescriptionToSource);
         return await dl.fetchSourceBytes(next, depth - 1, flavor);
     }
 
@@ -193,6 +201,8 @@ async function fetchActionFileBytes(dl, src, flavor){
     const db = dl.explorer && dl.explorer.db;
     if(!db || typeof db.getFileRaw !== 'function')
         throw new Error('action: explorer DB layer unavailable');
+    const maxBytes = dl.cfg && Number.isFinite(dl.cfg.maxBytes)
+        ? dl.cfg.maxBytes : DEFAULTS.maxBytes;
 
     // Same rule the page's actionRefToRawPath applies: a sibling-chain ref names a
     // BASE ticker and inherits THIS flavor's network tier (T testnet, R regtest),
@@ -224,8 +234,14 @@ async function fetchActionFileBytes(dl, src, flavor){
     if(!file || !file.raw_data)
         throw new Error('action: FILE ' + poolKey + ':' + src.index +
             ' has no readable bytes here (unknown action, or decoder DB unreachable)');
+    if(file.raw_data.length > maxBytes)
+        throw new Error('action: FILE ' + poolKey + ':' + src.index +
+            ' stored bytes exceed the ' + maxBytes + '-byte icon cap');
 
-    const served = await compression.resolveServedBytes(file.raw_data, file.data);
+    const served = await compression.resolveServedBytes(file.raw_data, file.data, {
+        fileOrdinal: file.fileOrdinal, fileCount: file.fileCount,
+        maxOutputBytes: maxBytes
+    });
     // storedForm means the bytes are NOT the original file (a lying COMPRESSION
     // field, a corrupt stream, or the ratio guard). The route hands those to a
     // client under a header; an icon renderer has nothing to do with them.

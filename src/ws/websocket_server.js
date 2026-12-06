@@ -36,6 +36,9 @@ const ChannelManager = require('./channel_manager.js');
 // swallowing try/catch that would silently drop every message carrying a raw DB row.
 const { safeStringify } = require('./serialize.js');
 const { WS_SCHEMA_VERSION } = require('./schema_version.js');
+// The backpressure cap check, and the queue that holds request replies during a replay.
+const { replayBackedUp } = require('./websocket_server/catch_up_gates.js');
+const { defersReply, queueReply } = require('./websocket_server/reply_queue.js');
 // One logger for the whole service. `log` here is the module-scope logger, not
 // this class's own log() method: a class method is not a lexical binding, so
 // every log.info/log.error below reaches the shipper, including the ones inside
@@ -196,16 +199,30 @@ class WebSocketServer {
 
     // Send JSON message to a client. Every frame is stamped with the envelope
     // schema version (see ws/schema_version.js) so subscribers can gate their
-    // parsing on payload-shape changes.
-    send(client, msg) {
-        if (client.ws.readyState === 1) { // OPEN
-            try {
-                if (msg && typeof msg === 'object' && msg.schema_version === undefined)
-                    msg.schema_version = WS_SCHEMA_VERSION;
-                client.ws.send(safeStringify(msg));
-            } catch (e) {
-                // Connection may have closed between check and send
-            }
+    // parsing on payload-shape changes. A request reply is capped like the live
+    // fan-out: over the cap it sheds the client with 4008, or waits in the reply
+    // queue while a replay or snapshot fan-out paces the socket (reply_queue.js).
+    // `pace` marks a frame its producer made only after the socket drained: 'row'
+    // for a replayed row, never queued, and 'drained' for a SNAPSHOT, which still
+    // queues behind earlier replies. Neither is shed for running past the cap.
+    // Answers whether the frame was sent or queued.
+    send(client, msg, pace) {
+        if (client.ws.readyState !== 1) return false; // not OPEN
+        const deferred = pace !== 'row' && defersReply(this, client);
+        if (!pace && !deferred && replayBackedUp(this, client)) {
+            this.broadcaster.shedBackedUpClient(client);
+            return false;
+        }
+        try {
+            if (msg && typeof msg === 'object' && msg.schema_version === undefined)
+                msg.schema_version = WS_SCHEMA_VERSION;
+            const data = safeStringify(msg);
+            if (deferred) return queueReply(this, client, data, pace === 'drained');
+            client.ws.send(data);
+            return true;
+        } catch (e) {
+            // Connection may have closed between check and send
+            return false;
         }
     }
 

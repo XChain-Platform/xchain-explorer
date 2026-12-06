@@ -51,7 +51,7 @@ describe('getAddress reports a tracker that is not synced as unavailable', funct
     it('a tracker behind its node is unavailable with null figures', async function () {
         const data = await read({ ...FIGURES, mempool_ready: false, sync: { synced: false, lag: 40, mempool_ready: false } });
         expect(data.tracker_available).to.equal(false);
-        expect(data.balances).to.deep.equal({ confirmed: null, pending: null, received: null });
+        expect(data.balances).to.deep.equal({ confirmed: null, pending: null, received: null, immature: null });
         expect(data.utxos).to.deep.equal({ confirmed: null, pending: null });
         expect(data.estimated_value).to.deep.equal({ btc: null, usd: null });
         expect(data).to.not.have.property('mempool_ready');
@@ -72,5 +72,15 @@ describe('getAddress reports a tracker that is not synced as unavailable', funct
     it('a body from a tracker that sends no sync object keeps its figures', async function () {
         const data = await read({ ...FIGURES });
         expect(data.tracker_available).to.equal(true);
+    });
+
+    it('passes through immature balance and defaults an omitted field to null', async function () {
+        const reported = await read({
+            ...FIGURES,
+            balances: { ...FIGURES.balances, immature: '1.25000000' }
+        });
+        const omitted = await read({ ...FIGURES });
+        expect(reported.balances.immature).to.equal('1.25000000');
+        expect(omitted.balances.immature).to.equal(null);
     });
 });

@@ -39,12 +39,12 @@ var networkCoin = (typeof networkCoin === 'function') ? networkCoin
 function isNull(value){
     return (value === null || value === undefined || value==='');
 }
-// Make a value safe to hand to jQuery's .text(). jQuery (1.10.2, the build this
-// app ships) does NOT treat an absent value as "no text": .text(null) stringifies
-// it and writes the literal four characters "null" into the element, and
-// .text(undefined) is read as the GETTER, so the element silently keeps whatever
-// it already held. The /explorer feeds deliver real JS nulls for every column the
-// indexer is allowed to leave NULL (a BROADCAST v3 carries no MESSAGE, a LINK
+// Make a value safe to hand to jQuery's .text(). jQuery does NOT treat every
+// absent value as "no text": .text(undefined) is read as the GETTER, so the
+// element silently keeps whatever it already held, and jQuery 1.x builds also
+// write .text(null) as the literal four characters "null". The /explorer feeds
+// deliver real JS nulls for every column the indexer is allowed to leave NULL
+// (a BROADCAST v3 carries no MESSAGE, a LINK
 // carries no MEMO, and so on), so those values go through here and render as an
 // empty cell, which is what "the action does not carry this field" looks like.
 // Note .html() is NOT affected: jQuery empties the element for a null value.
@@ -323,11 +323,11 @@ function ownershipBadge(){
     return '<span class="badge bg-warning text-dark" title="Token-ownership transfer">&#128081; Ownership</span>';
 }
 
-// Return nice display string for timestamps
+// Return nice display string for timestamps; the value is quoted and escaped because a
+// pending row's timestamp is unvalidated wire text that could otherwise open an attribute.
 function formatLivestamp(timestamp=null){
-    var html = '';
-    html += '<span data-livestamp='  + timestamp + ' class="nowrap"></span>';
-    return html;
+    var stamp = String(timestamp).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; });
+    return '<span data-livestamp="' + stamp + '" class="nowrap"></span>';
 }
 
 // The name table the data-table column configs bind to. A name is the stable

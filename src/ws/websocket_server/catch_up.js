@@ -25,11 +25,6 @@
  * drain window is shed with 4008, as the live fan-out sheds it, and gets no
  * COMPLETE.
  *
- * The db reads stay awaited in sequence in runCatchUp, so a replay yields to the
- * event loop at the same points it always did and its frames interleave with a
- * concurrent snapshot fan-out the same way. The in-progress latch is taken before
- * the first of them.
- *
  * HOW THIS ATTACHES
  *
  * The methods are authored as a class body and exported as that class's
@@ -52,11 +47,12 @@ const { actionChannelKeys, carriesActions, lifecycleChannelKeys } = require('../
 // The live detector, whose own lifecycle emitters rebuild a missed row's lifecycle events.
 const ChangeDetector = require('../change_detector.js');
 
-// The seed and reorg gates, their live detector, the backpressure wait, the mid-replay rollback check and the parent-read batch.
-const { liveDetector, seedGate, reorgGate, replayStartSeq, midReplayReorg, replayBackedUp, replayDrained, replayBatch } = require('./catch_up_gates.js');
+// The seed and reorg gates, their live detector, the mid-replay rollback check and the parent-read batch.
+const { liveDetector, seedGate, reorgGate, replayStartSeq, midReplayReorg, replayBatch } = require('./catch_up_gates.js');
+// The row-boundary backpressure wait, and the request replies queued meanwhile.
+const { replayBoundary, drainReplies } = require('./reply_queue.js');
 
-// The replay cursor as a BigInt, or null once an INVALID_PARAMS frame has been sent
-// for a malformed cursor.
+// Return the replay cursor, or null after sending INVALID_PARAMS.
 function catchUpCursor(server, client, sinceActionIndex, requestId) {
     // Reject a non-integer / negative since_action_index BEFORE the depth gate.
     // Number('abc')/Number({}) is NaN and `NaN > depth` is always false, so an
@@ -71,12 +67,14 @@ function catchUpCursor(server, client, sinceActionIndex, requestId) {
         server.sendError(client, 'INVALID_PARAMS', 'since_action_index must be a non-negative integer', requestId);
         return null;
     }
-    // BigInt, not Number: the client sends its cursor as the decimal string the v2
-    // wire contract gave it, and Number() rounded it above 2^53 ("9007199254740995"
-    // -> 9007199254740996), so the replay asked for rows AFTER an action the client
-    // had never seen and skipped it silently. The regex above already
-    // proved the value is a non-negative integer literal, so BigInt() cannot throw.
+    // Keep the v2 decimal cursor exact above 2^53.
     return BigInt(sinceActionIndex);
+}
+
+function pruneJoined(server, client, keys) {
+    const broadcaster = server.broadcaster;
+    if (!keys || !broadcaster || typeof broadcaster.pruneJoinedMidRow !== 'function') return;
+    for (const key of keys) broadcaster.pruneJoinedMidRow(client.coin, client.id, key);
 }
 
 // Where one replayed frame goes for this request, each target carrying the filter to
@@ -202,7 +200,7 @@ function sendToTargets(server, client, event, actionData, targets) {
     for (const target of targets) {
         if (!server.broadcaster.passesFilter(target.filter, event, actionData)) continue;
         const msg = target.filter.fields ? server.broadcaster.applyFieldsProjection(event, target.filter.fields) : event;
-        server.send(client, msg);
+        server.send(client, msg, 'row');
         sent++;
         // A once subscription is spent by a replayed frame exactly as by a live one.
         if (target.key && target.filter.once) server.broadcaster.spendOnceSubscription(client.id, target.key);
@@ -220,10 +218,7 @@ async function replayActions(server, client, batch, info, filter, tipStale, requ
     let eventsReplayed = 0;
     const actions = batch.actions;
     for (const action of actions) {
-        if (replayBackedUp(server, client) && !await replayDrained(server, client)) {
-            server.broadcaster.shedBackedUpClient(client);
-            return { eventsReplayed, shed: true };
-        }
+        if (!await replayBoundary(server, client)) return { eventsReplayed, shed: true };
         if (reorged()) return { eventsReplayed, shed: false, reorged: true };
         const channelKeys = keysOwedRow(requestKeys, ceilings, action);
         const event = replayEnvelope('NEW_ACTION', info, tipStale, newActionData(action));
@@ -305,6 +300,7 @@ class WebSocketCatchUp {
         // One catch-up per client, latched BEFORE the first await: a second request
         // arriving during the gates below is refused rather than replayed twice.
         if (client.catchUpInProgress) {
+            pruneJoined(this, client, keys);
             this.sendError(client, 'CATCH_UP_IN_PROGRESS', 'A catch-up request is already running', requestId);
             return;
         }
@@ -312,9 +308,10 @@ class WebSocketCatchUp {
         try {
             await runCatchUp(this, client, sinceBig, filter, requestId, keys);
         } catch (e) {
+            pruneJoined(this, client, keys);
             log.error('WS_CATCH_UP_FAILED', { client: client.id, err: e.message, stack: e.stack });
         } finally {
-            client.catchUpInProgress = false;
+            await drainReplies(this, client);   // sends queued replies, then releases the latch
         }
     }
 }
@@ -337,38 +334,38 @@ async function runCatchUp(server, client, sinceBig, filter, requestId, keys) {
     // the depth gate below uses.
     const tipStale = await server.isCoinTipStale(client.coin);
     if (tipStale && server.staleFailClosed()) {
+        pruneJoined(server, client, keys);
         server.sendError(client, 'COIN_DATA_STALE',
             'Indexed data for this coin is stale beyond its maximum tip age; refusing to replay it as current.',
             requestId);
         return;
     }
 
-    if (!await seedGate(server, client, requestId)) return;
+    if (!await seedGate(server, client, requestId)) { pruneJoined(server, client, keys); return; }
     const startSeq = replayStartSeq(server, client);
-    if (!reorgGate(server, client, sinceBig, requestId)) return;
+    if (!reorgGate(server, client, sinceBig, requestId)) { pruneJoined(server, client, keys); return; }
 
-    // Check the cursor against the tip: reject one above it or too far behind it
+    // Read the tip separately so a transient database failure stays retryable.
+    let currentMax;
     try {
-        // Both sides BigInt so the subtraction is exact and never mixes types;
-        // getMaxActionIndex answers in BigInt, and BigInt() re-wraps a Number a
-        // test double may return.
-        const currentMax = BigInt(await db.getMaxActionIndex(config) || 0);
-        // A cursor above the tip (a reorg lowered MAX(action_index), or a replica is
-        // behind) would replay nothing and COMPLETE on the client's own index, never telling it.
-        if (sinceBig > currentMax) {
-            server.sendError(client, 'CATCH_UP_AHEAD_OF_TIP',
-                `Requested action_index ${sinceBig} is ahead of current (${currentMax}). Use REST API to resync.`,
-                requestId);
-            return;
-        }
-        if (currentMax - sinceBig > BigInt(server.catchUpMaxDepth)) {
-            server.sendError(client, 'CATCH_UP_TOO_OLD',
-                `Requested action_index ${sinceBig} is more than ${server.catchUpMaxDepth} behind current (${currentMax}). Use REST API to backfill.`,
-                requestId);
-            return;
-        }
+        currentMax = BigInt(await db.getMaxActionIndex(config) || 0);
     } catch (e) {
-        server.sendError(client, 'CATCH_UP_TOO_OLD', 'Unable to determine current state', requestId);
+        pruneJoined(server, client, keys);
+        log.warn('WS_CATCH_UP_TIP_READ_FAILED', { client: client.id, coin: client.coin, err: e.message });
+        server.sendError(client, 'CATCH_UP_NOT_READY',
+            'The current tip for this coin could not be read; retry the catch-up shortly.', requestId);
+        return;
+    }
+    if (sinceBig > currentMax) {
+        pruneJoined(server, client, keys);
+        server.sendError(client, 'CATCH_UP_AHEAD_OF_TIP',
+            `Requested action_index ${sinceBig} is ahead of current (${currentMax}). Use REST API to resync.`, requestId);
+        return;
+    }
+    if (currentMax - sinceBig > BigInt(server.catchUpMaxDepth)) {
+        pruneJoined(server, client, keys);
+        server.sendError(client, 'CATCH_UP_TOO_OLD',
+            `Requested action_index ${sinceBig} is more than ${server.catchUpMaxDepth} behind current (${currentMax}). Use REST API to backfill.`, requestId);
         return;
     }
 
@@ -391,8 +388,10 @@ async function replayFrom(server, client, sinceBig, filter, requestId, keys, tip
     const reorged   = midReplayReorg(server, client, startSeq, actions, sinceBig, requestId);
     const batch     = await replayBatch(server, client, actions, requestId);
     const replay    = batch && await replayActions(server, client, batch, info, filter, tipStale, keys, ceilings, reorged);
-    // A COMPLETE would claim rows a shed client never received, or rows a rollback voided.
+    if (!batch) pruneJoined(server, client, keys);
+    // A COMPLETE would claim rows a shed client never received, or rows a rollback voided (checked again after the last row's drain).
     if (!replay || replay.shed || replay.reorged || reorged()) return;
+    if (!await replayBoundary(server, client, true) || reorged()) return;
     server.send(client, catchUpComplete(info, actions, sinceBig,
         { eventsReplayed: replay.eventsReplayed, truncated, tipStale }, requestId, notReplayedFor(client.coin, keys)));
 }

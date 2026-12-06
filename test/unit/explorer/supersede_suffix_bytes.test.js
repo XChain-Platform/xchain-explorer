@@ -23,10 +23,12 @@ const {
     hasSupersedeFields,
     supersedeSuffix
 } = require('../../../src/explorer/supersede_suffix.js');
+const gateRegistry = require('../../../src/consensus/gate_registry');
 const { canonicalCheckpointString } = require('../../../src/explorer/proofs.js');
 const CHECKPOINT_VECTORS = require('../../fixtures/checkpoint_canonical_vectors.json');
 
 const RULES_DIGEST = 'CD'.repeat(32);
+const CHECKPOINT_SUPERSEDE_KEY = 'checkpoint_supersede_activation.CHECKPOINT_SUPERSEDE_ACTIVATION';
 
 function testsFieldPresence(){
     expect(hasSupersedeFields()).to.equal(false);
@@ -81,10 +83,17 @@ function testsPlainCanonicalCheckpoint(){
 
     expect(canonicalCheckpointString(checkpoint)).not.to.include('SUPERSEDE');
     for (const vector of CHECKPOINT_VECTORS.cases) {
+        const checkpoint = vector.name === 'supersession fields below activation are rejected'
+            ? {
+                ...vector.checkpoint,
+                network: 'testnet',
+                snapshot_block: gateRegistry.get(CHECKPOINT_SUPERSEDE_KEY)['BTC:testnet'] - 1
+            }
+            : vector.checkpoint;
         if (vector.throws)
-            expect(() => canonicalCheckpointString(vector.checkpoint), vector.name).to.throw();
+            expect(() => canonicalCheckpointString(checkpoint), vector.name).to.throw();
         else
-            expect(canonicalCheckpointString(vector.checkpoint), vector.name).to.equal(vector.expected);
+            expect(canonicalCheckpointString(checkpoint), vector.name).to.equal(vector.expected);
     }
 }
 

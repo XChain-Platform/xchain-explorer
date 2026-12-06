@@ -37,12 +37,14 @@ const { JSDOM } = require('jsdom');
 const { expect } = require('chai');
 
 const SRC = srcText('src/content/js/xchain.js');
+const FORMATTERS_SRC = srcText('src/content/js/formatters.js');
 
 // Slice each shipped function out of xchain.js with the shared brace-walking
 // helper that every content-client test uses, so these tests run the code
 // that ships rather than a hand-kept copy of it that can drift out of date.
 const { extractFn: sliceFunction } = require('../../../../helpers/source_slice');
 const extractFn = (name) => sliceFunction(SRC, name, 'xchain.js');
+const extractFormatter = (name) => sliceFunction(FORMATTERS_SRC, name, 'formatters.js');
 
 // Render rows through the shipped renderer and record every (action, details)
 // pair getActionDetails was called with.
@@ -55,11 +57,11 @@ function renderRows(type, rows) {
         function tokenUrl(coin, tick){ return "/" + coin + "/token/" + encodeURIComponent(String(tick)); }
         function formatLink(href, text){ return '<a href="' + href + '">' + text + '</a>'; }
         function formatAmount(v){ return String(v); }
-        function escapeHtml(v){ return String(v); }
         function initStaticDatatable(){ }
         function isNull(v){ return v === null || v === undefined || v === ''; }
     `);
     dom.window.XC = { coin: 'BTC' };
+    dom.window.eval(extractFormatter('escapeHtml'));
     const seen = [];
     dom.window.getActionDetails = function (action, details) {
         seen.push({ action, details });
@@ -67,9 +69,37 @@ function renderRows(type, rows) {
     };
     dom.window.eval(extractFn('actionDetail_isAcceptedStatus'));
     dom.window.eval(extractFn('actionDetail_statusClass'));
+    dom.window.eval(extractFn('detailAnchorPrice_transferRow'));
+    dom.window.eval(extractFn('detailAnchorPrice_actionRow'));
     dom.window.eval(extractFn('showActionDatatable'));
     dom.window.showActionDatatable(type, rows);
     return { seen, html: dom.window.document.querySelector('tbody').innerHTML };
+}
+
+function registerStatusEscapingTests() {
+    it('renders a wire-controlled status as text rather than markup', function () {
+        const payload = '<img src=x onerror="window.__xss=1">';
+        const html = renderRows('actions', [{
+            action: 'PRICE', action_index: 12, status: payload, details: false,
+        }]).html;
+        const parsed = new JSDOM('<table><tbody>' + html + '</tbody></table>');
+        expect(parsed.window.document.querySelector('img')).to.equal(null);
+        expect(parsed.window.document.querySelectorAll('td')[4].textContent).to.equal(payload);
+    });
+
+    it('escapes status in list edits and every transfer-leg table', function () {
+        const payload = '<img src=x onerror="window.__xss=1">';
+        const row = {
+            status: payload, address: 'A', destination: 'B', tick: 'XCP',
+            amount: '1', memo: '', list_action_index: 2
+        };
+        for(const type of ['list-edits', 'send', 'airdrop', 'destroy']){
+            const html = renderRows(type, [row]).html;
+            const parsed = new JSDOM('<table><tbody>' + html + '</tbody></table>');
+            expect(parsed.window.document.querySelector('img'), type).to.equal(null);
+            expect(parsed.window.document.querySelector('tbody').textContent, type).to.contain(payload);
+        }
+    });
 }
 
 describe('showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string', function () {
@@ -122,4 +152,6 @@ describe('showActionDatatable client: unwraps only a summary OBJECT, never a raw
         expect(unknown).to.include('<td>-</td>');
         expect(unknown).to.not.include('undefined');
     });
+
+    registerStatusEscapingTests();
 });

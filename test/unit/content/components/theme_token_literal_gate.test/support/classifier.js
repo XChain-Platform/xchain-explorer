@@ -17,7 +17,7 @@ function tokenizeValue(value) {
   for (const ch of value) {
     if (ch === '(') depth++;
     if (ch === ')') depth--;
-    if (depth === 0 && /[\s,]/.test(ch)) {
+    if (depth === 0 && /[\s,*/]/.test(ch)) {
       if (cur) tokens.push(cur);
       cur = '';
     } else {
@@ -32,6 +32,12 @@ const HEX_RE = /^#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3}
 const FUNC_COLOR_RE = /^(rgba?|hsla?)\(/i;
 const VAR_RE = /^var\(\s*(--[\w-]+)/i;
 const NUMERIC_RE = /^-?(?:\d+\.?\d*|\.\d+)(px|em|rem|%|vh|vw|vmin|vmax|deg|s|ms|q|cm|mm|in|pt|pc|ex|ch|fr)?$/i;
+const TIME_RE = /^-?(?:\d+\.?\d*|\.\d+)(?:s|ms)$/i;
+const CSS_WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
+const MOTION_PROPS = new Set([
+  'transition', 'transition-duration', 'transition-delay',
+  'animation', 'animation-duration', 'animation-delay',
+]);
 
 const NAMED_COLOR_WORDS = new Set([
   'aliceblue', 'antiquewhite', 'aqua', 'aquamarine', 'azure', 'beige', 'bisque', 'black',
@@ -58,7 +64,7 @@ const NAMED_COLOR_WORDS = new Set([
   'whitesmoke', 'yellow', 'yellowgreen', 'transparent', 'currentcolor',
 ]);
 
-// Physical and logical spacing/size properties are covered. Positioning
+// Cover the value families tokens.css makes theme-controlled. Positioning
 // offsets stay excluded because their numbers are structural, not theme values.
 const SPACING_PROPS = new Set([
   'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
@@ -92,7 +98,7 @@ const ALLOWLIST = [
 
 // url() stays opaque so asset text is ignored while sibling layers are inspected.
 const OPAQUE_FUNC_RE = /^(?:var|url|rgba?|hsla?)\(/i;
-const CALL_RE = /^([a-zA-Z][\w-]*)\((.*)\)$/s;
+const CALL_RE = /^([a-zA-Z][\w-]*)?\((.*)\)$/s;
 
 function flattenTokens(value, depth = 0) {
   const out = [];
@@ -111,8 +117,12 @@ function isSpacingProperty(property) {
 
 function classifyViolation(d) {
   if (ALLOWLIST.some((rule) => rule.match(d))) return null;
+  const trimmed = d.value.trim();
+  if (d.property === 'font-weight' && !VAR_RE.test(trimmed)
+      && !CSS_WIDE.has(trimmed.toLowerCase())) return 'font-weight';
   let sawColor = false;
   let sawNumeric = false;
+  let sawTime = false;
   for (const token of flattenTokens(d.value)) {
     if (VAR_RE.test(token)) continue;
     if (HEX_RE.test(token) || FUNC_COLOR_RE.test(token) || NAMED_COLOR_WORDS.has(token.toLowerCase())) {
@@ -120,9 +130,13 @@ function classifyViolation(d) {
       continue;
     }
     if (NUMERIC_RE.test(token)) sawNumeric = true;
+    if (TIME_RE.test(token)) sawTime = true;
   }
   if (sawColor) return 'color';
+  if (MOTION_PROPS.has(d.property) && sawTime) return 'motion';
   if (!sawNumeric) return null;
+  if (d.property === 'z-index') return 'z-index';
+  if (d.property === 'opacity') return 'opacity';
   if (/radius/.test(d.property)) return 'radius';
   if (d.property === 'box-shadow' || d.property === 'text-shadow') return 'shadow';
   if (!isSpacingProperty(d.property)) return null;

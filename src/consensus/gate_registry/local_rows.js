@@ -35,8 +35,16 @@ function registerLocalRows(registry) {
         regtest: 0,
     });
     registry.addGate('owner_withdraw_opt_in.OWNER_WITHDRAW_OPT_IN', 'time', {
-        mainnet: UNARMED,
+        mainnet: 0,
         testnet: 1790492400,
+        regtest: 0,
+    });
+    registry.addGate('dispenser_delay_protocol_time_activation.DISPENSER_DELAY_PROTOCOL_TIME_ACTIVATION', 'height', {
+        mainnet: 0,
+        'BTC:testnet': 156230,
+        'LTC:testnet': 4912984,
+        'DOGE:testnet': 67989993,
+        testnet: UNARMED,
         regtest: 0,
     });
 }

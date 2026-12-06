@@ -131,9 +131,8 @@ describe('src/content charting assets: licence hygiene', () => {
     it('drives all three chart views through the XCC layer, from the bundle', () => {
         // XCC calls must not live in an inline <script> inside each chart
         // fragment. Those fragments are fetched and injected at runtime, and
-        // jQuery 1.10 hands any script it finds to globalEval (window.eval of a
-        // string), which the service's CSP refuses for want of 'unsafe-eval'
-        // so the chart silently never draws. The renderers ship in
+        // jQuery runs any script it finds in injected markup, which turns a
+        // fetched fragment into executed code. The renderers ship in
         // xchain.js and the fragments stay markup only.
         const src   = srcText('src/content/js/xchain.js');
         const views = {

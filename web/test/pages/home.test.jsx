@@ -1,0 +1,177 @@
+/*********************************************************************
+ *
+ * Copyright © 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ *
+ ********************************************************************/
+
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createApiClient } from '../../src/api/client.js';
+import { HomePage } from '../../src/pages/home/HomePage.jsx';
+import { createFetchCounter } from '../helpers/fetchCounter.js';
+
+const fixtureDir = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/testnet');
+const manifest = JSON.parse(readFileSync(join(fixtureDir, 'manifest.json'), 'utf8'));
+const fixtures = new Map(manifest.files.map((entry) => [
+    entry.url,
+    JSON.parse(readFileSync(join(fixtureDir, entry.file), 'utf8')),
+]));
+const blockOrder = [
+    ['TBTC', '164,310'],
+    ['TDOGE', '68,127,136'],
+    ['TLTC', '5,077,418'],
+    ['TBTC', '164,309'],
+    ['TDOGE', '68,127,135'],
+    ['TLTC', '5,077,417'],
+    ['TBTC', '164,308'],
+    ['TDOGE', '68,127,134'],
+];
+const coins = ['TBTC', 'TDOGE', 'TLTC'];
+const actionListPaths = Object.freeze({ ISSUE: 'issues', MINT: 'mints', SEND: 'sends' });
+const expectedHomeUrls = [
+    ...coins.flatMap((coin) => [
+        `/${coin}/api/network`,
+        `/${coin}/api/blocks?limit=10`,
+        `/${coin}/api/history?limit=10`,
+        `/${coin}/api/actions?limit=10`,
+    ]),
+    '/TBTC/api/token/XCHAIN',
+];
+
+function fixtureBody(url) {
+    const direct = fixtures.get(url);
+    if (direct) return direct;
+
+    const match = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/(blocks|history|actions)\?limit=10$/);
+    if (!match) return null;
+    const [, coin, resource] = match;
+    if (resource === 'blocks') return fixtures.get(`/${coin}/api/blocks?limit=8`);
+    if (resource === 'actions') return fixtures.get(`/${coin}/api/actions?limit=1`);
+
+    const data = ['sends', 'mints', 'issues'].flatMap((name) => (
+        fixtures.get(`/${coin}/api/${name}?limit=8`)?.body?.data ?? []
+    )).map((row) => ({ ...row, details: { ...row } }));
+    return { status: 200, body: { data } };
+}
+
+const actionOrder = coins.flatMap((coin, chainOrder) => (
+    fixtureBody(`/${coin}/api/history?limit=10`).body.data.map((action) => ({
+        ...action,
+        coin,
+        chainOrder,
+    }))
+)).sort((left, right) => (
+    Number(right.timestamp) - Number(left.timestamp)
+    || left.chainOrder - right.chainOrder
+    || (left.coin === right.coin
+        ? Number(right.action_index) - Number(left.action_index)
+        : 0)
+)).slice(0, 10).map(({ coin, action, action_index: actionIndex }) => (
+    [coin, action, actionIndex]
+));
+
+function fixtureClient() {
+    const counter = createFetchCounter((url) => {
+        const fixture = fixtureBody(url);
+        if (!fixture) throw new Error(`Missing fixture for ${url}`);
+        return { status: fixture.status, body: fixture.body };
+    });
+    return {
+        counter,
+        client: createApiClient({ fetch: counter.fetch, sleep: async () => {} }),
+    };
+}
+
+function rowLinks(row) {
+    return within(row).getAllByRole('link').map((link) => link.getAttribute('href'));
+}
+
+afterEach(cleanup);
+
+describe('HomePage', () => {
+    it('renders the approved title, cards, lists, and exact fixture plan without navigation', async () => {
+        const { client, counter } = fixtureClient();
+        render(
+            <HomePage
+                network="testnet"
+                client={client}
+                legacyBase="https://legacy.example"
+            />,
+        );
+
+        expect(await screen.findByRole('heading', {
+            level: 1,
+            name: 'XChain Testnet Explorer',
+        })).toBeTruthy();
+        expect(screen.queryByRole('searchbox')).toBeNull();
+        expect(counter.urls()).toEqual(expectedHomeUrls);
+
+        expect(screen.queryByRole('navigation')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Data' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'API' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'About' })).toBeNull();
+
+        const stats = screen.getByRole('region', { name: 'Network statistics' });
+        expect([...stats.children].map((card) => card.textContent)).toEqual([
+            'XCHAIN priceNo trades yet',
+            'Actions7,539Across BTC, DOGE and LTC',
+            'Tokens95',
+            'Latest blocks164,310DOGE 68,127,136LTC 5,077,418',
+            'Fees20 sats/vBDOGE 1,117 koinu/byteLTC 1 lits/byte',
+        ]);
+        expect(screen.getByRole('heading', { name: 'Latest Blocks' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Latest Actions' })).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'View all blocks' }).getAttribute('href'))
+            .toBe('/TBTC/blocks');
+        expect(screen.getByRole('link', { name: 'View all actions' }).getAttribute('href'))
+            .toBe('/TBTC/actions');
+    });
+
+    it('shows 10 newest blocks in interleaved height order with local coin links', async () => {
+        const { client } = fixtureClient();
+        render(<HomePage network="testnet" client={client} legacyBase="https://legacy.example" />);
+
+        const list = await screen.findByRole('list', { name: 'Latest Blocks' });
+        const rows = within(list).getAllByRole('listitem');
+        expect(rows).toHaveLength(10);
+        expect(rows.slice(0, 8).map((row) => within(row).getByRole('link').textContent.trim()))
+            .toEqual(blockOrder.map(([, height]) => height));
+        rows.slice(0, 8).forEach((row, index) => {
+            expect(rowLinks(row)).toEqual([
+                `/${blockOrder[index][0]}/block/${blockOrder[index][1].replaceAll(',', '')}`,
+            ]);
+        });
+    });
+
+    it('shows 10 newest actions in time order and scopes every row link to its coin', async () => {
+        const { client } = fixtureClient();
+        render(<HomePage network="testnet" client={client} legacyBase="https://legacy.example" />);
+
+        const list = await screen.findByRole('list', { name: 'Latest Actions' });
+        const rows = within(list).getAllByRole('listitem');
+        expect(rows).toHaveLength(10);
+        expect(rows.map((row) => (
+            row.firstElementChild.textContent
+        ))).toEqual(actionOrder.map(([, action]) => action));
+        rows.forEach((row, index) => {
+            const coinSegment = `/${actionOrder[index][0]}/`;
+            const action = actionOrder[index][1];
+            const badge = within(row).getByRole('link', { name: `${action} list` });
+            expect(badge.getAttribute('href')).toBe(`${coinSegment}${actionListPaths[action]}`);
+            [...row.querySelectorAll('a[href]')].forEach((link) => {
+                expect(link.getAttribute('href').startsWith(coinSegment)).toBe(true);
+            });
+        });
+    });
+});

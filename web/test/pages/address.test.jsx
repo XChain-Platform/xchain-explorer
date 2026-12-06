@@ -1,0 +1,251 @@
+/*********************************************************************
+ *
+ * Copyright © 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ *
+ ********************************************************************/
+
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { AddressHeader } from '../../src/pages/address/AddressHeader.jsx';
+import { AddressPage, BalancesPanel } from '../../src/pages/address/AddressPage.jsx';
+
+const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/testnet');
+const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
+
+function body(file) {
+    return JSON.parse(readFileSync(join(FIXTURES, file), 'utf8')).body;
+}
+
+const info = body('TBTC_api_address_tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl-37acc1610a83.json');
+const balances = body('TBTC_api_balances_tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl_limit_25-8f8305a579f7.json');
+const history = body('TBTC_api_history_tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl_address_limit_1-efe9507c7ab6.json');
+const testnet = body('TBTC_api_network-8f71a6037d55.json');
+const mainnet = body('BTC_api_network-03cd34cea6e8.json');
+
+function pageClient({ miss = false, balanceResponse = balances } = {}) {
+    return {
+        read: vi.fn((endpoint) => {
+            if (endpoint === 'address') {
+                if (miss) return Promise.reject(Object.assign(new Error('miss'), { status: 400 }));
+                return Promise.resolve(info);
+            }
+            if (endpoint === 'addressBalances') return Promise.resolve(balanceResponse);
+            return Promise.resolve({ total: 0, data: [] });
+        }),
+        readNetwork: vi.fn(() => Promise.resolve(testnet)),
+        readCount: vi.fn((endpoint) => Promise.resolve(
+            endpoint === 'addressHistory' ? history : { total: 0, data: [] },
+        )),
+    };
+}
+
+afterEach(cleanup);
+
+describe('AddressHeader', () => {
+    it('renders the identity, QR, ordered sheet, and dollar value beside every amount', () => {
+        const view = render(
+            <AddressHeader
+                coin="BTC"
+                address={ADDRESS}
+                info={info}
+                network={mainnet}
+                historyFirst={history.data[0]}
+            />,
+        );
+
+        expect(view.getByRole('heading', { name: ADDRESS })).toBeTruthy();
+        expect(view.getByText('Address')).toBeTruthy();
+        expect(view.getByRole('img', { name: 'Address QR code' })).toBeTruthy();
+        expect(view.getByText('Bitcoin Mainnet')).toBeTruthy();
+        expect(view.getAllByText('$211.04')).toHaveLength(3);
+        expect(view.getByText('$0.00')).toBeTruthy();
+        expect(view.getByText('P2WPKH')).toBeTruthy();
+        expect(view.getByRole('link', { name: 'Block 163,736' })).toBeTruthy();
+
+        expect(view.getAllByRole('term').map((node) => node.textContent)).toEqual([
+            'Blockchain',
+            'Confirmed balance',
+            'Pending',
+            'Estimated value',
+            'Total received',
+            'Confirmed UTXOs',
+            'Address type',
+            'Last activity',
+        ]);
+    });
+});
+
+describe('BalancesPanel', () => {
+    it('renders the portfolio columns, token links, and rows sorted by value', () => {
+        const priced = {
+            ...balances,
+            data: balances.data.map((balance, index) => ({
+                ...balance,
+                coin_price: String(index + 1),
+            })),
+        };
+        const view = render(
+            <BalancesPanel balances={priced} coin="TBTC" network={testnet} />,
+        );
+        const headers = view.getAllByRole('columnheader').map((node) => node.textContent);
+        const tokenLinks = view.getAllByRole('row').slice(1).map(
+            (row) => within(row).getAllByRole('link')[0],
+        );
+
+        expect(view.queryByText('Token balances')).toBeNull();
+        expect(view.getAllByText('6 tokens')).toHaveLength(2);
+        expect(view.getAllByText('Page 1 of 1')).toHaveLength(2);
+        expect(headers).toEqual([
+            'Token',
+            'Amount',
+            'Price (BTC)',
+            'Value (BTC)',
+            'Value (USD)',
+            '% of portfolio',
+            'View',
+        ]);
+        expect(tokenLinks.map((link) => link.textContent)).toEqual([
+            'XCHAIN',
+            'JAVIERTEST',
+            'PARQA28',
+            'DOGE.BRIDGEQA',
+            'CARDCOMMON',
+            'CARDRARE',
+        ]);
+        expect(tokenLinks.find((link) => link.textContent === 'CARDCOMMON').getAttribute('href'))
+            .toBe('/TBTC/token/CARDCOMMON');
+        expect(view.container.querySelectorAll('img')).toHaveLength(6);
+        expect(tokenLinks.every((link) => link.querySelector('img'))).toBe(true);
+        expect(view.getByText('12,985.0467107')).toBeTruthy();
+        expect(view.getByText('65.26%')).toBeTruthy();
+    });
+
+    it('pages 30 loaded balances in the browser without another read', async () => {
+        const balanceResponse = {
+            total: 30,
+            data: Array.from({ length: 30 }, (_, index) => ({
+                amount: String(30 - index),
+                coin_price: '1',
+                decimals: 0,
+                tick: `TOKEN${String(index + 1).padStart(2, '0')}`,
+            })),
+        };
+        const client = pageClient({ balanceResponse });
+        render(<AddressPage coin="TBTC" id={ADDRESS} client={client} />);
+
+        await screen.findByRole('heading', { name: ADDRESS });
+        expect(screen.getAllByText('Page 1 of 2')).toHaveLength(2);
+        expect(screen.getByText('TOKEN01')).toBeTruthy();
+        expect(screen.queryByText('TOKEN26')).toBeNull();
+        const reads = client.read.mock.calls.length;
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Next' })[0]);
+
+        expect(screen.getAllByText('Page 2 of 2')).toHaveLength(2);
+        expect(screen.queryByText('TOKEN25')).toBeNull();
+        expect(screen.getByText('TOKEN26')).toBeTruthy();
+        expect(screen.getByText('TOKEN30')).toBeTruthy();
+        expect(client.read).toHaveBeenCalledTimes(reads);
+    });
+
+    it('shows a dash for every portfolio share when all prices are zero', () => {
+        const view = render(
+            <BalancesPanel balances={balances} coin="TBTC" network={testnet} />,
+        );
+        const shareCells = view.getAllByRole('row').slice(1).map(
+            (row) => within(row).getAllByRole('cell')[5].textContent,
+        );
+
+        expect(shareCells).toEqual(Array(6).fill('–'));
+    });
+
+    it('reports loaded and total tokens when the API total exceeds the loaded rows', () => {
+        const view = render(
+            <BalancesPanel
+                balances={{ ...balances, total: 700 }}
+                coin="TBTC"
+                network={testnet}
+            />,
+        );
+
+        expect(view.getAllByText('6 of 700 tokens')).toHaveLength(2);
+    });
+});
+
+describe('AddressPage', () => {
+    it('opens Balances first, reads seven visible counts, and reads More once', async () => {
+        const client = pageClient();
+        render(<AddressPage coin="TBTC" id={ADDRESS} client={client} />);
+
+        await screen.findByRole('heading', { name: ADDRESS });
+        await waitFor(() => expect(client.readCount).toHaveBeenCalledTimes(7));
+        expect(client.read.mock.calls).toEqual([
+            ['address', { COIN: 'TBTC', QUERY: ADDRESS }],
+            [
+                'addressBalances',
+                { COIN: 'TBTC', QUERY: ADDRESS },
+                { query: { limit: 500 } },
+            ],
+        ]);
+        expect(client.readNetwork.mock.calls).toEqual([['TBTC']]);
+        expect(client.readCount).toHaveBeenNthCalledWith(
+            1,
+            'addressHistory',
+            { COIN: 'TBTC', QUERY: ADDRESS },
+        );
+        expect(screen.getByRole('tab', { name: 'Balances' }).getAttribute('aria-selected')).toBe('true');
+        expect(screen.getAllByText('6 tokens')).toHaveLength(2);
+        expect(client.readCount.mock.calls.map(([endpoint]) => endpoint)).toEqual([
+            'addressHistory',
+            'addressDebits',
+            'addressCredits',
+            'addressFees',
+            'addressExecutions',
+            'addressSends',
+            'addressEscrows',
+        ]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'More' }));
+        await waitFor(() => expect(client.readCount).toHaveBeenCalledTimes(32));
+        expect(within(screen.getByRole('dialog', { name: 'All sections' }))
+            .getByRole('button', { name: /Addresses/ })).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: 'More' }));
+        fireEvent.click(screen.getByRole('button', { name: 'More' }));
+        expect(client.readCount).toHaveBeenCalledTimes(32);
+    });
+
+    it('renders not-found for the live TDOGE address miss shape', async () => {
+        const client = pageClient({ miss: true });
+        render(<AddressPage coin="TDOGE" id={ADDRESS} client={client} />);
+
+        expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
+        expect(screen.queryByRole('heading', { name: ADDRESS })).toBeNull();
+        expect(client.read).toHaveBeenCalledWith(
+            'address',
+            { COIN: 'TDOGE', QUERY: ADDRESS },
+        );
+        expect(client.readNetwork).toHaveBeenCalledWith('TDOGE');
+        expect(client.read).toHaveBeenCalledWith(
+            'addressBalances',
+            { COIN: 'TDOGE', QUERY: ADDRESS },
+            { query: { limit: 500 } },
+        );
+        expect(client.readCount).toHaveBeenCalledWith(
+            'addressHistory',
+            { COIN: 'TDOGE', QUERY: ADDRESS },
+        );
+    });
+});

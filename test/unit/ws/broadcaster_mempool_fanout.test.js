@@ -126,19 +126,24 @@ describe('Broadcaster mempool destination fan-out (M1.1)', () => {
         expect(got).to.have.lengthOf(1);
         expect(got[0].data.destinations).to.deep.equal(['literalDest']);
     });
+});
+
+describe('Broadcaster mempool destination fan-out (M1.1)', () => {
 
     it('still delivers to the SOURCE address channel, with the matched destinations attached', async () => {
         const venue = mkVenue({ destAddr: 42 });
         const src   = subscribeAddress(venue, 1, 'srcAddr');
-        subscribeAddress(venue, 2, 'destAddr');
+        venue.wsServer.channelManager.subscribe(src, ['address'], { address: 'destAddr' });
 
         venue.changeDetector.emit('mempool_action', 'RBTC', ACTION_ROW);
         await settle(venue);
 
         const got = frames(src);
-        expect(got).to.have.lengthOf(1);
-        expect(got[0].data.source).to.equal('srcAddr');
-        expect(got[0].data.destinations).to.deep.equal(['destAddr']);
+        expect(got).to.have.lengthOf(2);
+        for(const frame of got){
+            expect(frame.data.source).to.equal('srcAddr');
+            expect(frame.data.destinations).to.deep.equal(['destAddr']);
+        }
     });
 
     it('does not match an unrelated subscriber, and never lists the source as its own destination', async () => {
@@ -191,8 +196,26 @@ describe('Broadcaster mempool destination fan-out (M1.1)', () => {
             expect(got[0].type).to.equal('MEMPOOL_REMOVED');
             expect(got[0].data.tx_hash).to.equal('aa11');
             expect(got[0].data.source).to.equal('srcAddr');
-            expect(got[0].data.destinations).to.deep.equal(['destAddr']);
+            expect(got[0].data.destinations).to.deep.equal(client === src ? [] : ['destAddr']);
         }
+    });
+});
+
+describe('Broadcaster mempool destination fan-out (M1.1)', () => {
+
+    it('keeps another client\'s watched destination private on action and removal frames', async () => {
+        const venue = mkVenue({ destAddr: 42 });
+        const src   = subscribeAddress(venue, 1, 'srcAddr');
+        const dest  = subscribeAddress(venue, 2, 'destAddr');
+
+        venue.changeDetector.emit('mempool_action', 'RBTC', ACTION_ROW);
+        venue.changeDetector.emit('mempool_removed', 'RBTC', ACTION_ROW);
+        await settle(venue);
+
+        expect(frames(src).map((f) => f.data.destinations)).to.deep.equal([[], []]);
+        expect(frames(dest).map((f) => f.data.destinations)).to.deep.equal([
+            ['destAddr'], ['destAddr']
+        ]);
     });
 
     it('the global MEMPOOL_REMOVED frame carries source and NOT destinations', async () => {

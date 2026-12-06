@@ -46,6 +46,10 @@ function referencedXcVars(rawCss) {
   return out;
 }
 
+function decl(property, value, extra = {}) {
+  return { file: 'xchain.css', selector: '.xc-fixture', property, value, line: 1, ...extra };
+}
+
 function componentSheets() {
   return fs.readdirSync(COMPONENT_DIR)
     .filter((d) => fs.statSync(path.join(COMPONENT_DIR, d)).isDirectory())
@@ -120,12 +124,32 @@ describe('theme token-literal gate (M1 A3)', () => {
  * run that can say no to the function-wrapped bypass.
  */
 describe('token-literal classifier (function-wrapped values)', () => {
-  const decl = (property, value, extra = {}) => ({
-    file: 'xchain.css', selector: '.xc-fixture', property, value, line: 1, ...extra,
-  });
-
   it('sees a spacing literal wrapped in calc()', () => {
     assert.equal(classifyViolation(decl('padding', 'calc(12px + 1rem)')), 'spacing');
+  });
+
+  it('sees a spacing literal in compact calc multiplication', () => {
+    assert.equal(classifyViolation(decl('padding', 'calc(1rem*2)')), 'spacing');
+  });
+
+  it('sees a spacing literal in compact calc division', () => {
+    assert.equal(classifyViolation(decl('margin', 'calc(10px/2)')), 'spacing');
+  });
+
+  it('sees a spacing literal in a grouped calc operand', () => {
+    assert.equal(classifyViolation(
+      decl('width', 'calc((1rem + 2px) * var(--xc-fixture-scale))'),
+    ), 'spacing');
+  });
+
+  it('sees a compact border-radius slash literal', () => {
+    assert.equal(classifyViolation(decl('border-radius', '4px/8px')), 'radius');
+  });
+
+  it('allows compact calc arithmetic containing only tokens', () => {
+    assert.equal(classifyViolation(
+      decl('padding', 'calc(var(--xc-a)*var(--xc-b))'),
+    ), null);
   });
 
   it('sees a color literal wrapped in a gradient', () => {
@@ -158,10 +182,6 @@ describe('token-literal classifier (function-wrapped values)', () => {
 });
 
 describe('token-literal classifier (function-wrapped values)', () => {
-  const decl = (property, value, extra = {}) => ({
-    file: 'xchain.css', selector: '.xc-fixture', property, value, line: 1, ...extra,
-  });
-
   it('checks a gradient before a url() layer', () => {
     assert.equal(classifyViolation(decl(
       'background-image', 'linear-gradient(#fff, #000), url(/img/glyph-16.png)',
@@ -182,6 +202,25 @@ describe('token-literal classifier (function-wrapped values)', () => {
       file: 'xchain-charts.css', selector: '.xc-chart-tooltip',
       property: 'opacity', value: '0', line: 1,
     }), null);
+    assert.equal(classifyViolation(decl('opacity', '0')), 'opacity');
+  });
+
+  it('checks tokenized weight, stacking, opacity and motion families', () => {
+    assert.equal(classifyViolation(decl('font-weight', 'bold')), 'font-weight');
+    assert.equal(classifyViolation(decl('font-weight', '600')), 'font-weight');
+    assert.equal(classifyViolation(decl('z-index', '1040')), 'z-index');
+    assert.equal(classifyViolation(decl('opacity', '.5')), 'opacity');
+    assert.equal(classifyViolation(decl('transition', 'opacity .1s ease')), 'motion');
+    assert.equal(classifyViolation(decl('animation-duration', '200ms')), 'motion');
+  });
+
+  it('allows token and keyword forms in the added families', () => {
+    assert.equal(classifyViolation(decl('font-weight', 'var(--xc-a)')), null);
+    assert.equal(classifyViolation(decl('font-weight', 'inherit')), null);
+    assert.equal(classifyViolation(decl('z-index', 'auto')), null);
+    assert.equal(classifyViolation(
+      decl('transition', 'opacity var(--xc-a) cubic-bezier(0.4, 0, 0.2, 1)'),
+    ), null);
   });
 
   it('still exempts a bare 100% full-bleed width', () => {

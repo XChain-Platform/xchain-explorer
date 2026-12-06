@@ -47,7 +47,9 @@ const CANONICAL_VM_CONSENSUS = {
     METERING_EVAL_ORDER_GATE_BLOCK_TIME: 1786060800,
     PKG3_SANDBOX_ACTIVATION:             { BTC: 961000 },
     JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME: 9999999999,
-    MAX_CODE_SIZE:                       65536
+    MAX_CODE_SIZE:                       65536,
+    checkConsensusRuntime:               () => ({ ok: true, mismatches: [] }),
+    describeRuntimeMismatch:             () => 'consensus runtime matches the pin'
 };
 
 // A fake XChainVM constructor whose execute resolves with a canned result

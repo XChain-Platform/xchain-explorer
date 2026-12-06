@@ -60,6 +60,18 @@ describe('client: the VOTE poll panel shows the callback timelock and the EXECUT
         expect(cell.text('vote-callback')).to.equal('77.onDecided');
     });
 
+    it('renders callback and status fields as inert text', function () {
+        const payload = '<img src=x onerror=alert(1)>';
+        const poll = voteDetail({ ...POLL, vote_kind: payload, poll_status: payload, callback_method: payload });
+        expect(poll.count('vote-kind', 'img')).to.equal(0);
+        const binding = voteDetail({ ...POLL, poll_status: payload, callback_method: payload });
+        expect(binding.count('vote-poll-status', 'img')).to.equal(0);
+        expect(binding.count('vote-callback', 'img')).to.equal(0);
+        expect(binding.text('vote-callback')).to.equal('77.' + payload);
+        const finalized = voteDetail({ ...POLL, vote_kind: 'finalize', poll_status: payload, poll_ref: 900 });
+        expect(finalized.count('vote-finalize-status', 'img')).to.equal(0);
+    });
+
     it('every cell the poll branch writes exists in the shipped markup', function () {
         // The gap this covers was a renderer/template split: the JS read fields the
         // page had no cell for. Assert the pairing rather than the two halves.

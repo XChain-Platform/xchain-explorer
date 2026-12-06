@@ -257,7 +257,7 @@ function showCollectDetails(data){
 // Display SLASH action information (capability equivocation bond-burn)
 function showSlashDetails(data){
     $('#info-slash .slash-pubkey').html(formatHash(data.slashed_pubkey, 24));
-    $('#info-slash .slash-capability').html(isNull(data.capability) ? '-' : '<span class="badge text-bg-secondary">' + data.capability + '</span>');
+    $('#info-slash .slash-capability').html(isNull(data.capability) ? '-' : '<span class="badge text-bg-secondary">' + escapeHtml(data.capability) + '</span>');
     $('#info-slash .slash-equiv-key').text(isNull(data.equiv_key) ? '-' : data.equiv_key);
     $('#info-slash .slash-amount').html(formatAmount(data.amount));
     $('#info-slash .slash-bounty').html(formatAmount(data.bounty_amount));

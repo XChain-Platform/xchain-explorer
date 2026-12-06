@@ -43,6 +43,15 @@ function resolveRequestTimeoutMs(raw){
     return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_REQUEST_TIMEOUT_MS;
 }
 
+function listenerTimeoutOptions(){
+    const requestTimeout = resolveRequestTimeoutMs(configEnv().EXPLORER_REQUEST_TIMEOUT_MS);
+    return {
+        requestTimeout,
+        headersTimeout: Math.min(requestTimeout, 60000),
+        connectionsCheckingInterval: Math.max(50, Math.min(5000, Math.floor(requestTimeout / 3)))
+    };
+}
+
 /**
  * The plain HTTP listener, the primary serving socket.
  *
@@ -54,14 +63,9 @@ function resolveRequestTimeoutMs(raw){
  * @returns {object} the listener
  */
 function startHttpListener(app, runtime, port, host, log){
-    const requestTimeout = resolveRequestTimeoutMs(configEnv().EXPLORER_REQUEST_TIMEOUT_MS);
     // Node enforces requestTimeout only when its connection sweep runs (30 s
     // by default), so the sweep must tick faster than the timeout it enforces.
-    const httpServer = http.createServer({
-        requestTimeout: requestTimeout,
-        headersTimeout: Math.min(requestTimeout, 60000),
-        connectionsCheckingInterval: Math.max(50, Math.min(5000, Math.floor(requestTimeout / 3)))
-    }, app);
+    const httpServer = http.createServer(listenerTimeoutOptions(), app);
     // A listen() that fails (EADDRINUSE when a second instance grabs the port, EACCES
     // on a privileged port, EADDRNOTAVAIL for a host this machine does not hold)
     // surfaces as an async 'error' event, not a throw, so a try/catch can't catch it;
@@ -81,4 +85,4 @@ function startHttpListener(app, runtime, port, host, log){
     return httpServer;
 }
 
-module.exports = { startHttpListener, resolveRequestTimeoutMs, DEFAULT_REQUEST_TIMEOUT_MS };
+module.exports = { startHttpListener, listenerTimeoutOptions, resolveRequestTimeoutMs, DEFAULT_REQUEST_TIMEOUT_MS };

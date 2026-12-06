@@ -151,7 +151,7 @@ describe('Database#getAddress', () => {
     it('returns balances with confirmed, pending, received fields', async () => {
         const config = cfg({ data: { search: 'addr' } });
         const [data] = await db.getAddress(config);
-        expect(data.balances).to.have.keys(['confirmed', 'pending', 'received']);
+        expect(data.balances).to.have.keys(['confirmed', 'pending', 'received', 'immature']);
     });
 
     it('returns utxos with confirmed and pending fields', async () => {

@@ -37,6 +37,8 @@ const rollback = require('./rollback.js');
 const { announceRollback, noteShortFetch } = rollback;
 // The ceiling and rewind of the two (block, action_index) cursors (pair_cursor.js).
 const { deliveredBlock, lowerPairCursor } = require('./pair_cursor.js');
+const verifyDelivered = require('./delivered_identity.js');
+const { identityOf } = require('../../db/connection/block_identity.js');
 
 class CoinPass {
 
@@ -53,12 +55,11 @@ class CoinPass {
             await seedCoin(this, config, prev, currentBlockIndex, currentActionIndex);
             return;
         }
-
-        // On a reorg, rewind each cursor to just below the fork point: the lowest
-        // remembered height whose block hash changed or vanished, and never above the
-        // (possibly lower) new tip. A replacement at an unchanged height therefore
-        // re-enters the feed instead of sitting under the high-water mark. The
-        // pending flag, not this poll's verdict, gates it (see readTip).
+        await verifyDelivered(this, config, prev);
+        // Rewind below the lowest remembered changed or vanished block, never above
+        // the new tip. The pending flag comes from the tip probe, a short fetch, or
+        // the delivered identity check, and stays set across a failed rewind read.
+        // This lets a same-height replacement re-enter the feed past its old cursor.
         if (prev.pendingReorg) {
             const before = { blockIndex: prev.blockIndex, actionIndex: prev.actionIndex };
             const fork = await findForkPoint(this, config, prev);
@@ -222,14 +223,13 @@ function trimHistory(history, tip) {
         if (height <= tip - HISTORY_DEPTH) history.delete(height);
 }
 
-// Remember each announced block's hash so a later poll can tell a replaced height
-// from an unchanged one.
+// Remember each announced block's identity so a later poll can detect replacement.
 function rememberBlocks(prev, blocks) {
     const history = historyOf(prev);
     for (const block of blocks) {
         const height = Number(block.block_index);
         const entry  = history.get(height);
-        history.set(height, { hash: block.block_hash || null, firstAction: entry ? entry.firstAction : null });
+        history.set(height, { hash: identityOf(block), firstAction: entry ? entry.firstAction : null });
     }
     if (blocks.length) trimHistory(history, Number(blocks[blocks.length - 1].block_index));
 }
@@ -242,15 +242,15 @@ function rememberBlocks(prev, blocks) {
 async function seedCoin(detector, config, prev, currentBlockIndex, currentActionIndex) {
     const rows = await detector.db.getBlocksSince(config, currentBlockIndex - HISTORY_DEPTH, HISTORY_DEPTH * 2) || [];
     if (prev.initialized) return;
-    seedCursors(prev, currentBlockIndex, currentActionIndex);
+    const history = prev.history = new Map();
     rememberBlocks(prev, rows);
-    const history = historyOf(prev);
     for (const row of rows) {
-        if (row.first_action_index === null || row.first_action_index === undefined) continue;
         const entry = history.get(Number(row.block_index));
+        if (!entry || row.first_action_index === null || row.first_action_index === undefined) continue;
         const first = BigInt(row.first_action_index);
         if (entry.firstAction === null || first < entry.firstAction) entry.firstAction = first;
     }
+    seedCursors(prev, currentBlockIndex, currentActionIndex);
 }
 
 // Remember the lowest action index announced per block, which is where the
@@ -275,7 +275,7 @@ async function findForkPoint(detector, config, prev) {
     if (!heights.length) return null;
     const lowest = heights[0];
     const rows   = await detector.db.getBlocksSince(config, lowest - 1, HISTORY_DEPTH * 2) || [];
-    const now    = new Map(rows.map((row) => [Number(row.block_index), row.block_hash || null]));
+    const now    = new Map(rows.map((row) => [Number(row.block_index), identityOf(row)]));
     for (const height of heights) {
         if (!now.has(height)) return height;
         const known = history.get(height).hash;

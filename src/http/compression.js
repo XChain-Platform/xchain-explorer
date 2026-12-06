@@ -21,8 +21,9 @@
  *
  *  - FAIL-CLOSED (§5.5). If the bytes are not a valid deflate stream, or any
  *    guard trips, serve the STORED bytes with an explicit stored-form
- *    indicator. Partially inflated output is never served, and a lying field
- *    must never crash the server.
+ *    indicator. Inspect before sending headers, and reset the response if the
+ *    deterministic streaming pass ever diverges. A lying field must never
+ *    crash the server.
  *  - STREAMED, RATIO-BOUNDED (§5.5). The 150:1 cap is enforced as a streamed
  *    abort so a compression bomb stops being read the moment it exceeds the
  *    ceiling, rather than being fully allocated and measured afterwards.
@@ -42,6 +43,7 @@
 
 'use strict';
 
+const crypto = require('crypto');
 const zlib = require('zlib');
 
 // Vendored byte-identical from xchain-documentation/protocol/constants.js.
@@ -54,6 +56,8 @@ const GATE_TICKER_FIELD_INDEX = 6;
 const COMPRESSION_FIELD_INDEX = 10;
 const MANIFEST_GATE_TICKER_FIELD_INDEX = 9;
 const MANIFEST_COMPRESSION_FIELD_INDEX = 13;
+const INSPECTION_CACHE_MAX = 256;
+const inspectionCache = new Map();
 
 // Mirrors xchain-indexer/src/utility/action_format.js getFormatVersion after
 // transaction parameters are trimmed. The services ship independently, so the
@@ -83,30 +87,34 @@ function fileFieldIndex(version, legacyIndex, manifestIndex) {
 // stored string is then `BATCH|<v>|FILE|0|...;...` and the FILE-prefix gates
 // below would read `BATCH` and pass deflated bytes through as raw.
 //
-// Splitting on ';' and then '|' IS how consensus reads a BATCH
-// (xchain-indexer/src/actions/batch.js splits TX_DATA on ';' and each command on
-// '|'), so no field of an on-chain-valid FILE can carry either delimiter; a
-// BATCH carries at most one FILE, since a transaction carries one rawData
-// payload (protocol actions/batch.md). Fail-closed: with no FILE sub-command
-// found the string is returned untouched, the gates read false, and the caller
-// serves the stored bytes exactly as before.
-function extractFileSubcommand(actionString) {
+// Splitting on ';' and then '|' matches BATCH dispatch, so no field of an
+// on-chain-valid FILE can carry either delimiter. A sender-built BATCH may have
+// several FILE sub-commands sharing one payload. The requested FILE is selected
+// by its rank among the transaction's FILE actions; an unresolved rank returns
+// null so the caller can serve stored form.
+function extractFileSubcommand(actionString, selector) {
     if (typeof actionString !== 'string' || actionString.length === 0) return actionString;
     const parts = actionString.split('|');
     if (String(parts[0]).toUpperCase() !== 'BATCH') return actionString;
-    // Drop the BATCH|<VERSION>| prefix, then take the first FILE command.
-    for (const command of parts.slice(2).join('|').split(';')) {
-        if (String(command.split('|')[0]).toUpperCase() === 'FILE') return command;
-    }
-    return actionString;
+    const files = parts.slice(2).join('|').split(';').filter(command =>
+        String(command.split('|')[0]).toUpperCase() === 'FILE');
+    if (files.length === 0) return actionString;
+    if (selector == null) return files.length === 1 ? files[0] : null;
+    const ordinal = selector.fileOrdinal;
+    const count = selector.fileCount;
+    if (!Number.isInteger(ordinal) || ordinal < 0 || ordinal >= files.length) return null;
+    if (!Number.isInteger(count) || count !== files.length) return null;
+    return files[ordinal];
 }
 
 // Does this FILE v0 action string declare deflate-raw? Lenient by design:
 // anything that is not exactly the known code reads as raw, so an unknown
 // future code degrades safely instead of erroring.
-function isCompressedAction(actionString) {
+function isCompressedAction(actionString, selector) {
     if (typeof actionString !== 'string' || actionString.length === 0) return false;
-    const parts = extractFileSubcommand(actionString).split('|');
+    const selected = extractFileSubcommand(actionString, selector);
+    if (typeof selected !== 'string') return false;
+    const parts = selected.split('|');
     if (String(parts[0]).toUpperCase() !== 'FILE') return false;
     const index = fileFieldIndex(parts[1], COMPRESSION_FIELD_INDEX, MANIFEST_COMPRESSION_FIELD_INDEX);
     return index >= 0 && parts.length > index &&
@@ -116,9 +124,11 @@ function isCompressedAction(actionString) {
 // Is this FILE token-gated? Gated bytes are ciphertext and are never inflated
 // here (the client inflates after decrypting). Trim the field to match the
 // indexer's action-field normalization before deciding whether it is populated.
-function isGatedAction(actionString) {
+function isGatedAction(actionString, selector) {
     if (typeof actionString !== 'string' || actionString.length === 0) return false;
-    const parts = extractFileSubcommand(actionString).split('|');
+    const selected = extractFileSubcommand(actionString, selector);
+    if (typeof selected !== 'string') return false;
+    const parts = selected.split('|');
     if (String(parts[0]).toUpperCase() !== 'FILE') return false;
     const index = fileFieldIndex(parts[1], GATE_TICKER_FIELD_INDEX, MANIFEST_GATE_TICKER_FIELD_INDEX);
     return index >= 0 && parts.length > index && String(parts[index]).trim().length > 0;
@@ -132,6 +142,17 @@ function asStored(input, error) {
         inflated: false,
         storedForm: true,
         error,
+        storedLength: input ? input.length : 0,
+        originalLength: input ? input.length : 0
+    };
+}
+
+function passthrough(input) {
+    return {
+        bytes: input,
+        inflated: false,
+        storedForm: false,
+        error: null,
         storedLength: input ? input.length : 0,
         originalLength: input ? input.length : 0
     };
@@ -194,6 +215,22 @@ function inflateWithinCeiling(stored, ceiling) {
     });
 }
 
+function resolveMaxRatio(value) {
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value === 'string' && value.trim() !== '') {
+        const parsed = Number(value);
+        if (Number.isFinite(parsed)) return parsed;
+    }
+    return COMPRESSION_MAX_RATIO;
+}
+
+function outputCeiling(stored, options){
+    let ceiling = Math.max(1, Math.ceil(stored.length * resolveMaxRatio(options.maxRatio)));
+    if(Number.isFinite(options.maxOutputBytes))
+        ceiling = Math.min(ceiling, Math.max(0, Math.floor(options.maxOutputBytes)));
+    return ceiling;
+}
+
 /**
  * Inflate stored bytes, streamed and ratio-bounded. Never throws, never
  * returns partial output.
@@ -205,17 +242,105 @@ function inflateWithinCeiling(stored, ceiling) {
  *                    error: string|null, storedLength: number, originalLength: number}>}
  */
 function inflateStoredBytes(stored, options = {}) {
-    const maxRatio = (options.maxRatio === undefined) ? COMPRESSION_MAX_RATIO : options.maxRatio;
-
     stored = normalizeStored(stored);
     if (stored === null) return Promise.resolve(asStored(Buffer.alloc(0), 'INVALID_INPUT'));
     if (stored.length === 0) return Promise.resolve(asStored(stored, 'EMPTY_STREAM'));
+    return inflateWithinCeiling(stored, outputCeiling(stored, options));
+}
 
-    let ceiling = Math.max(1, Math.ceil(stored.length * maxRatio));
-    if (Number.isFinite(options.maxOutputBytes))
-        ceiling = Math.min(ceiling, Math.max(0, Math.floor(options.maxOutputBytes)));
+function selectionFor(options){
+    const hasSelector = options.fileOrdinal !== undefined || options.fileCount !== undefined;
+    return hasSelector ? { fileOrdinal: options.fileOrdinal, fileCount: options.fileCount } : undefined;
+}
 
-    return inflateWithinCeiling(stored, ceiling);
+function planServedBytes(stored, actionString, options = {}){
+    if(options.gated) return passthrough(stored);
+    const selected = extractFileSubcommand(actionString, selectionFor(options));
+    if(selected === null && typeof actionString === 'string')
+        return asStored(stored, 'AMBIGUOUS_BATCH_FILE');
+    if(isGatedAction(selected) || !isCompressedAction(selected)) return passthrough(stored);
+    const normalized = normalizeStored(stored);
+    if(normalized === null) return asStored(Buffer.alloc(0), 'INVALID_INPUT');
+    if(normalized.length === 0) return asStored(normalized, 'EMPTY_STREAM');
+    return { inflate: true, stored: normalized, ceiling: outputCeiling(normalized, options) };
+}
+
+function inspectStoredInflate(stored, ceiling){
+    return new Promise(resolve => {
+        const inflater = zlib.createInflateRaw();
+        let length = 0;
+        let settled = false;
+        const finish = result => {
+            if(settled) return;
+            settled = true;
+            resolve(result);
+        };
+        inflater.on('data', chunk => {
+            length += chunk.length;
+            if(length > ceiling){
+                inflater.destroy();
+                finish({ ok: false, error: 'RATIO_GUARD_TRIPPED' });
+            }
+        });
+        inflater.on('end', () => finish({ ok: true, length }));
+        inflater.on('error', () => finish({ ok: false, error: 'INVALID_DEFLATE_STREAM' }));
+        inflater.on('close', () => finish({ ok: false, error: 'INVALID_DEFLATE_STREAM' }));
+        inflater.end(stored);
+    });
+}
+
+function inspectionKey(stored, ceiling){
+    return ceiling + ':' + crypto.createHash('sha256').update(stored).digest('hex');
+}
+
+async function inspectStoredInflateCached(stored, ceiling){
+    const key = inspectionKey(stored, ceiling);
+    if(inspectionCache.has(key)) return await inspectionCache.get(key);
+    const pending = inspectStoredInflate(stored, ceiling);
+    inspectionCache.set(key, pending);
+    if(inspectionCache.size > INSPECTION_CACHE_MAX)
+        inspectionCache.delete(inspectionCache.keys().next().value);
+    return await pending;
+}
+
+function waitForDrain(sink){
+    return new Promise((resolve, reject) => {
+        const cleanup = () => {
+            sink.off('drain', onDrain);
+            sink.off('close', onClose);
+            sink.off('error', onError);
+        };
+        const onDrain = () => { cleanup(); resolve(); };
+        const onClose = () => { cleanup(); reject(new Error('Response closed during FILE inflate')); };
+        const onError = error => { cleanup(); reject(error); };
+        sink.on('drain', onDrain);
+        sink.on('close', onClose);
+        sink.on('error', onError);
+    });
+}
+
+async function writeInflatedChunk(sink, chunk){
+    if(sink.destroyed) throw new Error('Response closed during FILE inflate');
+    if(sink.write(chunk) !== false) return;
+    if(sink.destroyed) throw new Error('Response closed during FILE inflate');
+    await waitForDrain(sink);
+}
+
+async function streamStoredInflate(stored, sink, expectedLength){
+    const inflater = zlib.createInflateRaw();
+    let length = 0;
+    inflater.end(stored);
+    try {
+        for await (const chunk of inflater){
+            length += chunk.length;
+            if(length > expectedLength) throw new Error('Inflated FILE exceeded its inspected length');
+            await writeInflatedChunk(sink, chunk);
+        }
+        if(length !== expectedLength) throw new Error('Inflated FILE length changed after inspection');
+    } catch(error){
+        inflater.destroy();
+        throw error;
+    }
 }
 
 /**
@@ -228,31 +353,23 @@ function inflateStoredBytes(stored, options = {}) {
  * @param {object} [options]
  * @param {boolean} [options.gated] - force the gated branch (the caller often
  *   already knows, because it read gated_files).
+ * @param {number} [options.fileOrdinal] - rank among FILE actions in the tx.
+ * @param {number} [options.fileCount] - total FILE actions in the tx.
  * @returns {Promise<{bytes, inflated, storedForm, error, storedLength, originalLength}>}
  */
 async function resolveServedBytes(stored, actionString, options = {}) {
-    const passthrough = (input) => ({
-        bytes: input,
-        inflated: false,
-        storedForm: false,
-        error: null,
-        storedLength: input ? input.length : 0,
-        originalLength: input ? input.length : 0
-    });
-
-    // Gated ciphertext is served exactly as stored, always. Even when the
-    // action declares COMPRESSION=1: there it means inflate-after-decrypt, and
-    // the explorer holds no key.
-    if (options.gated || isGatedAction(actionString)) return passthrough(stored);
-
-    if (!isCompressedAction(actionString)) return passthrough(stored);
-
-    return await inflateStoredBytes(stored, options);
+    const plan = planServedBytes(stored, actionString, options);
+    if(!plan.inflate) return plan;
+    return await inflateWithinCeiling(plan.stored, plan.ceiling);
 }
 
 module.exports = {
     resolveServedBytes,
+    planServedBytes,
     inflateStoredBytes,
+    inspectStoredInflate,
+    inspectStoredInflateCached,
+    streamStoredInflate,
     isCompressedAction,
     isGatedAction,
     fileFormatVersion,

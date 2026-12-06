@@ -1,0 +1,17 @@
+.overview {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    gap: var(--xc-space-2);
+    align-items: stretch;
+}
+
+.overview > * {
+    height: 100%;
+}
+
+@media (max-width: 720px) {
+    .overview {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--xc-space-2);
+    }
+}

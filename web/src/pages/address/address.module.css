@@ -1,0 +1,201 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ */
+
+.page {
+    margin: 0 auto;
+    padding-block: var(--xc-space-2) var(--xc-space-4);
+}
+
+.qr {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.qrBackground {
+    fill: var(--xc-surface);
+}
+
+.qr path {
+    fill: currentColor;
+}
+
+.activity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--xc-space-2);
+}
+
+.activity small {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-weight: 400;
+}
+
+.coinAmount {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--xc-space-2);
+}
+
+.fiat {
+    color: var(--xc-text-muted);
+    font-size: 0.92em;
+    font-weight: 500;
+}
+
+.token {
+    display: inline-flex;
+    max-width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: var(--xc-space-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fixedLayout {
+    min-width: 0;
+    table-layout: fixed;
+}
+
+.fixedLayout th,
+.fixedLayout td {
+    overflow: hidden;
+}
+
+.balanceTable th:first-child,
+.balanceTable td:first-child {
+    width: 13rem;
+}
+
+.balanceTable th:nth-child(2),
+.balanceTable td:nth-child(2),
+.balanceTable th:nth-child(3),
+.balanceTable td:nth-child(3),
+.balanceTable th:nth-child(4),
+.balanceTable td:nth-child(4),
+.balanceTable th:nth-child(5),
+.balanceTable td:nth-child(5) {
+    width: 8.5rem;
+}
+
+.balanceTable th:nth-child(6),
+.balanceTable td:nth-child(6) {
+    width: 10rem;
+}
+
+.balanceTable th:last-child,
+.balanceTable td:last-child {
+    width: 5.5rem;
+}
+
+.balancePaging {
+    position: relative;
+}
+
+.balancePaging:first-of-type {
+    border-bottom: 1px solid var(--xc-border);
+}
+
+.balancePaging:last-child {
+    border-top: 1px solid var(--xc-border);
+}
+
+.balanceResults {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    color: var(--xc-text-muted);
+    white-space: nowrap;
+    transform: translateY(-50%);
+}
+
+.portfolioShare {
+    display: inline-flex;
+    width: 100%;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--xc-space-2);
+}
+
+.portfolioTrack {
+    display: inline-block;
+    width: 3rem;
+    height: 3px;
+    overflow: hidden;
+    border-radius: var(--xc-radius-pill);
+    background: var(--xc-bg-muted);
+}
+
+.portfolioBar {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--xc-success);
+}
+
+@media (max-width: 720px) {
+    .page {
+        padding-block: var(--xc-space-2) var(--xc-space-2);
+    }
+
+    .balanceTable th,
+    .balanceTable td {
+        padding-right: var(--xc-space-1);
+        padding-left: var(--xc-space-1);
+    }
+
+    .balanceTable th:first-child,
+    .balanceTable td:first-child {
+        width: 34%;
+    }
+
+    .balanceTable th:nth-child(3),
+    .balanceTable td:nth-child(3),
+    .balanceTable th:nth-child(4),
+    .balanceTable td:nth-child(4),
+    .balanceTable th:nth-child(5),
+    .balanceTable td:nth-child(5) {
+        display: none;
+    }
+
+    .balanceTable th:nth-child(2),
+    .balanceTable td:nth-child(2) {
+        width: 22%;
+    }
+
+    .balanceTable th:nth-child(6),
+    .balanceTable td:nth-child(6) {
+        width: 29%;
+    }
+
+    .balanceTable th:last-child,
+    .balanceTable td:last-child {
+        width: 15%;
+    }
+
+    .balanceResults {
+        position: static;
+        display: block;
+        margin: calc(-1 * var(--xc-space-2)) 0 var(--xc-space-2);
+        text-align: center;
+        transform: none;
+    }
+
+    .portfolioTrack {
+        width: 2rem;
+    }
+}

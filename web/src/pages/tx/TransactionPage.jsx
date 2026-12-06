@@ -1,0 +1,296 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRightLeft, Cpu, List } from 'lucide-react';
+import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
+import { ActionDetails } from '../../actions/ActionDetails.jsx';
+import { actionDetails } from '../../actions/details/index.js';
+import { apiClient } from '../../api/client.js';
+import { baseOf } from '../../api/networks.js';
+import { addressHref } from '../../lists/addressHref.js';
+import cellStyles from '../../lists/cells.module.css';
+import { listPageSize, pagerState } from '../../lists/listPaging.js';
+import { PagingBar } from '../../lists/PagingBar.jsx';
+import listStyles from '../../lists/listTab.module.css';
+import { Amount } from '../../money/Amount.jsx';
+import { Card } from '../../parts/Card.jsx';
+import { ChainChip } from '../../parts/ChainChip.jsx';
+import { DataTable } from '../../parts/DataTable.jsx';
+import { HeaderLine } from '../../parts/HeaderLine.jsx';
+import { Panel } from '../../parts/Panel.jsx';
+import { SheetRows } from '../../parts/SheetRows.jsx';
+import { TabBar } from '../../parts/TabBar.jsx';
+import { Tag } from '../../parts/Tag.jsx';
+import { ago, amt, date, int } from '../../parts/format.js';
+import entityStyles from '../../parts/entityHeader.module.css';
+import partStyles from '../../parts/parts.module.css';
+import { PageState } from '../../shell/PageState.jsx';
+import { getPreference } from '../../shell/preferences.js';
+import { chainDescriptor } from '../../shell/SearchResults.jsx';
+import addressStyles from '../address/address.module.css';
+import { loadTransaction } from './loadTransaction.js';
+import { actionRows, overviewRows, technicalRows } from './txCards.js';
+import styles from './tx.module.css';
+
+const TABS = Object.freeze([
+    { key: 'actions', label: 'Actions', icon: List },
+    { key: 'technical', label: 'Technical data', icon: Cpu },
+]);
+
+function label(value) {
+    const text = String(value ?? '');
+    return text ? text.charAt(0).toUpperCase() + text.slice(1) : '';
+}
+
+function StatusTag({ value }) {
+    return <Tag ok={String(value).toLowerCase() === 'valid'}>{label(value)}</Tag>;
+}
+
+function AddressLink({ coin, value }) {
+    if (!value) return null;
+    return (
+        <a
+            className={styles.address}
+            href={addressHref(String(value), coin)}
+            title={String(value)}
+            style={{ display: 'block', minWidth: 0 }}
+        >
+            <AddressText address={String(value)} className={cellStyles.linkedAddress} />
+        </a>
+    );
+}
+
+function RowValue({ coin, network, now, row }) {
+    if (row.kind === 'status') return <StatusTag value={row.value} />;
+    if (row.kind === 'time') {
+        return <>{date(row.value)} <span className={styles.muted}>({ago(row.value, now)})</span></>;
+    }
+    if (row.kind === 'address') return <AddressLink coin={coin} value={row.value} />;
+    if (row.kind === 'fee') return <>{amt(row.value.amount)} {row.value.tick}</>;
+    if (row.kind === 'networkFee') return <>{amt(row.value / 1e8)} {baseOf(coin)}</>;
+    if (row.kind === 'gas') return <>{int(row.value.used)} of {int(row.value.limit)}</>;
+    if (row.kind === 'int') {
+        if (row.label === 'Block') {
+            return <a href={`/${coin}/block/${encodeURIComponent(row.value)}`}>{int(row.value)}</a>;
+        }
+        return int(row.value);
+    }
+    if (row.kind === 'amount' && row.label === 'Fee Native Coin Amount') {
+        return (
+            <Amount
+                amount={row.value}
+                unit={network?.coin?.symbol}
+                coin={network?.coin}
+            />
+        );
+    }
+    if (row.kind === 'amount') return amt(row.value);
+    return String(row.value ?? '');
+}
+
+function renderedRows(rows, coin, network, now) {
+    const context = { coin, network, now };
+    return rows.map((row) => ({
+        label: row.label,
+        value: <RowValue {...context} row={row} />,
+    }));
+}
+
+function TransactionHeader({ coin, network, now, primary, tx, confirmations }) {
+    const rows = overviewRows(tx, primary);
+    const leftLabels = new Set(['Status', 'Block', 'Time', 'Source']);
+    const left = rows.filter((row) => leftLabels.has(row.label));
+    const right = rows.filter((row) => !leftLabels.has(row.label));
+    const tags = [
+        <ChainChip descriptor={chainDescriptor(coin)} key="chain" />,
+        <StatusTag value={primary.status} key="status" />,
+        <Tag key="confirmations">{int(confirmations)} confirmations</Tag>,
+    ];
+    return (
+        <Card className={entityStyles.card}>
+            <div className={entityStyles.shell}>
+                <div className={`${entityStyles.art} ${styles.art}`} role="img" aria-label="Transaction">
+                    <ArrowRightLeft aria-hidden="true" />
+                </div>
+                <div className={entityStyles.main}>
+                    <HeaderLine
+                        title="Transaction"
+                        tags={tags}
+                        sub={<span className={styles.hash}>{tx.tx_hash}</span>}
+                        className={`${entityStyles.identity} ${styles.txIdentity}`}
+                    />
+                    <div className={entityStyles.sheet}>
+                        <SheetRows rows={renderedRows(left, coin, network, now)} />
+                        <SheetRows rows={renderedRows(right, coin, network, now)} />
+                    </div>
+                </div>
+            </div>
+        </Card>
+    );
+}
+
+function actionDetailSegments(row, coin) {
+    const segments = actionDetails(row.action, row.info, coin);
+    if (row.emittedBy === null) return segments;
+    return [
+        ...segments,
+        { text: `. Emitted by EXECUTE #${row.emittedBy}.` },
+    ];
+}
+
+function actionHref(coin, index) {
+    return `/${coin}/action/${encodeURIComponent(index)}`;
+}
+
+function ActionsPanel({ coin, primary, tx }) {
+    const rows = actionRows(tx, primary);
+    const [page, setPage] = useState(1);
+    const cardTop = useRef(null);
+    const size = listPageSize(getPreference('rows'));
+    const state = pagerState(rows.length, page);
+    const selectBottomPage = (nextPage) => {
+        cardTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
+        setPage(nextPage);
+    };
+    const columns = [
+        {
+            label: 'Index', key: 'index', numeric: true, width: '6rem', render: (row) => (
+                <a href={actionHref(coin, row.index)}>{int(row.index)}</a>
+            ),
+        },
+        {
+            label: 'Action', key: 'action', width: '13rem', render: (row) => (
+                <Tag>{row.action}</Tag>
+            ),
+        },
+        {
+            label: 'Detail', key: 'detail', wrap: true, render: (row) => (
+                <ActionDetails coin={coin} segments={actionDetailSegments(row, coin)} />
+            ),
+        },
+        {
+            label: 'Status', key: 'status', width: '7rem', render: (row) => (
+                <StatusTag value={row.status} />
+            ),
+        },
+        {
+            label: 'View', key: 'view', align: 'right', width: '7rem', render: (row) => (
+                <a
+                    aria-label={`View action ${row.index}`}
+                    className={partStyles.viewButton}
+                    href={actionHref(coin, row.index)}
+                >
+                    View
+                </a>
+            ),
+        },
+    ];
+    return (
+        <Panel id="tx-panel" labelledBy="tx-tabs" className={listStyles.listPanel}>
+            <span ref={cardTop} className={listStyles.panelTop} aria-hidden="true" />
+            <PagingBar state={state} total={rows.length} onPage={setPage} />
+            <div className={listStyles.tableWrapper}>
+                <DataTable
+                    className={styles.actionsTable}
+                    columns={columns}
+                    rows={rows.slice((state.page - 1) * size, state.page * size)}
+                    rowKey="index"
+                />
+            </div>
+            <PagingBar state={state} total={rows.length} onPage={selectBottomPage} />
+        </Panel>
+    );
+}
+
+function TechnicalPanel({ coin, network, now, primary, tx }) {
+    return (
+        <Panel id="tx-panel" labelledBy="tx-tabs" className={styles.technical}>
+            <SheetRows rows={renderedRows(technicalRows(tx, primary), coin, network, now)} />
+        </Panel>
+    );
+}
+
+function TransactionTabs({ coin, network, now, primary, tx }) {
+    const [selected, setSelected] = useState('actions');
+    const counts = { actions: tx.actions?.length ?? 0 };
+    return (
+        <>
+            <TabBar
+                id="tx-tabs"
+                panelId="tx-panel"
+                items={TABS}
+                value={selected}
+                onChange={setSelected}
+                counts={counts}
+            />
+            {selected === 'actions'
+                ? <ActionsPanel coin={coin} primary={primary} tx={tx} />
+                : <TechnicalPanel coin={coin} network={network} now={now} primary={primary} tx={tx} />}
+        </>
+    );
+}
+
+function TransactionContent({ coin, data, now }) {
+    const { confirmations, network, primary, tx } = data;
+    return (
+        <>
+            <TransactionHeader
+                coin={coin}
+                network={network}
+                now={now}
+                primary={primary}
+                tx={tx}
+                confirmations={confirmations}
+            />
+            <TransactionTabs coin={coin} network={network} now={now} primary={primary} tx={tx} />
+        </>
+    );
+}
+
+export function TransactionPage({
+    client = apiClient,
+    coin,
+    data = null,
+    hash = null,
+    id = null,
+    now = Math.floor(Date.now() / 1000),
+}) {
+    const transactionHash = hash ?? id;
+    const [state, setState] = useState(() => ({ data, error: null, loading: data === null }));
+
+    useEffect(() => {
+        if (data !== null) {
+            setState({ data, error: null, loading: false });
+            return undefined;
+        }
+        let active = true;
+        setState({ data: null, error: null, loading: true });
+        loadTransaction(client, coin, transactionHash).then(
+            (result) => { if (active) setState({ data: result, error: null, loading: false }); },
+            (error) => { if (active) setState({ data: null, error, loading: false }); },
+        );
+        return () => { active = false; };
+    }, [client, coin, data, transactionHash]);
+
+    return (
+        <main className={`${addressStyles.page} ${styles.main}`}>
+            <PageState
+                loading={state.loading}
+                notFound={state.data?.miss === true}
+                error={state.error}
+            >
+                {state.data && !state.data.miss
+                    ? <TransactionContent coin={coin} data={state.data} now={now} />
+                    : null}
+            </PageState>
+        </main>
+    );
+}

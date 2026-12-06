@@ -57,6 +57,10 @@ function makeServer(stale, dbExtra) {
         getMaxActionIndex:   async () => 200n,
         getActionsSince:     async () => [],
         getAddressBalances:  async () => [{ tick: 'XCHAIN', quantity: '5' }],
+        getAddressBalanceCeiling: async () => '1',
+        getAddressBalancesPage: async () => ({
+            balances: [{ tick: 'XCHAIN', quantity: '5' }], nextCursor: '1', done: true
+        }),
         getTokenInfo:        async () => ({ tick: 'XCHAIN' }),
         getMarketInfo:       async () => ({}),
         getDispenserInfo:    async () => ({}),

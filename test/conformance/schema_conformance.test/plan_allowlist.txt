@@ -59,6 +59,8 @@ getFees block row fees scan | a derived table or CTE reads all of fees before th
 getFees destination count fees dependent-count | the count runs a correlated subquery on fees once per counted row
 getFees destination count fees scan | a derived table or CTE reads all of fees before the page is cut
 getFees destination row fees scan | a derived table or CTE reads all of fees before the page is cut
+getFees source count fees dependent-count | the count runs a correlated subquery on fees once per counted row
+getFees source count fees scan | a derived table or CTE reads all of fees before the page is cut
 getFees source row fees scan | a derived table or CTE reads all of fees before the page is cut
 getFees token count fees dependent-count | the count runs a correlated subquery on fees once per counted row
 getFees token count fees scan | a derived table or CTE reads all of fees before the page is cut

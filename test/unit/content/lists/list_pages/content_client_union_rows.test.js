@@ -24,6 +24,7 @@ function row(type, info, idx) {
         function formatAmount(v){ return String(v); }
         function formatLink(href, text){ return '<a href="' + href + '">' + text + '</a>'; }
         function tokenUrl(coin, tick){ return '/' + coin + '/token/' + tick; }
+        function escapeHtml(v){ return String(v); }
     `);
     dom.window.eval(extractFn(SRC, 'detailAnchorPrice_actionRow', 'xchain.js'));
     return dom.window.detailAnchorPrice_actionRow(type, info, idx, 'Union', '');

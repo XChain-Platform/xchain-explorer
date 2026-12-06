@@ -11,8 +11,8 @@
  * contact legal@dankest.llc.
  *
  **********************************************************************
- * Handler-only performance helper: boots the explorer against a test MariaDB
- * without the production ingress chain and provides load generation utilities.
+ * Full-ingress performance helper: boots the production app factory against a
+ * test MariaDB and provides load generation utilities.
  *
  * Requires: MariaDB on port 3307 (see docker-compose.test.yml)
  */
@@ -21,11 +21,8 @@
 
 const autocannon  = require('autocannon');
 const http        = require('http');
-const express     = require('express');
-const cors        = require('cors');
-const { testCorsOptions } = require('../../helpers/cors.js');
 const { createTestConfigInfo } = require('../../integration/helpers/app-setup');
-const XChainExplorer = require('../../../src/XChainExplorer.js');
+const { createApp: createApiApp } = require('../../../src/api.js');
 
 const DB_PORT = 3307;
 
@@ -50,12 +47,12 @@ async function bootServer() {
     // freshness behavior has its own unit coverage.
     process.env.EXPLORER_TIP_MAX_AGE_S = '0';
 
-    const app = express();
-    app.use(express.json());
-    app.use(cors(testCorsOptions()));
+    // Raise the single-IP ceiling while retaining the production limiter's cost.
+    // The suites reject non-2xx responses, so a refusal cannot inflate throughput.
+    process.env.EXPLORER_RATE_LIMIT_RPM = '10000000';
 
     const configInfo = createTestConfigInfo(DB_PORT);
-    const explorer   = new XChainExplorer(app, configInfo);
+    const { app, explorer } = createApiApp({ configInfo, hubEndpoints: null });
     await explorer.init();
 
     await new Promise((resolve, reject) => {

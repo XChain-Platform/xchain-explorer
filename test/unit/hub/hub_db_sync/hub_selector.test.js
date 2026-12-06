@@ -82,6 +82,7 @@ function assertEmptyHubListHasNoSelection() {
     assert.deepStrictEqual(selector.status(), {
         current: null,
         candidates: [],
+        trusted: [],
         pinned: false
     });
 }

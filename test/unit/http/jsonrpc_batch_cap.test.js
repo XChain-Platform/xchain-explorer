@@ -188,10 +188,42 @@ function registerEnvelopeConformance2() {
         const counter = { calls: 0 };
         const calls = [{ jsonrpc: '2.0', method: 'ping' }, { id: 9, method: 'ping' }];
         const b = JSON.parse((await post(buildApp(true, counter), calls)).text);
-        assert.strictEqual(counter.calls, 1);
+        assert.strictEqual(counter.calls, 0);
         assert.strictEqual(b.length, 1);
         assert.strictEqual(b[0].id, 9);
         assert.strictEqual(b[0].error.code, -32600);
+    });
+
+    it('drops an all-notification batch without dispatching work', async () => {
+        const counter = { calls: 0 };
+        const calls = Array.from({ length: 3 }, () => ({ jsonrpc: '2.0', method: 'ping' }));
+        const r = await post(buildApp(true, counter), calls);
+        assert.strictEqual(r.status, 204);
+        assert.strictEqual(r.text, '');
+        assert.strictEqual(counter.calls, 0);
+    });
+
+    it('drops null ids but still dispatches id zero', async () => {
+        const counter = { calls: 0 };
+        const calls = [
+            { jsonrpc: '2.0', id: null, method: 'ping' },
+            { jsonrpc: '2.0', id: 0, method: 'ping' }
+        ];
+        const r = await post(buildApp(true, counter), calls);
+        const replies = JSON.parse(r.text);
+        assert.strictEqual(counter.calls, 1);
+        assert.strictEqual(replies.length, 1);
+        assert.strictEqual(replies[0].id, 0);
+    });
+
+    it('still answers an id-less wrong-version element as invalid', async () => {
+        const counter = { calls: 0 };
+        const r = await post(buildApp(true, counter), [{ method: 'ping' }]);
+        const replies = JSON.parse(r.text);
+        assert.strictEqual(r.status, 200);
+        assert.strictEqual(replies[0].error.code, -32600);
+        assert.strictEqual(replies[0].id, null);
+        assert.strictEqual(counter.calls, 0);
     });
 
     it('carries jsonrpc 2.0 on a text/plain POST', async () => {

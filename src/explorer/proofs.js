@@ -49,6 +49,7 @@ const { hasSupersedeFields, supersedeSuffix } = require('./supersede_suffix.js')
 const { supersessionBody } = require('./checkpoint_supersession.js');
 const { finalityFromRules } = require('./replay_finality.js');
 const { canonicalCoinAddress } = require('./request/address_shape.js');
+const { isInvalidProofTick } = require('./request/tick_shape.js');
 // Module-scope logger, not a method on the class these parts install onto: every
 // log line below reaches the shipper api.js installs, exactly as it did inline.
 const { getLogger } = require('../observability');
@@ -277,6 +278,9 @@ class CheckpointProofs {
             let tick    = String(req.params.tick || '');
             if(!address || !tick)
                 return res.status(400).json({ error: 'address and tick are required', code: 'MISSING_PARAMETER' });
+            // Reject control bytes before the tick reaches merkle.joinFields.
+            if(isInvalidProofTick(tick))
+                return res.status(400).json({ error: 'Invalid token tick', code: 'INVALID_TICK' });
             let canonical = canonicalCoinAddress(explorerConfig, coin, address);
             if(canonical === false)
                 return res.status(400).json({ error: 'Invalid address', code: 'INVALID_ADDRESS' });

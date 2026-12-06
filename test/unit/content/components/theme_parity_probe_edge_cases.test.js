@@ -39,7 +39,7 @@ function stubRule(selectorText, names, values) {
   return { selectorText, style: declaration(names, values), cssRules: [] };
 }
 
-function makePage({ css = MODE_CSS, bodyMode = 'dark', rules, markup = '<div class="x"></div>', source } = {}) {
+function makePage({ css = MODE_CSS, bodyMode = 'dark', rules, markup = '<div class="card x"></div>', source } = {}) {
   const dom = new JSDOM(
     `<!doctype html><html data-bs-theme="light"><head><style>${css}</style></head>`
       + `<body data-bs-theme="${bodyMode}">${markup}</body></html>`,
@@ -60,7 +60,7 @@ function makePage({ css = MODE_CSS, bodyMode = 'dark', rules, markup = '<div cla
 
 function captureDeclared(names, values, token = '7px', selector = '.x') {
   const win = makePage({
-    markup: `<div class="x" style="--xc-set: ${token}"></div>`,
+    markup: `<div class="card x" style="--xc-set: ${token}"></div>`,
     rules: [stubRule(selector, names, values)],
   });
   const res = win.__XC('edge', 'before');
@@ -78,7 +78,54 @@ function cssFiles(directory) {
   return out;
 }
 
+function registerCensusAnchorTests() {
+  it('refuses a body with no census content anchor', () => {
+    const win = makePage({ markup: '<div class="x"></div>' });
+    const res = win.__XC('empty', 'before');
+    assert.match(res.invalid.join(' '), /outside body/);
+    assert.equal(Object.keys(win.localStorage).length, 0);
+  });
+
+  it('refuses the shared navigation and footer shell without page content', () => {
+    const markup = '<nav class="navbar"><a href="#">x</a></nav>'
+      + '<footer class="footer"><a href="#">y</a></footer>';
+    const win = makePage({ markup });
+    const res = win.__XC('shell', 'before');
+    assert.match(res.invalid.join(' '), /nav\/footer page shell/);
+    assert.equal(Object.keys(win.localStorage).length, 0);
+  });
+
+  it('accepts a census content anchor outside the shared shell', () => {
+    const win = makePage({ markup: '<nav class="navbar"></nav><div class="card"></div>' });
+    const res = win.__XC('content', 'before');
+    assert.ok(!res.invalid, JSON.stringify(res.invalid));
+  });
+
+  it('refuses a shell anchor sampled ahead of the only content anchor', () => {
+    const markup = '<nav class="navbar"><a href="#">x</a></nav>'
+      + '<main><a href="#">y</a></main>';
+    const win = makePage({ markup });
+    const res = win.__XC('shell-first', 'before');
+    assert.match(res.invalid.join(' '), /nav\/footer page shell/);
+    assert.equal(Object.keys(win.localStorage).length, 0);
+  });
+
+  it('credits and samples the same content anchor', () => {
+    const capture = (color) => makePage({
+      markup: `<main><a href="#" style="color: ${color}">y</a></main>`
+        + '<nav class="navbar"><a href="#">x</a></nav>',
+    }).__XC('content-first', 'before');
+    const first = capture('rgb(1, 2, 3)');
+    const second = capture('rgb(4, 5, 6)');
+    assert.ok(!first.invalid, JSON.stringify(first.invalid));
+    assert.ok(!second.invalid, JSON.stringify(second.invalid));
+    assert.notEqual(first.light.rend.hash, second.light.rend.hash);
+  });
+}
+
 describe('theme parity probe mode witness', () => {
+  registerCensusAnchorTests();
+
   it('gets a custom property from a stylesheet through jsdom computed style', () => {
     const win = makePage();
     assert.equal(win.getComputedStyle(win.document.body)

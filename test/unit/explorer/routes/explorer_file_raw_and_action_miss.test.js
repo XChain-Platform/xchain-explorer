@@ -12,10 +12,14 @@
 
 const proxyquire = require('proxyquire');
 const sinon      = require('sinon');
+const zlib       = require('zlib');
+const crypto     = require('crypto');
+const { Writable } = require('stream');
 const { expect } = require('chai');
 const { createConfigInfoStub } = require('../../../fixtures/mock-config.js');
 const { mockRes }              = require('../../../fixtures/mock-query-args.js');
 const { safeAttachmentFilename } = require('../../../../src/explorer/files.js');
+const iconFetch = require('../../../../src/icons/downloader/fetch.js');
 
 // Build an explorer with heavy dependencies stubbed, then hand it the db under test.
 function makeExplorer(db) {
@@ -32,6 +36,33 @@ function makeExplorer(db) {
 
 function fileReq(actionIndex) {
     return { params: { coin: 'rdoge', actionIndex: String(actionIndex) } };
+}
+
+function writableRes(method = 'GET') {
+    const chunks = [];
+    const res = new Writable({
+        write(chunk, _encoding, done) { chunks.push(Buffer.from(chunk)); done(); }
+    });
+    res.req = { method };
+    res._headers = {};
+    res.set = (name, value) => { res._headers[name] = value; return res; };
+    res.send = sinon.spy(() => res);
+    res.flushHeaders = sinon.spy();
+    res.bytes = () => Buffer.concat(chunks);
+    return res;
+}
+
+function stalledWritableRes() {
+    const res = new Writable({
+        highWaterMark: 16 * 1024,
+        write() { /* Hold the callback to model a client that does not read. */ }
+    });
+    res.req = { method: 'GET' };
+    res._headers = {};
+    res.set = (name, value) => { res._headers[name] = value; return res; };
+    res.send = sinon.spy(body => { res.end(body); return res; });
+    res.flushHeaders = sinon.spy();
+    return res;
 }
 
 const CIPHERTEXT = Buffer.from([1, 2, 3, 4]);
@@ -125,6 +156,140 @@ describe('XChainExplorer#processFileRawRequest plain filename', function () {
 
     it('safeAttachmentFilename answers null for a name that is empty after stripping', function () {
         expect(safeAttachmentFilename('\u0000\r\n ')).to.equal(null);
+    });
+
+    it('uses FILE rank metadata for route and icon reads', async function () {
+        const original = Buffer.from('selected FILE payload '.repeat(20));
+        const stored = zlib.deflateRawSync(original);
+        const raw = 'FILE|0|a.txt|text/plain|A|memo';
+        const compressed = 'FILE|0|b.txt|text/plain|B|memo|||||1';
+        const file = { raw_data: stored, type: 'text/plain', data: 'BATCH|0|' + raw + ';' + compressed,
+            fileOrdinal: 1, fileCount: 2 };
+        const db = { pools: { RDOGE: {} }, getGatedFileRaw: sinon.stub().resolves([]),
+            getFileRaw: sinon.stub().resolves(file) };
+        const res = writableRes();
+
+        await makeExplorer(db).sendStoredFileBytes(res, file);
+        const icon = await iconFetch.fetchActionFileBytes(
+            { explorer: { db } }, { index: '8' }, { poolKey: 'RDOGE' });
+
+        expect(res.bytes().equals(original)).to.equal(true);
+        expect(icon.equals(original)).to.equal(true);
+    });
+});
+
+function repeatedHashedPayload(blockCount, copies) {
+    const chunks = [];
+    for(let i = 0; i < blockCount; i++)
+        chunks.push(crypto.createHash('sha256').update(String(i)).digest());
+    const block = Buffer.concat(chunks);
+    return Buffer.concat(Array(copies).fill(block));
+}
+
+function actionFileDb(file) {
+    return {
+        pools: { RDOGE: {} },
+        getGatedFileRaw: sinon.stub().resolves([]),
+        getFileRaw: sinon.stub().resolves(file)
+    };
+}
+
+async function expectRejected(promise, message) {
+    let error = null;
+    try { await promise; } catch(caught) { error = caught; }
+    expect(error).to.be.an('error');
+    expect(error.message).to.include(message);
+}
+
+const COMPRESSED_FILE = 'FILE|0|icon.bin|application/octet-stream|B|memo|||||1';
+
+describe('XChainExplorer#processFileRawRequest plain filename', function () {
+    it('streams inflated FILE bytes instead of handing a full buffer to send', async function () {
+        const original = repeatedHashedPayload(512, 8);
+        const stored = zlib.deflateRawSync(original);
+        const file = { raw_data: stored, type: 'text/plain', data: COMPRESSED_FILE };
+        const res = writableRes();
+
+        await makeExplorer({}).sendStoredFileBytes(res, file);
+
+        expect(res.send.called).to.equal(false);
+        expect(res.bytes().equals(original)).to.equal(true);
+        expect(res._headers['Content-Length']).to.equal(String(original.length));
+    });
+
+    it('answers HEAD with the inflated length and no body', async function () {
+        const original = Buffer.from('head response body '.repeat(100));
+        const file = { raw_data: zlib.deflateRawSync(original), type: 'text/plain', data: COMPRESSED_FILE };
+        const res = writableRes('HEAD');
+
+        await makeExplorer({}).sendStoredFileBytes(res, file);
+
+        expect(res.bytes()).to.have.lengthOf(0);
+        expect(res._headers['Content-Length']).to.equal(String(original.length));
+    });
+
+    it('retains only a bounded chunk while a client stops reading', async function () {
+        const original = repeatedHashedPayload(512, 128);
+        const stored = zlib.deflateRawSync(original);
+        const res = stalledWritableRes();
+        const pending = makeExplorer({}).sendStoredFileBytes(res, {
+            raw_data: stored, type: 'text/plain', data: COMPRESSED_FILE
+        });
+        let settled = false;
+        pending.then(() => { settled = true; }, () => { settled = true; });
+        try {
+            await new Promise(resolve => setTimeout(resolve, 100));
+            expect(stored.length * 150).to.be.at.least(original.length);
+            expect(settled).to.equal(false);
+            expect(res.writableLength).to.be.below(256 * 1024);
+        } finally {
+            res.destroy();
+            await pending;
+        }
+    });
+});
+
+describe('icon action FILE byte cap', function () {
+    it('rejects inflated bytes above the configured icon cap', async function () {
+        const original = repeatedHashedPayload(512, 64);
+        const stored = zlib.deflateRawSync(original);
+        expect(stored.length).to.be.below(64 * 1024);
+        expect(stored.length * 150).to.be.above(64 * 1024);
+        const db = actionFileDb({ raw_data: stored, data: COMPRESSED_FILE });
+
+        await expectRejected(iconFetch.fetchActionFileBytes(
+            { explorer: { db }, cfg: { maxBytes: 64 * 1024 } },
+            { index: '10' }, { poolKey: 'RDOGE' }
+        ), 'RATIO_GUARD_TRIPPED');
+    });
+
+    it('rejects oversized stored bytes before trying to inflate them', async function () {
+        const db = actionFileDb({ raw_data: Buffer.alloc(65, 0xff), data: COMPRESSED_FILE });
+        await expectRejected(iconFetch.fetchActionFileBytes(
+            { explorer: { db }, cfg: { maxBytes: 64 } },
+            { index: '11' }, { poolKey: 'RDOGE' }
+        ), 'stored bytes exceed the 64-byte icon cap');
+    });
+
+    it('returns inflated bytes when both stored and served forms fit', async function () {
+        const original = repeatedHashedPayload(32, 2);
+        const db = actionFileDb({ raw_data: zlib.deflateRawSync(original), data: COMPRESSED_FILE });
+        const bytes = await iconFetch.fetchActionFileBytes(
+            { explorer: { db }, cfg: { maxBytes: 64 * 1024 } },
+            { index: '12' }, { poolKey: 'RDOGE' }
+        );
+        expect(bytes.equals(original)).to.equal(true);
+    });
+
+    it('uses the default cap when the downloader has no config', async function () {
+        const original = repeatedHashedPayload(512, 384);
+        const stored = zlib.deflateRawSync(original);
+        expect(stored.length).to.be.below(5 * 1024 * 1024);
+        expect(stored.length * 150).to.be.above(original.length);
+        const db = actionFileDb({ raw_data: stored, data: COMPRESSED_FILE });
+        await expectRejected(iconFetch.fetchActionFileBytes(
+            { explorer: { db } }, { index: '13' }, { poolKey: 'RDOGE' }
+        ), 'RATIO_GUARD_TRIPPED');
     });
 });
 

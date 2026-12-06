@@ -11,6 +11,7 @@
 import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ValidatorSetHealth } from '../../../src/pages/validators/ValidatorSetHealth.jsx';
+import { EXPLORER_ICONS } from '../../../src/style-guide/sections/IconsSection.jsx';
 
 const NOW = 1_800_000_000;
 
@@ -60,6 +61,10 @@ afterEach(() => {
 });
 
 describe('ValidatorSetHealth', () => {
+    it('registers its icon in the style guide catalog', () => {
+        expect(EXPLORER_ICONS.some(([name]) => name === 'HeartPulse')).toBe(true);
+    });
+
     it('renders the health figure, state legend, and four summary tiles', () => {
         vi.spyOn(Date, 'now').mockReturnValue(NOW * 1000);
         const view = render(<ValidatorSetHealth summary={summary()} />);

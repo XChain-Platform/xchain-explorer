@@ -152,8 +152,8 @@ export function mergeOrderStats(results, now = () => Math.floor(Date.now() / 100
         : now();
     const stateCounting = anyCounting(bodies, 'by_state', (body) => body.orders?.by_state);
     const matchesCounting = anyCounting(bodies, 'matches', (body) => body.matches);
-    const totalCounting = anyCounting(bodies, 'total', (body) => body.orders?.total)
-        || bodies.some((body) => countingKeys(body).includes('by_chain'));
+    const totalCounting = anyCounting(bodies, 'total', (body) => body.orders?.total);
+    const byChainCounting = anyCounting(bodies, 'by_chain', (body) => body.orders?.total);
     const weeklyCounting = anyCounting(bodies, 'weekly', (body) => body.orders?.weekly);
     const dailyCounting = anyCounting(bodies, 'daily', (body) => body.orders?.daily);
     const byState = stateCounting
@@ -203,7 +203,7 @@ export function mergeOrderStats(results, now = () => Math.floor(Date.now() / 100
         failed,
         ...(counting.length > 0 ? { counting } : {}),
         total,
-        by_chain: totalCounting ? null : successful.map(({ coin, data }) => ({
+        by_chain: byChainCounting ? null : successful.map(({ coin, data }) => ({
             coin,
             total: numberOrZero(data.orders?.total),
         })),

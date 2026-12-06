@@ -183,6 +183,21 @@ describe('orders landing page', () => {
         expect(shownCardTitles()).toEqual(CARD_TITLES);
     });
 
+    it('keeps a numeric total when only the by-chain section is counting', async () => {
+        renderOrders('/testnet/orders', {
+            statsBody: (coin) => ({
+                ...orderStatsBody(coin, { orders: 3, recent: 1 }),
+                counting: ['by_chain'],
+            }),
+        });
+
+        await screen.findByRole('table');
+        expect(screen.getByText('9 orders, newest first, every chain')).toBeTruthy();
+        const byChainHeading = screen.getByRole('heading', { name: 'Orders by chain' });
+        expect(within(byChainHeading.closest('section')).getByText('Still counting')).toBeTruthy();
+        expect(screen.getAllByText('Still counting')).toHaveLength(1);
+    });
+
     it('shows counting cards when the stats endpoint key is unavailable', async () => {
         window.history.replaceState(null, '', '/TBTC/orders');
         const counter = createFetchCounter((url) => {

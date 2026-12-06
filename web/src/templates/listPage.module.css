@@ -7,6 +7,34 @@
     padding-bottom: var(--xc-space-4);
 }
 
+.landing {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xc-space-4);
+}
+
+.listHeading {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--xc-space-2);
+}
+
+.listTitle {
+    margin: 0;
+    color: var(--xc-text);
+    font-size: var(--xc-type-card-title-size);
+    font-weight: 700;
+}
+
+.listSub {
+    min-width: 0;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+    text-align: right;
+}
+
 .icon {
     width: 32px;
     height: 32px;
@@ -22,5 +50,14 @@
     .icon {
         width: 28px;
         height: 28px;
+    }
+
+    .listHeading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .listSub {
+        text-align: left;
     }
 }

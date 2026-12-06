@@ -38,7 +38,6 @@
  *     quietly start walking 285 methods.
  *
  ********************************************************************/
-
 // Module-level bindings the extracted modules share with this one. They cannot
 // ride on a module's own export, which is a prototype mixinReaders copies whole:
 // an extra key there would arrive on Database.prototype as a method. The two
@@ -46,7 +45,6 @@
 // original names, which is how every caller already reaches them.
 const { ACTION_SUMMARY_FIELDS, MUTABLE_ACTION_FIELDS,
     DbQueryError, DbInputError } = require('./shared.js');
-
 // The families extracted out of this file so no single module holds every query.
 // Each module is authored as a class body and exports that class's prototype, so
 // the methods arrive with `this` still bound to the Database instance and no call
@@ -67,41 +65,11 @@ const xcallReaders             = require('./readers/xcall.js');
 const federationReaders        = require('./readers/federation_reads.js');
 const walletReaders            = require('./readers/wallet_reads.js');
 const tabCountReaders          = require('./readers/tab_counts.js');
-
 // The descriptor copy and collision check every family goes through, and the two
 // name lists each instance is handed a copy of.
 const { mixinReaders } = require('./reader_parts.js');
 const { ACTION_TABLES, CURSOR_PAGED_METHODS } = require('./method_tables.js');
-
-// Request-scoped readers inherit from a Database instance. Create every shared
-// cache container on the instance so lazy reader guards find the inherited object
-// instead of assigning a private cache to the throwaway child reader.
-function initSharedCaches(db){
-    db._requestTip            = {};
-    db._totalsCache           = {};
-    db._totalsLoads           = {};
-    db._blocksTotalCache      = new Map();
-    db._blocksTotalLoads      = new Map();
-    db._listTotalsCache       = new Map();
-    db._listTotalsLoads       = new Map();
-    db._feeCache              = {};
-    db._priceCache            = {};
-    db._priceStaleSince       = {};
-    db._mempoolCountCache     = {};
-    db._mempoolApiCache       = {};
-    db._tipStaleCache         = {};
-    db._actionDestinationSkip = new Map();
-    db._decoderHealthCache    = new Map();
-    db._indexerHealthCache    = new Map();
-    db.schemaTableMemo        = {};
-    db.schemaColumnMemo       = {};
-    db.schemaIndexMemo        = {};
-    db.tokenDescriptionMemo   = new Map();
-    db.tokenBridgeColumnMemo  = {};
-    db.attestBatchColumnMemo  = {};
-    db.attestBatchProbeWarnedAt = {};
-}
-
+const { initSharedCaches } = require('./shared_caches.js');
 // An ACTION's source is `actions.source_id`, never `transactions.source_id`. The two agree
 // for every user action, and DISAGREE for a VM emission: the indexer stores the emitting
 // contract's derived address on the action row (xchain-indexer src/db/actions.js createActionIndex,
@@ -164,7 +132,6 @@ class Database {
         this.actionTables       = ACTION_TABLES.slice();
         this.cursorPagedMethods = CURSOR_PAGED_METHODS.slice();
     }
-
 }
 
 // The families that have moved out under proposal B are attached here, after the

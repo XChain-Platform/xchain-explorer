@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 350,
+    "count": 351,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2581,6 +2581,7 @@
       "getSleeps",
       "getStakeKeyRevocations",
       "getStakes",
+      "getStakingSummary",
       "getStateNode",
       "getStateTreeRow",
       "getStatus",
@@ -3282,6 +3283,18 @@
         "SM-03: Config skips a coin with a missing config file skips a non-existent coin instead of throwing, so startup survives",
         "SM-04: SSL certificates are accessible config.js loads when SSL files are present (stubbed)",
         "SM-04: SSL certificates are accessible config.js loads without SSL when certificate files are missing"
+      ],
+      "162ca2c6d107cdad": [
+        "getStakingSummary readiness nulls every staking section and skips its statements while counting",
+        "getStakingSummary readiness returns an empty counting list when the family is ready",
+        "getStakingSummary response answers null attestations when no validator total or attest bucket exists",
+        "getStakingSummary response folds the counters and bounded seeks into the exact summary shape",
+        "getStakingSummary response measures both windows from the tip block time",
+        "getStakingSummary response orders invalid statuses and preserves null quality and newest seek results",
+        "getStakingSummary statement plan exports a class-body descriptor with its name and arity intact",
+        "getStakingSummary statement plan reads each ready-plan statement exactly once and in plan order",
+        "getStakingSummary statement plan runs the same five statements at three and sixty signing keys",
+        "getStakingSummary statement plan uses only counters, index walks, indexed predicates and the attestation max seek"
       ],
       "165e78574722e25c": [
         "xchain_ws.js reconnect from cursor zero advances from zero when its catch-up completes",
@@ -13898,8 +13911,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 616,
-        "titleCount": 9130,
+        "fileCount": 617,
+        "titleCount": 9140,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14254,6 +14267,7 @@
           "test/unit/db/readers/search/search_fulltext_index_missing.test.js": "1e8012403a6f5857",
           "test/unit/db/readers/search/search_token_panel.test.js": "e237e3f8871288fc",
           "test/unit/db/readers/staking_governance/staking_detail_parallel_reads.test.js": "b8cbefe686c75841",
+          "test/unit/db/readers/staking_governance/staking_summary.test.js": "162ca2c6d107cdad",
           "test/unit/db/readers/status_barrier_hold/health_tip_replay_window.test.js": "aeb3ed801c47f3bf",
           "test/unit/db/readers/status_barrier_hold/status_barrier_hold.test.js": "21ec38c475d648f9",
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",

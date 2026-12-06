@@ -132,8 +132,15 @@ describe('governance stats result cache', function(){
     it('runs reader statements once for identical requests at one tip', async function(){
         const db = makeDb(3);
         const first = await db.getData(routeConfig());
+        const [body] = first;
         const statements = db.doQuery.callCount;
         const second = await db.getData(routeConfig());
+        expect(Number.isInteger(body.latest.decided_early)).to.equal(true);
+        expect(Number.isInteger(body.latest.min_voters_met)).to.equal(true);
+        expect(Number.isInteger(body.latest.quorum_met)).to.equal(true);
+        expect(body.latest.decided_early).to.equal(0);
+        expect(body.latest.min_voters_met).to.equal(1);
+        expect(body.latest.quorum_met).to.equal(1);
         expect(statements).to.be.greaterThan(0);
         expect(db.doQuery.callCount).to.equal(statements);
         expect(second).to.deep.equal(first);

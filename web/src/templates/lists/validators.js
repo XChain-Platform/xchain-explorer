@@ -1,7 +1,7 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { Fragment, createElement, useState } from 'react';
+import { Fragment, createElement, useEffect, useState } from 'react';
 import {
     BadgeCheck,
     CalendarCheck,
@@ -31,10 +31,24 @@ import {
 } from '../../lists/cells.jsx';
 import { loadRewardStats } from '../../pages/rewards/loadRewardStats.js';
 import { RewardsLanding as RewardStatsLanding } from '../../pages/rewards/RewardsLanding.jsx';
+import {
+    activeDays,
+    busiestDay,
+    dailyBars,
+    highlightAt,
+    topShare,
+    typicalDay,
+    typeColor,
+} from '../../pages/rewards/rewardsStats.js';
 import rewardStyles from '../../pages/rewards/rewardsLanding.module.css';
 import { ValidatorsLanding } from '../../pages/validators/ValidatorsLanding.jsx';
 import { loadValidatorsLanding } from '../../pages/validators/validatorsLanding.js';
-import { LandingCard } from '../../parts/landing/LandingCard.jsx';
+import { StatCard } from '../../parts/StatCard.jsx';
+import { BarChart } from '../../parts/landing/BarChart.jsx';
+import { CalendarHeat } from '../../parts/landing/CalendarHeat.jsx';
+import { DonutChart } from '../../parts/landing/DonutChart.jsx';
+import { BigFigure, LandingCard } from '../../parts/landing/LandingCard.jsx';
+import { int } from '../../parts/format.js';
 import partStyles from '../../parts/parts.module.css';
 
 function column(definition, field = definition.key, options = {}) {
@@ -118,18 +132,37 @@ function proofSummary(response, requestedHeight) {
 }
 
 const REWARD_STATS_COINS = new Set(['BTC', 'TBTC', 'RBTC']);
-const REWARD_STATS_FIELDS = [
-    'rewards',
-    'rewards_24h',
-    'rewards_7d',
-    'daily',
-    'by_type',
-];
+const PHONE_QUERY = '(max-width: 767px)';
+const DAY_FORMAT = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+});
 
-function rewardStatsPending(data, error) {
+function rewardSectionPending(data, error, fields) {
     if (error || data === null || data === undefined) return true;
     const counting = Array.isArray(data.counting) ? data.counting : [];
-    return counting.length > 0 || REWARD_STATS_FIELDS.some((field) => data[field] == null);
+    return fields.some((field) => data[field] == null || counting.includes(field));
+}
+
+function phoneMedia() {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null;
+    return window.matchMedia(PHONE_QUERY);
+}
+
+function usePhoneLayout() {
+    const [phone, setPhone] = useState(() => phoneMedia()?.matches ?? false);
+
+    useEffect(() => {
+        const media = phoneMedia();
+        if (media === null) return undefined;
+        const update = () => setPhone(media.matches);
+        update();
+        media.addEventListener?.('change', update);
+        return () => media.removeEventListener?.('change', update);
+    }, []);
+
+    return phone;
 }
 
 function RewardCountingCard({ icon, title, window, tone }) {
@@ -140,32 +173,175 @@ function RewardCountingCard({ icon, title, window, tone }) {
     );
 }
 
-function RewardsCountingLanding() {
+function RewardDailyCard({ data, phone }) {
+    const allDays = data.daily;
+    const shownDays = phone ? allDays.slice(-42) : allDays;
+    const threshold = highlightAt(allDays);
+    const busiest = busiestDay(allDays);
+    const busiestLabel = busiest
+        ? DAY_FORMAT.format(new Date(`${busiest.day}T00:00:00Z`))
+        : '';
+    const chart = dailyBars(shownDays, threshold);
+    const note = `About ${typicalDay(allDays)} rewards on a typical day; `
+        + `the busiest day was ${busiestLabel} with ${busiest?.rewards ?? 0}. `
+        + `Green bars are days with ${threshold} or more.`;
+
+    return createElement(
+        LandingCard,
+        {
+            icon: ChartColumn,
+            title: 'Rewards per day',
+            window: phone ? 'last 42 full days, UTC' : 'all 100 full days, UTC',
+            note,
+            tone: 'hero',
+        },
+        createElement(
+            'div',
+            { className: rewardStyles.statGrid, 'aria-label': 'Reward totals' },
+            createElement(StatCard, { label: 'last 24 h', value: int(data.rewards_24h) }),
+            createElement(StatCard, { label: 'last 7 days', value: int(data.rewards_7d) }),
+            createElement(StatCard, { label: 'all time', value: int(data.rewards) }),
+        ),
+        createElement(BarChart, {
+            ...chart,
+            height: 220,
+            valueLabels: false,
+            tickEvery: 14,
+            legend: false,
+            ariaLabel: 'Rewards per day',
+            emptyText: 'No rewards in these 100 days',
+        }),
+    );
+}
+
+function RewardDaysCard({ data, phone }) {
+    const shownDays = phone ? data.daily.slice(-56) : data.daily;
+    const days = shownDays.map(({ day, rewards }) => ({ day, value: Number(rewards) || 0 }));
+
+    return createElement(
+        LandingCard,
+        { icon: CalendarCheck, title: 'Days with a reward', window: 'all 100 full days, UTC' },
+        createElement(BigFigure, {
+            value: `${activeDays(data.daily)} of 100`,
+            label: 'days had at least one reward',
+        }),
+        createElement(CalendarHeat, {
+            days,
+            cell: phone ? 24 : 32,
+            ariaLabel: 'Days with a validator reward',
+        }),
+    );
+}
+
+function rewardSegments(byType) {
+    return byType.map((entry, index) => ({
+        key: entry.reward_type,
+        label: entry.reward_type,
+        value: entry.rewards,
+        color: typeColor(entry.reward_type, index),
+    }));
+}
+
+function RewardTypeRows({ byType, segments }) {
+    return createElement(
+        'ol',
+        { className: rewardStyles.typeList, 'aria-label': 'Reward types' },
+        ...byType.map((entry, index) => createElement(
+            'li',
+            { className: rewardStyles.typeRow, key: entry.reward_type },
+            createElement('span', {
+                className: rewardStyles.swatch,
+                style: { backgroundColor: segments[index].color },
+                'aria-hidden': true,
+            }),
+            createElement('code', { className: rewardStyles.typeName }, entry.reward_type),
+            createElement(
+                'span',
+                { className: rewardStyles.typeValue },
+                createElement('strong', null, int(entry.rewards)),
+                createElement(
+                    'span',
+                    { className: rewardStyles.muted },
+                    ` / ${int(entry.amount)} paid`,
+                ),
+            ),
+        )),
+    );
+}
+
+function RewardTypesCard({ data }) {
+    const segments = rewardSegments(data.by_type);
+    const top = topShare(data.by_type, data.rewards);
+    const topRow = data.by_type.find(({ reward_type: type }) => type === top.type);
+    const remaining = Number(data.rewards) - Number(topRow?.rewards ?? 0);
+
+    return createElement(
+        LandingCard,
+        { icon: ChartPie, title: 'By reward type', window: 'all time' },
+        createElement(
+            'div',
+            { className: rewardStyles.typeSummary },
+            createElement(DonutChart, {
+                legend: false,
+                segments,
+                centerValue: int(data.rewards),
+                centerLabel: 'rewards',
+                ariaLabel: 'Rewards by type',
+            }),
+            createElement(
+                'div',
+                { className: rewardStyles.topType },
+                createElement(BigFigure, {
+                    value: `${top.percent}%`,
+                    label: `are ${top.type}`,
+                }),
+                data.by_type.length > 1 ? createElement(
+                    'p',
+                    { className: rewardStyles.muted },
+                    `The other ${data.by_type.length - 1} types share the remaining `,
+                    `${int(remaining)} rewards.`,
+                ) : null,
+            ),
+        ),
+        createElement(RewardTypeRows, { byType: data.by_type, segments }),
+    );
+}
+
+function PartialRewardsLanding({ data, error }) {
+    const phone = usePhoneLayout();
+    const dailyPending = rewardSectionPending(
+        data,
+        error,
+        ['rewards', 'rewards_24h', 'rewards_7d', 'daily'],
+    );
+    const daysPending = rewardSectionPending(data, error, ['daily']);
+    const typesPending = rewardSectionPending(data, error, ['rewards', 'by_type']);
+
     return createElement(
         'section',
         {
             'aria-label': 'Validator reward statistics',
             className: rewardStyles.landing,
         },
-        createElement(RewardCountingCard, {
+        dailyPending ? createElement(RewardCountingCard, {
             icon: ChartColumn,
             title: 'Rewards per day',
             window: 'all 100 full days, UTC',
             tone: 'hero',
-        }),
+        }) : createElement(RewardDailyCard, { data, phone }),
         createElement(
             'div',
             { className: rewardStyles.lowerGrid },
-            createElement(RewardCountingCard, {
+            daysPending ? createElement(RewardCountingCard, {
                 icon: CalendarCheck,
                 title: 'Days with a reward',
                 window: 'all 100 full days, UTC',
-            }),
-            createElement(RewardCountingCard, {
+            }) : createElement(RewardDaysCard, { data, phone }),
+            typesPending ? createElement(RewardCountingCard, {
                 icon: ChartPie,
                 title: 'By reward type',
                 window: 'all time',
-            }),
+            }) : createElement(RewardTypesCard, { data }),
         ),
     );
 }
@@ -174,8 +350,13 @@ function RewardsLanding(props) {
     if (!REWARD_STATS_COINS.has(props.coin)) {
         return createElement(RewardStatsLanding, props);
     }
-    if (rewardStatsPending(props.data, props.error)) {
-        return createElement(RewardsCountingLanding);
+    const pending = [
+        ['rewards', 'rewards_24h', 'rewards_7d', 'daily'],
+        ['daily'],
+        ['rewards', 'by_type'],
+    ].some((fields) => rewardSectionPending(props.data, props.error, fields));
+    if (pending) {
+        return createElement(PartialRewardsLanding, props);
     }
     return createElement(RewardStatsLanding, props);
 }

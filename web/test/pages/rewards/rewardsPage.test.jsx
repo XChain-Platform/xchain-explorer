@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { loadRewardStatsMock } = vi.hoisted(() => ({
@@ -50,6 +50,12 @@ const COUNTING_STATS = {
     daily: null,
     by_type: null,
     counting: ['rewards', 'rewards_24h', 'rewards_7d', 'daily', 'by_type'],
+};
+
+const PARTIAL_COUNTING_STATS = {
+    ...fixture,
+    rewards_24h: null,
+    counting: ['rewards_24h'],
 };
 
 function pageClient({ stats = fixture, rejectStats = false } = {}) {
@@ -173,5 +179,32 @@ describe('rewards list page', () => {
             expect(heading.closest('section').textContent).toContain('Still counting');
             expect(follows(heading, table)).toBe(true);
         }
+    });
+
+    it('keeps available section figures when one reward section is counting', async () => {
+        const client = pageClient({ stats: PARTIAL_COUNTING_STATS });
+        renderPage('TBTC', client);
+
+        await screen.findByRole('table');
+        const daily = screen.getByRole('heading', {
+            level: 3,
+            name: 'Rewards per day',
+        }).closest('section');
+        const days = screen.getByRole('heading', {
+            level: 3,
+            name: 'Days with a reward',
+        }).closest('section');
+        const types = screen.getByRole('heading', {
+            level: 3,
+            name: 'By reward type',
+        }).closest('section');
+
+        expect(within(daily).getByText('Still counting')).toBeTruthy();
+        expect(within(daily).queryByText('0')).toBeNull();
+        expect(within(daily).queryByText('–')).toBeNull();
+        expect(within(days).getByText(/of 100/)).toBeTruthy();
+        expect(within(days).queryByText('Still counting')).toBeNull();
+        expect(within(types).getByText('162')).toBeTruthy();
+        expect(within(types).queryByText('Still counting')).toBeNull();
     });
 });

@@ -22,30 +22,33 @@
     gap: var(--xc-space-4);
 }
 
-.counting {
+.tiles {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--xc-space-2) var(--xc-space-4);
-    color: var(--xc-text-muted);
-    font-size: var(--xc-text-sm);
+    min-width: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--xc-space-4);
 }
 
-.counting p,
+.stillCounting,
 .unavailable {
     margin: 0;
-}
-
-.counting span {
-    color: var(--xc-text);
-}
-
-.unavailable {
     color: var(--xc-text-muted);
+}
+
+@media (max-width: 1023px) {
+    .tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 899px) {
-    .cards,
-    .counting {
+    .cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 599px) {
+    .tiles {
         grid-template-columns: minmax(0, 1fr);
     }
 }

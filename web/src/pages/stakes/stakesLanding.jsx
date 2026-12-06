@@ -8,7 +8,11 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import * as Lucide from 'lucide-react';
 import { baseOf, CHAIN_LABELS, NETWORK_COINS } from '../../api/networks.js';
+import { int } from '../../parts/format.js';
+import { ChainStatTile } from '../../parts/landing/ChainStatTile.jsx';
+import { LandingCard } from '../../parts/landing/LandingCard.jsx';
 import { LatestStakeActions } from './LatestStakeActions.jsx';
 import { loadStakeStats } from './loadStakeStats.js';
 import { StakeMonthsCard } from './StakeMonthsCard.jsx';
@@ -17,6 +21,10 @@ import styles from './stakesLanding.module.css';
 
 const STATS_ENDPOINT = 'stakingStats';
 const COUNTING_SECTIONS = Object.freeze(['stake_rows', 'valid', 'unstakes', 'series']);
+const WINDOW = 'all time';
+const {
+    ChartColumn, CircleCheck, Layers, LockOpen, Users,
+} = Lucide;
 
 function countingStats() {
     return {
@@ -66,21 +74,105 @@ function allSelectedFailed(data, network) {
     return coins.length > 0 && coins.every((coin) => data?.failed?.includes(coin));
 }
 
-function countingLabels(data, network) {
-    if (!data) return [];
-    const labels = [];
+function sectionCounting(data, section, value) {
+    return value === null || data.counting?.includes(section);
+}
+
+function validDescription(deactivatedRows) {
+    if (deactivatedRows === 0) return 'These are the validator set; none have deactivated.';
+    if (deactivatedRows === 1) return 'These are the validator set; 1 has since deactivated.';
+    return `These are the validator set; ${int(deactivatedRows)} have since deactivated.`;
+}
+
+function stakerDescription(stakerCoins) {
+    if (stakerCoins.length === 0) return 'No valid stake rows yet.';
+    const chains = stakerCoins.map((coin) => CHAIN_LABELS[baseOf(coin)]).join(' and ');
+    return `Across the valid rows on ${chains}.`;
+}
+
+function unstakeDescription(unstakes) {
+    if (unstakes.rows === 0) return 'No unstakes yet.';
+    const details = [
+        `${int(unstakes.completed)} completed`,
+        `${int(unstakes.invalid)} invalid`,
+    ];
+    if (unstakes.other > 0) details.push(`${int(unstakes.other)} other`);
+    details.push(unstakes.cooling === 0
+        ? 'none cooling down'
+        : `${int(unstakes.cooling)} cooling down`);
+    return `${details.join(', ')}.`;
+}
+
+function CountingStakeTiles({ data, network }) {
     const coins = NETWORK_COINS[network] || [];
-    if (coins.some((coin) => data.byChain?.[coin] === null && !data.failed?.includes(coin))) {
-        labels.push('Stake actions by chain');
+    const lines = coins.map((coin) => ({
+        coin,
+        value: data.byChain?.[coin] === null ? 'Still counting' : int(data.byChain?.[coin]),
+        note: null,
+    }));
+    const allChainsCounting = lines.length > 0
+        && lines.every(({ value }) => value === 'Still counting');
+    const validCounting = sectionCounting(data, 'valid', data.validRows);
+    const unstakeCounting = sectionCounting(data, 'unstakes', data.unstakes);
+
+    return (
+        <section className={styles.tiles} aria-label="Stake statistics">
+            <ChainStatTile
+                icon={Layers}
+                label="Stake actions by chain"
+                value={allChainsCounting ? 'Still counting' : null}
+                lines={allChainsCounting ? [] : lines}
+                window={WINDOW}
+            />
+            <ChainStatTile
+                icon={CircleCheck}
+                label="Valid stakes"
+                value={validCounting ? 'Still counting' : int(data.validRows)}
+                unit={validCounting || data.stakeRows === null
+                    ? null
+                    : `of ${int(data.stakeRows)} rows`}
+                description={validCounting ? null : validDescription(data.deactivatedRows)}
+                window={WINDOW}
+            />
+            <ChainStatTile
+                icon={Users}
+                label="Distinct stakers"
+                value={validCounting ? 'Still counting' : int(data.stakers)}
+                unit={validCounting ? null : 'sources'}
+                description={validCounting ? null : stakerDescription(data.stakerCoins)}
+                window={WINDOW}
+            />
+            <ChainStatTile
+                icon={LockOpen}
+                label="Unstake actions"
+                value={unstakeCounting ? 'Still counting' : int(data.unstakes.rows)}
+                unit={unstakeCounting ? null : 'rows'}
+                description={unstakeCounting ? null : unstakeDescription(data.unstakes)}
+                window={WINDOW}
+            />
+        </section>
+    );
+}
+
+function LandingStakeTiles({ data, network }) {
+    if (data === null) return <StakeTiles data={data} network={network} />;
+    const hasCountingTile = Object.values(data.byChain || {}).some((value) => value === null)
+        || sectionCounting(data, 'valid', data.validRows)
+        || sectionCounting(data, 'unstakes', data.unstakes);
+    return hasCountingTile
+        ? <CountingStakeTiles data={data} network={network} />
+        : <StakeTiles data={data} network={network} />;
+}
+
+function LandingMonthsCard({ data }) {
+    if (data !== null && sectionCounting(data, 'series', data.months)) {
+        return (
+            <LandingCard icon={ChartColumn} title="Stakes and unstakes by month">
+                <p className={styles.stillCounting}>Still counting</p>
+            </LandingCard>
+        );
     }
-    if (data.validRows === null && !allSelectedFailed(data, network)) {
-        labels.push('Valid stakes', 'Distinct stakers');
-    }
-    if (data.unstakes === null && !allSelectedFailed(data, network)) labels.push('Unstake actions');
-    if (data.months === null && !allSelectedFailed(data, network)) {
-        labels.push('Stakes and unstakes by month');
-    }
-    return labels;
+    return <StakeMonthsCard months={data?.months ?? null} />;
 }
 
 function Body({ data, error, network }) {
@@ -88,19 +180,11 @@ function Body({ data, error, network }) {
         return <p className={styles.unavailable}>Staking figures are unavailable right now.</p>;
     }
 
-    const pending = countingLabels(data, network);
     return (
         <div className={styles.body}>
-            <StakeTiles data={data} network={network} />
-            {pending.length > 0 ? (
-                <section className={styles.counting} aria-label="Staking figures still counting">
-                    {pending.map((label) => (
-                        <p key={label}><span>{label}:</span> Still counting</p>
-                    ))}
-                </section>
-            ) : null}
+            <LandingStakeTiles data={data} network={network} />
             <div className={styles.cards}>
-                <StakeMonthsCard months={data?.months ?? null} />
+                <LandingMonthsCard data={data} />
                 <LatestStakeActions
                     stake={data?.latestStake ?? null}
                     unstake={data?.latestUnstake ?? null}

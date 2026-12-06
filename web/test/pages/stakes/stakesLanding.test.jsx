@@ -109,7 +109,7 @@ async function ready(path, overrides) {
     const harness = pageHarness(path, overrides);
     await screen.findByRole('table');
     if (overrides?.counting) {
-        await screen.findByRole('region', { name: 'Staking figures still counting' });
+        await waitFor(() => expect(screen.getAllByText('Still counting')).toHaveLength(5));
     } else if (overrides?.failedStats) {
         await screen.findByText('Staking figures are unavailable right now.');
     } else {
@@ -206,15 +206,31 @@ describe('stakes landing page', () => {
             'Every stake action on every chain, newest first',
         )).toBeTruthy();
         release({ body: statsFor('TBTC', { counting: true, scale: 1 }) });
-        await screen.findByRole('region', { name: 'Staking figures still counting' });
+        await waitFor(() => expect(screen.getAllByText('Still counting')).toHaveLength(5));
         expect(screen.getByText('Every stake action on every chain, newest first')).toBeTruthy();
     });
 
     it('shows Still counting for every null section named by the stats body', async () => {
         await ready('/testnet/stakes', { counting: true });
 
-        const status = screen.getByRole('region', { name: 'Staking figures still counting' });
-        expect(within(status).getAllByText(/Still counting$/u)).toHaveLength(5);
+        const labels = [
+            'Stake actions by chain',
+            'Valid stakes',
+            'Distinct stakers',
+            'Unstake actions',
+        ];
+        const tiles = labels.map((label) => screen.getByText(label).closest('section'));
+        const chart = screen.getByRole('heading', {
+            level: 3,
+            name: 'Stakes and unstakes by month',
+        }).closest('section');
+
+        for (const section of [...tiles, chart]) {
+            expect(within(section).getByText('Still counting')).toBeTruthy();
+            expect(within(section).queryByText(/^(?:0|–)$/u)).toBeNull();
+        }
+        expect(screen.getAllByText('Still counting')).toHaveLength(5);
+        expect(screen.queryByRole('region', { name: 'Staking figures still counting' })).toBeNull();
         expect(screen.queryByText('Staking figures are unavailable right now.')).toBeNull();
         expect(screen.getByRole('table')).toBeTruthy();
     });

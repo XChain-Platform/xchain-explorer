@@ -121,9 +121,11 @@ const FAMILY_CLASSES = {
     tip: [
         ...TIP_COMMON.map(f => 'api/' + f),
         ...TIP_COMMON.map(f => 'explorer/' + f),
+        'api/home',
         'api/action', 'api/anchor', 'api/attestation', 'api/bet_cancels', 'api/bet_edits',
         'api/bet_expires', 'api/bet_feed', 'api/bet_resolves', 'api/block', 'api/checkpoint',
         'api/collectibles', 'api/contract', 'api/execution', 'api/network', 'api/oracle',
+        'api/counts',
         'api/poll', 'api/project', 'api/pubkey', 'api/rich_list', 'api/stats',
         'api/rollcall_closes', 'api/rollcalls', 'api/shared_lists', 'api/staking', 'api/status', 'api/token',
         'api/transaction', 'api/validator', 'api/xbridges', 'api/xcall', 'api/xexecs',

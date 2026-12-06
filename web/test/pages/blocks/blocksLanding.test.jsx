@@ -94,7 +94,8 @@ describe('blocks landing page', () => {
         const { client } = pageClient();
         render(<App config={CONFIG} client={client} />);
 
-        expect(screen.getByText('Newest first, every chain')).toBeTruthy();
+        // Pages load as lazy chunks, so the landing copy appears once its chunk resolves.
+        expect(await screen.findByText('Newest first, every chain')).toBeTruthy();
         await screen.findByRole('table');
         await screen.findByText('554,361 blocks, newest first, every chain');
 

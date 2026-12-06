@@ -34,6 +34,7 @@
 const coinsRegistry = require('../../../coins');
 const { isMissingTableError } = require('../../schema_probe.js');
 const { DbQueryError } = require('../../shared.js');
+
 // The coin identity and network this request is for, read off the loaded explorer
 // config rather than off the route code alone, so a re-tune of a chain's name,
 // ticker or prefix reaches the response without an edit here. A module function
@@ -196,6 +197,24 @@ async function readActionTotals(db, config, coin){
     return totals;
 }
 
+// Keep one count pass per coin and publish only its newest generation, so a
+// completed pre-reorg refresh cannot replace totals loaded after the reorg.
+function beginActionTotalsLoad(db, config, coin, key){
+    const active = db._totalsLoads[coin];
+    if(active && active.key === key) return active.promise;
+    const promise = readActionTotals(db, config, coin);
+    db._totalsLoads[coin] = { key, promise };
+    promise.then((totals) => {
+        const current = db._totalsLoads[coin];
+        if(current && current.promise === promise)
+            db._totalsCache[coin] = { key, at: Date.now(), totals };
+    }).finally(() => {
+        if(db._totalsLoads[coin] && db._totalsLoads[coin].promise === promise)
+            delete db._totalsLoads[coin];
+    }).catch(() => {});
+    return promise;
+}
+
 class EntityNetworkReaders {
     //
     // /{COIN}/api/mempool[/{QUERY}/{TYPE}]: unconfirmed actions read from the
@@ -290,20 +309,20 @@ class EntityNetworkReaders {
 
     async getNetwork(config){
         let { coinName, coinTick, reqNetwork } = await resolveCoinIdentity(this, config);
-
-        // Real indexer tip + last-block time for this coin (same source as /status).
-        let block       = await this.getMaxBlockIndex(config);
-        let blockTime   = await this.getMaxBlockTime(config);
-        // Real unconfirmed (mempool) count from the decoder API/DB (XChain-carrying
-        // txs), plus the coin node's TOTAL mempool size (any tx), which only the
-        // decoder API can report (null when it isn't configured/reachable).
-        let unconfirmed     = await this.getDecoderMempoolCount(config);
-        let unconfirmedNode = await this.getNodeMempoolCount(config);
-        // Live fee tiers from this coin's encoder (estimatesmartfee), cached.
-        let fee = await this.getFeeEstimate(config);
-        // Live USD price from the xchain-hub oracle (mainnet coins only; null for
-        // testnet/regtest or when no oracle price is available (see getCoinPriceUsd()).
-        let coinPriceUsd = await this.getCoinPriceUsd(config);
+        // Start the independent tip, mempool, fee and price reads together. Each
+        // HTTP reader owns its deadline and last-good fallback, so Promise.all
+        // waits only as long as the slowest reader without replacing its result.
+        let [block, blockTime, unconfirmed, unconfirmedNode, fee, coinPriceUsd] = await Promise.all([
+            // Read the real indexer tip and last-block time from the status sources.
+            this.getMaxBlockIndex(config),
+            this.getMaxBlockTime(config),
+            // Read both the XChain-carrying count and the coin node's total count.
+            this.getDecoderMempoolCount(config),
+            this.getNodeMempoolCount(config),
+            // Read live fee tiers and the mainnet USD oracle price.
+            this.getFeeEstimate(config),
+            this.getCoinPriceUsd(config)
+        ]);
 
         let data = buildNetworkSummary(config, reqNetwork,
             { coinName, coinTick, block, blockTime, unconfirmed, unconfirmedNode, fee, coinPriceUsd });
@@ -316,7 +335,7 @@ class EntityNetworkReaders {
 
     // Exact per-action-table record counts for the homepage counters, cached per coin.
     // The stable TTL bounds count frequency even while the indexed tip advances, and one
-    // shared promise collapses simultaneous cold requests onto the same count pass.
+    // shared promise collapses simultaneous cold loads and stale refreshes onto one pass.
     //
     // NOTE ON THE CLIENT: the response carries no Cache-Control and no Expires, so nothing
     // here is cached by HTTP. The explorer's own page script keeps the parsed response in
@@ -331,19 +350,9 @@ class EntityNetworkReaders {
         const cached = this._totalsCache[coin];
         if(cached && cached.key === key && (Date.now() - cached.at) < ttl)
             return cached.totals;
-        let active = this._totalsLoads[coin];
-        if(active && active.key === key)
-            return active.promise;
-        let promise = readActionTotals(this, config, coin);
-        this._totalsLoads[coin] = { key, promise };
-        try {
-            let totals = await promise;
-            this._totalsCache[coin] = { key, at: Date.now(), totals };
-            return totals;
-        } finally {
-            if(this._totalsLoads[coin] && this._totalsLoads[coin].promise === promise)
-                delete this._totalsLoads[coin];
-        }
+        const promise = beginActionTotalsLoad(this, config, coin, key);
+        if(cached && cached.key === key) return cached.totals;
+        return promise;
     }
 }
 

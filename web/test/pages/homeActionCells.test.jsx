@@ -24,6 +24,25 @@ const source = 'tb1qsource000000000000000000000000000000000';
 const destination = 'tb1qdestination0000000000000000000000000000000';
 const testDir = dirname(fileURLToPath(import.meta.url));
 
+function initialHome() {
+    return {
+        network: {
+            coin: { price: { usd: 1 } }, fee: { low: 1 },
+            network: { block: 1 }, totals: { tokens: 1 },
+        },
+        blocks: { data: [], total: 0 },
+        history: {
+            total: 1,
+            data: [{
+                action: 'SEND', action_index: 1,
+                details: { amount: 5, destination, source, tick: 'LONGTOKENNAME' },
+                timestamp: 1, tx_hash: 'abc',
+            }],
+        },
+        actionsTotal: 1,
+    };
+}
+
 function actionClient() {
     return {
         readNetwork: async () => ({
@@ -33,6 +52,7 @@ function actionClient() {
             totals: { tokens: 1 },
         }),
         read: async (resource) => {
+            if (resource === 'home') return initialHome();
             if (resource === 'blocks') return { data: [] };
             if (resource === 'history') {
                 return {

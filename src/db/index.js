@@ -66,11 +66,41 @@ const pollBetReaders           = require('./readers/polls_bets.js');
 const xcallReaders             = require('./readers/xcall.js');
 const federationReaders        = require('./readers/federation_reads.js');
 const walletReaders            = require('./readers/wallet_reads.js');
+const tabCountReaders          = require('./readers/tab_counts.js');
 
 // The descriptor copy and collision check every family goes through, and the two
 // name lists each instance is handed a copy of.
 const { mixinReaders } = require('./reader_parts.js');
 const { ACTION_TABLES, CURSOR_PAGED_METHODS } = require('./method_tables.js');
+
+// Request-scoped readers inherit from a Database instance. Create every shared
+// cache container on the instance so lazy reader guards find the inherited object
+// instead of assigning a private cache to the throwaway child reader.
+function initSharedCaches(db){
+    db._requestTip            = {};
+    db._totalsCache           = {};
+    db._totalsLoads           = {};
+    db._blocksTotalCache      = new Map();
+    db._blocksTotalLoads      = new Map();
+    db._listTotalsCache       = new Map();
+    db._listTotalsLoads       = new Map();
+    db._feeCache              = {};
+    db._priceCache            = {};
+    db._priceStaleSince       = {};
+    db._mempoolCountCache     = {};
+    db._mempoolApiCache       = {};
+    db._tipStaleCache         = {};
+    db._actionDestinationSkip = new Map();
+    db._decoderHealthCache    = new Map();
+    db._indexerHealthCache    = new Map();
+    db.schemaTableMemo        = {};
+    db.schemaColumnMemo       = {};
+    db.schemaIndexMemo        = {};
+    db.tokenDescriptionMemo   = new Map();
+    db.tokenBridgeColumnMemo  = {};
+    db.attestBatchColumnMemo  = {};
+    db.attestBatchProbeWarnedAt = {};
+}
 
 // An ACTION's source is `actions.source_id`, never `transactions.source_id`. The two agree
 // for every user action, and DISAGREE for a VM emission: the indexer stores the emitting
@@ -127,6 +157,8 @@ class Database {
         this._blockCountsCache    = new Map();
         this._blockCountsCacheMax = 5000;
 
+        initSharedCaches(this);
+
         // Fresh copies of the two method tables (src/db/method_tables.js), so each
         // instance owns its own arrays and a push onto one never reaches another.
         this.actionTables       = ACTION_TABLES.slice();
@@ -141,7 +173,8 @@ class Database {
 mixinReaders(Database.prototype, connectionMethods, queryBuilder,
     actionListReaders, marketReaders, stakingGovernanceReaders, checkpointReaders,
     entityReaders, actionDetailIoReaders, healthReaders, projectReaders,
-    contractReaders, pollBetReaders, xcallReaders, federationReaders, walletReaders);
+    contractReaders, pollBetReaders, xcallReaders, federationReaders, walletReaders,
+    tabCountReaders);
 
 // One export, the class, carrying the shared names as static properties so every
 // caller's `require('./db/index.js').DbQueryError` still resolves.

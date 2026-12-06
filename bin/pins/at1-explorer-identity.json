@@ -2917,6 +2917,13 @@
         "Database#getValidator (M4 composed validator detail) serves capabilities over hub JSON-RPC when a hub is configured, and never touches the co-located schema",
         "Database#getValidator (M4 composed validator detail) treats an unreachable federation registry as UNKNOWN, not as unregistered"
       ],
+      "09b1acdf1b615f5f": [
+        "theme parity stylesheet identity keeps a sheet hash stable across captures and changes it when a declaration changes",
+        "theme parity stylesheet identity refuses different bytes for the same sheet and names both pages",
+        "theme parity stylesheet identity refuses pages with different theme sheet sets",
+        "theme parity stylesheet identity refuses when the light and dark passes see different sheet bytes",
+        "theme parity stylesheet identity writes the sorted common sheet map into the baseline"
+      ],
       "09bc7cc9762f2665": [
         "UTXO tracker egress: fair share across explorer clients a heavy client over its share is answered unavailable without a tracker call",
         "UTXO tracker egress: fair share across explorer clients a light client keeps its tracker figures while heavy batch clients drain the shared bucket",
@@ -13606,8 +13613,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 590,
-        "titleCount": 8899,
+        "fileCount": 591,
+        "titleCount": 8904,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13707,6 +13714,7 @@
           "test/unit/content/components/theme_parity_probe_declared_keys.test.js": "ab861e0619b06ccc",
           "test/unit/content/components/theme_parity_probe_edge_cases.test.js": "daaac02d8ddf9ac6",
           "test/unit/content/components/theme_parity_probe_var_fallback.test.js": "ee749a44ac507351",
+          "test/unit/content/components/theme_parity_sheet_identity.test.js": "09b1acdf1b615f5f",
           "test/unit/content/components/theme_token_literal_gate.test.js": "3a83a18993a66e73",
           "test/unit/content/components/theme_token_literal_spacing.test.js": "500b94ade5951791",
           "test/unit/content/detail/action/content_client_action_detail_render.test.js": "df3aaf71a908f5de",

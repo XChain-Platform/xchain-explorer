@@ -7917,16 +7917,6 @@
         "decoder mempool reply contract unreachable decoder (transport throws) getDecoderMempoolRows",
         "decoder mempool reply contract unreachable decoder (transport throws) getDecoderMempoolSnapshot"
       ],
-      "802f914a4c7b3d05": [
-        "extractAddresses reads the destinations of a lifecycle payload adds every named party beside the singular fields and skips empty entries",
-        "lifecycle frames of source-less system actions name their parties issues no read for a batch with no system action",
-        "lifecycle frames of source-less system actions name their parties puts the parties in destinations and leaves source null",
-        "lifecycle frames of source-less system actions name their parties reads parties in one statement per poll whatever the batch size",
-        "lifecycle frames of source-less system actions name their parties still emits the frame without destinations when the party read fails",
-        "system action lifecycle frames reach their parties address channels delivers live and on replay to a named party only, with no address NEW_ACTION",
-        "system action lifecycle frames reach their parties address channels reads parties once per catch-up replay whatever the replay size",
-        "system action lifecycle frames reach their parties address channels returns a retryable error when replay party routing cannot be read"
-      ],
       "808199788faa2378": [
         "parseHubList drops unsupported URL shapes",
         "parseHubList returns an empty list for invalid containers",
@@ -10539,6 +10529,17 @@
         "client: dispenser detail route parameters resolves a dispenser action_index too, for the one-dispenser view",
         "client: dispenser detail route parameters resolves the dispenser address into XC.query",
         "client: dispenser detail route parameters resolves the same way the sibling address-keyed routes do"
+      ],
+      "b6439456f423372e": [
+        "extractAddresses reads the destinations of a lifecycle payload adds every named party beside the singular fields and skips empty entries",
+        "lifecycle frames of source-less system actions name their parties issues no read for a batch with no system action",
+        "lifecycle frames of source-less system actions name their parties puts the parties in destinations and leaves source null",
+        "lifecycle frames of source-less system actions name their parties reads parties in one statement per poll whatever the batch size",
+        "lifecycle frames of source-less system actions name their parties still emits the frame without destinations when the party read fails",
+        "system action lifecycle frames reach their parties address channels delivers live and on replay to a named party only, with an address-stamped NEW_ACTION copy",
+        "system action lifecycle frames reach their parties address channels reads parties once per catch-up replay whatever the replay size",
+        "system action lifecycle frames reach their parties address channels returns a retryable error when replay party routing cannot be read",
+        "system action lifecycle frames reach their parties address channels sends a shared socket one separately stamped copy per party address"
       ],
       "b661464ab6186e0a": [
         "client DELEGATE revoke rendering hides the revoke row for delegation formats zero and one",
@@ -13594,8 +13595,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 588,
-        "titleCount": 8885,
+        "fileCount": 589,
+        "titleCount": 8890,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14151,7 +14152,7 @@
           "test/unit/ws/change_detector/new_action_row_parties.test.js": "db0f76f962ef0954",
           "test/unit/ws/change_detector/pool_reconcile.test.js": "c36bc4bc4dce89a6",
           "test/unit/ws/change_detector/system_action_address_updates.test.js": "23aa6f95e088a235",
-          "test/unit/ws/change_detector/system_action_lifecycle_parties.test.js": "802f914a4c7b3d05",
+          "test/unit/ws/change_detector/system_action_lifecycle_parties.test.js": "b6439456f423372e",
           "test/unit/ws/change_detector/token_ledger_refresh.test.js": "9e985f8b19a85cca",
           "test/unit/ws/change_detector_mempool_map.test.js": "9615d87f3f109bdb",
           "test/unit/ws/change_detector_methods.test.js": "8c4ba588a7c9b3ed",

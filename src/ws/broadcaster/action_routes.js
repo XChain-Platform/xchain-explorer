@@ -41,6 +41,21 @@ function actionChannelKeys(coin, source, destinations) {
     return keys;
 }
 
+// The NEW_ACTION deliveries for one internal row. Parties not already reached as
+// source or destination get an address-stamped copy; every existing route keeps
+// the original frame data, including the actions channel's address-less shape.
+function actionDeliveries(coin, row, data) {
+    const keys = actionChannelKeys(coin, row.source, row.destinations);
+    const deliveries = keys.map((channelKey) => ({ channelKey, data }));
+    const reached = new Set([row.source, ...(Array.isArray(row.destinations) ? row.destinations : [])]);
+    for (const address of Array.isArray(row.parties) ? row.parties : []) {
+        if (!address || reached.has(address)) continue;
+        reached.add(address);
+        deliveries.push({ channelKey: coin + ':address:' + address, data: { ...data, address } });
+    }
+    return deliveries;
+}
+
 // Does any of these channel keys ever carry a NEW_ACTION? Only actions and address do.
 function carriesActions(coin, channelKeys) {
     for (const key of channelKeys) {
@@ -64,4 +79,4 @@ function lifecycleChannelKeys(broadcaster, coin, lifecycleEvent) {
     return keys;
 }
 
-module.exports = { actionChannelKeys, carriesActions, lifecycleChannelKeys };
+module.exports = { actionChannelKeys, actionDeliveries, carriesActions, lifecycleChannelKeys };

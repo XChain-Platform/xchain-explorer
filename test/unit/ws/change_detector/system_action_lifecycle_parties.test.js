@@ -15,7 +15,7 @@
  * Lifecycle frames of actions the indexer mints itself (matches and expiry
  * passes) name their parties in `destinations`, read once per poll or replay,
  * and reach those parties' address channels live and on catch-up replay. The
- * NEW_ACTION of such an action still goes to the actions channel only.
+ * NEW_ACTION also reaches each party as an address-stamped copy.
  * Unit tests for src/ws/change_detector/lifecycle.js, extractAddresses in
  * src/ws/broadcaster/channels.js and the replay batch in catch_up.js.
  */
@@ -141,7 +141,7 @@ function addClient(s, id) {
 
 const sent = (client) => client.ws.send.getCalls().map((c) => JSON.parse(c.args[0]))
     .filter((m) => !['SUBSCRIBED', 'CATCH_UP_COMPLETE'].includes(m.type))
-    .map((m) => [m.type, m.data.action_index, m.data.destinations]);
+    .map((m) => [m.type, m.data.action_index, m.data.destinations, m.data.address]);
 
 async function settle() { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); }
 
@@ -164,7 +164,7 @@ function registerReplayPartyReadFailureTest() {
 describe('system action lifecycle frames reach their parties address channels', function () {
     afterEach(() => sinon.restore());
 
-    it('delivers live and on replay to a named party only, with no address NEW_ACTION', async function () {
+    it('delivers live and on replay to a named party only, with an address-stamped NEW_ACTION copy', async function () {
         const { db, detector, s } = setup();
         const party = addClient(s, 1);
         const bystander = addClient(s, 2);
@@ -175,6 +175,7 @@ describe('system action lifecycle frames reach their parties address channels', 
         s.handleSubscribe(filtered, { action: 'subscribe', channels: ['address'],
             params: { address: '1maker', types: ['CROSS_SETTLE'] }, id: 'f' });
         const batch = { actions: ROWS, parties: undefined };
+        await detector.prefetchLifecycleReads({ coin: 'BTC' }, batch);
         for (const row of ROWS) {
             detector.emit('action', 'BTC', row);
             await detector.emitLifecycleEvents('BTC', { coin: 'BTC' }, row, batch);
@@ -185,13 +186,32 @@ describe('system action lifecycle frames reach their parties address channels', 
             params: { address: '1maker', since_action_index: '0' }, id: 'r' });
         await settle();
 
-        const expected = [['ORDER_MATCH', 5, ['1maker', '1taker']], ['ORDER_EXPIRED', 6, ['1maker']],
-            ['CROSS_SETTLE', 7, ['1maker']]];
+        const expected = [['NEW_ACTION', 5, [], '1maker'], ['ORDER_MATCH', 5, ['1maker', '1taker'], undefined],
+            ['NEW_ACTION', 6, [], '1maker'], ['ORDER_EXPIRED', 6, ['1maker'], undefined],
+            ['NEW_ACTION', 7, [], '1maker'], ['CROSS_SETTLE', 7, ['1maker'], undefined]];
         expect(sent(party)).to.deep.equal(expected);
         expect(sent(replayed)).to.deep.equal(expected);
         expect(sent(bystander)).to.deep.equal([]);
-        expect(sent(filtered)).to.deep.equal([['CROSS_SETTLE', 7, ['1maker']]]);
+        expect(sent(filtered)).to.deep.equal([
+            ['NEW_ACTION', 7, [], '1maker'], ['CROSS_SETTLE', 7, ['1maker'], undefined]
+        ]);
         expect(db.getLifecycleParties.callCount).to.equal(2);
+    });
+
+    it('sends a shared socket one separately stamped copy per party address', function () {
+        const { detector, s } = setup();
+        const shared = addClient(s, 1);
+        const actions = addClient(s, 2);
+        s.handleSubscribe(shared, { action: 'subscribe', channels: ['address'], params: { address: '1maker' }, id: 'm' });
+        s.handleSubscribe(shared, { action: 'subscribe', channels: ['address'], params: { address: '1taker' }, id: 't' });
+        s.handleSubscribe(actions, { action: 'subscribe', channels: ['actions'], params: {}, id: 'a' });
+
+        detector.emit('action', 'BTC', { ...ROWS[0], parties: ['1maker', '1taker'] });
+
+        expect(sent(shared)).to.deep.equal([
+            ['NEW_ACTION', 5, [], '1maker'], ['NEW_ACTION', 5, [], '1taker']
+        ]);
+        expect(sent(actions)).to.deep.equal([['NEW_ACTION', 5, [], undefined]]);
     });
 
     it('reads parties once per catch-up replay whatever the replay size', async function () {

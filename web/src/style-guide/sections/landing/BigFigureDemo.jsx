@@ -7,13 +7,11 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { BigFigure, LandingCard } from '../../../parts/landing/LandingCard.jsx';
+import { BigFigure } from '../../../parts/landing/LandingCard.jsx';
 import { LiveExample } from '../../kit.jsx';
 
 export const title = 'BigFigure';
-export const order = 110;
-
-void LandingCard;
+export const order = 100;
 
 export default function BigFigureDemo() {
     return (

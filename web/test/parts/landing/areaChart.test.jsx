@@ -8,10 +8,19 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { AreaChart, areaPath } from '../../../src/parts/landing/AreaChart.jsx';
+import { TOKEN_VALUES } from '../../../src/style-guide/sections/TokensSection.jsx';
+
+const chartStyles = readFileSync(resolve(
+    process.cwd(),
+    'web/src/parts/landing/areaChart.module.css',
+), 'utf8');
 
 const rising = [
     { t: '2026-01-01', value: 10 },
@@ -73,6 +82,13 @@ describe('AreaChart', () => {
     it.each(['up', 'down', 'flat'])('applies the %s tone class', (tone) => {
         const view = render(<AreaChart points={rising} tone={tone} ariaLabel={tone} />);
         expect(view.getByRole('img').className.baseVal).toContain(tone);
+    });
+
+    it('uses only tokens listed in the style guide catalog', () => {
+        const catalogTokens = new Set(TOKEN_VALUES.map(({ name }) => name));
+        const chartTokens = chartStyles.match(/--xc-[a-z0-9-]+/gu) ?? [];
+
+        expect(chartTokens.every((token) => catalogTokens.has(token))).toBe(true);
     });
 
     it('shows the empty text with fewer than two points', () => {

@@ -63,11 +63,11 @@
 }
 
 .up {
-    color: var(--xc-hero-chart-up);
+    color: var(--xc-success);
 }
 
 .down {
-    color: var(--xc-hero-chart-down);
+    color: var(--xc-danger-fg);
 }
 
 .flat {

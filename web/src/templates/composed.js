@@ -205,7 +205,7 @@ export function ComposedPage({
             },
         );
         return () => { active = false; };
-    }, [client, coin, landingLoad, network]);
+    }, [client, coin, network]);
 
     if (!pageConfig) return null;
     const tableClassName = [

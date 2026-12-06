@@ -131,6 +131,47 @@ describe('ComposedPage landing slot', () => {
         expect(load).toHaveBeenNthCalledWith(2, { client, coin: 'RBTC', network: 'regtest' });
     });
 
+    it('does not reload the same key when the load function changes', async () => {
+        const client = fixtureClient();
+        const firstLoad = vi.fn().mockResolvedValue({ label: 'Testnet overview' });
+        const nextLoad = vi.fn().mockResolvedValue({ label: 'Next overview' });
+        const view = render(
+            <ComposedPage
+                client={client}
+                coin="TBTC"
+                network="testnet"
+                pageConfig={withLanding({ load: firstLoad })}
+            />,
+        );
+
+        expect(await screen.findByText(/Testnet overview TBTC testnet/)).toBeTruthy();
+        expect(firstLoad).toHaveBeenCalledTimes(1);
+        view.rerender(
+            <ComposedPage
+                client={client}
+                coin="TBTC"
+                network="testnet"
+                pageConfig={withLanding({ load: nextLoad })}
+            />,
+        );
+
+        expect(firstLoad).toHaveBeenCalledTimes(1);
+        expect(nextLoad).not.toHaveBeenCalled();
+        view.rerender(
+            <ComposedPage
+                client={client}
+                coin="RBTC"
+                network="testnet"
+                pageConfig={withLanding({ load: nextLoad })}
+            />,
+        );
+
+        expect(await screen.findByText(/Next overview RBTC testnet/)).toBeTruthy();
+        expect(firstLoad).toHaveBeenCalledTimes(1);
+        expect(nextLoad).toHaveBeenCalledTimes(1);
+        expect(nextLoad).toHaveBeenCalledWith({ client, coin: 'RBTC', network: 'testnet' });
+    });
+
     it('passes a load rejection to the body without hiding either table', async () => {
         const client = fixtureClient();
         const failure = new Error('Landing unavailable');

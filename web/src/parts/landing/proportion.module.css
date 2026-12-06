@@ -1,0 +1,117 @@
+/* Copyright © 2025–2026 Dankest, LLC */
+/* Based on XChain Platform by Dankest, LLC – https://dankest.llc */
+/* */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* */
+/* This file is part of XChain Platform. Licensed under the GNU Affero */
+/* General Public License v3.0 or later; see LICENSE.md. A commercial */
+/* license (without AGPL source-disclosure terms) is available - */
+/* contact legal@dankest.llc. */
+
+.donut {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--xc-space-4);
+}
+
+.donutSvg {
+    display: block;
+    width: 150px;
+    height: 150px;
+    flex: 0 0 150px;
+    overflow: visible;
+}
+
+.donutValue,
+.donutLabel {
+    fill: var(--xc-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.donutValue {
+    font-size: var(--xc-text-xl);
+    font-weight: 700;
+}
+
+.donutLabel {
+    fill: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}
+
+.donutLegend,
+.segmentLegend {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.donutLegend {
+    display: grid;
+    min-width: 0;
+    gap: var(--xc-space-2);
+}
+
+.segmentBar {
+    display: grid;
+    min-width: 0;
+    gap: var(--xc-space-2);
+}
+
+.barTrack {
+    display: flex;
+    width: 100%;
+    height: var(--xc-space-2);
+    gap: 2px;
+    overflow: hidden;
+    border-radius: var(--xc-radius-pill);
+    background: var(--xc-bg-muted);
+}
+
+.barSegment {
+    display: block;
+    min-width: 0;
+    height: 100%;
+    flex: 0 1 auto;
+}
+
+.segmentLegend {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: var(--xc-space-2);
+}
+
+.legendItem {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--xc-space-1);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}
+
+.legendSwatch {
+    width: var(--xc-space-2);
+    height: var(--xc-space-2);
+    flex: 0 0 var(--xc-space-2);
+    border-radius: 1px;
+}
+
+.legendValue {
+    color: var(--xc-text);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+    .donut {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: var(--xc-space-2);
+    }
+
+    .donutLegend {
+        display: flex;
+        flex-wrap: wrap;
+    }
+}

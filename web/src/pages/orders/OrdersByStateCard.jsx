@@ -14,18 +14,18 @@ import { DonutChart } from '../../parts/landing/DonutChart.jsx';
 import { LandingCard } from '../../parts/landing/LandingCard.jsx';
 import styles from './ordersByStateCard.module.css';
 
-const token = (name) => `var(--xc-${name})`;
-
 const STATE_SEGMENTS = [
-    ['complete', 'var(--xc-success)'],
-    ['open', token('info')],
-    ['expired', 'var(--xc-text-muted)'],
-    ['cancelled', token('warning')],
-    ['invalid', 'var(--xc-danger-fg)'],
-    ['cancelling', token('outcome-4')],
-    ['expiring', token('outcome-2')],
-    ['unknown', token('outcome-unknown')],
+    ['complete', 'var(--orders-state-complete)', styles.complete],
+    ['open', 'var(--orders-state-open)', styles.open],
+    ['expired', 'var(--orders-state-expired)', styles.expired],
+    ['cancelled', 'var(--orders-state-cancelled)', styles.cancelled],
+    ['invalid', 'var(--orders-state-invalid)', styles.invalid],
+    ['cancelling', 'var(--orders-state-cancelling)', styles.cancelling],
+    ['expiring', 'var(--orders-state-expiring)', styles.expiring],
+    ['unknown', 'var(--orders-state-unknown)', styles.unknown],
 ];
+
+const STATE_COLOR_CLASSES = STATE_SEGMENTS.map(([, , className]) => className).join(' ');
 
 function segmentsFor(data) {
     return STATE_SEGMENTS.map(([key, color]) => ({
@@ -82,7 +82,12 @@ export function OrdersByStateCard({ data }) {
     }
 
     return (
-        <LandingCard icon={ChartPie} title="Orders by state" window="all time">
+        <LandingCard
+            icon={ChartPie}
+            title="Orders by state"
+            window="all time"
+            className={STATE_COLOR_CLASSES}
+        >
             {body}
         </LandingCard>
     );

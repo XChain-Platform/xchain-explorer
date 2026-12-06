@@ -8,8 +8,8 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { useLayoutEffect, useRef } from 'react';
 import { NETWORK_COINS } from '../../api/networks.js';
-import { Card } from '../../parts/Card.jsx';
 import { ChainPills } from '../../parts/landing/ChainPills.jsx';
 import { TokenLeaderboards } from './TokenLeaderboards.jsx';
 import { loadTokenStats } from './loadTokenStats.js';
@@ -26,33 +26,24 @@ function statsUnavailable(data) {
     return (data?.failed?.length ?? 0) > 0;
 }
 
-function CountingLeaderboards({ data, unavailable = false }) {
+function leaderboardData(data, unavailable) {
+    if (data === null || data === undefined) return null;
+
     const counting = new Set(data?.counting ?? []);
     const boards = data?.boards ?? {};
-
-    return (
-        <div
-            aria-label="Token leaderboards"
-            style={{ display: 'flex', flexDirection: 'column', gap: 'var(--xc-space-2)' }}
-        >
-            {COUNTING_BOARDS.map(([id, title, source]) => {
-                const isCounting = unavailable
-                    || statsUnavailable(data)
-                    || boards[id] === null
-                    || counting.has(id)
-                    || counting.has(source);
-                if (!isCounting) return null;
-                return (
-                    <Card key={id}>
-                        <section aria-label={title}>
-                            <h2>{title}</h2>
-                            <p>Still counting</p>
-                        </section>
-                    </Card>
-                );
-            })}
-        </div>
-    );
+    return {
+        ...data,
+        boards: Object.fromEntries(COUNTING_BOARDS.map(([id, , source]) => [
+            id,
+            unavailable
+                || statsUnavailable(data)
+                || boards[id] === null
+                || counting.has(id)
+                || counting.has(source)
+                ? null
+                : boards[id],
+        ])),
+    };
 }
 
 export function TokensActions({ data, network, coin, coins = [] }) {
@@ -67,13 +58,20 @@ export function TokensActions({ data, network, coin, coins = [] }) {
 }
 
 export function TokensBody({ data, error }) {
-    const hasCounting = error
-        || statsUnavailable(data)
-        || Object.values(data?.boards ?? {}).some((board) => board === null)
-        || (data?.counting?.length ?? 0) > 0;
+    const rootRef = useRef(null);
+    const displayedData = leaderboardData(data, Boolean(error));
 
-    if (hasCounting) return <CountingLeaderboards data={data} unavailable={Boolean(error)} />;
-    return <TokenLeaderboards data={data} />;
+    useLayoutEffect(() => {
+        rootRef.current?.querySelectorAll('[aria-busy="true"]').forEach((status) => {
+            if (status.textContent === 'Loading') status.textContent = 'Still counting';
+        });
+    }, [displayedData]);
+
+    return (
+        <div ref={rootRef}>
+            <TokenLeaderboards data={displayedData} />
+        </div>
+    );
 }
 
 function listSub({ coin, coins = [], data }) {

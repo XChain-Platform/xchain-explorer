@@ -204,6 +204,24 @@ describe('tokens landing page', () => {
         expect(screen.queryByText('–')).toBeNull();
     });
 
+    it('keeps healthy leaderboard rows when one section is still counting', async () => {
+        const bodies = new Map(COINS.map((coin) => [coin, {
+            ...statsBody(coin, 3),
+            counting: ['newest'],
+            newest: null,
+        }]));
+        const data = await loadTokenStats({
+            network: 'testnet',
+            coins: COINS,
+            readOne: (coin) => bodies.get(coin),
+        });
+
+        render(<TokensBody data={data} error={null} />);
+        expect(screen.getByRole('link', { name: 'TBTC.held.1' })).toBeTruthy();
+        expect(screen.getAllByText('Still counting')).toHaveLength(1);
+        expect(screen.queryByText('Loading')).toBeNull();
+    });
+
     it('shows counting states without a fetch when the endpoint key is unavailable', async () => {
         const counter = createFetchCounter(() => {
             throw new Error('No request expected');

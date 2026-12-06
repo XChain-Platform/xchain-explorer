@@ -11,17 +11,14 @@ import { CalendarHeat } from '../../../parts/landing/CalendarHeat.jsx';
 import { LiveExample } from '../../kit.jsx';
 
 export const title = 'CalendarHeat';
-export const order = 110;
+export const order = 100;
 
-const days = [
-    { day: '2026-08-27', value: 0 },
-    { day: '2026-08-28', value: 1 },
-    { day: '2026-08-29', value: 2 },
-    { day: '2026-08-30', value: 3 },
-    { day: '2026-08-31', value: 4 },
-    { day: '2026-09-01', value: 5 },
-    { day: '2026-09-02', value: 6 },
-];
+const firstDay = new Date('2026-08-27T00:00:00Z');
+const days = Array.from({ length: 100 }, (_, index) => {
+    const date = new Date(firstDay);
+    date.setUTCDate(firstDay.getUTCDate() + index);
+    return { day: date.toISOString().slice(0, 10), value: index % 9 };
+});
 
 export default function CalendarHeatDemo() {
     return (

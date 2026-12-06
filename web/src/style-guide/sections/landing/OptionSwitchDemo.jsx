@@ -11,15 +11,13 @@ import { OptionSwitch } from '../../../parts/landing/OptionSwitch.jsx';
 import { LiveExample } from '../../kit.jsx';
 
 export const title = 'OptionSwitch';
-export const order = 130;
+export const order = 110;
 
 const options = [
     { value: 'usd', label: 'USD' },
     { value: 'eur', label: 'EUR' },
     { value: 'gbp', label: 'GBP' },
 ];
-
-const noop = () => {};
 
 export default function OptionSwitchDemo() {
     return (
@@ -28,7 +26,7 @@ export default function OptionSwitchDemo() {
                 label="Fiat currency"
                 options={options}
                 value="eur"
-                onChange={noop}
+                onChange={() => {}}
             />
         </LiveExample>
     );

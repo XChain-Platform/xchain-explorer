@@ -215,6 +215,14 @@ describe('Database#getSwapStats statement plan and cache', function(){
                 .to.equal(false);
         } finally { closeFixture(value); }
     });
+});
+
+describe('Database#getSwapStats empty response and cache', function(){
+    beforeEach(function(){
+        readiness = { ready: { swap: true }, counting: [] };
+        sinon.useFakeTimers({ now: NOW * 1000 });
+    });
+    afterEach(function(){ sinon.restore(); });
 
     it('returns the complete empty shape without unbounded reads', async function(){
         const value = fixture(this, { swaps: 0, pairs: 0, matches: 0, edits: 0 });
@@ -284,6 +292,14 @@ describe('Database#getSwapStats response semantics', function(){
                 expiration: NOW + 2000 });
         } finally { closeFixture(value); }
     });
+});
+
+describe('Database#getSwapStats matches and pairs', function(){
+    beforeEach(function(){
+        readiness = { ready: { swap: true }, counting: [] };
+        sinon.useFakeTimers({ now: NOW * 1000 });
+    });
+    afterEach(function(){ sinon.restore(); });
 
     it('returns the newest valid match with its give offer metadata', async function(){
         const value = fixture(this, { swaps: 8, pairs: 8, matches: 5, edits: 0 });
@@ -315,6 +331,14 @@ describe('Database#getSwapStats response semantics', function(){
             expect(body.top_pairs.every(row => Number.isInteger(row.swaps))).to.equal(true);
         } finally { closeFixture(value); }
     });
+});
+
+describe('Database#getSwapStats readiness and bounded reads', function(){
+    beforeEach(function(){
+        readiness = { ready: { swap: true }, counting: [] };
+        sinon.useFakeTimers({ now: NOW * 1000 });
+    });
+    afterEach(function(){ sinon.restore(); });
 
     it('nulls swap-backed sections while still reading the latest match', async function(){
         readiness = { ready: { swap: false }, counting: ['swap'] };

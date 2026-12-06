@@ -9792,6 +9792,15 @@
         "channel manager type names against the action manifest keeps the exemption list to names the validator really admits",
         "channel manager type names against the action manifest places every manifest category as row-producing"
       ],
+      "9dc3666320a0d33b": [
+        "stats readiness read model invalidates the coin cache when its reorg generation changes",
+        "stats readiness read model reports ready and counting families from one parameterized statement",
+        "stats readiness read model rethrows errors other than a missing stats_counts table",
+        "stats readiness read model runs one statement per cache window and refreshes after expiry",
+        "stats readiness read model shares one in-flight statement for simultaneous cold reads",
+        "stats readiness read model treats every family as counting when stats_counts is missing",
+        "stats readiness read model uses one statement for both one-family and twelve-family reads"
+      ],
       "9e956b60d3055c52": [
         "hub-local operational readers on a co-located hub schema getConfigs runs its direct query against the hub schema",
         "hub-local operational readers on a co-located hub schema getConsensusState runs its direct query against the hub schema",
@@ -13567,8 +13576,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 585,
-        "titleCount": 8870,
+        "fileCount": 586,
+        "titleCount": 8877,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13909,6 +13918,7 @@
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",
           "test/unit/db/readers/status_decoder_health_budget.test.js": "4dc11a33aefe31a6",
           "test/unit/db/schema_probe/schema_probe.test.js": "ff71495c47c9732f",
+          "test/unit/db/stats_read_model.test.js": "9dc3666320a0d33b",
           "test/unit/db/utc_decode_non_utc_host.test.js": "f4c74d2eccc02b65",
           "test/unit/explorer/attest/explorer_anchor_reward_attestations.test.js": "68e21b0f2e984921",
           "test/unit/explorer/attest/explorer_attest_validator_stats.test.js": "67c45fd621dd71eb",

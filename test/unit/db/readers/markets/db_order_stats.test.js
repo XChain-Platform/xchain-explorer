@@ -36,6 +36,22 @@ const NOW = 1796558400;
 const DAY = 86400;
 const WEEK = 604800;
 const CONFIG = { coin: 'TDOGE', type: 'api', data: { method: 'getOrderStats' } };
+const TIMES_SQL = flat(`SELECT
+    (SELECT b1.block_time FROM orders m
+        INNER JOIN actions a1 ON (a1.action_index=m.action_index)
+        INNER JOIN blocks b1 ON (b1.block_index=a1.block_index)
+        ORDER BY m.action_index ASC LIMIT 1) AS first_time,
+    (SELECT b1.block_time FROM orders m
+        INNER JOIN actions a1 ON (a1.action_index=m.action_index)
+        INNER JOIN blocks b1 ON (b1.block_index=a1.block_index)
+        ORDER BY m.action_index DESC LIMIT 1) AS last_time`);
+const COUNTERS_SQL = flat(`SELECT * FROM (SELECT 'counts' AS stats_leg,
+    scope, bucket, value, last_index FROM stats_counts WHERE scope IN (?,?)
+    OR (scope=? AND bucket=?) OR (scope=? AND bucket=?)
+    OR (scope=? AND bucket >= ?) OR (scope=? AND bucket >= ?)) stats_all
+    UNION ALL SELECT * FROM (SELECT 'invalid' AS stats_leg, ? AS scope,
+    bucket, value, last_index FROM stats_counts WHERE scope=?
+    ORDER BY value DESC, bucket ASC LIMIT ?) stats_top`);
 
 function monday(time){
     const day = Math.floor(Number(time) / DAY) * DAY;
@@ -166,23 +182,24 @@ function close(...fixtures){
     for(const value of fixtures) if(value && value.sqlite) value.sqlite.close();
 }
 
-function assertTwoStatementPlan(db){
+function expectedCounterArgs(body){
+    return ['order_state', 'match_bucket', 'total', 'orders', 'total', 'order_matches',
+        'order_week', String(body.orders.weeks_from), 'order_day', String(body.orders.days_from),
+        'order_invalid', 'order_invalid', 20];
+}
+
+function assertTwoStatementPlan(db, body){
     expect(db.captured).to.have.length(2);
-    expect(db.captured[0].text).to.include('FROM orders m');
-    expect(db.captured[0].text.match(/FROM orders m/g)).to.have.length(2);
-    expect(db.captured[1].text).to.include('FROM stats_counts WHERE');
+    expect(db.captured.map(call => call.text)).to.deep.equal([TIMES_SQL, COUNTERS_SQL]);
     expect(new Set(db.captured.map(call => call.text)).size).to.equal(2);
     expect(db.captured[0].args).to.deep.equal([]);
-    expect(db.captured[1].args.some(arg => /^\d{1,3}$/.test(String(arg)))).to.equal(false);
+    expect(db.captured[1].args).to.deep.equal(expectedCounterArgs(body));
 }
 
 function assertNoUnboundedSourceReads(db){
-    for(const call of db.captured){
-        for(const table of ['orders', 'order_statuses', 'order_matches', 'coinpay_statuses']){
-            if(!new RegExp('FROM ' + table + '\\b').test(call.text)) continue;
-            expect(call.text.includes(' WHERE ') || call.text.includes(' LIMIT '), call.text).to.equal(true);
-        }
-    }
+    expect(db.captured[0]).to.deep.equal({ text: TIMES_SQL, args: [] });
+    expect(db.captured[1].text).to.equal(COUNTERS_SQL);
+    expect(db.captured[1].text).not.to.match(/FROM (orders|order_statuses|order_matches|coinpay_statuses)\b/);
 }
 
 function useClock(){
@@ -206,8 +223,8 @@ describe('Database#getOrderStats', function(){
         try {
             const [smallBody] = await small.db.getOrderStats(CONFIG);
             const [largeBody] = await large.db.getOrderStats(CONFIG);
-            assertTwoStatementPlan(small.db);
-            assertTwoStatementPlan(large.db);
+            assertTwoStatementPlan(small.db, smallBody);
+            assertTwoStatementPlan(large.db, largeBody);
             expect(small.db.captured.map(call => call.text))
                 .to.deep.equal(large.db.captured.map(call => call.text));
             expect(smallBody).to.deep.equal(expectedSmallBody());
@@ -264,7 +281,7 @@ describe('Database#getOrderStats', function(){
         });
         try {
             const [body] = await value.db.getOrderStats(CONFIG);
-            assertTwoStatementPlan(value.db);
+            assertTwoStatementPlan(value.db, body);
             expect(body.orders.total).to.equal(0);
             expect(body.orders.first_time).to.equal(null);
             expect(body.orders.last_time).to.equal(null);

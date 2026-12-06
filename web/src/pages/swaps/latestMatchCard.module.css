@@ -1,0 +1,121 @@
+/* Copyright © 2025–2026 Dankest, LLC */
+/* Based on XChain Platform by Dankest, LLC – https://dankest.llc */
+/* */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* */
+/* This file is part of XChain Platform. Licensed under the GNU Affero */
+/* General Public License v3.0 or later; see LICENSE.md. A commercial */
+/* license (without AGPL source-disclosure terms) is available - */
+/* contact legal@dankest.llc. */
+
+.match {
+    display: grid;
+    min-width: 0;
+    gap: var(--xc-space-4);
+}
+
+.flow,
+.leg,
+.token,
+.exchange,
+.action {
+    display: flex;
+    align-items: center;
+}
+
+.flow {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: var(--xc-space-2);
+    color: var(--xc-text);
+    font-size: var(--xc-text-sm);
+    font-weight: 600;
+}
+
+.leg,
+.token {
+    min-width: 0;
+    gap: var(--xc-space-1);
+}
+
+.token {
+    overflow-wrap: anywhere;
+}
+
+.token:hover,
+.token:focus-visible {
+    text-decoration: underline;
+}
+
+.exchange {
+    flex: 0 0 auto;
+    color: var(--xc-text-muted);
+}
+
+.details {
+    display: grid;
+    min-width: 0;
+    margin: 0;
+    gap: var(--xc-space-2);
+}
+
+.detailRow {
+    display: grid;
+    grid-template-columns: minmax(5rem, 1fr) minmax(0, 2fr);
+    gap: var(--xc-space-3);
+}
+
+.detailRow dt,
+.detailRow dd {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--xc-text-sm);
+}
+
+.detailRow dt {
+    color: var(--xc-text-muted);
+}
+
+.detailRow dd {
+    color: var(--xc-text);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: right;
+}
+
+.action {
+    justify-content: flex-start;
+}
+
+.action a {
+    gap: var(--xc-space-1);
+}
+
+.state {
+    margin: 0;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+.visuallyHidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (max-width: 767px) {
+    .flow {
+        align-items: flex-start;
+    }
+
+    .leg {
+        flex-wrap: wrap;
+    }
+}

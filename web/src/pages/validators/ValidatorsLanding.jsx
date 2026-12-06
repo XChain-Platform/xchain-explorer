@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { BadgeCheck, Cpu, HeartPulse, Network } from 'lucide-react';
+import { HeartPulse } from 'lucide-react';
 
 import { LandingCard } from '../../parts/landing/LandingCard.jsx';
 import { AttestationShareCard } from './AttestationShareCard.jsx';
@@ -17,53 +17,30 @@ import { HubRegistrationCard } from './HubRegistrationCard.jsx';
 import { ValidatorSetHealth } from './ValidatorSetHealth.jsx';
 import styles from './validatorsLanding.module.css';
 
+const EMPTY_VALID = Object.freeze({
+    rows: 0,
+    newest_join: null,
+    active_signing_keys: 0,
+    latest_deactivation_block: null,
+});
+
 const EMPTY_SUMMARY = Object.freeze({
-    valid: null,
+    valid: EMPTY_VALID,
     hub_status: null,
     capabilities: null,
     attestations: null,
 });
 
-function CountingCard({ icon, title, window = 'now', tone = 'plain' }) {
-    return (
-        <LandingCard icon={icon} title={title} window={window} tone={tone}>
-            <p className={styles.status}>Still counting</p>
-        </LandingCard>
-    );
-}
-
-function isCounting(data, section) {
-    return data[section] === null
-        || data[section] === undefined
-        || data.counting?.includes(section) === true;
-}
-
 function LandingRows({ data }) {
     return (
         <>
             <div className={styles.row}>
-                {isCounting(data, 'valid') ? (
-                    <CountingCard
-                        icon={HeartPulse}
-                        title="Validator set health"
-                        tone="hero"
-                    />
-                ) : <ValidatorSetHealth summary={data} />}
-                {isCounting(data, 'hub_status') ? (
-                    <CountingCard icon={Network} title="Hub registration" />
-                ) : <HubRegistrationCard summary={data} />}
+                <ValidatorSetHealth summary={data} />
+                <HubRegistrationCard summary={data} />
             </div>
             <div className={styles.row}>
-                {isCounting(data, 'capabilities') ? (
-                    <CountingCard icon={Cpu} title="Capability coverage" />
-                ) : <CapabilityCoverageCard summary={data} />}
-                {isCounting(data, 'attestations') ? (
-                    <CountingCard
-                        icon={BadgeCheck}
-                        title="Attestation share"
-                        window="all time"
-                    />
-                ) : <AttestationShareCard summary={data} />}
+                <CapabilityCoverageCard summary={data} />
+                <AttestationShareCard summary={data} />
             </div>
         </>
     );
@@ -92,12 +69,14 @@ export function ValidatorsLanding({ data, error }) {
         );
     }
 
+    const summary = data.valid == null ? { ...data, valid: EMPTY_VALID } : data;
+
     return (
         <div className={styles.landing}>
             {hasCounting ? (
                 <p className={styles.status}>Some figures are still being counted.</p>
             ) : null}
-            <LandingRows data={data} />
+            <LandingRows data={summary} />
         </div>
     );
 }

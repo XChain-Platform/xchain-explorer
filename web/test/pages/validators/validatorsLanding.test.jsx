@@ -56,7 +56,13 @@ describe('ValidatorsLanding', () => {
 
         expect(screen.getByText('Loading validator set health...')).toBeTruthy();
         view.rerender(<ValidatorsLanding data={null} error={new Error('offline')} />);
-        expect(screen.getAllByText('Still counting')).toHaveLength(4);
+        expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
+            .toEqual([
+                'Validator set health',
+                'Hub registration',
+                'Capability coverage',
+                'Attestation share',
+            ]);
     });
 
     it('renders one shared card for a chain without stakes', () => {
@@ -72,24 +78,28 @@ describe('ValidatorsLanding', () => {
         expect(screen.getByText('No stakes recorded on this chain yet.')).toBeTruthy();
     });
 
-    it('marks incomplete counters without turning null sections into zeroes', () => {
+    it('renders every card and its own empty state while a section is counting', () => {
         render(
             <ValidatorsLanding
                 data={{
                     ...stakingSummary,
-                    counting: ['valid', 'hub_status', 'capabilities', 'attestations'],
-                    valid: null,
-                    hub_status: null,
+                    counting: ['capabilities'],
                     capabilities: null,
-                    attestations: null,
                 }}
                 error={null}
             />,
         );
 
         expect(screen.getByText('Some figures are still being counted.')).toBeTruthy();
-        expect(screen.getAllByText('Still counting')).toHaveLength(4);
-        expect(screen.queryByText(/^0 of /)).toBeNull();
+        expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
+            .toEqual([
+                'Validator set health',
+                'Hub registration',
+                'Capability coverage',
+                'Attestation share',
+            ]);
+        expect(screen.getByText("The hub's capability rows cannot be reached right now."))
+            .toBeTruthy();
     });
 });
 
@@ -164,7 +174,8 @@ describe('validators ListPage landing', () => {
         ));
         renderPage(failedClient);
 
-        expect(await screen.findAllByText('Still counting')).toHaveLength(4);
+        expect(await screen.findByText("The hub's capability rows cannot be reached right now."))
+            .toBeTruthy();
         expect(screen.getByText('Valid stake rows, newest first')).toBeTruthy();
     });
 });

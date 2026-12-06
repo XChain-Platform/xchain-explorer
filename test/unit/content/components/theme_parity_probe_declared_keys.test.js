@@ -83,6 +83,7 @@ function capture(sheets, { markup = '<footer class="footer"><a href="#">x</a></f
     return { getPropertyValue: (p) => (p in usedValues ? usedValues[p] : cs.getPropertyValue(p)) };
   };
   vm.runInContext(PROBE_SRC, dom.getInternalVMContext(), { filename: PROBE_FILE });
+  win.__XC.begin('before');
   const res = win.__XC(TAG, 'before');
   assert.ok(!res.invalid, `capture rejected: ${JSON.stringify(res.invalid)}`);
   return { res, snap: JSON.parse(win.localStorage[`__xc:before:${TAG}|light|rule`]),

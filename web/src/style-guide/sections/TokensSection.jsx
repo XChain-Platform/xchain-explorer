@@ -19,6 +19,7 @@ const same = (name, value, paint = false) => ({ name, light: value, dark: value,
 const themed = (name, light, dark, paint = true) => ({ name, light, dark, paint });
 
 export const TOKEN_VALUES = Object.freeze([
+    themed('--xc-accent-primary', '#1A7BAC', '#93C5FD'),
     same('--xc-accent-primary-hover', '#156690'),
     themed('--xc-accent-text', '#156690', '#4AA8D8'),
     same('--xc-badge-icon-size-sm', '16px'),

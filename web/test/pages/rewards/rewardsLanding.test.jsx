@@ -12,11 +12,21 @@ import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { RewardsLanding } from '../../../src/pages/rewards/RewardsLanding.jsx';
+import { EXPLORER_ICONS } from '../../../src/style-guide/sections/IconsSection.jsx';
+import { TOKEN_VALUES } from '../../../src/style-guide/sections/TokensSection.jsx';
 import fixture from './rewardStats.fixture.json';
 
 afterEach(cleanup);
 
 describe('RewardsLanding', () => {
+    it('catalogs its icons and chart color token in the style guide', () => {
+        const icons = EXPLORER_ICONS.map(([name]) => name);
+        const accent = TOKEN_VALUES.find(({ name }) => name === '--xc-accent-primary');
+
+        expect(icons).toEqual(expect.arrayContaining(['CalendarCheck', 'ChartColumn', 'ChartPie']));
+        expect(accent).toMatchObject({ light: '#1A7BAC', dark: '#93C5FD' });
+    });
+
     it('renders reward totals and all three chart sections', () => {
         const view = render(<RewardsLanding data={fixture} />);
         const totals = view.getByLabelText('Reward totals');

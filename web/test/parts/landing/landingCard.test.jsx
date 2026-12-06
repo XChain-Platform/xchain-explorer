@@ -12,7 +12,9 @@ import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { BigFigure, LandingCard } from '../../../src/parts/landing/LandingCard.jsx';
+import {
+    BigFigure, LandingCard, WindowPill,
+} from '../../../src/parts/landing/LandingCard.jsx';
 
 const stylesheet = readFileSync('web/src/parts/landing/landingCard.module.css', 'utf8');
 
@@ -21,6 +23,17 @@ function TestIcon({ size, ...props }) {
 }
 
 afterEach(cleanup);
+
+describe('WindowPill', () => {
+    it('renders its text beside an svg icon', () => {
+        const view = render(<WindowPill>last 24 h</WindowPill>);
+        const pill = view.getByText('last 24 h').parentElement;
+
+        expect(pill.textContent).toBe('last 24 h');
+        expect(pill.querySelector('svg')).toBeTruthy();
+        expect(pill.querySelector('svg').getAttribute('aria-hidden')).toBe('true');
+    });
+});
 
 describe('LandingCard', () => {
     it('renders its title, window, children, and note', () => {

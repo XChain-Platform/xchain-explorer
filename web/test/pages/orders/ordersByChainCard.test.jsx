@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { OrdersByChainCard } from '../../../src/pages/orders/OrdersByChainCard.jsx';
+import styles from '../../../src/pages/orders/ordersByChainCard.module.css';
 
 const stylesheet = readFileSync(
     'web/src/pages/orders/ordersByChainCard.module.css',
@@ -100,6 +101,14 @@ describe('OrdersByChainCard', () => {
     });
 
     it('sizes each chain badge at 14px', () => {
+        const view = render(<OrdersByChainCard data={fixture} />);
+        const rows = view.getAllByRole('listitem');
+        const badges = rows.map((row) => within(row).getByRole('img'));
+
+        expect(badges).toHaveLength(3);
+        badges.forEach((badge) => {
+            expect(badge.parentElement?.classList.contains(styles.badge)).toBe(true);
+        });
         expect(stylesheet).toMatch(
             /\.badge\s*\{[^}]*--xc-badge-icon-size-sm:\s*14px;/,
         );

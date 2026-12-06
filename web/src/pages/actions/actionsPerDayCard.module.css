@@ -18,3 +18,7 @@
     color: var(--xc-text-muted);
     font-size: var(--xc-text-xs);
 }
+
+.caption {
+    margin-block-start: var(--xc-space-2);
+}

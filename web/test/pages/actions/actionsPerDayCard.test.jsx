@@ -8,6 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
 import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -28,6 +29,11 @@ const series = [
     { key: 'litecoin', label: 'Litecoin', color: '#6e93d6' },
     { key: 'dogecoin', label: 'Dogecoin', color: '#ae9223' },
 ];
+
+const stylesheet = readFileSync(
+    'web/src/pages/actions/actionsPerDayCard.module.css',
+    'utf8',
+);
 
 afterEach(cleanup);
 
@@ -58,6 +64,14 @@ describe('ActionsPerDayCard', () => {
         expect(within(legend).getAllByRole('listitem').map((item) => item.textContent))
             .toEqual(['Bitcoin', 'Litecoin', 'Dogecoin']);
         expect(view.getByText('PRICE oracle rounds make most days.')).toBeTruthy();
+    });
+
+    it('keeps token spacing between the chart and caption', () => {
+        const captionRule = stylesheet.match(/\.caption\s*\{[^}]*\}/)?.[0];
+
+        expect(captionRule).toMatch(
+            /margin-block-start:\s*var\(--xc-space-2\)/,
+        );
     });
 
     it('hides the legend for a single series', () => {

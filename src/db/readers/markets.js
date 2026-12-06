@@ -43,9 +43,12 @@
 'use strict';
 
 const { composeReaderParts } = require('../reader_parts.js');
+const overviewReaders = require('./markets/overview.js');
+const orderReaders = require('./markets/orders.js');
+const marketStatsReaders = require('./markets/market_stats.js');
 
 module.exports = composeReaderParts(
-    require('./markets/overview.js'),
-    require('./markets/orders.js'),
-    require('./markets/market_stats.js')
+    overviewReaders,
+    orderReaders,
+    marketStatsReaders
 );

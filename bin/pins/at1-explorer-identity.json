@@ -2275,8 +2275,8 @@
   "fixtures": [
     {
       "path": "test/fixtures/action-detail-golden.json",
-      "bytes": 410531,
-      "sha256": "e934d85e26653f1d5bac6b158667a7a26364a64623db0540f398c721b308854d"
+      "bytes": 410538,
+      "sha256": "e664f28ca7a1b687a0f1a60f4561c92f55becbc802fc22fea8ebe16c80e5fe85"
     },
     {
       "path": "test/fixtures/list-page-baseline.json",
@@ -2869,6 +2869,53 @@
         "SPV Stage A: existing proofs survive an armed contract_state_root @regression a balance proof still serves and still binds at an armed height",
         "SPV Stage A: existing proofs survive an armed contract_state_root @regression a row that omits a slot the checkpoint committed is refused, not served",
         "SPV Stage A: existing proofs survive an armed contract_state_root @regression the inert chain is completely unaffected (NULL column, v1 assembly)"
+      ],
+      "09a83577ef30bf23": [
+        "Database#getAddressStaking (M4 address staking panel) EVERY sub-list interpolates sql.limit; nothing but a scalar aggregate is unbounded",
+        "Database#getAddressStaking (M4 address staking panel) computes cooldown maturity against the indexer tip, not wall clock",
+        "Database#getAddressStaking (M4 address staking panel) describes a capability slash with the full superset columns (slashed key + submitter + destination)",
+        "Database#getAddressStaking (M4 address staking panel) returns [null] with no reads when the address is absent",
+        "Database#getAddressStaking (M4 address staking panel) scopes EACH slash family through the stake ledger that family actually burns from",
+        "Database#getAddressStaking (M4 address staking panel) shares the COLLECT trail with the validator page, so claimable cannot diverge",
+        "Database#getAnchor (M4 composed anchor detail) binds NO chain/network on the CHAIN-AGNOSTIC capability_snapshots table",
+        "Database#getAnchor (M4 composed anchor detail) binds chain/network on the CHAIN-SCOPED reward table, filterParams first",
+        "Database#getAnchor (M4 composed anchor detail) keys on action_index for a numeric QUERY and on the transaction hash otherwise",
+        "Database#getAnchor (M4 composed anchor detail) never selects the archive blob, only its length and checksum metadata",
+        "Database#getAnchor (M4 composed anchor detail) parses both signature blobs and bounds the continuation-chunk list",
+        "Database#getAnchor (M4 composed anchor detail) returns [null] for an unknown anchor",
+        "Database#getAnchor (M4 composed anchor detail) reuses the shared correlated-MAX checkpoint predicate rather than a fourth variant",
+        "Database#getAnchor (M4 composed anchor detail) serves entirely from the co-located mirror, with the hub RPC unreachable",
+        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition bounds the section query and takes NO second query on a single-checkpoint anchor",
+        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition composes the three sibling rows into ONE header plus three sections in section_index order",
+        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition correlates the anchor_bundle reward on the SNAPSHOT BLOCK round, not a section seq",
+        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition keys the chain-filtered mirror leg off THIS coin's section, not section 0",
+        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition the header snapshot_block is the MAX over the sections, not section 0's",
+        "Database#getAnchor (M4 composed anchor detail) v3 fold composition correlates the v3 anchor_bundle reward on the SNAPSHOT BLOCK round",
+        "Database#getAnchor (M4 composed anchor detail) v3 fold composition fans a v3 fold out into its chain sections plus the archive row, counting chains only",
+        "Database#getAnchor (M4 composed anchor detail) v3 fold composition keeps a single-row v3 (pre-fold or legacy) as one section with no chunk read",
+        "Database#getAnchor (M4 composed anchor detail) v3 fold composition keys the v3 chunk list on the archive section batch id, the spine carrying none",
+        "Database#getAnchor version-rejected reward trail uses only txid proof for a rejected version while valid v3 keeps round correlation",
+        "Database#getAttestation (M4 composed attestation lifecycle) DERIVES the v2 expiry from the request row, because ATTEST v2 writes no row of its own",
+        "Database#getAttestation (M4 composed attestation lifecycle) does NOT call a pending request expired just because its deadline block has passed",
+        "Database#getAttestation (M4 composed attestation lifecycle) names the relay legs from the columns the v3/v4 rows carry",
+        "Database#getAttestation (M4 composed attestation lifecycle) parses the v1 quorum signatures and the v0 responsible set",
+        "Database#getAttestation (M4 composed attestation lifecycle) reads the whole lifecycle in one bounded, oldest-first query",
+        "Database#getAttestation (M4 composed attestation lifecycle) returns [null] for an unknown request_id",
+        "Database#getAttestation (M4 composed attestation lifecycle) reuses getAttestationByActionIndex, unchanged and POSITIONAL, to resolve a numeric QUERY",
+        "Database#getAttestation (M4 composed attestation lifecycle) takes a 64-hex QUERY as the request_id directly, lowercased, with no seed read",
+        "Database#getValidator (M4 composed validator detail) EVERY sub-list interpolates sql.limit; nothing but a scalar aggregate is unbounded",
+        "Database#getValidator (M4 composed validator detail) FAILS LOUD when a CONFIGURED hub is unreachable past the stale ceiling, never an empty capability list",
+        "Database#getValidator (M4 composed validator detail) binds only the side that resolved, so a pubkey QUERY carries no dead address clause",
+        "Database#getValidator (M4 composed validator detail) derives claimable as accrued minus collected, from SQL sums not from the fetched page",
+        "Database#getValidator (M4 composed validator detail) describes a capability slash with the full superset columns (slashed key + submitter + destination)",
+        "Database#getValidator (M4 composed validator detail) reads BOTH slash families, each keyed on the validator pubkey",
+        "Database#getValidator (M4 composed validator detail) reads the DB-qualified co-located hub schema on a no-hub deployment",
+        "Database#getValidator (M4 composed validator detail) resolves the QUERY to ids in two unique point reads, then keys stakes by INDEXED columns",
+        "Database#getValidator (M4 composed validator detail) returns [null] when the name resolves but carries no valid STAKE",
+        "Database#getValidator (M4 composed validator detail) returns [null] without touching the stakes ledger when the QUERY names nothing",
+        "Database#getValidator (M4 composed validator detail) scopes the active-stake aggregate to ONE pubkey and to live rows, with no GROUP BY",
+        "Database#getValidator (M4 composed validator detail) serves capabilities over hub JSON-RPC when a hub is configured, and never touches the co-located schema",
+        "Database#getValidator (M4 composed validator detail) treats an unreachable federation registry as UNKNOWN, not as unregistered"
       ],
       "09bc7cc9762f2665": [
         "UTXO tracker egress: fair share across explorer clients a heavy client over its share is answered unavailable without a tracker call",
@@ -5179,6 +5226,12 @@
         "data cache reads computes and stores a cache miss",
         "data cache reads uses a hit inside the TTL without recomputing"
       ],
+      "3ee0ab95a2dba49e": [
+        "theme parity probe run scope exports only results stamped with the current run id",
+        "theme parity probe run scope refuses a capture when the phase has not begun",
+        "theme parity probe run scope refuses capture and export when a carried run is too old",
+        "theme parity probe run scope removes an older result after a rejected capture but preserves its snapshots"
+      ],
       "3f072b9064f7b674": [
         "LIST metadata fallbacks and query queries valid list_metas rows in ascending action order",
         "LIST metadata fallbacks and query rethrows query errors unrelated to a missing table",
@@ -5616,52 +5669,6 @@
         "attestation.html detail page @regression whole page: the shipped inline script [not-found] a 404 renders an explicit not-found branch, not blank placeholders",
         "attestation.html detail page @regression whole page: the shipped inline script [pending-past-deadline] the whole page never reports the live request as expired",
         "attestation.html detail page @regression whole page: the shipped inline script [relay] the whole page marks the relay legs"
-      ],
-      "4afc4342423ffd23": [
-        "Database#getAddressStaking (M4 address staking panel) EVERY sub-list interpolates sql.limit; nothing but a scalar aggregate is unbounded",
-        "Database#getAddressStaking (M4 address staking panel) computes cooldown maturity against the indexer tip, not wall clock",
-        "Database#getAddressStaking (M4 address staking panel) describes a capability slash with the full superset columns (slashed key + submitter + destination)",
-        "Database#getAddressStaking (M4 address staking panel) returns [null] with no reads when the address is absent",
-        "Database#getAddressStaking (M4 address staking panel) scopes EACH slash family through the stake ledger that family actually burns from",
-        "Database#getAddressStaking (M4 address staking panel) shares the COLLECT trail with the validator page, so claimable cannot diverge",
-        "Database#getAnchor (M4 composed anchor detail) binds NO chain/network on the CHAIN-AGNOSTIC capability_snapshots table",
-        "Database#getAnchor (M4 composed anchor detail) binds chain/network on the CHAIN-SCOPED reward table, filterParams first",
-        "Database#getAnchor (M4 composed anchor detail) keys on action_index for a numeric QUERY and on the transaction hash otherwise",
-        "Database#getAnchor (M4 composed anchor detail) never selects the archive blob, only its length and checksum metadata",
-        "Database#getAnchor (M4 composed anchor detail) parses both signature blobs and bounds the continuation-chunk list",
-        "Database#getAnchor (M4 composed anchor detail) returns [null] for an unknown anchor",
-        "Database#getAnchor (M4 composed anchor detail) reuses the shared correlated-MAX checkpoint predicate rather than a fourth variant",
-        "Database#getAnchor (M4 composed anchor detail) serves entirely from the co-located mirror, with the hub RPC unreachable",
-        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition bounds the section query and takes NO second query on a single-checkpoint anchor",
-        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition composes the three sibling rows into ONE header plus three sections in section_index order",
-        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition correlates the anchor_bundle reward on the SNAPSHOT BLOCK round, not a section seq",
-        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition keys the chain-filtered mirror leg off THIS coin's section, not section 0",
-        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition the header snapshot_block is the MAX over the sections, not section 0's",
-        "Database#getAnchor (M4 composed anchor detail) v3 fold composition correlates the v3 anchor_bundle reward on the SNAPSHOT BLOCK round",
-        "Database#getAnchor (M4 composed anchor detail) v3 fold composition fans a v3 fold out into its chain sections plus the archive row, counting chains only",
-        "Database#getAnchor (M4 composed anchor detail) v3 fold composition keeps a single-row v3 (pre-fold or legacy) as one section with no chunk read",
-        "Database#getAnchor (M4 composed anchor detail) v3 fold composition keys the v3 chunk list on the archive section batch id, the spine carrying none",
-        "Database#getAttestation (M4 composed attestation lifecycle) DERIVES the v2 expiry from the request row, because ATTEST v2 writes no row of its own",
-        "Database#getAttestation (M4 composed attestation lifecycle) does NOT call a pending request expired just because its deadline block has passed",
-        "Database#getAttestation (M4 composed attestation lifecycle) names the relay legs from the columns the v3/v4 rows carry",
-        "Database#getAttestation (M4 composed attestation lifecycle) parses the v1 quorum signatures and the v0 responsible set",
-        "Database#getAttestation (M4 composed attestation lifecycle) reads the whole lifecycle in one bounded, oldest-first query",
-        "Database#getAttestation (M4 composed attestation lifecycle) returns [null] for an unknown request_id",
-        "Database#getAttestation (M4 composed attestation lifecycle) reuses getAttestationByActionIndex, unchanged and POSITIONAL, to resolve a numeric QUERY",
-        "Database#getAttestation (M4 composed attestation lifecycle) takes a 64-hex QUERY as the request_id directly, lowercased, with no seed read",
-        "Database#getValidator (M4 composed validator detail) EVERY sub-list interpolates sql.limit; nothing but a scalar aggregate is unbounded",
-        "Database#getValidator (M4 composed validator detail) FAILS LOUD when a CONFIGURED hub is unreachable past the stale ceiling, never an empty capability list",
-        "Database#getValidator (M4 composed validator detail) binds only the side that resolved, so a pubkey QUERY carries no dead address clause",
-        "Database#getValidator (M4 composed validator detail) derives claimable as accrued minus collected, from SQL sums not from the fetched page",
-        "Database#getValidator (M4 composed validator detail) describes a capability slash with the full superset columns (slashed key + submitter + destination)",
-        "Database#getValidator (M4 composed validator detail) reads BOTH slash families, each keyed on the validator pubkey",
-        "Database#getValidator (M4 composed validator detail) reads the DB-qualified co-located hub schema on a no-hub deployment",
-        "Database#getValidator (M4 composed validator detail) resolves the QUERY to ids in two unique point reads, then keys stakes by INDEXED columns",
-        "Database#getValidator (M4 composed validator detail) returns [null] when the name resolves but carries no valid STAKE",
-        "Database#getValidator (M4 composed validator detail) returns [null] without touching the stakes ledger when the QUERY names nothing",
-        "Database#getValidator (M4 composed validator detail) scopes the active-stake aggregate to ONE pubkey and to live rows, with no GROUP BY",
-        "Database#getValidator (M4 composed validator detail) serves capabilities over hub JSON-RPC when a hub is configured, and never touches the co-located schema",
-        "Database#getValidator (M4 composed validator detail) treats an unreachable federation registry as UNKNOWN, not as unregistered"
       ],
       "4b0fcfde925ca917": [
         "structure markers client: actionDetail_renderDisclosure colours completed UNSTAKE members green and leaves missing status neutral",
@@ -6573,17 +6580,6 @@
         "cache control: successful answers through the real app caches an explorer feed with the same tip class",
         "cache control: successful answers through the real app serves the OpenAPI document with the document class, on a 304 too",
         "cache control: successful answers through the real app varies on Origin when an allowlist refuses the caller and CORS adds no header"
-      ],
-      "5a92bcec116d43a9": [
-        "action page: null system-action origin fields classifies the raw page response before normalizing display values",
-        "action page: null system-action origin fields clears the raw classification when an ordinary action is loaded next",
-        "action page: null system-action origin fields does not relabel a transaction page",
-        "action page: null system-action origin fields does not relabel an ordinary action with a transaction",
-        "action page: null system-action origin fields replaces all four ambiguous dashes with origin information",
-        "action page: null system-action origin fields requires every origin field to be explicitly null",
-        "action page: null system-action origin fields requires the server protocol_generated flag and preserves a real source",
-        "action page: null system-action origin fields uses the four origin fields instead of transaction index as the discriminator",
-        "action page: null system-action origin fields wires the page loader through the raw-response classifier"
       ],
       "5aa8107999ed6d0b": [
         "hub consensus hash compared flag reports unknown when the hub served no hash for any bundled coin",
@@ -9420,6 +9416,12 @@
         "ACTION manifest conformance: explorer explorerRender set @regression every render-dispatch branch has a matching info-* panel (no dangling dispatch)",
         "ACTION manifest conformance: explorer explorerRender set @regression getActionData branches exactly equal the manifest explorerRender slice"
       ],
+      "99971db94eff7d0f": [
+        "VOTE detail classification follows action_format keeps a refused rowless format 3 action out of ballot queries",
+        "VOTE detail classification follows action_format runs a ballot query for a format 1 action",
+        "VOTE detail structure keeps afterMain within the function length limit",
+        "client: rowless VOTE delegation shows that no delegation was recorded without calling it a clear"
+      ],
       "9a05de2ab259255b": [
         "detail pages resolve XC.query address-keyed detail types are validated as addresses",
         "detail pages resolve XC.query detail route action is in the client allowlist",
@@ -9791,6 +9793,20 @@
         "channel manager type names against the action manifest keeps every NOT_ADMITTED name a manifest action the filter still refuses",
         "channel manager type names against the action manifest keeps the exemption list to names the validator really admits",
         "channel manager type names against the action manifest places every manifest category as row-producing"
+      ],
+      "9e73b54bac975237": [
+        "ANCHOR v3 fold activation gate [TRAP] a v3 row below its network fold height is not rendered as a folded bundle",
+        "ANCHOR v3 fold activation gate a v3 row AT the fold height is recognized (>= is the boundary)",
+        "ANCHOR v3 fold activation gate fails closed on an UNARMED, UNPINNED, unknown-network or undeclared fold gate",
+        "ANCHOR v3 fold activation gate keeps the bare network fold height as a compatibility fallback",
+        "ANCHOR v3 fold activation gate uses the DOGE-qualified fold height before the bare network fallback",
+        "ANCHOR v3 fold activation gate uses the explorer network when an invalid row declares a different network",
+        "ANCHOR v3 folded verdict render keeps an archive-free v3 folded bundle on the checkpoint-only layout",
+        "ANCHOR v3 folded verdict render recognizes v3 and renders its checkpoint and archive payload legs",
+        "ANCHOR v3 folded verdict render scopes verdicts from row attributes rather than sibling version bytes",
+        "ANCHOR v3 folded verdict render shows the archive failure separately from the valid checkpoint sections",
+        "ANCHOR v3 folded verdict render uses neutral empty-fold wording for v3 while preserving the v0 incomplete warning",
+        "ANCHOR version-rejected reward trail renders only the case-insensitive txid-proven reward"
       ],
       "9e956b60d3055c52": [
         "hub-local operational readers on a co-located hub schema getConfigs runs its direct query against the hub schema",
@@ -11809,24 +11825,17 @@
         "coin-built links on a TLTC page stay on testnet bridge origin badge",
         "coin-built links on a TLTC page stay on testnet dispenser card price"
       ],
+      "db0f76f962ef0954": [
+        "NEW_ACTION rows carry prefetched lifecycle parties internally does not add internal parties to the wire NEW_ACTION data",
+        "NEW_ACTION rows carry prefetched lifecycle parties internally leaves the field unset when the lifecycle party read is unavailable",
+        "NEW_ACTION rows carry prefetched lifecycle parties internally prefetches row parties before the live poll emits the action",
+        "NEW_ACTION rows carry prefetched lifecycle parties internally stamps sorted system parties and an empty array on every other row"
+      ],
       "dbbbe200376c26b1": [
         "bet_latches does not re-fire a latch after its cursor has advanced",
         "bet_latches emits the closed transition when a bet reaches the latched state",
         "bet_latches starts a missing latch cursor from zero",
         "bet_latches uses the last fetched index while a cursor has backlog"
-      ],
-      "dc03d25ec362b86d": [
-        "ANCHOR v3 fold activation gate [TRAP] a v3 row below its network fold height is not rendered as a folded bundle",
-        "ANCHOR v3 fold activation gate a v3 row AT the fold height is recognized (>= is the boundary)",
-        "ANCHOR v3 fold activation gate fails closed on an UNARMED, UNPINNED, unknown-network or undeclared fold gate",
-        "ANCHOR v3 fold activation gate keeps the bare network fold height as a compatibility fallback",
-        "ANCHOR v3 fold activation gate uses the DOGE-qualified fold height before the bare network fallback",
-        "ANCHOR v3 fold activation gate uses the explorer network when an invalid row declares a different network",
-        "ANCHOR v3 folded verdict render keeps an archive-free v3 folded bundle on the checkpoint-only layout",
-        "ANCHOR v3 folded verdict render recognizes v3 and renders its checkpoint and archive payload legs",
-        "ANCHOR v3 folded verdict render scopes verdicts from row attributes rather than sibling version bytes",
-        "ANCHOR v3 folded verdict render shows the archive failure separately from the valid checkpoint sections",
-        "ANCHOR v3 folded verdict render uses neutral empty-fold wording for v3 while preserving the v0 incomplete warning"
       ],
       "dc20841654fa8096": [
         "config COIN_SUPPORTED contains all 9 coin/network combinations",
@@ -12911,6 +12920,17 @@
         "Database \u2013 connection management setupConnectionPools() resets pools to empty object on each call",
         "Database \u2013 connection management setupConnectionPools() reuses the same pool only when host/port/user/pass AND database all match"
       ],
+      "f8be7d882a60cb69": [
+        "action page: null system-action origin fields classifies the raw page response before normalizing display values",
+        "action page: null system-action origin fields clears the raw classification when an ordinary action is loaded next",
+        "action page: null system-action origin fields does not relabel a transaction page",
+        "action page: null system-action origin fields does not relabel an ordinary action with a transaction",
+        "action page: null system-action origin fields keeps the protocol-generated label whatever the origin fields hold",
+        "action page: null system-action origin fields keys on the server protocol_generated flag, not the transaction index",
+        "action page: null system-action origin fields replaces all four ambiguous dashes with origin information",
+        "action page: null system-action origin fields requires the server protocol_generated flag and preserves a real source",
+        "action page: null system-action origin fields wires the page loader through the raw-response classifier"
+      ],
       "f953b74844f8299e": [
         "pruneCountJoins: list lanes counts list-all issues over the base table and its two inner joins",
         "pruneCountJoins: list lanes counts the raw action feed over actions and blocks only",
@@ -13574,8 +13594,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 586,
-        "titleCount": 8875,
+        "fileCount": 588,
+        "titleCount": 8885,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13626,6 +13646,7 @@
           "test/unit/action_detail/unparseable/consensus_price_rounds_unparseable.test.js": "ce2d973c24c13ecf",
           "test/unit/action_detail/unparseable/consensus_price_signatures_unparseable.test.js": "c93c871601430058",
           "test/unit/action_detail/unparseable/governance_vote_options_unparseable.test.js": "4bc0a52021c64770",
+          "test/unit/action_detail/vote_format_first.test.js": "99971db94eff7d0f",
           "test/unit/attestation_batch/attest_batch_label_fn.test.js": "e47fb8abb8b74e70",
           "test/unit/attestation_batch/attestation_batch_reads.test.js": "cd6a31d8029c0060",
           "test/unit/attestation_batch/batch_detail.test.js": "46ec96024c764ef0",
@@ -13669,13 +13690,14 @@
           "test/unit/content/components/theme_parity_probe.test.js": "8221053e98b564df",
           "test/unit/content/components/theme_parity_probe.test/custom_property_rules.test.js": "0e8947cdf8b32ecf",
           "test/unit/content/components/theme_parity_probe.test/linked_stylesheets.test.js": "303ef1ae601a1f13",
+          "test/unit/content/components/theme_parity_probe.test/run_scope.test.js": "3ee0ab95a2dba49e",
           "test/unit/content/components/theme_parity_probe_declared_keys.test.js": "ab861e0619b06ccc",
           "test/unit/content/components/theme_parity_probe_edge_cases.test.js": "daaac02d8ddf9ac6",
           "test/unit/content/components/theme_parity_probe_var_fallback.test.js": "ee749a44ac507351",
           "test/unit/content/components/theme_token_literal_gate.test.js": "3a83a18993a66e73",
           "test/unit/content/components/theme_token_literal_spacing.test.js": "500b94ade5951791",
           "test/unit/content/detail/action/content_client_action_detail_render.test.js": "df3aaf71a908f5de",
-          "test/unit/content/detail/action/content_client_action_detail_render.test/system_action_origin.test.js": "5a92bcec116d43a9",
+          "test/unit/content/detail/action/content_client_action_detail_render.test/system_action_origin.test.js": "f8be7d882a60cb69",
           "test/unit/content/detail/action/content_client_action_normalization.test.js": "d5b0517753ec4deb",
           "test/unit/content/detail/action/content_client_action_parent_links.test.js": "fd6b9ececefe2ba8",
           "test/unit/content/detail/action/content_client_action_proof_gating.test.js": "03b500abda6fe6ea",
@@ -13693,7 +13715,7 @@
           "test/unit/content/detail/anchor/archive_publish_electorate.test.js": "8372e81d200825cb",
           "test/unit/content/detail/anchor/content_client_anchor_action_gate.test.js": "f3e43cb8a903e357",
           "test/unit/content/detail/anchor/content_client_anchor_detail.test.js": "414b6e6c883fcf8f",
-          "test/unit/content/detail/anchor/content_client_anchor_detail.test/anchor_v3_verdicts.test.js": "dc03d25ec362b86d",
+          "test/unit/content/detail/anchor/content_client_anchor_detail.test/anchor_v3_verdicts.test.js": "9e73b54bac975237",
           "test/unit/content/detail/anchor/content_client_anchor_sections_row.test.js": "6ec62f07f4cf0059",
           "test/unit/content/detail/bridge_and_xcall/content_client_bridge_invariant_gate.test.js": "7999c01ddf3d9e9a",
           "test/unit/content/detail/bridge_and_xcall/content_client_cross_chain_coin.test.js": "6e9c8e77bb62623e",
@@ -13803,7 +13825,7 @@
           "test/unit/db/core/db_files_name_mode.test.js": "c1cd80da64ceab63",
           "test/unit/db/core/db_list_meta_counts.test.js": "c9647c420a36d7aa",
           "test/unit/db/core/db_live_feed_real_ddl.test.js": "e5ba69d53d363d5d",
-          "test/unit/db/core/db_m4_compositions.test.js": "4afc4342423ffd23",
+          "test/unit/db/core/db_m4_compositions.test.js": "09a83577ef30bf23",
           "test/unit/db/core/db_m5_compositions.test.js": "20e419de26013908",
           "test/unit/db/core/db_more_queries.test.js": "fb0e065cf6d27e09",
           "test/unit/db/core/db_network_totals_cache.test.js": "aa342200714200e1",
@@ -14126,6 +14148,7 @@
           "test/unit/ws/change_detector/fork_point_rewind.test.js": "e6fdc5b1090bd2ca",
           "test/unit/ws/change_detector/lifecycle_edit_cancel_routing.test.js": "1ffaac579a96af26",
           "test/unit/ws/change_detector/market_refresh_conformance.test.js": "ba3e78799ec61879",
+          "test/unit/ws/change_detector/new_action_row_parties.test.js": "db0f76f962ef0954",
           "test/unit/ws/change_detector/pool_reconcile.test.js": "c36bc4bc4dce89a6",
           "test/unit/ws/change_detector/system_action_address_updates.test.js": "23aa6f95e088a235",
           "test/unit/ws/change_detector/system_action_lifecycle_parties.test.js": "802f914a4c7b3d05",
@@ -14232,7 +14255,7 @@
       },
       "test:db": {
         "fileCount": 47,
-        "titleCount": 1561,
+        "titleCount": 1562,
         "files": {
           "test/unit/action_detail/history/db_history_batch_parent.test.js": "1943a08ef9875b52",
           "test/unit/action_detail/history/db_history_unmapped_actions.test.js": "381a93ad4ecc32fc",
@@ -14250,7 +14273,7 @@
           "test/unit/db/core/db_connection.test.js": "f8ae58c4ed450e76",
           "test/unit/db/core/db_data_methods.test.js": "9cfe6aaf0e0d763b",
           "test/unit/db/core/db_files_name_mode.test.js": "c1cd80da64ceab63",
-          "test/unit/db/core/db_m4_compositions.test.js": "4afc4342423ffd23",
+          "test/unit/db/core/db_m4_compositions.test.js": "09a83577ef30bf23",
           "test/unit/db/core/db_m5_compositions.test.js": "20e419de26013908",
           "test/unit/db/core/db_more_queries.test.js": "fb0e065cf6d27e09",
           "test/unit/db/core/db_network_totals_cache.test.js": "aa342200714200e1",

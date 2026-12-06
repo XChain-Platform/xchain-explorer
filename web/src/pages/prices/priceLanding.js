@@ -224,6 +224,7 @@ export async function loadPriceLanding({
     }
 
     return {
+        now,
         network,
         coin,
         oracleCoin,

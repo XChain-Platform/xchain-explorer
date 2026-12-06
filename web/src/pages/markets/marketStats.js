@@ -64,6 +64,35 @@ function count(stats, field) {
     return Number.isFinite(value) ? value : 0;
 }
 
+const MARKET_SECTIONS = new Set([
+    'markets_total',
+    'priced_total',
+    'active_24h_total',
+    'native_volume_24h',
+    'top_volume',
+    'movers',
+    'priced',
+]);
+
+function isCounting(stats, field) {
+    if (stats?.[field] === null || stats?.[field] === undefined) return true;
+    const counting = Array.isArray(stats?.counting) ? stats.counting : [];
+    const family = field === 'fills_total' ? 'order' : 'market';
+    return counting.includes(field)
+        || (counting.includes(family)
+            && (family === 'order' || MARKET_SECTIONS.has(field)));
+}
+
+function mergedCount(chains, field) {
+    if (chains.some(({ stats }) => isCounting(stats, field))) return null;
+    return chains.reduce((total, { stats }) => total + count(stats, field), 0);
+}
+
+function mergedRows(chains, field, merge) {
+    if (chains.some(({ stats }) => isCounting(stats, field))) return null;
+    return merge();
+}
+
 function absoluteDecimal(value) {
     const text = String(value ?? '0').trim();
     return text.startsWith('-') || text.startsWith('+') ? text.slice(1) : text;
@@ -123,29 +152,55 @@ export function mergeMarketStats(chains) {
     if (loaded.length === 0) return null;
 
     const failed = ordered.filter(({ stats, error }) => stats == null || error).map(({ coin }) => coin);
-    const sum = (field) => loaded.reduce((total, { stats }) => total + count(stats, field), 0);
+    const listed = mergedCount(loaded, 'markets_total');
+    const fills = mergedCount(loaded, 'fills_total');
+    const nativeVolumeCounting = loaded.some(
+        ({ stats }) => isCounting(stats, 'native_volume_24h'),
+    );
 
     return {
         coins: loaded.map(({ coin }) => coin),
         failed,
         counts: {
-            listed: sum('markets_total'),
-            priced: sum('priced_total'),
-            active: sum('active_24h_total'),
-            fills: sum('fills_total'),
+            listed,
+            priced: mergedCount(loaded, 'priced_total'),
+            active: mergedCount(loaded, 'active_24h_total'),
+            fills,
         },
         byChain: {
-            listed: loaded.map(({ coin, stats }) => ({ coin, value: count(stats, 'markets_total') })),
-            fills: loaded.map(({ coin, stats }) => ({ coin, value: count(stats, 'fills_total') })),
-            nativeVolume: loaded.map(({ coin, stats }) => ({
+            listed: listed === null ? null : loaded.map(({ coin, stats }) => ({
                 coin,
-                value: String(stats.native_volume_24h ?? '0'),
+                value: count(stats, 'markets_total'),
+            })),
+            fills: fills === null ? null : loaded.map(({ coin, stats }) => ({
+                coin,
+                value: count(stats, 'fills_total'),
+            })),
+            nativeVolume: nativeVolumeCounting ? null : loaded.map(({ coin, stats }) => ({
+                coin,
+                value: String(stats.native_volume_24h),
             })),
         },
-        topVolume: sortedRows(loaded, 'top_volume', 'volume_24h'),
-        movers: sortedRows(loaded, 'movers', 'change_24h', true),
-        priced: chainRows(loaded, 'priced', Infinity).slice(0, 6),
-        newest: chainRows(loaded, 'newest', loaded.length === 1 ? 5 : 2),
+        topVolume: mergedRows(
+            loaded,
+            'top_volume',
+            () => sortedRows(loaded, 'top_volume', 'volume_24h'),
+        ),
+        movers: mergedRows(
+            loaded,
+            'movers',
+            () => sortedRows(loaded, 'movers', 'change_24h', true),
+        ),
+        priced: mergedRows(
+            loaded,
+            'priced',
+            () => chainRows(loaded, 'priced', Infinity).slice(0, 6),
+        ),
+        newest: mergedRows(
+            loaded,
+            'newest',
+            () => chainRows(loaded, 'newest', loaded.length === 1 ? 5 : 2),
+        ),
         lastTrade: latestTrade(loaded),
     };
 }

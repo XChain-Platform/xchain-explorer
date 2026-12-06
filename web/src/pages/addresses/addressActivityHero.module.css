@@ -1,0 +1,120 @@
+/* Copyright © 2025–2026 Dankest, LLC */
+/* Based on XChain Platform by Dankest, LLC – https://dankest.llc */
+/* */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* */
+/* This file is part of XChain Platform. Licensed under the GNU Affero */
+/* General Public License v3.0 or later; see LICENSE.md. A commercial */
+/* license (without AGPL source-disclosure terms) is available - */
+/* contact legal@dankest.llc. */
+
+.layout {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--xc-space-4);
+}
+
+.summary,
+.breakdown,
+.chains,
+.chainRow {
+    display: grid;
+    min-width: 0;
+}
+
+.summary,
+.breakdown {
+    align-content: start;
+    gap: var(--xc-space-3);
+}
+
+.chains,
+.chainRow {
+    gap: var(--xc-space-2);
+}
+
+.figure {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--xc-space-2);
+}
+
+.figure strong {
+    color: var(--xc-text);
+    font-size: calc(var(--xc-text-2xl) + var(--xc-space-4));
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.figure span {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-md);
+    font-weight: 600;
+}
+
+.figureLabel,
+.caption,
+.chainDetail,
+.state {
+    margin: 0;
+    color: var(--xc-text-muted);
+}
+
+.figureLabel,
+.chainDetail,
+.state {
+    font-size: var(--xc-text-sm);
+}
+
+.caption {
+    font-size: var(--xc-text-xs);
+}
+
+.chainRow {
+    padding-top: var(--xc-space-2);
+    border-top: 1px solid var(--xc-border);
+}
+
+.chainHeading,
+.chainName {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+}
+
+.chainHeading {
+    justify-content: space-between;
+    gap: var(--xc-space-2);
+    font-size: var(--xc-text-sm);
+}
+
+.chainName {
+    gap: var(--xc-space-2);
+}
+
+.chainName > :first-child {
+    flex: 0 0 auto;
+}
+
+.chainCount {
+    color: var(--xc-text-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.chainCount strong {
+    color: var(--xc-text);
+}
+
+.chainDetail {
+    font-size: var(--xc-text-xs);
+}
+
+@media (max-width: 900px) {
+    .layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

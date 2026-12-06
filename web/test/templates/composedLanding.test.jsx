@@ -15,7 +15,7 @@ import { ComposedPage, composedConfig } from '../../src/templates/composed.js';
 
 afterEach(cleanup);
 
-const governanceConfig = composedConfig('governance');
+const { landing: _ignored, ...governanceConfig } = composedConfig('governance');
 
 function sourceResponse(endpoint, coin = 'TBTC') {
     return {

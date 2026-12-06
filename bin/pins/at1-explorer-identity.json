@@ -2918,6 +2918,13 @@
         "Database#getValidator (M4 composed validator detail) serves capabilities over hub JSON-RPC when a hub is configured, and never touches the co-located schema",
         "Database#getValidator (M4 composed validator detail) treats an unreachable federation registry as UNKNOWN, not as unregistered"
       ],
+      "09b1acdf1b615f5f": [
+        "theme parity stylesheet identity keeps a sheet hash stable across captures and changes it when a declaration changes",
+        "theme parity stylesheet identity refuses different bytes for the same sheet and names both pages",
+        "theme parity stylesheet identity refuses pages with different theme sheet sets",
+        "theme parity stylesheet identity refuses when the light and dark passes see different sheet bytes",
+        "theme parity stylesheet identity writes the sorted common sheet map into the baseline"
+      ],
       "09bc7cc9762f2665": [
         "UTXO tracker egress: fair share across explorer clients a heavy client over its share is answered unavailable without a tracker call",
         "UTXO tracker egress: fair share across explorer clients a light client keeps its tracker figures while heavy batch clients drain the shared bucket",
@@ -7918,16 +7925,6 @@
         "decoder mempool reply contract unreachable decoder (transport throws) getDecoderMempoolRows",
         "decoder mempool reply contract unreachable decoder (transport throws) getDecoderMempoolSnapshot"
       ],
-      "802f914a4c7b3d05": [
-        "extractAddresses reads the destinations of a lifecycle payload adds every named party beside the singular fields and skips empty entries",
-        "lifecycle frames of source-less system actions name their parties issues no read for a batch with no system action",
-        "lifecycle frames of source-less system actions name their parties puts the parties in destinations and leaves source null",
-        "lifecycle frames of source-less system actions name their parties reads parties in one statement per poll whatever the batch size",
-        "lifecycle frames of source-less system actions name their parties still emits the frame without destinations when the party read fails",
-        "system action lifecycle frames reach their parties address channels delivers live and on replay to a named party only, with no address NEW_ACTION",
-        "system action lifecycle frames reach their parties address channels reads parties once per catch-up replay whatever the replay size",
-        "system action lifecycle frames reach their parties address channels returns a retryable error when replay party routing cannot be read"
-      ],
       "808199788faa2378": [
         "parseHubList drops unsupported URL shapes",
         "parseHubList returns an empty list for invalid containers",
@@ -10547,6 +10544,17 @@
         "client: dispenser detail route parameters resolves the dispenser address into XC.query",
         "client: dispenser detail route parameters resolves the same way the sibling address-keyed routes do"
       ],
+      "b6439456f423372e": [
+        "extractAddresses reads the destinations of a lifecycle payload adds every named party beside the singular fields and skips empty entries",
+        "lifecycle frames of source-less system actions name their parties issues no read for a batch with no system action",
+        "lifecycle frames of source-less system actions name their parties puts the parties in destinations and leaves source null",
+        "lifecycle frames of source-less system actions name their parties reads parties in one statement per poll whatever the batch size",
+        "lifecycle frames of source-less system actions name their parties still emits the frame without destinations when the party read fails",
+        "system action lifecycle frames reach their parties address channels delivers live and on replay to a named party only, with an address-stamped NEW_ACTION copy",
+        "system action lifecycle frames reach their parties address channels reads parties once per catch-up replay whatever the replay size",
+        "system action lifecycle frames reach their parties address channels returns a retryable error when replay party routing cannot be read",
+        "system action lifecycle frames reach their parties address channels sends a shared socket one separately stamped copy per party address"
+      ],
       "b661464ab6186e0a": [
         "client DELEGATE revoke rendering hides the revoke row for delegation formats zero and one",
         "client DELEGATE revoke rendering keeps delegation summaries for formats zero and one",
@@ -12743,6 +12751,18 @@
         "hub mirror transport rejects JSON HTTP failures classifies an envelope-less JSON 429 as rate limited",
         "hub mirror transport rejects JSON HTTP failures rejects a JSON 503 instead of returning an undefined result"
       ],
+      "f437bcc48d30dc3d": [
+        "theme parity capture run window builds a baseline from a page captured inside its run window",
+        "theme parity capture run window refuses a manifest with no run object and names the page",
+        "theme parity capture run window refuses a non-numeric run exportedAt and names the page",
+        "theme parity capture run window refuses a non-numeric run startedAt and names the page",
+        "theme parity capture run window refuses a non-string run id and names the page",
+        "theme parity capture run window refuses a page captured at 201 outside the run window",
+        "theme parity capture run window refuses a page captured at 99 outside the run window",
+        "theme parity capture run window refuses a page from a different run and names the page",
+        "theme parity capture run window refuses a page with a non-numeric capture time and names the page",
+        "theme parity capture run window refuses a run that starts after it is exported and names the page"
+      ],
       "f4c6ed4c802dfa24": [
         "SWAP detail: remaining amounts on a terminal swap [REGRESSION] a cancelled swap reports 0 remaining, not the original amounts",
         "SWAP detail: remaining amounts on a terminal swap [REGRESSION] a complete swap reports 0 remaining, not the original amounts",
@@ -13614,7 +13634,7 @@
       },
       "test": {
         "fileCount": 591,
-        "titleCount": 8903,
+        "titleCount": 8905,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13706,6 +13726,7 @@
           "test/unit/content/components/formatters_livestamp_attribute.test.js": "b1cd00f83bb69b86",
           "test/unit/content/components/p9_formatter_registry_sinks.test.js": "acebb61c3a17b03d",
           "test/unit/content/components/theme_parity_baselines.test.js": "1a4345be92e23232",
+          "test/unit/content/components/theme_parity_capture_window.test.js": "f437bcc48d30dc3d",
           "test/unit/content/components/theme_parity_probe.test.js": "8221053e98b564df",
           "test/unit/content/components/theme_parity_probe.test/custom_property_rules.test.js": "0e8947cdf8b32ecf",
           "test/unit/content/components/theme_parity_probe.test/linked_stylesheets.test.js": "303ef1ae601a1f13",
@@ -13713,6 +13734,7 @@
           "test/unit/content/components/theme_parity_probe_declared_keys.test.js": "ab861e0619b06ccc",
           "test/unit/content/components/theme_parity_probe_edge_cases.test.js": "daaac02d8ddf9ac6",
           "test/unit/content/components/theme_parity_probe_var_fallback.test.js": "ee749a44ac507351",
+          "test/unit/content/components/theme_parity_sheet_identity.test.js": "09b1acdf1b615f5f",
           "test/unit/content/components/theme_token_literal_gate.test.js": "3a83a18993a66e73",
           "test/unit/content/components/theme_token_literal_spacing.test.js": "500b94ade5951791",
           "test/unit/content/detail/action/content_client_action_detail_render.test.js": "df3aaf71a908f5de",
@@ -14172,7 +14194,7 @@
           "test/unit/ws/change_detector/new_action_row_parties.test.js": "db0f76f962ef0954",
           "test/unit/ws/change_detector/pool_reconcile.test.js": "c36bc4bc4dce89a6",
           "test/unit/ws/change_detector/system_action_address_updates.test.js": "23aa6f95e088a235",
-          "test/unit/ws/change_detector/system_action_lifecycle_parties.test.js": "802f914a4c7b3d05",
+          "test/unit/ws/change_detector/system_action_lifecycle_parties.test.js": "b6439456f423372e",
           "test/unit/ws/change_detector/token_ledger_refresh.test.js": "9e985f8b19a85cca",
           "test/unit/ws/change_detector_mempool_map.test.js": "9615d87f3f109bdb",
           "test/unit/ws/change_detector_methods.test.js": "8c4ba588a7c9b3ed",

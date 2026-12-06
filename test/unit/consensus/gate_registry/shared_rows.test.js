@@ -19,7 +19,7 @@ const PART_PATHS = [1, 2, 3, 4, 5].map((part) => require.resolve(
     '../../../../src/consensus/gate_registry/shared_rows_' + part + '.js'
 ));
 const EXPECTED_ROW_COUNT = 115;
-const EXPECTED_REGTEST_ARMING_COUNT = 49;
+const EXPECTED_REGTEST_ARMING_COUNT = 50;
 const LISTS_MARKET_HEIGHT_KEYS = [
     'list_owner_activation.LIST_OWNER_ACTIVATION',
     'empty_allow_list_denies_activation.EMPTY_ALLOW_LIST_DENIES',

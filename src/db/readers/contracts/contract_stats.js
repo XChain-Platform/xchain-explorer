@@ -266,13 +266,13 @@ function mostUsedRows(top, details, rows){
     });
 }
 
-function deploySummary(rows, toTime){
+function deploySummary(rows, toTime, newest){
     const deploys = rows.filter(row => row.board === 'deploy');
     const times = deploys.map(row => number(row.timestamp));
     return {
         d7: times.filter(time => time >= toTime - WEEK_SECONDS).length,
         d30: deploys.length,
-        newest_time: times.length ? Math.max(...times) : null
+        newest_time: newest.length ? newest[0].block_time : null
     };
 }
 
@@ -347,9 +347,10 @@ async function loadContractStats(db, config){
         contract.features.owner_withdraw += edge;
         contract.templates = templateRows(top.templates, rows);
     }
+    const newest = newestRows(rows);
     return bodyFrom({ config, anchor, counting: readiness.counting.slice().sort(),
         contractReady: readiness.ready.contract, executionReady: readiness.ready.execution,
-        contract, deploys: deploySummary(windowRows, anchor.time), newest: newestRows(rows),
+        contract, deploys: deploySummary(windowRows, anchor.time, newest), newest,
         mostUsed: mostUsedRows(top.used, details, rows), recent: recentCalls(windowRows) });
 }
 

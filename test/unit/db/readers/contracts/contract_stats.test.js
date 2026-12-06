@@ -159,7 +159,7 @@ function responseFor(data, options, sql, args){
     if(sql.includes('FROM stats_counts WHERE scope IN')) return options.empty ? [] : data.counters;
     if(sql.includes('FROM stats_counts WHERE (scope=')) return options.empty ? [] : data.details;
     if(sql.includes("SELECT 'newest' AS board")) return options.empty ? [] : data.source;
-    if(sql.includes("SELECT 'deploy' AS board")) return options.empty ? [] : data.window;
+    if(sql.includes("SELECT 'deploy' AS board")) return options.empty || options.noWindow ? [] : data.window;
     if(sql.includes('SELECT m.action_index, m.meta_json')) return options.empty ? [] : data.edge;
     throw new Error('unexpected statement: ' + sql + ' args=' + JSON.stringify(args || []));
 }
@@ -310,6 +310,14 @@ describe('getContractStats response semantics', function(){
             features: { cooldown: 0, owner_withdraw: 0, stake_rows: 0 }, newest: [], most_used: [],
             recent_calls: { calls: 0, contracts: 0, top: null }, templates: [], counting: []
         });
+    });
+
+    it('keeps the unbounded newest deployment time outside the 30-day window', async function(){
+        const data = fixture();
+        const newest = data.source.find(row => row.board === 'newest');
+        newest.timestamp = 1762307999;
+        const [body] = await makeDb(data, { noWindow: true }).getContractStats(config());
+        expect(body.deploys).to.deep.equal({ d7: 0, d30: 0, newest_time: 1762307999 });
     });
 });
 

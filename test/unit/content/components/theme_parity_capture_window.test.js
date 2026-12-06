@@ -39,6 +39,10 @@ function manifest() {
                 probe: probeSchema,
                 runId: 'capture-run',
                 capturedAt: 150,
+                sheets: {
+                    '/css/xchain.css': 'aaaaaaaa',
+                    '/themes/classic/tokens.css': 'bbbbbbbb',
+                },
                 light: mode('22222222', 'white | black'),
                 dark: mode('33333333', 'black | white'),
                 coverage: {
@@ -59,6 +63,10 @@ describe('theme parity capture run window', function () {
     it('builds a baseline from a page captured inside its run window', function () {
         const baseline = build(manifest());
         assert.equal(baseline.pages.home.url, '/RDOGE');
+        assert.deepEqual(baseline.sheets, {
+            '/css/xchain.css': 'aaaaaaaa',
+            '/themes/classic/tokens.css': 'bbbbbbbb',
+        });
     });
 
     it('refuses a manifest with no run object and names the page', function () {

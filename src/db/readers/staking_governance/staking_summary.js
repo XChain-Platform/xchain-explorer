@@ -187,7 +187,7 @@ function attestationSection(db, values, quality, seeks){
 }
 
 class StakingSummaryReaders {
-    async ['getStakingSummary'](config){
+    async getStakingSummary(config){
         const readiness = await statsReadiness(this, config, ['staking']);
         const tip = await readTip(this, config);
         if(!readiness.ready.staking){

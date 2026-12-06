@@ -174,6 +174,7 @@ describe('getStakingSummary statement plan', function(){
 
     it('exports a class-body descriptor with its name and arity intact', function(){
         const descriptor = Object.getOwnPropertyDescriptor(summaryMethods, 'getStakingSummary');
+        assert.strictEqual(typeof Database.prototype.getStakingSummary, 'function');
         assert.strictEqual(typeof descriptor.value, 'function');
         assert.strictEqual(descriptor.value.name, 'getStakingSummary');
         assert.strictEqual(descriptor.value.length, 1);

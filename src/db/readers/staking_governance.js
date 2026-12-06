@@ -55,6 +55,7 @@ const { composeReaderParts } = require('../reader_parts.js');
 // The parts this entry composes. A name two parts both declare throws at require
 // time (composeReaderParts), so a method can never be defined in two of them.
 const stakeMethods             = require('./staking_governance/stakes.js');
+const stakingSummaryMethods = require('./staking_governance/staking_summary.js');
 const contractStakeMethods     = require('./staking_governance/contract_stakes.js');
 const validatorMethods         = require('./staking_governance/validators.js');
 const validatorDetailMethods   = require('./staking_governance/validator_detail.js');
@@ -64,6 +65,7 @@ const governanceMethods        = require('./staking_governance/governance.js');
 
 module.exports = composeReaderParts(
     stakeMethods,
+    stakingSummaryMethods,
     contractStakeMethods,
     validatorMethods,
     validatorDetailMethods,

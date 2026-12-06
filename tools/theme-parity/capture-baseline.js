@@ -153,6 +153,24 @@ function mergePageCoverage(value, tag, selectorLists, matchedSets) {
   }
 }
 
+function validateCaptureWindow(run, page, tag) {
+  const label = `Page ${tag}`;
+  if (!run || typeof run !== 'object' || Array.isArray(run))
+    fail(`${label} capture manifest run must be an object`);
+  if (typeof run.id !== 'string') fail(`${label} capture manifest run.id must be a string`);
+  if (typeof run.startedAt !== 'number' || !Number.isFinite(run.startedAt))
+    fail(`${label} capture manifest run.startedAt must be a number`);
+  if (typeof run.exportedAt !== 'number' || !Number.isFinite(run.exportedAt))
+    fail(`${label} capture manifest run.exportedAt must be a number`);
+  if (run.startedAt > run.exportedAt)
+    fail(`${label} capture manifest run.startedAt must not be after run.exportedAt`);
+  if (page.runId !== run.id) fail(`${label}.runId must match capture manifest run.id`);
+  if (typeof page.capturedAt !== 'number' || !Number.isFinite(page.capturedAt))
+    fail(`${label}.capturedAt must be a number`);
+  if (page.capturedAt < run.startedAt || page.capturedAt > run.exportedAt)
+    fail(`${label}.capturedAt must be within the capture manifest run window`);
+}
+
 function buildBaseline(manifest, options) {
   object(manifest, 'Capture manifest');
   compatibleSchema(manifest.probe, 'Capture manifest');
@@ -163,6 +181,7 @@ function buildBaseline(manifest, options) {
   const outputPages = {}, selectorLists = {}, matchedSets = {};
   for (const tag of Object.keys(pages).sort()) {
     const page = object(pages[tag], `Page ${tag}`);
+    validateCaptureWindow(manifest.run, page, tag);
     compatibleSchema(page.probe, `Page ${tag}`);
     if (typeof page.url !== 'string' || !page.url.startsWith('/')) fail(`Page ${tag}.url must be an absolute path`);
     const lightCensus = validateMode(page.light, `Page ${tag} light`);
@@ -259,8 +278,8 @@ function fixture(propertyCount = probeSchema.properties.count) {
   const schema = JSON.parse(JSON.stringify(probeSchema));
   schema.properties.count = propertyCount;
   return {
-    phase: 'before', probe: schema,
-    pages: { home: { url: '/RDOGE', probe: schema,
+    phase: 'before', probe: schema, run: { id: 'self-test-run', startedAt: 100, exportedAt: 200 },
+    pages: { home: { url: '/RDOGE', probe: schema, runId: 'self-test-run', capturedAt: 150,
       light: mode('22222222', 'white | black'), dark: mode('33333333', 'black | white'),
       coverage: { sheets: { '/css/xchain.css': { selectors: ['body', '.card'], matched: ['body'] } } } } },
   };
@@ -341,6 +360,10 @@ function selfTest() {
     () => { const capture = fixture(); capture.pages.home.dark.rule.keys = 4;
       assert.throws(() => buildBaseline(capture, { date: '2026-10-12', venue: 'self-test' }),
         /different rule key counts/);
+    },
+    () => { const capture = fixture(); capture.pages.home.capturedAt = 201;
+      assert.throws(() => buildBaseline(capture, { date: '2026-10-12', venue: 'self-test' }),
+        /Page home\.capturedAt must be within the capture manifest run window/);
     },
     () => { const baseline = baselineFixture();
       baseline.pages.home.rule = { hash: '11111111', keys: 3 };

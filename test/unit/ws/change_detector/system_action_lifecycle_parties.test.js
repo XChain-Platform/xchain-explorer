@@ -139,7 +139,9 @@ function addClient(s, id) {
     return client;
 }
 
-const sent = (client) => client.ws.send.getCalls().map((c) => JSON.parse(c.args[0]))
+const outbound = (client) => client.ws.send.getCalls().map((c) => JSON.parse(c.args[0]));
+
+const sent = (client) => outbound(client)
     .filter((m) => !['SUBSCRIBED', 'CATCH_UP_COMPLETE'].includes(m.type))
     .map((m) => [m.type, m.data.action_index, m.data.destinations, m.data.address]);
 
@@ -161,9 +163,7 @@ function registerReplayPartyReadFailureTest() {
     });
 }
 
-describe('system action lifecycle frames reach their parties address channels', function () {
-    afterEach(() => sinon.restore());
-
+function registerLiveAndReplayDeliveryTest() {
     it('delivers live and on replay to a named party only, with an address-stamped NEW_ACTION copy', async function () {
         const { db, detector, s } = setup();
         const party = addClient(s, 1);
@@ -197,7 +197,9 @@ describe('system action lifecycle frames reach their parties address channels', 
         ]);
         expect(db.getLifecycleParties.callCount).to.equal(2);
     });
+}
 
+function registerSharedSocketDeliveryTest() {
     it('sends a shared socket one separately stamped copy per party address', function () {
         const { detector, s } = setup();
         const shared = addClient(s, 1);
@@ -212,8 +214,14 @@ describe('system action lifecycle frames reach their parties address channels', 
             ['NEW_ACTION', 5, [], '1maker'], ['NEW_ACTION', 5, [], '1taker']
         ]);
         expect(sent(actions)).to.deep.equal([['NEW_ACTION', 5, [], undefined]]);
+        const sharedFrames = outbound(shared).filter((frame) => frame.type === 'NEW_ACTION');
+        const actionsFrame = outbound(actions).find((frame) => frame.type === 'NEW_ACTION');
+        expect(sharedFrames.every((frame) => Object.hasOwn(frame.data, 'address'))).to.equal(true);
+        expect(actionsFrame.data).not.to.have.own.property('address');
     });
+}
 
+function registerReplayBatchReadTest() {
     it('reads parties once per catch-up replay whatever the replay size', async function () {
         for (const size of [2, 30]) {
             const rows = Array.from({ length: size }, (_, i) => systemRow(i + 1, i % 2 ? 'SWAP_EXPIRE' : 'ORDER_EXPIRE'));
@@ -227,6 +235,13 @@ describe('system action lifecycle frames reach their parties address channels', 
             expect(sent(client).filter((f) => f[0] !== 'NEW_ACTION')).to.have.lengthOf(size);
         }
     });
+}
 
+describe('system action lifecycle frames reach their parties address channels', function () {
+    afterEach(() => sinon.restore());
+
+    registerLiveAndReplayDeliveryTest();
+    registerSharedSocketDeliveryTest();
+    registerReplayBatchReadTest();
     registerReplayPartyReadFailureTest();
 });

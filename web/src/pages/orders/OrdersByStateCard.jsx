@@ -14,15 +14,17 @@ import { DonutChart } from '../../parts/landing/DonutChart.jsx';
 import { LandingCard } from '../../parts/landing/LandingCard.jsx';
 import styles from './ordersByStateCard.module.css';
 
+const token = (name) => `var(--xc-${name})`;
+
 const STATE_SEGMENTS = [
     ['complete', 'var(--xc-success)'],
-    ['open', 'var(--xc-info)'],
+    ['open', token('info')],
     ['expired', 'var(--xc-text-muted)'],
-    ['cancelled', 'var(--xc-warning)'],
+    ['cancelled', token('warning')],
     ['invalid', 'var(--xc-danger-fg)'],
-    ['cancelling', 'var(--xc-outcome-4)'],
-    ['expiring', 'var(--xc-outcome-2)'],
-    ['unknown', 'var(--xc-outcome-unknown)'],
+    ['cancelling', token('outcome-4')],
+    ['expiring', token('outcome-2')],
+    ['unknown', token('outcome-unknown')],
 ];
 
 function segmentsFor(data) {

@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 350,
+    "count": 351,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2567,6 +2567,7 @@
       "getQueryWhereSql",
       "getReorgs",
       "getReplicaHaltStatus",
+      "getRewardStats",
       "getRichList",
       "getRollcallCloses",
       "getRollcallPublishers",
@@ -11528,6 +11529,16 @@
         "explorer FILE decompression unusable maxRatio keeps the streamed ratio guard on for an object",
         "explorer FILE decompression unusable maxRatio preserves a zero ratio as a strict caller limit"
       ],
+      "cc9de0bd7b80d2b6": [
+        "getRewardStats empty and readiness semantics nulls counter sections and skips their statement while reward counting runs",
+        "getRewardStats empty and readiness semantics returns the exact zero shape for an empty reward table",
+        "getRewardStats reader composition reaches Database.prototype",
+        "getRewardStats response semantics folds totals, ordered reward types and 100 completed UTC days",
+        "getRewardStats statement plan has no unbounded or per-row validator reward lookup",
+        "getRewardStats statement plan uses one indexed and block-bounded validator_rewards read",
+        "getRewardStats statement plan uses three statements for 3 day buckets",
+        "getRewardStats statement plan uses three statements for 600 day buckets"
+      ],
       "ccecc38acaf586ce": [
         "getStatus fences a coin measurement that outlives its deadline a measurement finishing after its deadline cannot rewrite the degraded report",
         "getStatus isolates a stalled coin from a healthy one answers within the deadline, keeps the healthy coin and nulls the stalled one",
@@ -13898,8 +13909,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 616,
-        "titleCount": 9130,
+        "fileCount": 617,
+        "titleCount": 9138,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14253,6 +14264,7 @@
           "test/unit/db/readers/search/search_broadcast_memo.test.js": "5be894687505a264",
           "test/unit/db/readers/search/search_fulltext_index_missing.test.js": "1e8012403a6f5857",
           "test/unit/db/readers/search/search_token_panel.test.js": "e237e3f8871288fc",
+          "test/unit/db/readers/staking/reward_stats.test.js": "cc9de0bd7b80d2b6",
           "test/unit/db/readers/staking_governance/staking_detail_parallel_reads.test.js": "b8cbefe686c75841",
           "test/unit/db/readers/status_barrier_hold/health_tip_replay_window.test.js": "aeb3ed801c47f3bf",
           "test/unit/db/readers/status_barrier_hold/status_barrier_hold.test.js": "21ec38c475d648f9",

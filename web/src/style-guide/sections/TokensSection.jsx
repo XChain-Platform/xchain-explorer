@@ -45,6 +45,7 @@ export const TOKEN_VALUES = Object.freeze([
         "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace",
     ),
     same('--xc-icon-size', '22px'),
+    themed('--xc-info', '#1A7BAC', '#4AA8D8'),
     themed('--xc-link', '#156690', '#4AA8D8'),
     same('--xc-on-accent', '#FFFFFF', true),
     same('--xc-radius-lg', '12px'),
@@ -81,6 +82,7 @@ export const TOKEN_VALUES = Object.freeze([
     same('--xc-type-body-size', '16px'),
     same('--xc-type-card-title-size', '16px'),
     same('--xc-type-card-title-weight', '600'),
+    themed('--xc-warning', '#A8500A', '#F59E0B'),
     themed('--xc-warning-bg', 'rgba(217, 119, 6, 0.10)', 'rgba(252, 211, 77, 0.14)'),
     themed('--xc-warning-text', '#6E520A', '#FCD34D'),
 ]);

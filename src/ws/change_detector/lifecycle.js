@@ -94,6 +94,9 @@ class LifecycleEvents {
         }
         if (batch.parties === undefined && typeof this.db.getLifecycleParties === 'function')
             batch.parties = await readLifecycleParties(this, config, batch.actions || []);
+        if (batch.parties instanceof Map)
+            for (const action of batch.actions || [])
+                action.parties = [...(batch.parties.get(String(action.action_index)) || [])].sort();
         batch.lifecycleReads = reads;
     }
 

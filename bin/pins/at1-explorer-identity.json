@@ -11819,6 +11819,12 @@
         "coin-built links on a TLTC page stay on testnet bridge origin badge",
         "coin-built links on a TLTC page stay on testnet dispenser card price"
       ],
+      "db0f76f962ef0954": [
+        "NEW_ACTION rows carry prefetched lifecycle parties internally does not add internal parties to the wire NEW_ACTION data",
+        "NEW_ACTION rows carry prefetched lifecycle parties internally leaves the field unset when the lifecycle party read is unavailable",
+        "NEW_ACTION rows carry prefetched lifecycle parties internally prefetches row parties before the live poll emits the action",
+        "NEW_ACTION rows carry prefetched lifecycle parties internally stamps sorted system parties and an empty array on every other row"
+      ],
       "dbbbe200376c26b1": [
         "bet_latches does not re-fire a latch after its cursor has advanced",
         "bet_latches emits the closed transition when a bet reaches the latched state",
@@ -13582,8 +13588,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 587,
-        "titleCount": 8881,
+        "fileCount": 588,
+        "titleCount": 8885,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14135,6 +14141,7 @@
           "test/unit/ws/change_detector/fork_point_rewind.test.js": "e6fdc5b1090bd2ca",
           "test/unit/ws/change_detector/lifecycle_edit_cancel_routing.test.js": "1ffaac579a96af26",
           "test/unit/ws/change_detector/market_refresh_conformance.test.js": "ba3e78799ec61879",
+          "test/unit/ws/change_detector/new_action_row_parties.test.js": "db0f76f962ef0954",
           "test/unit/ws/change_detector/pool_reconcile.test.js": "c36bc4bc4dce89a6",
           "test/unit/ws/change_detector/system_action_address_updates.test.js": "23aa6f95e088a235",
           "test/unit/ws/change_detector/system_action_lifecycle_parties.test.js": "802f914a4c7b3d05",

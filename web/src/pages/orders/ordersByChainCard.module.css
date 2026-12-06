@@ -44,7 +44,7 @@
 }
 
 .badge {
-    --xc-badge-icon-size-sm: var(--xc-text-md);
+    --xc-badge-icon-size-sm: 14px;
 
     display: inline-flex;
 }

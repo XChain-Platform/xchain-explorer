@@ -9,9 +9,15 @@
 // contact legal@dankest.llc.
 
 import { cleanup, render, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { OrdersByChainCard } from '../../../src/pages/orders/OrdersByChainCard.jsx';
+
+const stylesheet = readFileSync(
+    'web/src/pages/orders/ordersByChainCard.module.css',
+    'utf8',
+);
 
 const fixture = {
     coins: ['TBTC', 'TLTC', 'TDOGE'],
@@ -91,6 +97,12 @@ describe('OrdersByChainCard', () => {
         expect(widths[2]).toBe(100);
         expect(widths[2]).toBeGreaterThan(widths[0]);
         expect(widths[0]).toBeGreaterThan(widths[1]);
+    });
+
+    it('sizes each chain badge at 14px', () => {
+        expect(stylesheet).toMatch(
+            /\.badge\s*\{[^}]*--xc-badge-icon-size-sm:\s*14px;/,
+        );
     });
 
     it('renders the empty form', () => {

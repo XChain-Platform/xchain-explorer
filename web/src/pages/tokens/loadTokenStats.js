@@ -65,6 +65,14 @@ function compareRows(left, right, board) {
 }
 
 function mergeBoard(board, selectedCoins, readsByCoin) {
+    const selectedReads = selectedCoins.map((coin) => readsByCoin.get(coin));
+    const isCounting = selectedReads.some((read) => (
+        read?.ok
+        && (read.data?.[board.list] === null
+            || read.data?.counting?.includes(board.list))
+    ));
+    if (isCounting) return null;
+
     const rows = selectedCoins.flatMap((coin, coinOrder) => {
         const read = readsByCoin.get(coin);
         const source = read?.ok && Array.isArray(read.data?.[board.list])
@@ -95,6 +103,17 @@ export async function loadTokenStats({ network, coins, readOne } = {}) {
     const boards = Object.fromEntries(Object.entries(BOARD_SOURCES).map(([name, board]) => (
         [name, mergeBoard(board, selectedCoins, readsByCoin)]
     )));
+    const counting = [...new Set(selectedCoins.flatMap((coin) => {
+        const read = readsByCoin.get(coin);
+        if (!read?.ok || !Array.isArray(read.data?.counting)) return [];
+        return read.data.counting;
+    }))];
 
-    return { coins: selectedCoins, counts, failed, boards };
+    return {
+        coins: selectedCoins,
+        counts,
+        failed,
+        boards,
+        ...(counting.length > 0 ? { counting } : {}),
+    };
 }

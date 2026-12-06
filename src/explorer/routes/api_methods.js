@@ -261,6 +261,8 @@ const AS_DECLARED_IN = {
                 '/{COIN}/api/actions'                          : ['getActions'],
                 '/{COIN}/api/action/{QUERY}'                   : ['getAction',           'action_index'],
                 '/{COIN}/api/address/{QUERY}'                  : ['getAddress',          'address'],
+                '/{COIN}/api/counts/address/{QUERY}'           : ['getAddressCounts',    'address'],
+                '/{COIN}/api/counts/token/{QUERY}'             : ['getTokenCounts',      'token'],
                 '/{COIN}/api/balances/{QUERY}'                 : ['getBalances',         'address'],
                 '/{COIN}/api/block/{QUERY}'                    : ['getBlock',            'block'],
                 // Public mirrors of internal /explorer feeds (spec explorer-coverage-completion M1.3-M1.5):
@@ -270,6 +272,7 @@ const AS_DECLARED_IN = {
                 // filter lives in getHistory's branch), so a {QUERY} form would advertise
                 // a filter it silently ignores; single blocks have /{COIN}/api/block/{QUERY}.
                 '/{COIN}/api/blocks'                           : ['getBlocks'],
+                '/{COIN}/api/home'                             : ['getHome'],
                 '/{COIN}/api/search/{QUERY}'                   : ['getSearch'],
                 // 'contract' is the fifth search category (spec contract-meta-manifest
                 // 2.6): a contract found by a word from its declared name or description.

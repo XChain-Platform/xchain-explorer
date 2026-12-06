@@ -26,6 +26,8 @@
 
 'use strict';
 
+const { recordCacheLookup } = require('../../observability/request_timing.js');
+
 // Short-TTL result cache for the unauthenticated filesort-heavy list paths.
 // getHolders sorts by ABS(amount) on a VARCHAR column,
 // getBalances sorts by tick across a balances/tokens join, and getTokens is a
@@ -75,6 +77,7 @@ async function resultCacheLookup(db, config){
             const ttl = parseInt(db.configInfo.env[envPrefix + '_MS'], 10) || 15000;
             if(!db[cacheName]) db[cacheName] = new Map();
             const hit = db[cacheName].get(cacheKey);
+            recordCacheLookup(Boolean(hit && (Date.now() - hit.at) < ttl));
             if(hit && (Date.now() - hit.at) < ttl)
                 return { cacheName, cacheKey, hit: [hit.data, hit.total] };
         }

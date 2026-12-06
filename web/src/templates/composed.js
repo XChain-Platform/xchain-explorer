@@ -20,6 +20,7 @@ import { StatCard } from '../parts/StatCard.jsx';
 import { int } from '../parts/format.js';
 import homeStyles from '../pages/home/home.module.css';
 import { tableColumns } from './ListPage.jsx';
+import pageStyles from './composedPage.module.css';
 import { configs as governanceLists } from './lists/governance.js';
 
 const PAGE_SIZE = 25;
@@ -182,17 +183,69 @@ export function ComposedPage({
     pageConfig = config?.path ? config : composedConfig(path),
 }) {
     const results = useSourceResponses(pageConfig ?? EMPTY_CONFIG, client, coin);
+    const landing = pageConfig?.landing;
+    const landingLoad = landing?.load;
+    const [landingState, setLandingState] = useState({
+        data: null,
+        error: null,
+        loading: Boolean(landingLoad),
+    });
+
+    useEffect(() => {
+        if (!landingLoad) return undefined;
+        let active = true;
+        setLandingState({ data: null, error: null, loading: true });
+        const request = landingLoad({ client, coin, network });
+        Promise.resolve(request).then(
+            (data) => {
+                if (active) setLandingState({ data, error: null, loading: false });
+            },
+            (error) => {
+                if (active) setLandingState({ data: null, error, loading: false });
+            },
+        );
+        return () => { active = false; };
+    }, [client, coin, landingLoad, network]);
+
     if (!pageConfig) return null;
-    const tableClassName = pageConfig.sources.length > 1 ? homeStyles.lists : '';
+    const tableClassName = [
+        pageConfig.sources.length > 1 ? homeStyles.lists : '',
+        landing ? pageStyles.tables : '',
+    ].filter(Boolean).join(' ');
+    const landingProps = {
+        ...landingState,
+        coin,
+        network,
+        sources: results,
+    };
+    const listSub = typeof landing?.listSub === 'function'
+        ? landing.listSub({ coin, network, data: landingState.data })
+        : landing?.listSub;
+    const Body = landing?.Body;
 
     return createElement(
         'main',
-        { className: homeStyles.main },
+        {
+            className: `${homeStyles.main} ${landing ? pageStyles.landing : ''}`.trim(),
+        },
         createElement(HeaderLine, {
             title: pageConfig.title,
             sub: `${chainLine(coin, network)} · ${pageConfig.description}`,
         }),
-        createElement(
+        landing ? createElement(Body, landingProps) : null,
+        landing ? createElement(
+            'div',
+            { className: pageStyles.listHeading },
+            createElement(
+                'h2',
+                { id: 'composed-section-title', className: pageStyles.listTitle },
+                landing.listTitle,
+            ),
+            listSub !== null && listSub !== undefined && listSub !== ''
+                ? createElement('div', { className: pageStyles.listSub }, listSub)
+                : null,
+        ) : null,
+        landing ? null : createElement(
             'section',
             {
                 className: homeStyles.stats,
@@ -209,7 +262,11 @@ export function ComposedPage({
         ),
         createElement(
             'div',
-            { className: tableClassName },
+            {
+                className: tableClassName,
+                role: landing ? 'region' : undefined,
+                'aria-labelledby': landing ? 'composed-section-title' : undefined,
+            },
             pageConfig.sources.map((source) => createElement(SourceTable, {
                 key: source.key,
                 coin,

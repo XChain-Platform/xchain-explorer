@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 350,
+    "count": 351,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2555,6 +2555,7 @@
       "getPolls",
       "getPriceBatchesOverlappingRange",
       "getPriceSnapshots",
+      "getPriceStats",
       "getPrices",
       "getProject",
       "getProjectRosterInfo",
@@ -10377,6 +10378,16 @@
         "@p1 @contract Special endpoints regression relay blocks private IPs (SSRF)",
         "@p1 @contract Special endpoints regression relay without url param returns error"
       ],
+      "a42b66840d4ff560": [
+        "price stats reader availability and schema answers unavailable feed fields after only the batch statement",
+        "price stats reader availability and schema names only columns present in the real table definitions",
+        "price stats reader cache and boundaries keeps reading oracle totals when the chain has no batches",
+        "price stats reader cache and boundaries serves the second call from cache and reloads after a reorg",
+        "price stats reader cache and boundaries shares one load between simultaneous cold calls",
+        "price stats reader is composed onto Database.prototype",
+        "price stats reader keeps one three-statement bulk plan at small and large sizes",
+        "price stats reader returns the exact key order with integer and decimal coercions"
+      ],
       "a4a4ffcd25aa1936": [
         "client: token summary nullable fields links the chain-valid ticker null while leaving an absent ticker unlinked",
         "client: token summary nullable fields prints the native coin symbol once for each market amount",
@@ -13898,8 +13909,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 616,
-        "titleCount": 9130,
+        "fileCount": 617,
+        "titleCount": 9138,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14247,6 +14258,7 @@
           "test/unit/db/readers/oracle/db_oracle_fees.test.js": "848ec7b4eb6a7563",
           "test/unit/db/readers/oracle/db_oracle_price_record.test.js": "54a8fb5c0bb49270",
           "test/unit/db/readers/oracle/db_oracle_stats_rejected.test.js": "c2000b4e7bbcaf0b",
+          "test/unit/db/readers/oracle/price_stats.test.js": "a42b66840d4ff560",
           "test/unit/db/readers/project_roster/project_roster_coin_items.test.js": "94de69b5f5aa2e24",
           "test/unit/db/readers/project_roster/project_roster_items.test.js": "c963715ecba4937c",
           "test/unit/db/readers/search/contracts_name_fulltext_missing.test.js": "9bf3b4e752d10319",

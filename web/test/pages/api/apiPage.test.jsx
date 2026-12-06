@@ -90,7 +90,9 @@ describe('ApiPage', () => {
 
         await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
         await waitFor(() => expect(client.read).toHaveBeenCalledOnce());
-        await waitFor(() => expect(window.SwaggerUIBundle).toHaveBeenCalled());
+        await waitFor(() => expect(window.SwaggerUIBundle.mock.calls.some(
+            ([options]) => options.spec === openapi,
+        )).toBe(true));
 
         expect(fetch).toHaveBeenCalledWith('/openapi.json');
         expect(client.read).toHaveBeenCalledWith('token', {
@@ -98,9 +100,9 @@ describe('ApiPage', () => {
             QUERY: 'XCHAIN',
         });
         expect(screen.getByText('2 endpoints in 2 groups')).toBeTruthy();
-        expect(window.SwaggerUIBundle).toHaveBeenLastCalledWith(
-            expect.objectContaining({ spec: openapi }),
-        );
+        const swaggerOptions = window.SwaggerUIBundle.mock.calls.map(([options]) => options);
+        expect(swaggerOptions.find(({ spec }) => spec === openapi)?.spec).toBe(openapi);
+        for (const options of swaggerOptions) expect(options).not.toHaveProperty('url');
         expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
             'The API behind the XChain SDK and the XChain wallet.',
             'Use the XChain SDK',

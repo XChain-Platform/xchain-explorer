@@ -205,12 +205,13 @@ function matchUrl(explorer, st, url, parts, info){
     // route cannot swallow a deeper one: /contract/{QUERY} must not match
     // /contract/{QUERY}/state.
 
-    // The 5th-segment literal must match too when the route declares one
-    // (.../state vs .../balance): without it, two same-length routes sharing
-    // parts[1]/parts[2] are indistinguishable and the first-defined one wins,
-    // shadowing the other.
+    // The 4th- and 5th-segment literals must match too when the route declares
+    // them (.../stats/tokens, .../state vs .../balance). Without these checks,
+    // same-length routes sharing parts[1]/parts[2] are indistinguishable and
+    // the first-defined one wins, shadowing the other.
     } else if(!match && parts.length==st.urlPath.length && parts[1]==String(st.urlPath[1]).toLowerCase() &&
         parts[2]==String(st.urlPath[2]).toLowerCase() &&
+        (explorer.util.isNull(parts[3]) || String(parts[3]).startsWith('{') || String(parts[3]).toLowerCase()==String(st.urlPath[3]).toLowerCase()) &&
         (explorer.util.isNull(parts[4]) || String(parts[4]).startsWith('{') || String(parts[4]).toLowerCase()==String(st.urlPath[4]).toLowerCase())){
         ({ match, searchType } = matchDataRoute(explorer, st, parts, info));
     }

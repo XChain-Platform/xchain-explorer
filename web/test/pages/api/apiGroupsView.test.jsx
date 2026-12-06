@@ -55,6 +55,6 @@ describe('ApiGroups', () => {
         render(<ApiGroups openapi={documentedApi} onPick={() => {}} />);
 
         expect(screen.getAllByRole('button')).toHaveLength(18);
-        expect(screen.getByText('261 endpoints in 17 groups')).toBeTruthy();
+        expect(screen.getByText('262 endpoints in 17 groups')).toBeTruthy();
     });
 });

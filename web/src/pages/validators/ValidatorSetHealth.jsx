@@ -79,12 +79,15 @@ function newestJoin(join) {
 }
 
 export function ValidatorSetHealth({ summary }) {
-    const { valid, hub_status: hubStatus } = summary;
-    const join = newestJoin(valid.newest_join);
-    const signingKeyLabel = valid.active_signing_keys === 1 ? 'key' : 'keys';
-    const deactivationSub = valid.latest_deactivation_block === null
+    const valid = summary?.valid ?? null;
+    const hubStatus = summary?.hub_status ?? null;
+    const isCounting = summary?.counting?.includes('valid') === true;
+    const hasValid = valid !== null && !isCounting;
+    const join = hasValid ? newestJoin(valid.newest_join) : null;
+    const signingKeyLabel = hasValid && valid.active_signing_keys === 1 ? 'key' : 'keys';
+    const deactivationSub = hasValid && valid.latest_deactivation_block === null
         ? 'none so far'
-        : `latest at block ${int(valid.latest_deactivation_block)}`;
+        : hasValid ? `latest at block ${int(valid.latest_deactivation_block)}` : null;
 
     return (
         <LandingCard
@@ -94,7 +97,13 @@ export function ValidatorSetHealth({ summary }) {
             tone="hero"
             window="now"
         >
-            {valid.rows === 0 ? (
+            {!hasValid ? (
+                <p className={styles.empty}>
+                    {isCounting
+                        ? 'Validator set health is still being counted.'
+                        : 'Validator set health is not available right now.'}
+                </p>
+            ) : valid.rows === 0 ? (
                 <p className={styles.empty}>No validators have staked on this chain yet.</p>
             ) : (
                 <>

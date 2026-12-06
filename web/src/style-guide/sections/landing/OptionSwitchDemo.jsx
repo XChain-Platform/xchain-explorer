@@ -7,13 +7,11 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { useState } from 'react';
-
 import { OptionSwitch } from '../../../parts/landing/OptionSwitch.jsx';
 import { LiveExample } from '../../kit.jsx';
 
 export const title = 'OptionSwitch';
-export const order = 130;
+export const order = 110;
 
 const options = [
     { value: 'usd', label: 'USD' },
@@ -22,15 +20,13 @@ const options = [
 ];
 
 export default function OptionSwitchDemo() {
-    const [value, setValue] = useState('eur');
-
     return (
         <LiveExample label="OptionSwitch">
             <OptionSwitch
                 label="Fiat currency"
                 options={options}
-                value={value}
-                onChange={setValue}
+                value="eur"
+                onChange={() => {}}
             />
         </LiveExample>
     );

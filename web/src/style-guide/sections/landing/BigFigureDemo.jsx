@@ -11,7 +11,7 @@ import { BigFigure } from '../../../parts/landing/LandingCard.jsx';
 import { LiveExample } from '../../kit.jsx';
 
 export const title = 'BigFigure';
-export const order = 110;
+export const order = 100;
 
 export default function BigFigureDemo() {
     return (

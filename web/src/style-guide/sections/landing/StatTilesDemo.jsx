@@ -11,7 +11,7 @@ import { StatTiles } from '../../../parts/landing/StatTiles.jsx';
 import { LiveExample } from '../../kit.jsx';
 
 export const title = 'StatTiles';
-export const order = 140;
+export const order = 120;
 
 const items = [
     { key: '24h', value: 6, label: 'active, 24 hours' },

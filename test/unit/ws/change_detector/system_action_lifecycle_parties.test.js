@@ -221,6 +221,22 @@ function registerSharedSocketDeliveryTest() {
     });
 }
 
+function registerReplayRouteDeduplicationTest() {
+    it('replays shared original data once across its delivery routes', async function () {
+        const { db, s } = setup();
+        db.getMaxActionIndex.resolves(5);
+        db.getActionsSince.resolves([{ ...ROWS[0], source: '1source', destinations: ['1destination'] }]);
+        db.getLifecycleParties.resolves(new Map());
+        const client = addClient(s, 1);
+
+        await s.handleCatchUp(client, '0', {}, 'r');
+
+        const frames = outbound(client).filter((frame) => frame.type === 'NEW_ACTION');
+        expect(frames).to.have.lengthOf(1);
+        expect(frames[0].data).not.to.have.own.property('address');
+    });
+}
+
 function registerReplayBatchReadTest() {
     it('reads parties once per catch-up replay whatever the replay size', async function () {
         for (const size of [2, 30]) {
@@ -242,6 +258,7 @@ describe('system action lifecycle frames reach their parties address channels', 
 
     registerLiveAndReplayDeliveryTest();
     registerSharedSocketDeliveryTest();
+    registerReplayRouteDeduplicationTest();
     registerReplayBatchReadTest();
     registerReplayPartyReadFailureTest();
 });

@@ -25,7 +25,7 @@ describe('landing style-guide section', () => {
     });
 
     it('renders its heading and empty state', () => {
-        render(<LandingSection />);
+        render(<LandingSection demoModules={{}} />);
 
         expect(screen.getByRole('heading', { level: 2, name: /^Landing parts/ })).toBeTruthy();
         expect(screen.getByText('No landing parts yet.')).toBeTruthy();

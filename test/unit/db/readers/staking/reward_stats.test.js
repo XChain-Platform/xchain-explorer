@@ -98,6 +98,12 @@ function calls(db){
     }));
 }
 
+describe('getRewardStats reader composition', function(){
+    it('reaches Database.prototype', function(){
+        expect(Database.prototype.getRewardStats).to.be.a('function');
+    });
+});
+
 describe('getRewardStats statement plan', function(){
     let clock;
 

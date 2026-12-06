@@ -108,6 +108,8 @@ describe('AddressActivityHero', () => {
 
         fireEvent.click(screen.getByRole('button', { name: '16 active, 7 days' }));
 
+        const total = screen.getByText('of 97');
+        expect(total.previousElementSibling.textContent).toBe('16');
         expect(screen.getByText('last 7 days against all time')).toBeTruthy();
         expect(screen.getByRole('img', {
             name: '16 of 97 used addresses acted in the last 7 days',

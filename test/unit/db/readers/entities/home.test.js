@@ -139,64 +139,66 @@ async function standaloneBody(db, limit){
     };
 }
 
-describe('Database#getHome', function(){
-    it('shares totals and price caches across successive request readers', async function(){
-        const fullConfig = {
-            COIN_NETWORKS: { BTC: 'Bitcoin' },
-            BTC: { chain: { name: 'Bitcoin', tick: 'BTC' } }
-        };
-        const configInfo = {
-            env: {
-                EXPLORER_TOTALS_CACHE_MS: '60000',
-                HUB_URL: 'http://hub.test',
-                PRICE_CACHE_MS: '60000'
-            },
-            getConfig: async () => fullConfig,
-            onConfigChanged: () => {}
-        };
-        const db = new Database({ configInfo, util: new Utility(configInfo) });
-        db.pools = { BTC: { config: { database: 'fixture_indexer' } } };
-        db.actionTables = [];
-        let countStatements = 0;
-        let priceFetches = 0;
-        db.doQuery = async (_config, sql) => {
-            if(/information_schema\.TABLES/i.test(sql)) return [];
-            if(/count\s*\(/i.test(sql)){
-                countStatements++;
-                return [{ action: 'full_node_verifications', count: 7 }];
-            }
-            throw new Error('unexpected totals statement: ' + sql);
-        };
-        db.getData = async function(config){
-            if(config.data.method === 'getNetwork'){
-                const [totals, price] = await Promise.all([
-                    this.getActionTotals(config),
-                    this.getCoinPriceUsd(config)
-                ]);
-                return [{ totals, price }];
-            }
-            return [[], 0];
-        };
-
-        const originalFetch = global.fetch;
-        global.fetch = async () => {
-            priceFetches++;
-            return {
-                ok: true,
-                json: async () => ({ result: { price: '65000.00000000' } })
-            };
-        };
-        try {
-            await db.getHome(requestConfig('getHome', 5));
-            assert.strictEqual(countStatements, 1);
-            assert.strictEqual(priceFetches, 1);
-            await db.getHome(requestConfig('getHome', 5));
-            assert.strictEqual(countStatements, 1);
-            assert.strictEqual(priceFetches, 1);
-        } finally {
-            global.fetch = originalFetch;
+async function assertSharedTotalsAndPriceCaches(){
+    const fullConfig = {
+        COIN_NETWORKS: { BTC: 'Bitcoin' },
+        BTC: { chain: { name: 'Bitcoin', tick: 'BTC' } }
+    };
+    const configInfo = {
+        env: {
+            EXPLORER_TOTALS_CACHE_MS: '60000',
+            HUB_URL: 'http://hub.test',
+            PRICE_CACHE_MS: '60000'
+        },
+        getConfig: async () => fullConfig,
+        onConfigChanged: () => {}
+    };
+    const db = new Database({ configInfo, util: new Utility(configInfo) });
+    db.pools = { BTC: { config: { database: 'fixture_indexer' } } };
+    db.actionTables = [];
+    let countStatements = 0;
+    let priceFetches = 0;
+    db.doQuery = async (_config, sql) => {
+        if(/information_schema\.TABLES/i.test(sql)) return [];
+        if(/count\s*\(/i.test(sql)){
+            countStatements++;
+            return [{ action: 'full_node_verifications', count: 7 }];
         }
-    });
+        throw new Error('unexpected totals statement: ' + sql);
+    };
+    db.getData = async function(config){
+        if(config.data.method === 'getNetwork'){
+            const [totals, price] = await Promise.all([
+                this.getActionTotals(config),
+                this.getCoinPriceUsd(config)
+            ]);
+            return [{ totals, price }];
+        }
+        return [[], 0];
+    };
+
+    const originalFetch = global.fetch;
+    global.fetch = async () => {
+        priceFetches++;
+        return {
+            ok: true,
+            json: async () => ({ result: { price: '65000.00000000' } })
+        };
+    };
+    try {
+        await db.getHome(requestConfig('getHome', 5));
+        assert.strictEqual(countStatements, 1);
+        assert.strictEqual(priceFetches, 1);
+        await db.getHome(requestConfig('getHome', 5));
+        assert.strictEqual(countStatements, 1);
+        assert.strictEqual(priceFetches, 1);
+    } finally {
+        global.fetch = originalFetch;
+    }
+}
+
+describe('Database#getHome', function(){
+    it('shares totals and price caches across successive request readers', assertSharedTotalsAndPriceCaches);
 
     it('matches the standalone route readers for one fixture', async function(){
         const aggregateDb = makeDb(5);

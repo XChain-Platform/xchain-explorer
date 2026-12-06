@@ -128,65 +128,69 @@ describe('history route handler batching', function () {
         expect(fixture.tipResults.every((rows) => Buffer.isBuffer(rows[0].digest))).to.equal(true);
     });
 
-    it('keeps unsafe ordered statements on their original single-call path', async function () {
-        const statements = [
-            'SELECT action_index FROM details WHERE action_index=? GROUP BY action_index ORDER BY action_index',
-            'SELECT action_index FROM details WHERE action_index=? HAVING action_index > 0 ORDER BY action_index',
-            'SELECT action_index FROM details WHERE action_index=? UNION SELECT 0 ORDER BY action_index',
-            'SELECT action_index FROM details WHERE action_index=? ORDER BY action_index LIMIT 2'
-        ];
-        for(const statement of statements){
-            const db = new Database({ configInfo, util });
-            const seen = [];
-            db.buildActionPreload = async (_config, indexes) => ({
-                indexes: new Set(indexes.map(Number)),
-                types: new Map(indexes.map((index) => [Number(index), 'SEND']))
-            });
-            db.getActionData = async function (config, actionIndex) {
-                const rows = await this.doQuery(config, statement, [actionIndex]);
-                return { action: 'SEND', status: 'valid', action_index: rows[0].action_index };
-            };
-            db.doQuery = async (_config, sql, args) => {
-                seen.push(String(sql));
-                return [{ action_index: args[0] }];
-            };
-            await db.getActionDataBatch({ coin: 'DANK' }, [1, 2], { bulkReads: true });
-            expect(seen, statement).to.deep.equal([statement, statement]);
-        }
-    });
+    it('keeps unsafe ordered statements on their original single-call path', assertUnsafeStatementsStaySingle);
 
-    it('starts every post-metadata preload leg before one can finish', async function () {
-        const db = new Database({ configInfo, util });
-        const originalEffects = actionDetail.prefetchLedgerEffects;
-        const started = [];
-        let release;
-        const gate = new Promise((resolve) => { release = resolve; });
-        const leg = (name, value) => async () => {
-            started.push(name);
-            await gate;
-            return value;
-        };
-        db.getActionMetaBatch = async () => new Map([[1, {
-            type: ACTION_TYPES[0], tx_index: 1, tx_hash: 'tx-1'
-        }]]);
-        actionDetail.prefetchLedgerEffects = leg('effects', {});
-        db.getActionFeeDataBatch = leg('fees', new Map());
-        db.getTransactionDataBatch = leg('transactions', new Map());
-        db.getEmissionProvenanceBatch = leg('emitted', new Map());
-
-        let preload;
-        try {
-            preload = db.buildActionPreload({ coin: 'DANK' }, [1]);
-            await new Promise((resolve) => setImmediate(resolve));
-            expect(started.slice().sort()).to.deep.equal([
-                'effects', 'emitted', 'fees', 'transactions'
-            ]);
-            release();
-            await preload;
-        } finally {
-            release();
-            actionDetail.prefetchLedgerEffects = originalEffects;
-            await preload;
-        }
-    });
+    it('starts every post-metadata preload leg before one can finish', assertPreloadLegsStartTogether);
 });
+
+async function assertUnsafeStatementsStaySingle(){
+    const statements = [
+        'SELECT action_index FROM details WHERE action_index=? GROUP BY action_index ORDER BY action_index',
+        'SELECT action_index FROM details WHERE action_index=? HAVING action_index > 0 ORDER BY action_index',
+        'SELECT action_index FROM details WHERE action_index=? UNION SELECT 0 ORDER BY action_index',
+        'SELECT action_index FROM details WHERE action_index=? ORDER BY action_index LIMIT 2'
+    ];
+    for(const statement of statements){
+        const db = new Database({ configInfo, util });
+        const seen = [];
+        db.buildActionPreload = async (_config, indexes) => ({
+            indexes: new Set(indexes.map(Number)),
+            types: new Map(indexes.map((index) => [Number(index), 'SEND']))
+        });
+        db.getActionData = async function (config, actionIndex) {
+            const rows = await this.doQuery(config, statement, [actionIndex]);
+            return { action: 'SEND', status: 'valid', action_index: rows[0].action_index };
+        };
+        db.doQuery = async (_config, sql, args) => {
+            seen.push(String(sql));
+            return [{ action_index: args[0] }];
+        };
+        await db.getActionDataBatch({ coin: 'DANK' }, [1, 2], { bulkReads: true });
+        expect(seen, statement).to.deep.equal([statement, statement]);
+    }
+}
+
+async function assertPreloadLegsStartTogether(){
+    const db = new Database({ configInfo, util });
+    const originalEffects = actionDetail.prefetchLedgerEffects;
+    const started = [];
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const leg = (name, value) => async () => {
+        started.push(name);
+        await gate;
+        return value;
+    };
+    db.getActionMetaBatch = async () => new Map([[1, {
+        type: ACTION_TYPES[0], tx_index: 1, tx_hash: 'tx-1'
+    }]]);
+    actionDetail.prefetchLedgerEffects = leg('effects', {});
+    db.getActionFeeDataBatch = leg('fees', new Map());
+    db.getTransactionDataBatch = leg('transactions', new Map());
+    db.getEmissionProvenanceBatch = leg('emitted', new Map());
+
+    let preload;
+    try {
+        preload = db.buildActionPreload({ coin: 'DANK' }, [1]);
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(started.slice().sort()).to.deep.equal([
+            'effects', 'emitted', 'fees', 'transactions'
+        ]);
+        release();
+        await preload;
+    } finally {
+        release();
+        actionDetail.prefetchLedgerEffects = originalEffects;
+        await preload;
+    }
+}

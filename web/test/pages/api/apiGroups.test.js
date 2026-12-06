@@ -57,7 +57,7 @@ describe('apiGroups', () => {
         expect(groups).toHaveLength(17);
         expect(Object.fromEntries(groups.map(({ name, count }) => [name, count]))).toMatchObject({
             Core: 27,
-            Tokens: 16,
+            Tokens: 17,
             'Action history': 29,
             Markets: 35,
             Proofs: 5,

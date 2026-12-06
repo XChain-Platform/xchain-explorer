@@ -107,45 +107,47 @@ describe('blocks route bounded statement plan', function(){
         assert.strictEqual(db.countStatements, 2, 'distinct WHERE clauses shared a cached total');
     });
 
-    it('handles an early cold count rejection and still surfaces an awaited miss', async function(){
-        const db = makeDb(5);
-        await db.getBlocks(blocksConfig(5));
-
-        const countError = new Error('cold count failed');
-        const baseDoQuery = db.doQuery.bind(db);
-        let releaseTip;
-        db.doQuery = async (config, sql, args) => {
-            const text = String(sql);
-            if(/count\(\*\) as total/.test(text)) throw countError;
-            if(/MAX\(block_index\) AS tip/.test(text))
-                await new Promise(resolve => { releaseTip = resolve; });
-            return baseDoQuery(config, sql, args);
-        };
-        db._tipMemo.BTC = undefined;
-
-        const unhandled = [];
-        const onUnhandled = reason => unhandled.push(reason);
-        process.on('unhandledRejection', onUnhandled);
-        try {
-            const request = db.getBlocks(blocksConfig(5));
-            await new Promise(resolve => setImmediate(resolve));
-            assert.strictEqual(typeof releaseTip, 'function');
-            releaseTip();
-            const result = await request;
-            await new Promise(resolve => setImmediate(resolve));
-            assert.strictEqual(result[2], 5);
-            assert.deepStrictEqual(unhandled, []);
-        } finally {
-            process.removeListener('unhandledRejection', onUnhandled);
-            if(releaseTip) releaseTip();
-        }
-
-        const missDb = makeDb(5);
-        const missBaseDoQuery = missDb.doQuery.bind(missDb);
-        missDb.doQuery = async (config, sql, args) => {
-            if(/count\(\*\) as total/.test(String(sql))) throw countError;
-            return missBaseDoQuery(config, sql, args);
-        };
-        await assert.rejects(missDb.getBlocks(blocksConfig(5)), error => error === countError);
-    });
+    it('handles an early cold count rejection and still surfaces an awaited miss', assertColdCountRejection);
 });
+
+async function assertColdCountRejection(){
+    const db = makeDb(5);
+    await db.getBlocks(blocksConfig(5));
+
+    const countError = new Error('cold count failed');
+    const baseDoQuery = db.doQuery.bind(db);
+    let releaseTip;
+    db.doQuery = async (config, sql, args) => {
+        const text = String(sql);
+        if(/count\(\*\) as total/.test(text)) throw countError;
+        if(/MAX\(block_index\) AS tip/.test(text))
+            await new Promise(resolve => { releaseTip = resolve; });
+        return baseDoQuery(config, sql, args);
+    };
+    db._tipMemo.BTC = undefined;
+
+    const unhandled = [];
+    const onUnhandled = reason => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+        const request = db.getBlocks(blocksConfig(5));
+        await new Promise(resolve => setImmediate(resolve));
+        assert.strictEqual(typeof releaseTip, 'function');
+        releaseTip();
+        const result = await request;
+        await new Promise(resolve => setImmediate(resolve));
+        assert.strictEqual(result[2], 5);
+        assert.deepStrictEqual(unhandled, []);
+    } finally {
+        process.removeListener('unhandledRejection', onUnhandled);
+        if(releaseTip) releaseTip();
+    }
+
+    const missDb = makeDb(5);
+    const missBaseDoQuery = missDb.doQuery.bind(missDb);
+    missDb.doQuery = async (config, sql, args) => {
+        if(/count\(\*\) as total/.test(String(sql))) throw countError;
+        return missBaseDoQuery(config, sql, args);
+    };
+    await assert.rejects(missDb.getBlocks(blocksConfig(5)), error => error === countError);
+}

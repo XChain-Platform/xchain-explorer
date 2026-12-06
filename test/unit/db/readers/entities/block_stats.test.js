@@ -115,7 +115,9 @@ describe('getBlockStats response', function(){
             avg_block_seconds: 588
         });
     });
+});
 
+describe('getBlockStats average', function(){
     it('rounds a 58799-second span over 100 heights to one decimal', async function(){
         const { body } = await read(fullWindow(58799));
         expect(body.avg_block_seconds).to.equal(588);

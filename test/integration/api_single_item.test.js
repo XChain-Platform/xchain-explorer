@@ -190,6 +190,24 @@ describe('Single-Item API Endpoints', function () {
         expect(res.body.actions).to.be.an('array');
     });
 
+    it('GET transaction include=primary_action embeds the action endpoint payload', async function () {
+        const tx = await request.get('/RBTC/api/transaction/1/tx_index?include=primary_action');
+        expect(tx.status).to.equal(200);
+        expect(tx.body.primary_action).to.be.an('object');
+
+        const action = await request.get(`/RBTC/api/action/${tx.body.primary_action.action_index}`);
+        expect(action.status).to.equal(200);
+        delete action.body.runtime;
+        expect(tx.body.primary_action).to.deep.equal(action.body);
+    });
+
+    it('GET transaction without include keeps the primary action absent', async function () {
+        const res = await request.get('/RBTC/api/transaction/1/tx_index');
+
+        expect(res.status).to.equal(200);
+        expect(res.body).to.not.have.property('primary_action');
+    });
+
     it('GET /RBTC/api/credits/{address}/address: returns credits for address', async function () {
         const res = await request.get(`/RBTC/api/credits/${ADDR2}/address`);
         expect(res.status).to.equal(200);

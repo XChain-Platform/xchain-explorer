@@ -30,7 +30,11 @@ import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
 import { AddressHeader } from './AddressHeader.jsx';
 import { ADDRESS_TABS, addressEndpoint } from './addressTabs.js';
-import { loadAddress } from './loadAddress.js';
+import {
+    ADDRESS_COUNTS_ENDPOINT,
+    addressParams,
+    loadAddress,
+} from './loadAddress.js';
 import styles from './address.module.css';
 
 function dataTab(tab) {
@@ -195,11 +199,12 @@ function SelectedPanel({ selected, data, counts, responses, coin, address, clien
 
 export function AddressView({ coin, address, data, client = apiClient }) {
     const [selected, setSelected] = useState('balances');
-    const params = useMemo(() => ({ COIN: coin, QUERY: address }), [address, coin]);
+    const params = useMemo(() => addressParams(coin, address), [address, coin]);
     const countState = useTabCounts({
         visible: DATA_TABS.visible,
         more: DATA_TABS.more,
         params,
+        countsEndpoint: ADDRESS_COUNTS_ENDPOINT,
         subjectKey: `address:${coin}:${address}`,
         initialResponses: { balances: data.balances },
         initialCounts: { history: data.historyTotal },

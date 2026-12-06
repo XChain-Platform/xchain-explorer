@@ -13,6 +13,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { releaseFacts } from './tools/releaseFacts.mjs';
+import { precompressAssetsPlugin } from './tools/precompressAssets.mjs';
 import { buildThemeFiles } from './tools/themeBuild.mjs';
 
 const webDir = dirname(fileURLToPath(import.meta.url));
@@ -114,7 +115,13 @@ function themeFilesPlugin() {
 
 export default {
     root: webDir,
-    plugins: [react(), buildInfoPlugin(), openapiAssetPlugin(), themeFilesPlugin()],
+    plugins: [
+        react(),
+        buildInfoPlugin(),
+        openapiAssetPlugin(),
+        themeFilesPlugin(),
+        precompressAssetsPlugin(),
+    ],
     resolve: {
         alias: {
             '@xchain-wallet/core': coreDir,
@@ -128,5 +135,16 @@ export default {
     preview: { proxy: previewProxy },
     cacheDir: '.vite',
     define: { __XCHAIN_RELEASE__: JSON.stringify(facts) },
-    build: { outDir: 'dist', emptyOutDir: true },
+    build: {
+        outDir: 'dist',
+        emptyOutDir: true,
+        rollupOptions: {
+            output: {
+                manualChunks(id) {
+                    if (/\/node_modules\/(react|react-dom)(?:\/|$)/.test(id)) return 'vendor';
+                    return undefined;
+                },
+            },
+        },
+    },
 };

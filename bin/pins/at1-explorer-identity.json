@@ -2305,7 +2305,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 347,
+    "count": 349,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2472,6 +2472,7 @@
       "getDispenserInfo",
       "getDispenserLifecycleDispenserIndex",
       "getDispenserPriceStaleBatch",
+      "getDispenserStats",
       "getDispensers",
       "getDispenses",
       "getDividends",
@@ -2540,6 +2541,7 @@
       "getOrderInfoBatch",
       "getOrderMatchSettlement",
       "getOrderMatches",
+      "getOrderStats",
       "getOrderbook",
       "getOrders",
       "getPeers",
@@ -7817,6 +7819,18 @@
         "client: the summary fallback set is declared, not silent every summary part getActionDetails calls is defined in the scanned source",
         "client: the summary fallback set is declared, not silent the system summary types are counted as summarized, not as fallback-only"
       ],
+      "7a3c1ae2635d5cac": [
+        "Database#getDispenserStats response semantics keeps the better all-time tie breaker at the five-row boundary",
+        "Database#getDispenserStats response semantics maps statuses, expiration, escrow, records, windows and weekly buckets",
+        "Database#getDispenserStats response semantics never restores an unbounded dispensers or dispenses source read",
+        "Database#getDispenserStats response semantics nulls dispense counters and buyer and skips their counter statements",
+        "Database#getDispenserStats response semantics nulls dispenser-backed fields and skips persisted dispenser statements",
+        "Database#getDispenserStats response semantics orders all three trending windows and reports the effective last time",
+        "Database#getDispenserStats statement plan and cache caches, invalidates on reorg, and shares one cold promise",
+        "Database#getDispenserStats statement plan and cache keeps the ten-statement live plan constant from 3 to 300 dispensers",
+        "Database#getDispenserStats statement plan and cache stops an empty chain after anchor and counters",
+        "Database#getDispenserStats statement plan and cache uses seven post-readiness statements when no dispenser is live"
+      ],
       "7b73323831ace85a": [
         "decoder block-time window reader makes no read for no heights or an unknown or unsafe decoder DB, and yields no rows on a failed read",
         "decoder block-time window reader reads a whole page of heights in one bound statement",
@@ -8233,6 +8247,14 @@
         "client: protocol sentinel meanings renders ISSUE lock flags and SWEEP flags as words",
         "client: protocol sentinel meanings renders ISSUE zero caps and windows as absent restrictions",
         "client: protocol sentinel meanings renders SLEEP resume sentinels without block links on every surface"
+      ],
+      "8556a8475470d266": [
+        "Database#getOrderStats answers an empty chain with zeros, null times and the same plan",
+        "Database#getOrderStats caps weekly history at 104 Monday buckets",
+        "Database#getOrderStats folds invalid reasons, matches and bounded time buckets",
+        "Database#getOrderStats keeps the same two statements from three to 300 orders",
+        "Database#getOrderStats returns null counter sections without running their statement",
+        "Database#getOrderStats serves warm calls, invalidates on reorg and shares cold loads"
       ],
       "85622d6bfa9a6bb0": [
         "broadcaster coin map contains exactly the supported coin keys",
@@ -13640,8 +13662,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 594,
-        "titleCount": 8924,
+        "fileCount": 596,
+        "titleCount": 8940,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -13953,6 +13975,7 @@
           "test/unit/db/readers/dispenser/db_dispenser_edit_escrow.test.js": "8b154c932c941166",
           "test/unit/db/readers/dispenser/db_dispenser_escrow.test.js": "91f3e4eebb1ece3d",
           "test/unit/db/readers/dispenser/db_dispenser_list_delay.test.js": "4eb9f331b8168c7c",
+          "test/unit/db/readers/dispenser/db_dispenser_stats.test.js": "7a3c1ae2635d5cac",
           "test/unit/db/readers/dispenser/dispenser_price_stale/dispenser_price_stale.test.js": "ec5292d336fec81a",
           "test/unit/db/readers/dispenser/dispenser_snapshot_lifecycle.test.js": "92f2617a955643a0",
           "test/unit/db/readers/entities/address_tracker_egress.test.js": "09bc7cc9762f2665",
@@ -13968,6 +13991,7 @@
           "test/unit/db/readers/list_share/db_list_share_mirror.test.js": "0511b140e1bed140",
           "test/unit/db/readers/lists/db_union_list_membership.test.js": "23f79a1a896739ee",
           "test/unit/db/readers/markets/amounts_fixed_notation.test.js": "1c8fccee6defea87",
+          "test/unit/db/readers/markets/db_order_stats.test.js": "8556a8475470d266",
           "test/unit/db/readers/markets/db_orderbook_memoless.test.js": "ac459281d01e49b0",
           "test/unit/db/readers/markets/markets_native_coin_side.test.js": "edcfed4e5189ca51",
           "test/unit/db/readers/markets/order_display_precision.test.js": "82666ae359972f98",

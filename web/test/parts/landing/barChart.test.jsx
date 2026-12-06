@@ -132,4 +132,49 @@ describe('BarChart', () => {
         expect(view.queryByRole('img')).toBeNull();
         expect(view.queryByRole('list', { name: 'Chart legend' })).toBeNull();
     });
+
+    it('renders series side by side in grouped mode using the largest single value', () => {
+        const groupedBars = bars.map((bar, index) => index === 0
+            ? { ...bar, values: { valid: 2, failed: 0 } }
+            : bar);
+        const view = renderChart({ bars: groupedBars, layout: 'grouped' });
+        const chart = view.getByRole('img');
+        const firstGroup = chart.querySelector('[data-bar-key="sep-7"]');
+        const firstRects = [...firstGroup.querySelectorAll('rect[data-series-key]')];
+        const secondGroupFirst = chart.querySelector(
+            '[data-bar-key="sep-14"] [data-series-key="valid"]',
+        );
+        const six = secondGroupFirst;
+        const eighteen = chart.querySelector('[data-bar-key="sep-21"] [data-series-key="valid"]');
+        const innerGap = Number(firstRects[1].getAttribute('x'))
+            - Number(firstRects[0].getAttribute('x')) - Number(firstRects[0].getAttribute('width'));
+        const slotGap = Number(secondGroupFirst.getAttribute('x'))
+            - Number(firstRects[1].getAttribute('x')) - Number(firstRects[1].getAttribute('width'));
+
+        expect(chart.querySelectorAll('rect[data-series-key]')).toHaveLength(8);
+        expect(innerGap).toBeGreaterThan(0);
+        expect(slotGap).toBeGreaterThan(innerGap);
+        expect(Number(eighteen.getAttribute('height')) / Number(six.getAttribute('height')))
+            .toBeCloseTo(3);
+        expect(Number(eighteen.getAttribute('height'))).toBeCloseTo(18 / 20 * 98);
+        expect(firstGroup.querySelector('title').textContent).toBe('Sep 7: 2 valid, 0 failed');
+        expect([...firstGroup.querySelectorAll('[data-value]')].map((node) => node.textContent))
+            .toEqual(['2']);
+    });
+
+    it('keeps explicit stacked layout output identical to the default', () => {
+        const defaultView = renderChart();
+        const defaultMarkup = defaultView.container.innerHTML;
+
+        defaultView.rerender(
+            <BarChart
+                bars={bars}
+                series={series}
+                ariaLabel="Dispenses per week"
+                layout="stacked"
+            />,
+        );
+
+        expect(defaultView.container.innerHTML).toBe(defaultMarkup);
+    });
 });

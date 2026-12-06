@@ -13,12 +13,11 @@ import { btcCoin, networkOf } from '../api/networks.js';
 import { ActionPage } from '../pages/action/ActionPage.jsx';
 import { AddressPage } from '../pages/address/AddressPage.jsx';
 import { AboutPage } from '../pages/about/AboutPage.jsx';
+import { ApiPage } from '../pages/api/ApiPage.jsx';
 import { HomePage } from '../pages/home/HomePage.jsx';
 import { ShopPage } from '../pages/shop/ShopPage.jsx';
 import { TokenPage } from '../pages/token/TokenPage.jsx';
 import { TransactionPage } from '../pages/tx/TransactionPage.jsx';
-import { Card } from '../parts/Card.jsx';
-import { HeaderLine } from '../parts/HeaderLine.jsx';
 import { StyleGuidePage } from '../style-guide/StyleGuidePage.jsx';
 import { ComposedPage } from '../templates/composed.js';
 import { DetailPage } from '../templates/DetailPage.jsx';
@@ -28,98 +27,16 @@ import { listConfig } from '../templates/listRegistry.js';
 import { resolveLocation } from './legacy.js';
 import { NotFound } from './NotFound.jsx';
 import { SearchResults } from './SearchResults.jsx';
-import styles from './apiPage.module.css';
 
 export const NETWORK_STORAGE_KEY = 'xchain-explorer-network';
-const STATIC_PAGE_STYLE = { padding: 'var(--xc-space-5) 0' };
-
-function addStylesheet(href) {
-    if (document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = href;
-    document.head.append(link);
-}
-
-function loadScript(src, globalName) {
-    if (window[globalName]) return Promise.resolve();
-
-    return new Promise((resolve, reject) => {
-        let script = document.querySelector(`script[src="${src}"]`);
-        const loaded = () => {
-            script.dataset.loaded = 'true';
-            resolve();
-        };
-        const failed = () => reject(new Error(`Unable to load ${src}`));
-
-        if (script?.dataset.loaded === 'true') {
-            resolve();
-            return;
-        }
-        if (!script) {
-            script = document.createElement('script');
-            script.src = src;
-        }
-        script.addEventListener('load', loaded, { once: true });
-        script.addEventListener('error', failed, { once: true });
-        if (!script.isConnected) document.head.append(script);
-    });
-}
-
-function ApiPage() {
-    useEffect(() => {
-        let active = true;
-        let ui;
-
-        addStylesheet('/css/swagger-ui.css');
-        void loadScript('/js/swagger-ui-bundle.js', 'SwaggerUIBundle')
-            .then(() => loadScript(
-                '/js/swagger-ui-standalone-preset.js',
-                'SwaggerUIStandalonePreset',
-            ))
-            .then(() => {
-                if (!active) return;
-                ui = window.SwaggerUIBundle({
-                    url: '/openapi.json',
-                    dom_id: '#swagger-ui',
-                    validatorUrl: null,
-                    deepLinking: true,
-                    presets: [
-                        window.SwaggerUIBundle.presets.apis,
-                        window.SwaggerUIStandalonePreset,
-                    ],
-                    plugins: [window.SwaggerUIBundle.plugins.DownloadUrl],
-                    layout: 'StandaloneLayout',
-                    operationsSorter: 'alpha',
-                    apisSorter: 'alpha',
-                });
-                window.ui = ui;
-            })
-            .catch((error) => console.error(error));
-
-        return () => {
-            active = false;
-            ui?.destroy?.();
-        };
-    }, []);
-
-    return (
-        <main style={STATIC_PAGE_STYLE}>
-            <HeaderLine title="API" />
-            <Card>
-                <div className={styles.apiDoc}>
-                    <div id="swagger-ui" />
-                </div>
-            </Card>
-        </main>
-    );
-}
 
 function StaticRoute(props) {
-    if (props.staticPath === 'api') return <ApiPage />;
-    if (props.staticPath === 'about') {
+    if (props.staticPath === 'api' || props.staticPath === 'about') {
         const remembered = storedNetwork(props.storage);
         const network = btcCoin(remembered) === null ? props.config.defaultNetwork : remembered;
+        if (props.staticPath === 'api') {
+            return <ApiPage network={network} client={props.client} />;
+        }
         return <AboutPage network={network} client={props.client} />;
     }
     return <StaticPage staticPath={props.staticPath} />;

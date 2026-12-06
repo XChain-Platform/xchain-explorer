@@ -19,6 +19,12 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
+import {
+    MarketsBody,
+    marketsSub,
+} from '../../pages/markets/MarketsLanding.jsx';
+import { loadMarketStats } from '../../pages/markets/marketStats.js';
+import { ordersLanding } from '../../pages/orders/ordersLanding.jsx';
 
 function column(definition, options = {}) {
     return Object.freeze({
@@ -117,6 +123,12 @@ export const configs = Object.freeze([
         title: 'Markets',
         multiChain: true,
         multiChainSort: 'last_updated',
+        landing: {
+            load: loadMarketStats,
+            Body: MarketsBody,
+            listTitle: 'All markets',
+            listSub: marketsSub,
+        },
         columns: columns(
             Object.freeze({ label: 'Market', field: marketName, link: marketLink }),
             column(amountCell('Last Price', 'tick1_price'), { field: 'tick1_price', format: 'amount', numeric: true }),
@@ -139,6 +151,7 @@ export const configs = Object.freeze([
         icon: ShoppingCart,
         title: 'Orders',
         multiChain: true,
+        landing: ordersLanding,
         columns: columns(
             BLOCK,
             TIME,

@@ -41,7 +41,13 @@ function Legend({ segments, className, ariaLabel }) {
     );
 }
 
-export function DonutChart({ segments, centerValue, centerLabel, ariaLabel }) {
+export function DonutChart({
+    segments,
+    centerValue,
+    centerLabel,
+    ariaLabel,
+    legend = true,
+}) {
     const shownSegments = visibleSegments(segments);
     const total = shownSegments.reduce((sum, segment) => sum + segment.numericValue, 0);
     const gap = shownSegments.length > 1 ? ARC_GAP : 0;
@@ -94,11 +100,13 @@ export function DonutChart({ segments, centerValue, centerLabel, ariaLabel }) {
                     {centerLabel}
                 </text>
             </svg>
-            <Legend
-                segments={shownSegments}
-                className={styles.donutLegend}
-                ariaLabel={ariaLabel}
-            />
+            {legend ? (
+                <Legend
+                    segments={shownSegments}
+                    className={styles.donutLegend}
+                    ariaLabel={ariaLabel}
+                />
+            ) : null}
         </div>
     );
 }

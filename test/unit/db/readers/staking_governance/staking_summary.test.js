@@ -223,6 +223,10 @@ describe('getStakingSummary response', function(){
         assert.deepStrictEqual(body.capabilities.by_capability.map(row => row.capability),
             ['full_node', 'price', 'alpha', 'zeta']);
     });
+});
+
+describe('getStakingSummary response', function(){
+    beforeEach(function(){ readiness = { ready: { staking: true }, counting: [] }; });
 
     it('answers null attestations when no validator total or attest bucket exists', async function(){
         const db = makeDb({ withAttest: false });
@@ -297,6 +301,10 @@ describe('getStakingSummary statement plan', function(){
             assert.strictEqual(db.doQuery.callCount, 8);
         }
     });
+});
+
+describe('getStakingSummary statement plan', function(){
+    beforeEach(function(){ readiness = { ready: { staking: true }, counting: [] }; });
 
     it('uses only counters, index walks, indexed predicates and the attestation max seek', async function(){
         const db = makeDb({ signingKeys: 60 });

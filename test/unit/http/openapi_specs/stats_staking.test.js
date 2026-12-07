@@ -47,13 +47,21 @@ describe('staking summary OpenAPI fragment', function () {
 
     it('requires the nullable sections and leaves counting last', function () {
         const response = SCHEMAS.StakingSummaryResponse;
-        const sections = ['stake_rows', 'valid', 'attestations'];
+        const sections = ['stake_rows', 'valid', 'attestations', 'hub_status', 'capabilities'];
         expect(response.required).to.include.members(sections);
         for(const section of sections) {
             expect(allowsNull(response.properties[section]), section + ' nullable').to.equal(true);
-            expect(response.properties[section].description)
-                .to.include('null while the indexer is still counting');
         }
+        expect(response.properties.stake_rows.description)
+            .to.include('null while the indexer is still counting');
+        expect(response.properties.valid.description)
+            .to.include('null while the indexer is still counting');
+        expect(response.properties.attestations.description)
+            .to.include('null while the indexer is still counting');
+        expect(response.properties.hub_status.description.toLowerCase())
+            .to.equal('valid stake rows by the hub status of their signing key');
+        expect(response.properties.capabilities.description.toLowerCase())
+            .to.equal("the hub's capability rows, one per key and capability");
         expect(response.required.at(-1)).to.equal('counting');
         expect(response.properties.counting.type).to.equal('array');
     });

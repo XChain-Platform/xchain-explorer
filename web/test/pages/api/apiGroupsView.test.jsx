@@ -56,5 +56,7 @@ describe('ApiGroups', () => {
 
         expect(screen.getAllByRole('button')).toHaveLength(18);
         expect(screen.getByText('266 endpoints in 17 groups')).toBeTruthy();
+        expect(within(screen.getByRole('button', { name: /Governance/ })).getByText('17'))
+            .toBeTruthy();
     });
 });

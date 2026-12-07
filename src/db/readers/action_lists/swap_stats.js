@@ -194,9 +194,7 @@ class SwapStatsReaders {
         if(!this._swapStatsLoads) this._swapStatsLoads = {};
         const cached = this._swapStatsCache[coin];
         if(cached && cached.key === key && Date.now() - cached.at < ttl) return [cached.body];
-        const promise = beginSwapStatsLoad(this, config, coin, key);
-        if(cached && cached.key === key) return [cached.body];
-        return promise;
+        return beginSwapStatsLoad(this, config, coin, key);
     }
 }
 

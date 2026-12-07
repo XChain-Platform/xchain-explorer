@@ -4178,6 +4178,21 @@
         "Database#getStatus oracle-sync barrier hold publishes no clear instant for a wedged stall whose clear time has passed",
         "Database#getStatus oracle-sync barrier hold reads the barrier hold and reports behind with its clear instant"
       ],
+      "2244867220182def": [
+        "Database#getSwapStats empty response and cache awaits a refreshed body after the cache TTL expires",
+        "Database#getSwapStats empty response and cache caches, invalidates on reorg, and shares one cold promise",
+        "Database#getSwapStats empty response and cache returns the complete empty shape without unbounded reads",
+        "Database#getSwapStats matches and pairs defaults ownership and memo when the give offer is absent",
+        "Database#getSwapStats matches and pairs returns the newest valid match with its give offer metadata",
+        "Database#getSwapStats matches and pairs splits, caps, ranks, and tie-orders pair buckets",
+        "Database#getSwapStats readiness and bounded reads keeps every source-table read bounded by an IN list or index limit",
+        "Database#getSwapStats readiness and bounded reads nulls swap-backed sections while still reading the latest match",
+        "Database#getSwapStats response semantics folds every state and returns live as the three live buckets",
+        "Database#getSwapStats response semantics uses the latest valid edit and skips expirations before now",
+        "Database#getSwapStats statement plan and cache is composed onto Database.prototype",
+        "Database#getSwapStats statement plan and cache keeps the six-statement plan constant from 3 to 300 swaps",
+        "Database#getSwapStats statement plan and cache skips the expiry statement when no swap is live"
+      ],
       "23218d3f38f6d825": [
         "PRICE detail rounds parse failure keeps ordinary rows with no rounds hidden",
         "PRICE detail rounds parse failure renders populated rounds unchanged when the parse flag is absent",
@@ -8453,20 +8468,6 @@
         "client: shared-list mirror detail clears mirror provenance when a later render is local",
         "client: shared-list mirror detail keeps the mirror row hidden for a local list",
         "client: shared-list mirror detail shows the home list line and links it on the home chain"
-      ],
-      "7f42b88f2c58030a": [
-        "Database#getSwapStats empty response and cache caches, invalidates on reorg, and shares one cold promise",
-        "Database#getSwapStats empty response and cache returns the complete empty shape without unbounded reads",
-        "Database#getSwapStats matches and pairs defaults ownership and memo when the give offer is absent",
-        "Database#getSwapStats matches and pairs returns the newest valid match with its give offer metadata",
-        "Database#getSwapStats matches and pairs splits, caps, ranks, and tie-orders pair buckets",
-        "Database#getSwapStats readiness and bounded reads keeps every source-table read bounded by an IN list or index limit",
-        "Database#getSwapStats readiness and bounded reads nulls swap-backed sections while still reading the latest match",
-        "Database#getSwapStats response semantics folds every state and returns live as the three live buckets",
-        "Database#getSwapStats response semantics uses the latest valid edit and skips expirations before now",
-        "Database#getSwapStats statement plan and cache is composed onto Database.prototype",
-        "Database#getSwapStats statement plan and cache keeps the six-statement plan constant from 3 to 300 swaps",
-        "Database#getSwapStats statement plan and cache skips the expiry statement when no swap is live"
       ],
       "8012d67790d6cc64": [
         "decoder mempool reply contract empty reply (rows [] with a good read) flags the cache entry malformed only for a malformed reply",
@@ -13955,7 +13956,7 @@
       },
       "test": {
         "fileCount": 620,
-        "titleCount": 9174,
+        "titleCount": 9175,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14318,7 +14319,7 @@
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",
           "test/unit/db/readers/status_decoder_health_budget.test.js": "4dc11a33aefe31a6",
           "test/unit/db/readers/status_performance.test.js": "00131b967de44670",
-          "test/unit/db/readers/swap/db_swap_stats.test.js": "7f42b88f2c58030a",
+          "test/unit/db/readers/swap/db_swap_stats.test.js": "2244867220182def",
           "test/unit/db/readers/tab_counts.test.js": "d5b0e58fa8d4ed84",
           "test/unit/db/schema_probe/schema_probe.test.js": "ff71495c47c9732f",
           "test/unit/db/stats_counts.test.js": "844a2ce978ec2331",

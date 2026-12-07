@@ -8667,6 +8667,12 @@
         "Relay egress deadline releases the held slot after a failed fetch",
         "Relay egress deadline releases the held slot after a successful fetch"
       ],
+      "83619ae668d35915": [
+        "address stats OpenAPI fragment keeps every component reference inside the fragment",
+        "address stats OpenAPI fragment models partial counting and the bounded newest sender list",
+        "address stats OpenAPI fragment publishes the address stats route contract",
+        "address stats OpenAPI fragment requires the complete response body with counting last"
+      ],
       "8372e81d200825cb": [
         "anchor archive publisher electorate keeps archive rows below the gate and non-archive rows on oracle_publish",
         "anchor archive publisher electorate names the selected set in the election note and member label",
@@ -8973,11 +8979,6 @@
         "Security: remediated dependency advisories @regression @tier4 ADV-3: minimatch can still brace-expand through the overridden brace-expansion",
         "Security: remediated dependency advisories @regression @tier4 ADV-4: brace-expansion survives the CVE-2026-14257 unbounded-length input",
         "Security: remediated dependency advisories @regression @tier4 ADV-5: the installed axios reports a patched runtime version"
-      ],
-      "890ec30dd2fdfac2": [
-        "address stats OpenAPI fragment keeps every component reference inside the fragment",
-        "address stats OpenAPI fragment publishes the address stats route contract",
-        "address stats OpenAPI fragment requires the complete response body with counting last"
       ],
       "89657e897c01a0cc": [
         "action summary field contract: ATTEST batch labels a v5 head summary still labels its window and response count",
@@ -14055,7 +14056,7 @@
       },
       "test": {
         "fileCount": 633,
-        "titleCount": 9243,
+        "titleCount": 9244,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14535,7 +14536,7 @@
           "test/unit/http/openapi_response_schemas.test.js": "aab15b91e5ebf99f",
           "test/unit/http/openapi_specs/decoder_health_values.test.js": "82f9963d058e7746",
           "test/unit/http/openapi_specs/stats_activity.test.js": "a2e2bf6edb8fcfe5",
-          "test/unit/http/openapi_specs/stats_addresses.test.js": "890ec30dd2fdfac2",
+          "test/unit/http/openapi_specs/stats_addresses.test.js": "83619ae668d35915",
           "test/unit/http/openapi_specs/stats_blocks.test.js": "9f08bc7e003252c1",
           "test/unit/http/openapi_specs/stats_orders.test.js": "9722fce4358a0055",
           "test/unit/http/openapi_specs/stats_prices.test.js": "448afe681d8d6532",

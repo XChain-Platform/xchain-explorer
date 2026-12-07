@@ -306,6 +306,8 @@ const AS_DECLARED_IN = {
                 // Cross-token holder-count ranking is /stats/tokens, cached per coin
                 // because that query has no indexed driving column.
                 '/{COIN}/api/rich_list/{QUERY}'                : ['getRichList',         'token'],
+                // Governance stats: poll and ballot counters, the 7-day ballots and the latest closed poll with its timeline.
+                '/{COIN}/api/stats/governance'                 : ['getGovernanceStats'],
                 '/{COIN}/api/stats/tokens'                     : ['getTokenStats'],
                 '/{COIN}/api/token/{QUERY}'                    : ['getToken',            'token'],
                 '/{COIN}/api/tokens/{QUERY}/{TYPE}'            : ['getTokens',           ['block', 'address', 'token', 'subtoken']],

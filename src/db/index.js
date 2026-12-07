@@ -38,7 +38,6 @@
  *     quietly start walking 285 methods.
  *
  ********************************************************************/
-
 // Module-level bindings the extracted modules share with this one. They cannot
 // ride on a module's own export, which is a prototype mixinReaders copies whole:
 // an extra key there would arrive on Database.prototype as a method. The two
@@ -46,7 +45,6 @@
 // original names, which is how every caller already reaches them.
 const { ACTION_SUMMARY_FIELDS, MUTABLE_ACTION_FIELDS,
     DbQueryError, DbInputError } = require('./shared.js');
-
 // The families extracted out of this file so no single module holds every query.
 // Each module is authored as a class body and exports that class's prototype, so
 // the methods arrive with `this` still bound to the Database instance and no call
@@ -66,12 +64,12 @@ const pollBetReaders           = require('./readers/polls_bets.js');
 const xcallReaders             = require('./readers/xcall.js');
 const federationReaders        = require('./readers/federation_reads.js');
 const walletReaders            = require('./readers/wallet_reads.js');
-
+const tabCountReaders          = require('./readers/tab_counts.js');
 // The descriptor copy and collision check every family goes through, and the two
 // name lists each instance is handed a copy of.
 const { mixinReaders } = require('./reader_parts.js');
 const { ACTION_TABLES, CURSOR_PAGED_METHODS } = require('./method_tables.js');
-
+const { initSharedCaches } = require('./shared_caches.js');
 // An ACTION's source is `actions.source_id`, never `transactions.source_id`. The two agree
 // for every user action, and DISAGREE for a VM emission: the indexer stores the emitting
 // contract's derived address on the action row (xchain-indexer src/db/actions.js createActionIndex,
@@ -127,12 +125,13 @@ class Database {
         this._blockCountsCache    = new Map();
         this._blockCountsCacheMax = 5000;
 
+        initSharedCaches(this);
+
         // Fresh copies of the two method tables (src/db/method_tables.js), so each
         // instance owns its own arrays and a push onto one never reaches another.
         this.actionTables       = ACTION_TABLES.slice();
         this.cursorPagedMethods = CURSOR_PAGED_METHODS.slice();
     }
-
 }
 
 // The families that have moved out under proposal B are attached here, after the
@@ -141,7 +140,8 @@ class Database {
 mixinReaders(Database.prototype, connectionMethods, queryBuilder,
     actionListReaders, marketReaders, stakingGovernanceReaders, checkpointReaders,
     entityReaders, actionDetailIoReaders, healthReaders, projectReaders,
-    contractReaders, pollBetReaders, xcallReaders, federationReaders, walletReaders);
+    contractReaders, pollBetReaders, xcallReaders, federationReaders, walletReaders,
+    tabCountReaders);
 
 // One export, the class, carrying the shared names as static properties so every
 // caller's `require('./db/index.js').DbQueryError` still resolves.

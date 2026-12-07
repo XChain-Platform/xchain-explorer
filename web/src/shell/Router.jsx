@@ -8,27 +8,86 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { useEffect, useState } from 'react';
+import {
+    Component, startTransition, Suspense, useEffect, useRef, useState,
+} from 'react';
+import endpoints from '../api/endpoints.json';
 import { btcCoin, networkOf } from '../api/networks.js';
-import { ActionPage } from '../pages/action/ActionPage.jsx';
-import { AddressPage } from '../pages/address/AddressPage.jsx';
-import { AboutPage } from '../pages/about/AboutPage.jsx';
-import { ApiPage } from '../pages/api/ApiPage.jsx';
-import { HomePage } from '../pages/home/HomePage.jsx';
-import { ShopPage } from '../pages/shop/ShopPage.jsx';
-import { TokenPage } from '../pages/token/TokenPage.jsx';
-import { TransactionPage } from '../pages/tx/TransactionPage.jsx';
-import { StyleGuidePage } from '../style-guide/StyleGuidePage.jsx';
-import { ComposedPage } from '../templates/composed.js';
-import { DetailPage } from '../templates/DetailPage.jsx';
-import { ListPage } from '../templates/ListPage.jsx';
-import { StaticPage } from '../templates/StaticPage.jsx';
 import { listConfig } from '../templates/listRegistry.js';
 import { resolveLocation } from './legacy.js';
+import { lazyNamed } from './lazyPage.js';
 import { NotFound } from './NotFound.jsx';
-import { SearchResults } from './SearchResults.jsx';
+import { LoadingState, PageState } from './PageState.jsx';
 
 export const NETWORK_STORAGE_KEY = 'xchain-explorer-network';
+const PRELOAD_RELOAD_KEY = 'xchain-explorer-preload-reload';
+
+class RouteErrorBoundary extends Component {
+    constructor(props) {
+        super(props);
+        this.state = { error: null };
+    }
+
+    static getDerivedStateFromError(error) {
+        return { error };
+    }
+
+    componentDidUpdate(previous) {
+        if (this.state.error && previous.resetKey !== this.props.resetKey) {
+            this.setState({ error: null });
+        }
+    }
+
+    render() {
+        if (this.state.error) return <PageState error={this.state.error} />;
+        return this.props.children;
+    }
+}
+
+function RouteReady({ browser, revision, scrollTarget, children }) {
+    useEffect(() => {
+        if (storedPreloadUrl(browser.sessionStorage) === browser.location.href) {
+            forgetPreloadUrl(browser.sessionStorage);
+        }
+        const hash = scrollTarget.current;
+        scrollTarget.current = null;
+        if (hash === '') {
+            browser.scrollTo?.(0, 0);
+            return;
+        }
+        if (!hash) return;
+
+        let name;
+        try {
+            name = decodeURIComponent(hash.slice(1));
+        } catch {
+            name = hash.slice(1);
+        }
+        const target = browser.document.getElementById(name)
+            || browser.document.getElementsByName(name)[0];
+        target?.scrollIntoView();
+    }, [browser, revision, scrollTarget]);
+
+    return children;
+}
+
+const ActionPage = lazyNamed(() => import('../pages/action/ActionPage.jsx'), 'ActionPage');
+const AddressPage = lazyNamed(() => import('../pages/address/AddressPage.jsx'), 'AddressPage');
+const AboutPage = lazyNamed(() => import('../pages/about/AboutPage.jsx'), 'AboutPage');
+const ApiPage = lazyNamed(() => import('../pages/api/ApiPage.jsx'), 'ApiPage');
+const HomePage = lazyNamed(() => import('../pages/home/HomePage.jsx'), 'HomePage');
+const ShopPage = lazyNamed(() => import('../pages/shop/ShopPage.jsx'), 'ShopPage');
+const TokenPage = lazyNamed(() => import('../pages/token/TokenPage.jsx'), 'TokenPage');
+const TransactionPage = lazyNamed(() => import('../pages/tx/TransactionPage.jsx'), 'TransactionPage');
+const StyleGuidePage = lazyNamed(
+    () => import('../style-guide/StyleGuidePage.jsx'),
+    'StyleGuidePage',
+);
+const ComposedPage = lazyNamed(() => import('../templates/composed.js'), 'ComposedPage');
+const DetailPage = lazyNamed(() => import('../templates/DetailPage.jsx'), 'DetailPage');
+const ListPage = lazyNamed(() => import('../templates/ListPage.jsx'), 'ListPage');
+const StaticPage = lazyNamed(() => import('../templates/StaticPage.jsx'), 'StaticPage');
+const SearchResults = lazyNamed(() => import('./SearchResults.jsx'), 'SearchResults');
 
 function StaticRoute(props) {
     if (props.staticPath === 'api' || props.staticPath === 'about') {
@@ -57,12 +116,57 @@ const DEFAULT_ROUTES = Object.freeze({
     tx: TransactionPage,
 });
 
+const DEFAULT_PRELOADERS = Object.freeze({
+    action: () => ActionPage.preload(),
+    address: () => AddressPage.preload(),
+    composed: () => ComposedPage.preload(),
+    detail: () => DetailPage.preload(),
+    home: () => HomePage.preload(),
+    list: () => ListPage.preload(),
+    search: () => SearchResults.preload(),
+    shop: () => ShopPage.preload(),
+    static: (route) => {
+        if (route.staticPath === 'api') return ApiPage.preload();
+        if (route.staticPath === 'about') return AboutPage.preload();
+        return StaticPage.preload();
+    },
+    styleguide: () => StyleGuidePage.preload(),
+    token: () => TokenPage.preload(),
+    tx: () => TransactionPage.preload(),
+});
+
 function storedNetwork(storage) {
     try {
         return storage?.getItem(NETWORK_STORAGE_KEY);
     } catch {
         return null;
     }
+}
+
+function storedPreloadUrl(storage) {
+    try {
+        return storage?.getItem(PRELOAD_RELOAD_KEY);
+    } catch {
+        return null;
+    }
+}
+
+function rememberPreloadUrl(storage, url) {
+    try {
+        storage?.setItem(PRELOAD_RELOAD_KEY, url);
+    } catch {
+        return false;
+    }
+    return true;
+}
+
+function forgetPreloadUrl(storage) {
+    try {
+        storage?.removeItem(PRELOAD_RELOAD_KEY);
+    } catch {
+        return false;
+    }
+    return true;
 }
 
 function currentRoute(location, config, storage) {
@@ -86,6 +190,130 @@ function currentRoute(location, config, storage) {
     });
 }
 
+export function initialRoute(location, config, storage) {
+    const route = currentRoute(location, config, storage);
+    return route.kind === 'redirect'
+        ? currentRoute(new URL(route.to, location.href), config, storage)
+        : route;
+}
+
+export function preloadInitialRoute(
+    location,
+    config,
+    storage,
+    preloaders = DEFAULT_PRELOADERS,
+) {
+    if (!location) return null;
+    const route = initialRoute(
+        location,
+        config ?? { defaultNetwork: null, legacyBase: null },
+        storage,
+    );
+    if (route.kind !== 'page') return null;
+    return preloaders[route.page]?.(route) ?? null;
+}
+
+// Server-served paths the link interceptor must leave to the browser. They come
+// from endpoints.json, the one file web/src may name API paths in.
+const RELAY_PATH = endpoints.exceptions.relay;
+const ICON_PREFIX = endpoints.exceptions.iconDefault.replace(/[^/]+$/, '');
+
+function isBrowserPath(url) {
+    return url.pathname === RELAY_PATH
+        || url.pathname.startsWith(ICON_PREFIX)
+        || /^\/[^/]+\/api(?:\/|$)/.test(url.pathname);
+}
+
+function shouldNavigate(event, anchor, browser, config, storage) {
+    if (
+        event.defaultPrevented
+        || event.button !== 0
+        || event.metaKey
+        || event.ctrlKey
+        || event.shiftKey
+        || event.altKey
+        || anchor.hasAttribute('download')
+    ) return false;
+
+    const targetName = anchor.getAttribute('target');
+    if (targetName && targetName.toLowerCase() !== '_self') return false;
+
+    const href = anchor.getAttribute('href');
+    if (!href || href.startsWith('#')) return false;
+
+    const url = new URL(href, browser.location.href);
+    if (url.origin !== browser.location.origin || isBrowserPath(url)) return false;
+    if (
+        url.hash
+        && url.pathname === browser.location.pathname
+        && url.search === browser.location.search
+    ) return false;
+
+    return ['page', 'redirect'].includes(currentRoute(url, config, storage).kind);
+}
+
+function usePopstate(browser, scrollTarget, setPreloadError, setRevision) {
+    useEffect(() => {
+        const update = () => {
+            scrollTarget.current = browser.location.hash || null;
+            startTransition(() => {
+                setPreloadError(null);
+                setRevision((value) => value + 1);
+            });
+        };
+        browser.addEventListener('popstate', update);
+        return () => browser.removeEventListener('popstate', update);
+    }, [browser, scrollTarget, setPreloadError, setRevision]);
+}
+
+function usePreloadRecovery(browser, setPreloadError) {
+    useEffect(() => {
+        const recover = (event) => {
+            event.preventDefault();
+            const targetUrl = browser.location.href;
+            const reloadedUrl = storedPreloadUrl(browser.sessionStorage);
+            if (reloadedUrl !== targetUrl) {
+                rememberPreloadUrl(browser.sessionStorage, targetUrl);
+                browser.location.reload();
+                return;
+            }
+            setPreloadError(event.payload || new Error('Could not load the updated page.'));
+        };
+        browser.addEventListener('vite:preloadError', recover);
+        return () => browser.removeEventListener('vite:preloadError', recover);
+    }, [browser, setPreloadError]);
+}
+
+function useLinkNavigation(browser, config, storage, scrollTarget, setError, setRevision) {
+    useEffect(() => {
+        const navigate = (event) => {
+            const anchor = event.target?.closest?.('a[href]');
+            if (!anchor || !shouldNavigate(event, anchor, browser, config, storage)) return;
+
+            event.preventDefault();
+            const url = new URL(anchor.getAttribute('href'), browser.location.href);
+            browser.history.pushState(null, '', url.href);
+            scrollTarget.current = url.hash;
+            startTransition(() => {
+                setError(null);
+                setRevision((value) => value + 1);
+            });
+        };
+        browser.document.addEventListener('click', navigate);
+        return () => browser.document.removeEventListener('click', navigate);
+    }, [browser, config, scrollTarget, setError, setRevision, storage]);
+}
+
+function useRouteEffect(browser, replaceLocation, route) {
+    useEffect(() => {
+        if (route.kind === 'redirect') {
+            browser.history.replaceState(null, '', route.to);
+        } else if (route.kind === 'legacy') {
+            replaceLocation(route.href);
+        }
+    }, [browser.history, replaceLocation, route.href, route.kind, route.to]);
+}
+
 export function Router({
     config,
     client,
@@ -97,27 +325,28 @@ export function Router({
     replaceLocation = (href) => browser.location.replace(href),
 }) {
     const [revision, setRevision] = useState(0);
+    const [preloadError, setPreloadError] = useState(null);
+    const scrollTarget = useRef(browser.location.hash || null);
     const route = currentRoute(browser.location, config, storage);
+    const shownRoute = initialRoute(browser.location, config, storage);
 
-    useEffect(() => {
-        const update = () => setRevision((value) => value + 1);
-        browser.addEventListener('popstate', update);
-        return () => browser.removeEventListener('popstate', update);
-    }, [browser]);
+    usePopstate(browser, scrollTarget, setPreloadError, setRevision);
+    usePreloadRecovery(browser, setPreloadError);
+    useLinkNavigation(
+        browser,
+        config,
+        storage,
+        scrollTarget,
+        setPreloadError,
+        setRevision,
+    );
 
-    useEffect(() => {
-        if (route.kind === 'redirect') {
-            browser.history.replaceState(null, '', route.to);
-            setRevision((value) => value + 1);
-        } else if (route.kind === 'legacy') {
-            replaceLocation(route.href);
-        }
-    }, [browser.history, replaceLocation, route.href, route.kind, route.to]);
+    useRouteEffect(browser, replaceLocation, route);
 
-    if (route.kind === 'notfound') return layout(<NotFound />, route);
-    if (route.kind !== 'page') return null;
+    if (shownRoute.kind === 'notfound') return layout(<NotFound />, shownRoute);
+    if (shownRoute.kind !== 'page') return null;
 
-    const Page = routes[route.page];
+    const Page = routes[shownRoute.page];
     const page = Page ? (
         <Page
             {...pageProps}
@@ -125,9 +354,24 @@ export function Router({
             client={client}
             legacyBase={config.legacyBase}
             storage={storage}
-            {...route}
-            key={`${route.page}:${revision}`}
+            {...shownRoute}
+            key={`${shownRoute.page}:${revision}`}
         />
     ) : <NotFound />;
-    return layout(page, route);
+    return layout(
+        preloadError ? <PageState error={preloadError} /> : (
+            <RouteErrorBoundary resetKey={browser.location.href}>
+                <Suspense fallback={<LoadingState />}>
+                    <RouteReady
+                        browser={browser}
+                        revision={revision}
+                        scrollTarget={scrollTarget}
+                    >
+                        {page}
+                    </RouteReady>
+                </Suspense>
+            </RouteErrorBoundary>
+        ),
+        shownRoute,
+    );
 }

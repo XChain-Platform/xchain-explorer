@@ -55,4 +55,26 @@ describe('address stats OpenAPI fragment', function () {
             'counting',
         ]);
     });
+
+    it('models partial counting and the bounded newest sender list', function () {
+        const properties = SCHEMAS.AddressStatsResponse.properties;
+        const countingDescription = 'null while the indexer is still counting';
+
+        expect(Object.keys(properties)).to.deep.equal([
+            'coin', 'tip', 'used_total', 'registered_total', 'first_action_time',
+            'last_action_time', 'active', 'newest', 'runtime', 'counting',
+        ]);
+        for(const name of ['used_total', 'registered_total', 'first_action_time', 'active', 'newest']) {
+            expect(properties[name].type).to.include('null');
+            expect(properties[name].description).to.equal(countingDescription);
+        }
+        expect(properties.active.required).to.deep.equal(['h24', 'd7', 'd30', 'd90']);
+        expect(properties.newest.maxItems).to.equal(6);
+        expect(properties.counting.items.type).to.equal('string');
+        expect(SCHEMAS.AddressStatsNewest.required).to.deep.equal([
+            'rank', 'address', 'first_action', 'first_block', 'first_time', 'actions',
+        ]);
+        expect(SCHEMAS.AddressStatsNewest.properties.first_action.type).to.include('null');
+        expect(SCHEMAS.AddressStatsNewest.properties.first_time.type).to.include('null');
+    });
 });

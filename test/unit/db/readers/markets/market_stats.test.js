@@ -375,7 +375,7 @@ describe('getMarketStats SQL against indexer DDL', function(){
             const match = ddl.match(new RegExp('CREATE TABLE ' + table + ' \\(([\\s\\S]*?)\\)\\s*(?:ENGINE|;)'));
             expect(match, table + ' CREATE TABLE').to.not.equal(null);
             columns[table] = new Set(match[1].split('\n').map(line => line.trim())
-                .filter(line => /^[a-z_]+\s/i.test(line)).map(line => line.split(/\s+/)[0]));
+                .filter(line => /^[a-z_][a-z0-9_]*\s/i.test(line)).map(line => line.split(/\s+/)[0]));
         }
     });
 

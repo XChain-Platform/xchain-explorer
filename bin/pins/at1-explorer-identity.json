@@ -10381,6 +10381,11 @@
         "Security: .npmrc hygiene does not disable integrity or signature checking",
         "Security: .npmrc hygiene does not point installs at an unencrypted registry"
       ],
+      "a2e2bf6edb8fcfe5": [
+        "activity stats OpenAPI module keeps every component reference inside the module",
+        "activity stats OpenAPI module publishes the activity reader on the Network route",
+        "activity stats OpenAPI module requires the response body keys and makes sender counts nullable"
+      ],
       "a3d5244af17f4b8c": [
         "flattenHubConfig input ownership does not mutate the hub tree or coin map",
         "flattenHubConfig returns one entry per known coin and network with every service",
@@ -13977,8 +13982,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 623,
-        "titleCount": 9189,
+        "fileCount": 624,
+        "titleCount": 9192,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14453,6 +14458,7 @@
           "test/unit/http/openapi_coverage.test.js": "c6acb9b19da28242",
           "test/unit/http/openapi_response_schemas.test.js": "aab15b91e5ebf99f",
           "test/unit/http/openapi_specs/decoder_health_values.test.js": "82f9963d058e7746",
+          "test/unit/http/openapi_specs/stats_activity.test.js": "a2e2bf6edb8fcfe5",
           "test/unit/http/openapi_specs/stats_blocks.test.js": "9f08bc7e003252c1",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",

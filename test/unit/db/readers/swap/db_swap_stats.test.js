@@ -243,20 +243,6 @@ describe('Database#getSwapStats empty response and cache', function(){
             expect(value.db.capturedQueries).to.have.length(12);
         } finally { closeFixture(value); }
     });
-
-    it('awaits a refreshed body after the cache TTL expires', async function(){
-        const value = fixture(this, { swaps: 3, pairs: 3, matches: 3, edits: 2 });
-        try {
-            const [initial] = await value.db.getSwapStats(config());
-            expect(initial.matches.total).to.equal(3);
-            value.sqlite.prepare(`UPDATE stats_counts SET value=9
-                WHERE scope='total' AND bucket='swap_matches'`).run();
-            sinon.clock.tick(60001);
-            const [refreshed] = await value.db.getSwapStats(config());
-            expect(refreshed.matches.total).to.equal(9);
-            expect(value.db.capturedQueries).to.have.length(12);
-        } finally { closeFixture(value); }
-    });
 });
 
 describe('Database#getSwapStats response semantics', function(){

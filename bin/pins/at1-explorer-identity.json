@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 355,
+    "count": 356,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2498,6 +2498,7 @@
       "getFullNodeVerifications",
       "getGatedFileRaw",
       "getGovernanceProposals",
+      "getGovernanceStats",
       "getGovernanceVotes",
       "getHistory",
       "getHistoryData",
@@ -4266,6 +4267,15 @@
         "hub-schema-version exports exactly HUB_SCHEMA_VERSION and nothing else",
         "hub-schema-version is a stable primitive (not an object that could drift a JSON payload)",
         "hub-schema-version matches hub mirror schema version 11"
+      ],
+      "2426d6860474ee9d": [
+        "getGovernanceStats bounded statement plan keeps six statements for three and 600 canned ballot rows",
+        "getGovernanceStats bounded statement plan runs only the poll, counters and seven-day statements without a closed poll",
+        "getGovernanceStats index-bounded SQL puts an indexed predicate on every polls, votes and delegations read",
+        "getGovernanceStats index-bounded SQL reports counting empty and counts_ready true when governance is ready",
+        "getGovernanceStats live TDOGE response builds the exact counters, poll result and six-event timeline",
+        "getGovernanceStats readiness and schema gates nulls counters and skips S2 while governance counting is incomplete",
+        "getGovernanceStats readiness and schema gates skips S3 and returns null last_7d without the required blocks index"
       ],
       "2442df610ebb6911": [
         "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins BTC.js is byte-identical to the canonical xchain-hub copy",
@@ -13962,8 +13972,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 621,
-        "titleCount": 9179,
+        "fileCount": 622,
+        "titleCount": 9186,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14300,6 +14310,7 @@
           "test/unit/db/readers/entities/transaction_network_fee.test.js": "5c86024844078216",
           "test/unit/db/readers/entities/transaction_primary_action.test.js": "11b02229ddc6a5c2",
           "test/unit/db/readers/files_multipart_part_detail.test.js": "8d398aa3ee7c05b6",
+          "test/unit/db/readers/governance/governance_stats.test.js": "2426d6860474ee9d",
           "test/unit/db/readers/governance_parent_labels/db_governance_parent_labels.test.js": "c7f0e0c27e12078a",
           "test/unit/db/readers/list_item_gates.test.js": "0c7a9fa2eb524fae",
           "test/unit/db/readers/list_share/db_list_share_mirror.test.js": "0511b140e1bed140",

@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 351,
+    "count": 354,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2364,6 +2364,7 @@
       "getActionType",
       "getActions",
       "getActionsSince",
+      "getActivityStats",
       "getAddress",
       "getAddressBalanceCeiling",
       "getAddressBalances",
@@ -2409,6 +2410,7 @@
       "getBlock",
       "getBlockHashesSince",
       "getBlockLeafRows",
+      "getBlockStats",
       "getBlockTimeAtHeightOrNull",
       "getBlocks",
       "getBlocksSince",
@@ -2568,6 +2570,7 @@
       "getQueryWhereSql",
       "getReorgs",
       "getReplicaHaltStatus",
+      "getRewardStats",
       "getRichList",
       "getRollcallCloses",
       "getRollcallPublishers",
@@ -2947,6 +2950,18 @@
         "UTXO tracker egress: refusals and the log pauses the tracker for its Retry-After, then asks again",
         "UTXO tracker egress: the end client reaches the reader a batch inner read carries the batch caller's ip",
         "UTXO tracker egress: the end client reaches the reader request state carries req.ip as config.clientIp"
+      ],
+      "0a0a1e7155a7f577": [
+        "getBlockStats SQL against indexer DDL names only columns present on the real blocks table",
+        "getBlockStats average measures skipped heights from endpoint indexes instead of row count",
+        "getBlockStats average returns null for zero and negative endpoint time spans",
+        "getBlockStats average rounds a 58799-second span over 100 heights to one decimal",
+        "getBlockStats average uses only the endpoint times when interior block times are out of order",
+        "getBlockStats bounded statement issues the same one argument-free statement for short and full windows",
+        "getBlockStats composition reaches Database.prototype through the entity reader composition",
+        "getBlockStats response collapses a one-row window onto its numeric tip and keeps the average null",
+        "getBlockStats response returns the exact 101-row example with keys in the specified order",
+        "getBlockStats response returns the zero tip and a collapsed window for an empty chain"
       ],
       "0a3d87a27d1bcc72": [
         "Fuzz: Utility input sanitization escapeLike leaves no unescaped % or _ wildcard across 2000 hostile strings",
@@ -4058,6 +4073,25 @@
         "HubDbSync price barriers apply to every block @regression @tier1 re-floors a bounded mirror for the earliest mainnet block",
         "HubDbSync price barriers apply to every block @regression @tier1 re-floors a bounded mirror for the earliest regtest block",
         "HubDbSync price barriers apply to every block @regression @tier1 re-floors a bounded mirror for the earliest testnet block"
+      ],
+      "207070357a322fad": [
+        "every explorer feed pages one named way maps multi-word action tables explicitly instead of deriving them from the method",
+        "every explorer feed pages one named way names each feed method as boundary-paged, cursor-paged, slice-paged or unpaged",
+        "every explorer feed pages one named way pages multi-row lists by row position, fetching start+length rows",
+        "every explorer feed pages one named way passes the inbound cursor through for a feed with no boundary table",
+        "explorer rows end with the cursor their list pages on ends a full-node verification row with its id and keeps action_index beside it",
+        "explorer rows end with the cursor their list pages on ends an attestation row with its action_index after the batch fields",
+        "explorer rows end with the cursor their list pages on projects the optional archive body digest on SDK-facing anchor rows",
+        "explorer rows end with the cursor their list pages on selects the id the full-node verification list orders by",
+        "malformed paging parameters answer 400 ignores the offset on a feed paged by row position, whose last cell is not a cursor",
+        "malformed paging parameters answer 400 keeps valid paging requests as they were",
+        "malformed paging parameters answer 400 refuses a non-integer explorer offset on a cursor-paged feed",
+        "malformed paging parameters answer 400 refuses a non-integer or out-of-range limit and an unknown sortorder",
+        "malformed paging parameters answer 400 refuses fractional explorer lengths and totals instead of emitting a fractional LIMIT",
+        "self-run list readers honour the page and report a numeric total applies the API page to /api/blocks and counts as a number",
+        "self-run list readers honour the page and report a numeric total applies the explorer cursor and the API page to market history, its total still a string",
+        "the explorer stop marker walks away from the cursor reads the prev stop marker upward and the next one downward",
+        "the explorer stop marker walks away from the cursor reads the tokens stop marker on the m.id cursor the list pages on"
       ],
       "20e419de26013908": [
         "M5.1 getCollectibles classification (spec rows 32) binds the classification to the COUNT query too, not only the row query",
@@ -5358,6 +5392,20 @@
         "@p2 @consistency Transaction-Send cross-reference regression send at action_index 9 shares tx_hash with its transaction",
         "@p2 @consistency Transaction-Send cross-reference regression transaction actions array includes all actions in that tx",
         "@p2 @icon Icon endpoint regression nonexistent icon redirects to default"
+      ],
+      "3e625d9d70c4426b": [
+        "getActivityStats composition reaches Database.prototype through the entity reader",
+        "getActivityStats readiness and bounded reads keeps every source-table statement on an indexed range or bounded walk",
+        "getActivityStats readiness and bounded reads nulls sender sections and skips their statement while address counts build",
+        "getActivityStats response boundaries binds tip plus one for every missing cutoff",
+        "getActivityStats response boundaries clamps out-of-window mix rows to the nearest day",
+        "getActivityStats response semantics orders types, zero-fills days and preserves both sum rules",
+        "getActivityStats response semantics returns the empty-chain shape after only the anchor statement",
+        "getActivityStats statement plan and cache keeps statement text and order independent of data size",
+        "getActivityStats statement plan and cache serves warm calls from cache and invalidates on reorg generation",
+        "getActivityStats statement plan and cache shares one four-statement promise between concurrent cold calls",
+        "getActivityStats statement plan and cache uses the same four bulk statements for a large cold load",
+        "getActivityStats statement plan and cache uses the same four bulk statements for a small cold load"
       ],
       "3eae330fe921766d": [
         "data cache isolation keeps values for different keys separate",
@@ -6763,24 +6811,6 @@
         "settlement anchor panels shows dashes when the snapshot is not mirrored",
         "settlement anchor panels tells an empty XPOLICY list from no list",
         "settlement anchor panels wires both actions into the action page"
-      ],
-      "5720fc2817a4c6bb": [
-        "every explorer feed pages one named way maps multi-word action tables explicitly instead of deriving them from the method",
-        "every explorer feed pages one named way names each feed method as boundary-paged, cursor-paged, slice-paged or unpaged",
-        "every explorer feed pages one named way pages multi-row lists by row position, fetching start+length rows",
-        "every explorer feed pages one named way passes the inbound cursor through for a feed with no boundary table",
-        "explorer rows end with the cursor their list pages on ends a full-node verification row with its id and keeps action_index beside it",
-        "explorer rows end with the cursor their list pages on ends an attestation row with its action_index after the batch fields",
-        "explorer rows end with the cursor their list pages on selects the id the full-node verification list orders by",
-        "malformed paging parameters answer 400 ignores the offset on a feed paged by row position, whose last cell is not a cursor",
-        "malformed paging parameters answer 400 keeps valid paging requests as they were",
-        "malformed paging parameters answer 400 refuses a non-integer explorer offset on a cursor-paged feed",
-        "malformed paging parameters answer 400 refuses a non-integer or out-of-range limit and an unknown sortorder",
-        "malformed paging parameters answer 400 refuses fractional explorer lengths and totals instead of emitting a fractional LIMIT",
-        "self-run list readers honour the page and report a numeric total applies the API page to /api/blocks and counts as a number",
-        "self-run list readers honour the page and report a numeric total applies the explorer cursor and the API page to market history, its total still a string",
-        "the explorer stop marker walks away from the cursor reads the prev stop marker upward and the next one downward",
-        "the explorer stop marker walks away from the cursor reads the tokens stop marker on the m.id cursor the list pages on"
       ],
       "57872038936ff0db": [
         "IconResolver and the token page agree on whitespace-padded descriptions \" ar:abc123 \" resolves to the page's URL on both sides",
@@ -11539,6 +11569,16 @@
         "explorer FILE decompression unusable maxRatio keeps the streamed ratio guard on for an object",
         "explorer FILE decompression unusable maxRatio preserves a zero ratio as a strict caller limit"
       ],
+      "cc9de0bd7b80d2b6": [
+        "getRewardStats empty and readiness semantics nulls counter sections and skips their statement while reward counting runs",
+        "getRewardStats empty and readiness semantics returns the exact zero shape for an empty reward table",
+        "getRewardStats reader composition reaches Database.prototype",
+        "getRewardStats response semantics folds totals, ordered reward types and 100 completed UTC days",
+        "getRewardStats statement plan has no unbounded or per-row validator reward lookup",
+        "getRewardStats statement plan uses one indexed and block-bounded validator_rewards read",
+        "getRewardStats statement plan uses three statements for 3 day buckets",
+        "getRewardStats statement plan uses three statements for 600 day buckets"
+      ],
       "ccecc38acaf586ce": [
         "getStatus fences a coin measurement that outlives its deadline a measurement finishing after its deadline cannot rewrite the degraded report",
         "getStatus isolates a stalled coin from a healthy one answers within the deadline, keeps the healthy coin and nulls the stalled one",
@@ -13909,8 +13949,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 617,
-        "titleCount": 9138,
+        "fileCount": 620,
+        "titleCount": 9169,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14181,7 +14221,7 @@
           "test/unit/db/query_sql/issues_ids_first_real_ddl.test.js": "4be9769ccc00d430",
           "test/unit/db/query_sql/keyset/keyset_binding.test.js": "1c52506761fd1dcd",
           "test/unit/db/query_sql/keyset/keyset_requests.test.js": "9bcf7bacd56dd6f7",
-          "test/unit/db/query_sql/list_paging_contracts.test.js": "5720fc2817a4c6bb",
+          "test/unit/db/query_sql/list_paging_contracts.test.js": "207070357a322fad",
           "test/unit/db/query_sql/list_paging_real_ddl.test.js": "dc960c7a7119da45",
           "test/unit/db/query_sql/lists/list_meta_grouped_route.test.js": "fef50a5e2a1d86b4",
           "test/unit/db/query_sql/offset_cursors.test.js": "2b0502bfb008c233",
@@ -14232,9 +14272,11 @@
           "test/unit/db/readers/dispenser/dispenser_list_postpass_concurrency.test.js": "2cc82c97bbb364f3",
           "test/unit/db/readers/dispenser/dispenser_price_stale/dispenser_price_stale.test.js": "ec5292d336fec81a",
           "test/unit/db/readers/dispenser/dispenser_snapshot_lifecycle.test.js": "92f2617a955643a0",
+          "test/unit/db/readers/entities/activity_stats.test.js": "3e625d9d70c4426b",
           "test/unit/db/readers/entities/address_route_parallelism.test.js": "2ceebf81004ecfb6",
           "test/unit/db/readers/entities/address_tracker_egress.test.js": "09bc7cc9762f2665",
           "test/unit/db/readers/entities/address_tracker_sync.test.js": "393afc8f9c4b6108",
+          "test/unit/db/readers/entities/block_stats.test.js": "0a0a1e7155a7f577",
           "test/unit/db/readers/entities/blocks_file_part_counts.test.js": "e15db38a5cbd7726",
           "test/unit/db/readers/entities/blocks_speed.test.js": "1218584f25c1481f",
           "test/unit/db/readers/entities/compactable_address_id_case.test.js": "2188448afc7121ea",
@@ -14265,6 +14307,7 @@
           "test/unit/db/readers/search/search_broadcast_memo.test.js": "5be894687505a264",
           "test/unit/db/readers/search/search_fulltext_index_missing.test.js": "1e8012403a6f5857",
           "test/unit/db/readers/search/search_token_panel.test.js": "e237e3f8871288fc",
+          "test/unit/db/readers/staking/reward_stats.test.js": "cc9de0bd7b80d2b6",
           "test/unit/db/readers/staking_governance/staking_detail_parallel_reads.test.js": "b8cbefe686c75841",
           "test/unit/db/readers/status_barrier_hold/health_tip_replay_window.test.js": "aeb3ed801c47f3bf",
           "test/unit/db/readers/status_barrier_hold/status_barrier_hold.test.js": "21ec38c475d648f9",

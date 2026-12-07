@@ -21,8 +21,8 @@
 
 'use strict';
 
-const { statsReadiness } = require('../../stats_read_model.js');
-const { readStatsCounts } = require('../../stats_counts.js');
+const { statsReadiness } = require('../../../stats_read_model.js');
+const { readStatsCounts } = require('../../../stats_counts.js');
 
 const ACTIVE_WINDOWS = [86400, 604800, 2592000, 7776000];
 

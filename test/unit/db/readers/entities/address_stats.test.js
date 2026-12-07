@@ -29,8 +29,8 @@ const Database = proxyquire('../../../../../src/db/index.js', {
 });
 
 let readiness = { ready: { address: true }, counting: [] };
-const addressStatsMethods = proxyquire('../../../../../src/db/readers/entities/address_stats.js', {
-    '../../stats_read_model.js': { statsReadiness: async () => readiness }
+const addressStatsMethods = proxyquire('../../../../../src/db/readers/entities/stats/address_stats.js', {
+    '../../../stats_read_model.js': { statsReadiness: async () => readiness }
 });
 
 const TIP = { block_index: 164400, block_time: 1764900000, last_action_time: 1764890000 };
@@ -115,7 +115,9 @@ async function cold(size){
 
 describe('getAddressStats composition', function(){
     it('reaches Database.prototype through the entity reader', function(){
+        expect(addressStatsMethods.getAddressStats).to.be.a('function');
         expect(Database.prototype.getAddressStats).to.be.a('function');
+        expect(Object.prototype.hasOwnProperty.call(Database.prototype, 'getAddressStats')).to.equal(true);
     });
 });
 

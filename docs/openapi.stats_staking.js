@@ -1,0 +1,174 @@
+/*********************************************************************
+ *
+ * Copyright © 2025–2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC – https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ *
+ **********************************************************************
+ *
+ * OpenAPI entry for the validator set and staking totals endpoint.
+ *
+ ********************************************************************/
+
+'use strict';
+
+const COUNT = { type: 'integer', minimum: 0 };
+const INDEX = { type: ['integer', 'null'], minimum: 0 };
+const AMOUNT = {
+    type: 'string',
+    pattern: '^-?[0-9]+\\.[0-9]{8}$',
+    description: 'Exact staking amount with 8 decimal places'
+};
+const QUALITY = {
+    type: ['string', 'null'],
+    pattern: '^-?[0-9]+\\.[0-9]{4}$',
+    description: 'Attestation quality with 4 decimal places; null when no quality bucket exists'
+};
+
+const STAKING_WINDOW = {
+    type: 'object',
+    properties: {
+        rows: COUNT,
+        amount: AMOUNT
+    },
+    required: ['rows', 'amount']
+};
+
+const STAKING_EVENT = {
+    type: 'object',
+    properties: {
+        block_index: { type: 'integer', minimum: 0 },
+        timestamp: { type: 'integer', minimum: 0, description: 'Block time in unix seconds' }
+    },
+    required: ['block_index', 'timestamp']
+};
+
+const STAKING_STAKE_ROWS = {
+    type: 'object',
+    description: 'Every stakes row, including valid and invalid rows',
+    properties: {
+        rows: COUNT,
+        valid_rows: COUNT,
+        invalid_rows: COUNT,
+        invalid_by_status: {
+            type: 'array',
+            description: 'Invalid statuses ordered by row count, largest first',
+            items: {
+                type: 'object',
+                properties: {
+                    status: { type: 'string' },
+                    rows: COUNT
+                },
+                required: ['status', 'rows']
+            }
+        }
+    },
+    required: ['rows', 'valid_rows', 'invalid_rows', 'invalid_by_status']
+};
+
+const STAKING_VALID = {
+    type: 'object',
+    description: 'Valid stakes, the same population served by the validators list',
+    properties: {
+        rows: COUNT,
+        active_rows: COUNT,
+        pending_rows: COUNT,
+        deactivated_rows: COUNT,
+        signing_keys: COUNT,
+        active_signing_keys: COUNT,
+        stakers: COUNT,
+        active_stake: AMOUNT,
+        valid_stake: AMOUNT,
+        new_stake_rows: COUNT,
+        top_up_rows: COUNT,
+        latest_deactivation_block: INDEX,
+        newest_stake: {
+            oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/StakingEvent' }]
+        },
+        newest_join: {
+            oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/StakingEvent' }]
+        },
+        last_24h: { $ref: '#/components/schemas/StakingWindow' },
+        last_7d: { $ref: '#/components/schemas/StakingWindow' }
+    },
+    required: [
+        'rows', 'active_rows', 'pending_rows', 'deactivated_rows',
+        'signing_keys', 'active_signing_keys', 'stakers', 'active_stake',
+        'valid_stake', 'new_stake_rows', 'top_up_rows',
+        'latest_deactivation_block', 'newest_stake', 'newest_join',
+        'last_24h', 'last_7d'
+    ]
+};
+
+const STAKING_ATTESTATIONS = {
+    type: 'object',
+    description: 'ATTEST validator and outcome counters',
+    properties: {
+        validators: COUNT,
+        fulfilled: COUNT,
+        missed: COUNT,
+        slashed: COUNT,
+        last_updated_block: INDEX,
+        quality_min: QUALITY,
+        quality_max: QUALITY
+    },
+    required: [
+        'validators', 'fulfilled', 'missed', 'slashed',
+        'last_updated_block', 'quality_min', 'quality_max'
+    ]
+};
+
+const STAKING_SUMMARY_RESPONSE = {
+    type: 'object',
+    properties: {
+        tip: { type: 'integer', minimum: 0, description: 'Indexer tip block' },
+        stake_rows: {
+            description: 'Every stakes row by validity; null while the indexer is still counting',
+            oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/StakingStakeRows' }]
+        },
+        valid: {
+            description: 'The valid validator set; null while the indexer is still counting',
+            oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/StakingValid' }]
+        },
+        attestations: {
+            description: 'ATTEST counters; null while the indexer is still counting',
+            oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/StakingAttestations' }]
+        },
+        runtime: {
+            type: 'string',
+            description: 'Server-side render time, present on every JSON response'
+        },
+        counting: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Counter families still being built; their sections are null'
+        }
+    },
+    required: ['tip', 'stake_rows', 'valid', 'attestations', 'runtime', 'counting']
+};
+
+const ROUTE = [
+    '/{COIN}/api/stats/staking',
+    'getStakingSummary',
+    'Validator set and staking totals in one object: every stakes row by status, the valid set (active, pending and deactivated against the indexer tip, signing keys, stakers, active and valid stake, new stakes against top-ups, newest stake and join, 24 h and 7 d windows) and the ATTEST counters summed. Stake counts say which population they count: stake_rows is every row, valid is the /validators set',
+    'Staking',
+    null,
+    { schema: { $ref: '#/components/schemas/StakingSummaryResponse' } }
+];
+
+const SCHEMAS = {
+    StakingWindow: STAKING_WINDOW,
+    StakingEvent: STAKING_EVENT,
+    StakingStakeRows: STAKING_STAKE_ROWS,
+    StakingValid: STAKING_VALID,
+    StakingAttestations: STAKING_ATTESTATIONS,
+    StakingSummaryResponse: STAKING_SUMMARY_RESPONSE
+};
+
+module.exports = { ROUTE, SCHEMAS };

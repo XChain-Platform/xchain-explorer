@@ -57,7 +57,10 @@ async function readTip(db, config){
 
 function counterRequest(){
     return {
-        scopes: ['stake_rows', 'stake_amount', 'stake_status', 'stake_version', 'attest'],
+        scopes: [
+            'stake_rows', 'stake_amount', 'stake_status', 'stake_version', 'attest',
+            'stake_key_valid', 'stake_key_active'
+        ],
         pairs: [
             { scope: 'total', bucket: 'stake_signing_keys' },
             { scope: 'total', bucket: 'stake_active_signing_keys' },
@@ -186,6 +189,92 @@ function attestationSection(db, values, quality, seeks){
     };
 }
 
+function stakeKeyIds(values){
+    const ids = new Set();
+    for(const scope of ['stake_key_valid', 'stake_key_active'])
+        for(const id of Object.keys(values[scope] || {})) ids.add(id);
+    return Array.from(ids).sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+}
+
+async function readStakePubkeys(db, config, values){
+    const ids = stakeKeyIds(values);
+    if(ids.length === 0) return {};
+    const rows = await db.doQuery(config,
+        `SELECT id, pubkey FROM index_pubkeys WHERE id IN (${ids.map(() => '?').join(',')})`, ids) || [];
+    const pubkeys = {};
+    for(const row of rows)
+        if(row && !db.util.isNull(row.pubkey)) pubkeys[String(row.id)] = String(row.pubkey).toLowerCase();
+    return pubkeys;
+}
+
+function hubStatusKey(registry, pubkey){
+    const entry = pubkey ? registry[pubkey] : null;
+    if(!entry) return 'unregistered';
+    return ['active', 'peered', 'unregistered'].includes(entry.status) ? entry.status : 'other';
+}
+
+function hubStatusCounts(values, scope, pubkeys, registry){
+    const counts = { active: 0, peered: 0, unregistered: 0, other: 0 };
+    for(const [id, value] of Object.entries(values[scope] || {}))
+        counts[hubStatusKey(registry, pubkeys[id])] += numberValue(value);
+    return counts;
+}
+
+function hubStatusSection(values, pubkeys, registry){
+    if(registry === null) return null;
+    return {
+        rows: hubStatusCounts(values, 'stake_key_valid', pubkeys, registry),
+        active_rows: hubStatusCounts(values, 'stake_key_active', pubkeys, registry)
+    };
+}
+
+const CAPABILITY_ORDER = ['full_node', 'attestation', 'oracle_publish', 'cross_chain', 'price'];
+
+function orderedCapabilities(names){
+    const positions = new Map(CAPABILITY_ORDER.map((name, index) => [name, index]));
+    return Array.from(names).sort((a, b) => {
+        const ai = positions.has(a) ? positions.get(a) : CAPABILITY_ORDER.length;
+        const bi = positions.has(b) ? positions.get(b) : CAPABILITY_ORDER.length;
+        return ai - bi || a.localeCompare(b);
+    });
+}
+
+function capabilitySection(caps){
+    if(caps === null) return null;
+    const keys = new Set();
+    const capabilities = new Map();
+    let qualifiedRows = 0;
+    for(const row of caps){
+        const key = row && row.signing_pubkey != null ? String(row.signing_pubkey).toLowerCase() : null;
+        const capability = row && row.capability != null ? String(row.capability) : null;
+        const qualified = Boolean(row && Number(row.qualified) === 1);
+        if(qualified) qualifiedRows += 1;
+        if(key) keys.add(key);
+        if(!capability) continue;
+        if(!capabilities.has(capability)) capabilities.set(capability, { keys: new Set(), qualified: new Set() });
+        if(key) capabilities.get(capability).keys.add(key);
+        if(key && qualified) capabilities.get(capability).qualified.add(key);
+    }
+    const names = orderedCapabilities(capabilities.keys());
+    const byCapability = names.map(capability => ({
+        capability,
+        keys: capabilities.get(capability).keys.size,
+        qualified_keys: capabilities.get(capability).qualified.size
+    }));
+    const qualifiedByKey = new Map(Array.from(keys, key => [key, 0]));
+    for(const group of capabilities.values())
+        for(const key of group.qualified) qualifiedByKey.set(key, qualifiedByKey.get(key) + 1);
+    return {
+        keys: keys.size,
+        rows: caps.length,
+        qualified_rows: qualifiedRows,
+        keys_all_qualified: names.length === 0 ? 0 :
+            Array.from(qualifiedByKey.values()).filter(count => count === names.length).length,
+        keys_none_qualified: Array.from(qualifiedByKey.values()).filter(count => count === 0).length,
+        by_capability: byCapability
+    };
+}
+
 class StakingSummaryReaders {
     async getStakingSummary(config){
         const readiness = await statsReadiness(this, config, ['staking']);
@@ -196,6 +285,8 @@ class StakingSummaryReaders {
                 stake_rows: null,
                 valid: null,
                 attestations: null,
+                hub_status: null,
+                capabilities: null,
                 counting: readiness.counting
             }];
         }
@@ -203,11 +294,17 @@ class StakingSummaryReaders {
         const quality = await readQuality(this, config);
         const seeks = await readSeeks(this, config, tip.tip);
         const windows = await readWindows(this, config, tip.time);
+        const pubkeys = await readStakePubkeys(this, config, counts.values);
+        const ops = this.explorer ? this.explorer.hubOperational : null;
+        const caps = await this.federationCapabilityRows(config, ops);
+        const registry = await this.getFederationRegistry(config, caps);
         return [{
             tip: tip.tip,
             stake_rows: stakeRowsSection(counts.values),
             valid: validSection(this, counts.values, seeks, windows),
             attestations: attestationSection(this, counts.values, quality, seeks),
+            hub_status: hubStatusSection(counts.values, pubkeys, registry),
+            capabilities: capabilitySection(caps),
             counting: readiness.counting
         }];
     }

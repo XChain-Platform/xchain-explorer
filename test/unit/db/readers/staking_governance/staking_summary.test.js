@@ -45,7 +45,52 @@ function config(){
     return makeConfig({ coin: 'TBTC', type: 'api', data: { method: 'getStakingSummary' } });
 }
 
-function counterRows(signingKeys = 8, withAttest = true){
+const CAPABILITIES = ['full_node', 'attestation', 'oracle_publish', 'cross_chain', 'price'];
+
+function pubkey(id){
+    return 'signing-key-' + id;
+}
+
+function capabilityRows(keys = 9, names = CAPABILITIES){
+    const rows = [];
+    for(let id = 1; id <= keys; id += 1)
+        for(const capability of names) rows.push({
+            signing_pubkey: id % 2 ? pubkey(id).toUpperCase() : pubkey(id),
+            capability,
+            qualified: id <= 6 ? 1 : 0,
+            self_test_ok: id <= 6 ? 1 : 0,
+            enabled: 1
+        });
+    return rows;
+}
+
+function registryRows(keys = 9){
+    return Array.from({ length: keys }, (_, index) => {
+        const id = index + 1;
+        const status = id <= 2 ? 'active' : (id === 3 ? 'peered' : 'unregistered');
+        return { signing_pubkey: pubkey(id), addr: null, chains: null, status };
+    });
+}
+
+function registryMap(){
+    return Object.fromEntries(registryRows().map(row => [row.signing_pubkey, {
+        addr: row.addr, chains: row.chains, status: row.status
+    }]));
+}
+
+function stakeKeyRows(signingKeys){
+    const valid = signingKeys === 3 ? [11, 2, 5] : [5, 6, 2, 5];
+    const active = signingKeys === 3 ? [10, 0, 2] : [5, 5, 0, 2];
+    const rows = [];
+    valid.slice(0, signingKeys).forEach((value, index) =>
+        rows.push(['stake_key_valid', String(index + 1), String(value)]));
+    active.slice(0, signingKeys).forEach((value, index) => {
+        if(value) rows.push(['stake_key_active', String(index + 1), String(value)]);
+    });
+    return rows;
+}
+
+function counterRows(signingKeys = 9, withAttest = true){
     const rows = [
         ['stake_rows', 'all', '19'], ['stake_rows', 'active', '12'],
         ['stake_rows', 'pending', '0'], ['stake_rows', 'deactivated', '6'],
@@ -56,6 +101,7 @@ function counterRows(signingKeys = 8, withAttest = true){
         ['total', 'stake_signing_keys', String(signingKeys)],
         ['total', 'stake_active_signing_keys', '7'], ['total', 'stakers', '13']
     ];
+    rows.push(...stakeKeyRows(signingKeys));
     if(withAttest) rows.push(
         ['total', 'attest_validators', '9'], ['attest', 'fulfilled', '101'],
         ['attest', 'missed', '4'], ['attest', 'slashed', '1']);
@@ -64,11 +110,21 @@ function counterRows(signingKeys = 8, withAttest = true){
 
 function makeDb(options = {}){
     const configInfo = createConfigInfoStub();
-    const db = new Database({ configInfo, util: new Utility(configInfo), hubOperational: null });
+    const capabilities = Object.hasOwn(options, 'capabilities')
+        ? options.capabilities : capabilityRows();
+    const validators = options.registryRows || registryRows();
+    const hubOperational = options.hubOperational === false ? null : {
+        enabled: () => true,
+        getValidatorCapabilities: sinon.stub().resolves(capabilities),
+        getFederationValidators: sinon.stub().resolves(validators)
+    };
+    const db = new Database({ configInfo, util: new Utility(configInfo), hubOperational });
+    if(options.coLocated !== false)
+        db.checkpointDb = { TBTC: { name: 'XChain_Hub', chain: 'BTC', network: 'testnet' } };
     Object.defineProperty(db, 'getStakingSummary',
         Object.getOwnPropertyDescriptor(summaryMethods, 'getStakingSummary'));
-    const counters = options.counters || counterRows(options.signingKeys || 8, options.withAttest !== false);
-    db.doQuery = sinon.stub().callsFake(async (cfg, query) => {
+    const counters = options.counters || counterRows(options.signingKeys || 9, options.withAttest !== false);
+    db.doQuery = sinon.stub().callsFake(async (cfg, query, args) => {
         const sql = flat(query);
         if(sql.includes('b.block_index AS tip'))
             return [{ tip: '165028', tip_time: '1796428800' }];
@@ -87,6 +143,10 @@ function makeDb(options = {}){
         if(sql.includes('rows_24h')) return [{
             rows_24h: '2', amount_24h: '100.5', rows_7d: '5', amount_7d: '900.25'
         }];
+        if(sql.startsWith('SELECT id, pubkey FROM index_pubkeys'))
+            return (args || []).map(id => ({ id, pubkey: pubkey(id) }));
+        if(sql.includes('XChain_Hub`.validator_capabilities')) return capabilities;
+        if(sql.includes('XChain_Hub`.validators')) return validators;
         throw new Error('unexpected statement: ' + sql);
     });
     return db;
@@ -107,7 +167,7 @@ function expectedBody(){
         },
         valid: {
             rows: 18, active_rows: 12, pending_rows: 0, deactivated_rows: 6,
-            signing_keys: 8, active_signing_keys: 7, stakers: 13,
+            signing_keys: 9, active_signing_keys: 7, stakers: 13,
             active_stake: '250110.00000000', valid_stake: '400110.00000000',
             new_stake_rows: 13, top_up_rows: 5, latest_deactivation_block: 164500,
             newest_stake: { block_index: 164990, timestamp: 1796400000 },
@@ -119,6 +179,17 @@ function expectedBody(){
             validators: 9, fulfilled: 101, missed: 4, slashed: 1,
             last_updated_block: 165020, quality_min: '0.8123', quality_max: '0.9988'
         },
+        hub_status: {
+            rows: { active: 11, peered: 2, unregistered: 5, other: 0 },
+            active_rows: { active: 10, peered: 0, unregistered: 2, other: 0 }
+        },
+        capabilities: {
+            keys: 9, rows: 45, qualified_rows: 30,
+            keys_all_qualified: 6, keys_none_qualified: 3,
+            by_capability: CAPABILITIES.map(capability => ({
+                capability, keys: 9, qualified_keys: 6
+            }))
+        },
         counting: []
     };
 }
@@ -128,8 +199,29 @@ describe('getStakingSummary response', function(){
 
     it('folds the counters and bounded seeks into the exact summary shape', async function(){
         const db = makeDb();
+        const registry = sinon.stub(db, 'getFederationRegistry').resolves(registryMap());
         const [body] = await db.getStakingSummary(config());
         assert.deepStrictEqual(body, expectedBody());
+        assert.strictEqual(registry.callCount, 1);
+        assert.strictEqual(registry.firstCall.args[1].length, 45);
+    });
+
+    it('nulls both hub sections when both hub sources are unknown', async function(){
+        const db = makeDb({ hubOperational: false, coLocated: false });
+        const capabilities = sinon.spy(db, 'federationCapabilityRows');
+        const [body] = await db.getStakingSummary(config());
+        assert.strictEqual(body.hub_status, null);
+        assert.strictEqual(body.capabilities, null);
+        assert.strictEqual(capabilities.callCount, 1);
+        assert.strictEqual(db.doQuery.callCount, 6);
+    });
+
+    it('orders known capabilities first and additional capabilities alphabetically', async function(){
+        const names = ['zeta', 'price', 'full_node', 'alpha'];
+        const db = makeDb({ capabilities: capabilityRows(2, names) });
+        const [body] = await db.getStakingSummary(config());
+        assert.deepStrictEqual(body.capabilities.by_capability.map(row => row.capability),
+            ['full_node', 'price', 'alpha', 'zeta']);
     });
 
     it('answers null attestations when no validator total or attest bucket exists', async function(){
@@ -184,15 +276,26 @@ describe('getStakingSummary statement plan', function(){
     });
 
     it('runs the same five statements at three and sixty signing keys', async function(){
-        const plans = [];
+        const statementCounts = [];
         for(const signingKeys of [3, 60]){
             const db = makeDb({ signingKeys });
             const [body] = await db.getStakingSummary(config());
             assert.strictEqual(body.valid.signing_keys, signingKeys);
-            assert.strictEqual(db.doQuery.callCount, 5);
-            plans.push(calls(db).map(call => call.text));
+            assert.strictEqual(db.doQuery.callCount, 6);
+            statementCounts.push(db.doQuery.callCount);
         }
-        assert.deepStrictEqual(plans[0], plans[1]);
+        assert.deepStrictEqual(statementCounts, [6, 6]);
+    });
+
+    it('reads each co-located hub table once with a constant statement count', async function(){
+        for(const keys of [1, 10]){
+            const db = makeDb({ hubOperational: false, capabilities: capabilityRows(keys) });
+            await db.getStakingSummary(config());
+            const text = calls(db).map(call => call.text);
+            assert.strictEqual(text.filter(sql => sql.includes('.validator_capabilities')).length, 1);
+            assert.strictEqual(text.filter(sql => sql.includes('.validators')).length, 1);
+            assert.strictEqual(db.doQuery.callCount, 8);
+        }
     });
 
     it('uses only counters, index walks, indexed predicates and the attestation max seek', async function(){
@@ -207,6 +310,8 @@ describe('getStakingSummary statement plan', function(){
         assert.match(text, /FROM stakes m .* WHERE m\.block_index >= bounds\.week_from/);
         assert.strictEqual((text.match(/FROM attest_validator_stats/g) || []).length, 1);
         assert.match(text, /SELECT MAX\(a\.last_updated_block\) FROM attest_validator_stats a/);
+        assert.match(text, /FROM index_pubkeys WHERE id IN \(/);
+        assert.doesNotMatch(text, /GROUP BY[^\n]*stakes|FROM stakes[^\n]*GROUP BY/);
     });
 
     it('reads each ready-plan statement exactly once and in plan order', async function(){
@@ -218,6 +323,7 @@ describe('getStakingSummary statement plan', function(){
         assert.match(text[2], /UNION ALL/);
         assert.match(text[3], /newest_stake_block/);
         assert.match(text[4], /rows_24h/);
+        assert.match(text[5], /FROM index_pubkeys WHERE id IN/);
     });
 });
 
@@ -228,10 +334,14 @@ describe('getStakingSummary readiness', function(){
         const [body] = await db.getStakingSummary(config());
         assert.deepStrictEqual(body, {
             tip: 165028, stake_rows: null, valid: null,
-            attestations: null, counting: ['staking']
+            attestations: null, hub_status: null, capabilities: null,
+            counting: ['staking']
         });
         assert.strictEqual(db.doQuery.callCount, 1);
-        assert.doesNotMatch(calls(db)[0].text, /stats_counts|stakes|attest_validator_stats/);
+        assert.doesNotMatch(calls(db)[0].text,
+            /stats_counts|stakes|attest_validator_stats|index_pubkeys|validator_capabilities|validators/);
+        assert.strictEqual(db.explorer.hubOperational.getValidatorCapabilities.callCount, 0);
+        assert.strictEqual(db.explorer.hubOperational.getFederationValidators.callCount, 0);
     });
 
     it('returns an empty counting list when the family is ready', async function(){

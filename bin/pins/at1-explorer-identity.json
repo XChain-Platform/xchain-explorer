@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 358,
+    "count": 359,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2376,6 +2376,7 @@
       "getAddressHistoryRows",
       "getAddressId",
       "getAddressStaking",
+      "getAddressStats",
       "getAddressTrackerInfo",
       "getAddresses",
       "getAirdrops",
@@ -12822,6 +12823,21 @@
         "Database#getToken surface concurrency keeps statement count flat while reading all five surfaces in one round",
         "Database#getToken surface concurrency preserves surface values and response key order"
       ],
+      "ec1a59ddb85505d4": [
+        "getAddressStats cache serves a warm call without statements and invalidates on reorg generation",
+        "getAddressStats cache shares one five-statement promise between concurrent cold calls",
+        "getAddressStats composition reaches Database.prototype through the entity reader",
+        "getAddressStats readiness and bounded reads keeps every source-table read on an indexed predicate or bounded walk",
+        "getAddressStats readiness and bounded reads nulls address sections and skips their statements while counting",
+        "getAddressStats response semantics caps ranks at six and passes through null action and time values",
+        "getAddressStats response semantics returns the empty-chain shape after only the anchor statement",
+        "getAddressStats response semantics returns the exact ordered response and ranks newest senders",
+        "getAddressStats response semantics stops after counters when no address has sent an action",
+        "getAddressStats statement plan binds all four active cutoffs from the tip time",
+        "getAddressStats statement plan keeps normalized statement text and order independent of data size",
+        "getAddressStats statement plan uses the same five bulk statements for a large cold load",
+        "getAddressStats statement plan uses the same five bulk statements for a small cold load"
+      ],
       "ec5292d336fec81a": [
         "Database#getDispenserPriceStaleBatch fails safe when the current tip time is unavailable",
         "Database#getDispenserPriceStaleBatch flags fresh and stale Mode A and Mode B fixtures using the settlement windows",
@@ -14033,8 +14049,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 631,
-        "titleCount": 9227,
+        "fileCount": 632,
+        "titleCount": 9240,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14359,6 +14375,7 @@
           "test/unit/db/readers/dispenser/dispenser_snapshot_lifecycle.test.js": "92f2617a955643a0",
           "test/unit/db/readers/entities/activity_stats.test.js": "3e625d9d70c4426b",
           "test/unit/db/readers/entities/address_route_parallelism.test.js": "2ceebf81004ecfb6",
+          "test/unit/db/readers/entities/address_stats.test.js": "ec1a59ddb85505d4",
           "test/unit/db/readers/entities/address_tracker_egress.test.js": "09bc7cc9762f2665",
           "test/unit/db/readers/entities/address_tracker_sync.test.js": "393afc8f9c4b6108",
           "test/unit/db/readers/entities/block_stats.test.js": "0a0a1e7155a7f577",

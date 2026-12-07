@@ -124,6 +124,53 @@ const STAKING_ATTESTATIONS = {
     ]
 };
 
+const HUB_STATUS_COUNTS = {
+    type: 'object',
+    properties: {
+        active: COUNT,
+        peered: COUNT,
+        unregistered: COUNT,
+        other: COUNT
+    },
+    required: ['active', 'peered', 'unregistered', 'other']
+};
+
+const STAKING_HUB_STATUS = {
+    type: 'object',
+    properties: {
+        rows: { $ref: '#/components/schemas/HubStatusCounts' },
+        active_rows: { $ref: '#/components/schemas/HubStatusCounts' }
+    },
+    required: ['rows', 'active_rows']
+};
+
+const STAKING_CAPABILITIES = {
+    type: 'object',
+    properties: {
+        keys: COUNT,
+        rows: COUNT,
+        qualified_rows: COUNT,
+        keys_all_qualified: COUNT,
+        keys_none_qualified: COUNT,
+        by_capability: {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: {
+                    capability: { type: 'string' },
+                    keys: COUNT,
+                    qualified_keys: COUNT
+                },
+                required: ['capability', 'keys', 'qualified_keys']
+            }
+        }
+    },
+    required: [
+        'keys', 'rows', 'qualified_rows', 'keys_all_qualified',
+        'keys_none_qualified', 'by_capability'
+    ]
+};
+
 const STAKING_SUMMARY_RESPONSE = {
     type: 'object',
     properties: {
@@ -140,6 +187,14 @@ const STAKING_SUMMARY_RESPONSE = {
             description: 'ATTEST counters; null while the indexer is still counting',
             oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/StakingAttestations' }]
         },
+        hub_status: {
+            description: 'Valid stake rows by the hub status of their signing key',
+            oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/StakingHubStatus' }]
+        },
+        capabilities: {
+            description: "The hub's capability rows, one per key and capability",
+            oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/StakingCapabilities' }]
+        },
         runtime: {
             type: 'string',
             description: 'Server-side render time, present on every JSON response'
@@ -150,13 +205,16 @@ const STAKING_SUMMARY_RESPONSE = {
             description: 'Counter families still being built; their sections are null'
         }
     },
-    required: ['tip', 'stake_rows', 'valid', 'attestations', 'runtime', 'counting']
+    required: [
+        'tip', 'stake_rows', 'valid', 'attestations', 'hub_status',
+        'capabilities', 'runtime', 'counting'
+    ]
 };
 
 const ROUTE = [
     '/{COIN}/api/stats/staking',
     'getStakingSummary',
-    'Validator set and staking totals in one object: every stakes row by status, the valid set (active, pending and deactivated against the indexer tip, signing keys, stakers, active and valid stake, new stakes against top-ups, newest stake and join, 24 h and 7 d windows) and the ATTEST counters summed. Stake counts say which population they count: stake_rows is every row, valid is the /validators set',
+    'Validator set and staking totals in one object: every stakes row by status, the valid set (active, pending and deactivated against the indexer tip, signing keys, stakers, active and valid stake, new stakes against top-ups, newest stake and join, 24 h and 7 d windows), ATTEST counters, valid stake rows by hub status, and hub capabilities. Stake counts say which population they count: stake_rows is every row, valid is the /validators set',
     'Staking',
     null,
     { schema: { $ref: '#/components/schemas/StakingSummaryResponse' } }
@@ -168,6 +226,9 @@ const SCHEMAS = {
     StakingStakeRows: STAKING_STAKE_ROWS,
     StakingValid: STAKING_VALID,
     StakingAttestations: STAKING_ATTESTATIONS,
+    HubStatusCounts: HUB_STATUS_COUNTS,
+    StakingHubStatus: STAKING_HUB_STATUS,
+    StakingCapabilities: STAKING_CAPABILITIES,
     StakingSummaryResponse: STAKING_SUMMARY_RESPONSE
 };
 

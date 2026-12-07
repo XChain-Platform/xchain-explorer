@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 353,
+    "count": 354,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -8915,6 +8915,11 @@
         "Security: remediated dependency advisories @regression @tier4 ADV-4: brace-expansion survives the CVE-2026-14257 unbounded-length input",
         "Security: remediated dependency advisories @regression @tier4 ADV-5: the installed axios reports a patched runtime version"
       ],
+      "890ec30dd2fdfac2": [
+        "address stats OpenAPI fragment keeps every component reference inside the fragment",
+        "address stats OpenAPI fragment publishes the address stats route contract",
+        "address stats OpenAPI fragment requires the complete response body with counting last"
+      ],
       "89657e897c01a0cc": [
         "action summary field contract: ATTEST batch labels a v5 head summary still labels its window and response count",
         "action summary field contract: ATTEST batch labels a v6 continuation summary still labels its chunk through the afterMain alias",
@@ -13954,12 +13959,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 619,
-<<<<<<< HEAD
-        "titleCount": 9165,
-=======
-        "titleCount": 9161,
->>>>>>> develop
+        "fileCount": 621,
+        "titleCount": 9177,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14432,6 +14433,7 @@
           "test/unit/http/openapi_coverage.test.js": "c6acb9b19da28242",
           "test/unit/http/openapi_response_schemas.test.js": "aab15b91e5ebf99f",
           "test/unit/http/openapi_specs/decoder_health_values.test.js": "82f9963d058e7746",
+          "test/unit/http/openapi_specs/stats_addresses.test.js": "890ec30dd2fdfac2",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",
           "test/unit/http/preflight_route.test/shared_indexer_egress_budget.test.js": "cfd98f78eeb5603f",

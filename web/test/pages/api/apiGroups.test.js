@@ -60,6 +60,7 @@ describe('apiGroups', () => {
             Tokens: 17,
             'Action history': 29,
             Markets: 35,
+            Governance: 17,
             Proofs: 5,
         });
     });

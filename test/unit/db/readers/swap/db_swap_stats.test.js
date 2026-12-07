@@ -14,8 +14,6 @@
 
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
 const proxyquire = require('proxyquire');
 const sinon = require('sinon');
 const { expect } = require('chai');
@@ -37,10 +35,7 @@ const statsMethods = proxyquire('../../../../../src/db/readers/action_lists/swap
 
 const BASE_TABLES = ['swaps', 'swap_edits', 'swap_matches', 'actions', 'blocks',
     'index_statuses', 'index_tickers', 'index_coins', 'index_memos'];
-const INDEXER_SQL = path.resolve(__dirname, '../../../../../../xchain-indexer/src/sql');
-const HAS_STATS_DDL = fs.existsSync(path.join(INDEXER_SQL, 'stats_counts.sql')) &&
-    fs.existsSync(path.join(INDEXER_SQL, 'stats_members.sql'));
-const TABLES = BASE_TABLES.concat(HAS_STATS_DDL ? ['stats_counts', 'stats_members'] : []);
+const TABLES = BASE_TABLES.concat(['stats_counts', 'stats_members']);
 const STATES = ['open', 'cancelling', 'expiring', 'complete', 'cancelled',
     'expired', 'invalid', 'unknown'];
 const NOW = 1796500000;
@@ -52,17 +47,6 @@ function config(){
 
 function flat(sql){ return String(sql).replace(/\s+/g, ' ').trim(); }
 function normalized(sql){ return flat(sql).replace(/IN \((?:\?,?)+\)/g, 'IN (?)'); }
-
-function createStatsTables(sqlite){
-    sqlite.exec(`CREATE TABLE stats_counts (
-        scope VARCHAR(32) NOT NULL, bucket VARCHAR(191) NOT NULL,
-        value DECIMAL(65,18) NOT NULL DEFAULT 0, last_index BIGINT NOT NULL DEFAULT 0,
-        updated_block BIGINT NOT NULL DEFAULT 0, PRIMARY KEY (scope,bucket));
-        CREATE TABLE stats_members (
-        scope VARCHAR(32) NOT NULL, entity_id BIGINT NOT NULL, state VARCHAR(40),
-        buckets TEXT NOT NULL, updated_block BIGINT NOT NULL DEFAULT 0,
-        PRIMARY KEY (scope,entity_id));`);
-}
 
 function seedReferences(sqlite){
     sqlite.exec(`INSERT INTO index_statuses (id,status) VALUES (1,'valid'),(2,'invalid');
@@ -171,7 +155,6 @@ function makeDb(sqlite){
 function fixture(ctx, options){
     const sqlite = openIndexerTables(ctx, TABLES);
     if(!sqlite) return null;
-    if(!HAS_STATS_DDL) createStatsTables(sqlite);
     seedFixture(sqlite, options);
     return { sqlite, db: makeDb(sqlite) };
 }
@@ -200,8 +183,18 @@ describe('Database#getSwapStats statement plan and cache', function(){
             expect(small.db.capturedQueries.map(call => call.normalized))
                 .to.deep.equal(large.db.capturedQueries.map(call => call.normalized));
             expect(new Set(small.db.capturedQueries.map(call => call.text)).size).to.equal(6);
+            expect(small.db.capturedQueries.map(call => call.text)).to.satisfy(texts =>
+                texts[0].includes('FROM stats_counts WHERE') &&
+                texts[1].includes('FROM stats_counts WHERE scope=?') &&
+                texts[2].includes('FROM stats_members') &&
+                texts[3].includes('FROM swaps m') &&
+                texts[4].includes('FROM swap_matches m') &&
+                texts[5].includes('FROM actions a INNER JOIN blocks b'));
             for(const call of small.db.capturedQueries)
                 expect(call.text).to.not.match(/(?:swap_)?action_index\s*=\s*\?/);
+            for(const call of small.db.capturedQueries.filter(query =>
+                query.text.includes('action_index IN')))
+                expect(call.args.length).to.be.greaterThan(1);
         } finally { closeFixture(small); closeFixture(large); }
     });
 
@@ -270,6 +263,10 @@ describe('Database#getSwapStats response semantics', function(){
             expect(body.swaps.by_state).to.deep.equal({ open: 1, cancelling: 1,
                 expiring: 1, complete: 1, cancelled: 1, expired: 1,
                 invalid: 1, unknown: 1 });
+            expect(body.swaps.total).to.equal(Object.values(body.swaps.by_state)
+                .reduce((sum, count) => sum + count, 0));
+            expect([body.now, body.swaps.total, body.swaps.live, body.matches.total]
+                .every(Number.isInteger)).to.equal(true);
             expect(body.counting).to.deep.equal([]);
         } finally { closeFixture(value); }
     });
@@ -316,6 +313,18 @@ describe('Database#getSwapStats matches and pairs', function(){
         } finally { closeFixture(value); }
     });
 
+    it('defaults ownership and memo when the give offer is absent', async function(){
+        const value = fixture(this, { swaps: 8, pairs: 8, matches: 5, edits: 0 });
+        try {
+            value.sqlite.prepare(`UPDATE swap_matches SET give_action_index=999999
+                WHERE action_index=100004`).run();
+            const [body] = await value.db.getSwapStats(config());
+            expect(body.matches.latest).to.deep.include({ action_index: '100004',
+                give_action_index: '999999', give_ownership: false,
+                get_ownership: false, memo: null });
+        } finally { closeFixture(value); }
+    });
+
     it('splits, caps, ranks, and tie-orders pair buckets', async function(){
         const value = fixture(this, { swaps: 8, pairs: 8, matches: 5, edits: 0 });
         try {
@@ -327,8 +336,11 @@ describe('Database#getSwapStats matches and pairs', function(){
             expect(body.top_pairs.map(row => row.rank)).to.deep.equal([1, 2, 3, 4, 5]);
             expect(body.top_pairs[0]).to.deep.include({ a_coin: 'DOGE',
                 a_tick: 'DOGESWAP', b_coin: 'DOGE', b_tick: 'MGRTEST', swaps: 10 });
+            expect(body.top_pairs[1]).to.deep.include({ a_coin: 'DOGE',
+                a_tick: 'PAIR01', b_coin: 'DOGE', b_tick: 'SIDE01', swaps: 10 });
             expect(body.top_pairs[0].last_time).to.be.a('number');
-            expect(body.top_pairs.every(row => Number.isInteger(row.swaps))).to.equal(true);
+            expect(body.top_pairs.every(row => Number.isInteger(row.rank) &&
+                Number.isInteger(row.swaps) && Number.isInteger(row.last_time))).to.equal(true);
         } finally { closeFixture(value); }
     });
 });

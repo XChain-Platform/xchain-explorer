@@ -13,6 +13,11 @@
  **********************************************************************
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
 import { siblingSpecs } from "./sibling_specs.mjs";
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+process.env.XCHAIN_SIBLING_ROOT ||= path.dirname(PROJECT_ROOT);
 
 export default {
   mutate: [

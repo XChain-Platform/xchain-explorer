@@ -223,6 +223,11 @@ const ROUTES = [
     // methods and QUERY/{TYPE} shapes as the /explorer datatable routes, so a
     // third-party caller reproduces what the web UI's list/search pages show.
     ['/{COIN}/api/blocks', 'getBlocks', null, 'Core', 'Recent blocks, each with its per-action-type counts'],
+    ['/{COIN}/api/home', 'getHome', null, 'Core', 'Home-page network, block, and action summaries',
+        { schema: { $ref: '#/components/schemas/HomeResponse' },
+          query: [{ name: 'limit', required: false,
+                    schema: { type: 'integer', minimum: 1, maximum: 100, default: 100 },
+                    description: 'Rows per block and history page; a larger value is clamped to 100. A value that is not a whole number of at least 1 answers 400 INVALID_LIMIT' }] }],
     ['/{COIN}/api/search/{QUERY}', 'getSearch', 'search', 'Core', 'Site-wide search: per-category match totals only (no TYPE given, so no rows)',
         { schema: { $ref: '#/components/schemas/SearchResponse' },
           description: 'Search is a deliberate two-form contract, and this untyped form is the '
@@ -246,6 +251,8 @@ const ROUTES = [
     ['/{COIN}/api/credits/{QUERY}/{TYPE}', 'getCredits', ['block', 'address'], 'Core', 'Ledger credits'],
     ['/{COIN}/api/debits/{QUERY}/{TYPE}', 'getDebits', ['block', 'address'], 'Core', 'Ledger debits'],
     ['/{COIN}/api/escrows/{QUERY}/{TYPE}', 'getEscrows', ['block', 'address'], 'Core', 'Escrowed balances (orders/swaps/dispensers)'],
+    ['/{COIN}/api/counts/address/{QUERY}', 'getAddressCounts', 'address', 'Core', 'Visible tab totals for one address'],
+    ['/{COIN}/api/counts/token/{QUERY}', 'getTokenCounts', 'token', 'Tokens', 'Visible tab totals for one token'],
     ['/{COIN}/api/history/{QUERY}/{TYPE}', 'getHistory', ['block', 'address', 'token', 'recent'], 'Core', 'Combined action history'],
     ['/{COIN}/api/holders/{QUERY}', 'getHolders', 'token', 'Tokens', 'Holders of a token'],
     // Registered in both forms on purpose. A holders query is only ever by token,
@@ -280,7 +287,12 @@ const ROUTES = [
               description: 'Holders per page; a larger value is clamped to 100. A value that is not a whole number of at least 1 answers 400 INVALID_LIMIT' }] }],
     ['/{COIN}/api/stats/governance', 'getGovernanceStats', null, 'Governance', 'Token poll stats for one coin: polls by state, ballots cast all time and in the last 7 days of block time, and the most recently closed poll with its per-option result, its active vote delegations and a timeline of up to 10 ballots and delegations between its opening and its close. Counts are null while the indexer builds its counters. Network parameter proposals are not included; they come from the hub'],
     ['/{COIN}/api/stats/tokens', 'getTokenStats', null, 'Tokens', 'Token leaderboards for one coin: top 10 by holder count, newest 10, top 10 by actions naming the token in the last 7 days with a per-day count, top 10 by valid dispenses, and top 10 by supply, plus the token count. Cached per coin for up to a minute', { schema: { $ref: '#/components/schemas/TokenStatsResponse' } }],
-    ['/{COIN}/api/transaction/{QUERY}/{TYPE}', 'getTransaction', ['tx_hash', 'tx_index'], 'Core', 'Transaction lookup'],
+    ['/{COIN}/api/transaction/{QUERY}/{TYPE}', 'getTransaction', ['tx_hash', 'tx_index'], 'Core', 'Transaction lookup',
+        { query: [{
+            name: 'include', required: false,
+            schema: { type: 'string', enum: ['primary_action'] },
+            description: 'Set to primary_action to embed the same full action detail available from /{COIN}/api/action/{QUERY}',
+        }] }],
     // ── Markets ───────────────────────────────────────────────────────────
     ['/{COIN}/api/markets', 'getMarkets', null, 'Markets', 'All trading pairs',
         { description: 'Each tick1_* and tick2_* field describes the tick named in tick1 or tick2 on the same row.' }],
@@ -730,6 +742,7 @@ function pathParams(p, types) {
     return params;
 }
 const LIST_METHODS_SINGLE = new Set(['getAction', 'getAddress', 'getBlock', 'getToken', 'getProject',
+    'getAddressCounts', 'getTokenCounts',
     'getContract', 'getContractState', 'getContractBalance', 'getExecution', 'getPublicKey',
     'getStatus', 'getNetwork', 'getMarket', 'getOrderbook', 'getTransaction', 'getSearch', 'getXcall', 'getPoll',
     'getGovernanceStats',

@@ -10763,6 +10763,53 @@
         }
       }
     },
+    "/{COIN}/api/home": {
+      "get": {
+        "operationId": "home",
+        "tags": [
+          "Core"
+        ],
+        "summary": "Home-page network, block, and action summaries",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            },
+            "description": "Rows per block and history page; a larger value is clamped to 100. A value that is not a whole number of at least 1 answers 400 INVALID_LIMIT"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
     "/{COIN}/api/search/{QUERY}": {
       "get": {
         "operationId": "search_query",
@@ -11135,6 +11182,94 @@
                     "total",
                     "data"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/counts/address/{QUERY}": {
+      "get": {
+        "operationId": "counts_address_query",
+        "tags": [
+          "Core"
+        ],
+        "summary": "Visible tab totals for one address",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "name": "QUERY",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The value to look up (interpreted per {TYPE}): address = an XChain address"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressTabCounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/counts/token/{QUERY}": {
+      "get": {
+        "operationId": "counts_token_query",
+        "tags": [
+          "Tokens"
+        ],
+        "summary": "Visible tab totals for one token",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "name": "QUERY",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The value to look up (interpreted per {TYPE}): token = a token tick"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenTabCounts"
                 }
               }
             }
@@ -12082,6 +12217,18 @@
               ]
             },
             "description": "How to interpret {QUERY}"
+          },
+          {
+            "in": "query",
+            "name": "include",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "primary_action"
+              ]
+            },
+            "description": "Set to primary_action to embed the same full action detail available from /{COIN}/api/action/{QUERY}"
           }
         ],
         "responses": {
@@ -15753,6 +15900,18 @@
                     "type": "integer",
                     "minimum": 0,
                     "description": "Window end, unix seconds"
+                  },
+                  "include": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "details",
+                        "status"
+                      ]
+                    },
+                    "description": "Optional row fields. Omitting this keeps the legacy response unchanged"
                   }
                 },
                 "required": [
@@ -15822,7 +15981,7 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "description": "One confirmed action, with the GET /history/{address}/address feed columns. Per-action details and status are served by GET /action/{ACTION_INDEX}",
+                        "description": "One confirmed action, with the GET /history/{address}/address feed columns. `details` and `status` are present when requested through include",
                         "properties": {
                           "action_index": {
                             "type": "string",
@@ -15936,6 +16095,20 @@
                                 "net_whole"
                               ]
                             }
+                          },
+                          "details": {
+                            "type": [
+                              "object",
+                              "boolean"
+                            ],
+                            "description": "The same compact detail object as GET /history/{address}/address; present only when requested"
+                          },
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The same action status as GET /history/{address}/address; present only when requested"
                           }
                         }
                       },
@@ -23251,6 +23424,44 @@
           }
         }
       },
+      "AddressTabCounts": {
+        "type": "object",
+        "description": "Visible address-page tab totals",
+        "properties": {
+          "credits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "debits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "escrows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "executions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fees": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sends": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "credits",
+          "debits",
+          "escrows",
+          "executions",
+          "fees",
+          "sends"
+        ]
+      },
       "ExecutionDetail": {
         "type": "object",
         "description": "One contract execution with its input and error detail",
@@ -23772,6 +23983,98 @@
           }
         }
       },
+      "HomeResponse": {
+        "type": "object",
+        "properties": {
+          "network": {
+            "$ref": "#/components/schemas/NetworkResponse"
+          },
+          "blocks": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "description": "Total number of records available"
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Block"
+                }
+              },
+              "runtime": {
+                "type": "string",
+                "description": "Amount of time to execute and return the data"
+              }
+            },
+            "required": [
+              "total",
+              "data"
+            ]
+          },
+          "history": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "description": "Total number of records available"
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/History"
+                }
+              },
+              "runtime": {
+                "type": "string",
+                "description": "Amount of time to execute and return the data"
+              }
+            },
+            "required": [
+              "total",
+              "data"
+            ]
+          },
+          "actions": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "description": "Total number of records available"
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Action"
+                }
+              },
+              "runtime": {
+                "type": "string",
+                "description": "Amount of time to execute and return the data"
+              }
+            },
+            "required": [
+              "total",
+              "data"
+            ]
+          },
+          "actionsTotal": {
+            "type": "integer",
+            "description": "Total number of actions available"
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Amount of time to execute and return the data"
+          }
+        },
+        "required": [
+          "network",
+          "blocks",
+          "history",
+          "actions",
+          "actionsTotal"
+        ]
+      },
       "Market": {
         "type": "object",
         "description": "DEX market data",
@@ -24287,6 +24590,39 @@
           "supply"
         ]
       },
+      "TokenTabCounts": {
+        "type": "object",
+        "description": "Visible token-page tab totals",
+        "properties": {
+          "history": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "holders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "issues": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mints": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sends": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "history",
+          "holders",
+          "issues",
+          "mints",
+          "sends"
+        ]
+      },
       "Transaction": {
         "type": "object",
         "description": "Transaction data. An unknown transaction answers only an empty actions list and a null tx_data.",
@@ -24342,6 +24678,10 @@
               "null"
             ],
             "description": "Miner fee paid by the transaction, in satoshis"
+          },
+          "primary_action": {
+            "$ref": "#/components/schemas/ActionDetail",
+            "description": "Full detail for the primary action when include=primary_action; absent otherwise"
           },
           "runtime": {
             "type": "string",

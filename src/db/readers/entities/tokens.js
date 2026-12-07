@@ -280,22 +280,30 @@ async function attachTokenSurfaces(db, config, data, row){
     // projects = registries whose CURRENT roster includes this token
     // (drives the "Official: part of X" banner); registry = this token's
     // own roster metadata when it IS a project (null otherwise).
-    data.projects = await db.getTokenProjects(config, data.info.tick);
-    data.registry = await db.getProjectRosterInfo(config, data.info.tick);
-    // Controller bindings still gating this token's native actions
-    // (protocol/controller-bound-tokens.md). [] when nothing gates.
-    data.controllers = await db.getTokenControllerBindings(config, data.info.tick);
-    // Open governance polls over this token (VOTE v0, poll_status='open').
-    // Drives the token page's Active Governance card: voter apathy is the
-    // attack surface (a poll nobody sees is a poll nobody out-votes), so
-    // open polls surface on the token itself, binding polls flagged.
-    data.open_polls = await db.getTokenOpenPolls(config, data.info.tick);
-    // Files LINKed to this token (the NFT pattern: LINK v0 binds a FILE action to a
-    // token's ISSUE). The Files TAB already lists these, but the info column - the
-    // part of the page a reader actually looks at for what a token IS - said "No
-    // additional information is available" beside a token carrying on-chain artwork.
-    // Same rows the tab reads (mappings_files), so nothing new is indexed.
-    data.linked_files = await db.getTokenLinkedFiles(config, data.info.tick);
+    const surfaceReads = [
+        db.getTokenProjects(config, data.info.tick),
+        db.getProjectRosterInfo(config, data.info.tick),
+        // Controller bindings still gating this token's native actions
+        // (protocol/controller-bound-tokens.md). [] when nothing gates.
+        db.getTokenControllerBindings(config, data.info.tick),
+        // Open governance polls over this token (VOTE v0, poll_status='open').
+        // Drives the token page's Active Governance card: voter apathy is the
+        // attack surface (a poll nobody sees is a poll nobody out-votes), so
+        // open polls surface on the token itself, binding polls flagged.
+        db.getTokenOpenPolls(config, data.info.tick),
+        // Files LINKed to this token (the NFT pattern: LINK v0 binds a FILE action to a
+        // token's ISSUE). The Files TAB already lists these, but the info column - the
+        // part of the page a reader actually looks at for what a token IS - said "No
+        // additional information is available" beside a token carrying on-chain artwork.
+        // Same rows the tab reads (mappings_files), so nothing new is indexed.
+        db.getTokenLinkedFiles(config, data.info.tick)
+    ];
+    const [projects, registry, controllers, openPolls, linkedFiles] = await Promise.all(surfaceReads);
+    data.projects     = projects;
+    data.registry     = registry;
+    data.controllers  = controllers;
+    data.open_polls   = openPolls;
+    data.linked_files = linkedFiles;
 }
 
 class EntityTokenReaders {

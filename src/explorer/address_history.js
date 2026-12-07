@@ -14,18 +14,17 @@
  *
  * XChain Explorer - batch address history: POST /{COIN}/api/history
  *
- * Body {"addresses":[..], "limit", "before", "since", "until"}. Answers ONE
+ * Body {"addresses":[..], "limit", "before", "since", "until", "include"}.
+ * Answers ONE
  * merged, newest-first page of the confirmed actions that touched any of the
  * addresses, each carrying the per-address, per-token balance effect it had in
  * base units. A page is complete for every requested address over the
  * action_index span it covers, so a caller can fold pages into balance history
  * without reconciling per-address cursors.
  *
- * Unlike POST /balances this does not re-drive the per-address GET: that path
- * reads each action's handler detail one action at a time, and this route's
- * contract is a fixed statement count however many addresses and rows it serves.
- * The rows carry the history feed's own columns; per-action `details` and
- * `status` stay on GET /{COIN}/api/action/{ACTION_INDEX}.
+ * Unlike POST /balances this does not re-drive the per-address GET. The default
+ * rows keep the history feed's own columns, while include can opt into its
+ * details and status through the page-level action summary reader.
  *
  * Installed onto XChainExplorer.prototype by explorer/install.js.
  *
@@ -38,6 +37,7 @@ const { coinReadGate } = require('./coin_read_gate.js');
 
 const HISTORY_LIMIT_DEFAULT = 50;
 const HISTORY_LIMIT_MAX     = 100;
+const HISTORY_INCLUDES      = new Set(['details', 'status']);
 
 // Unit the *_base effect fields are counted in: the token's smallest unit,
 // amount x 10^decimals, as a decimal string so no amount passes through a float.
@@ -77,6 +77,21 @@ function parseHistoryOptions(util, body){
         since:  since.value,
         until:  until.value
     } };
+}
+
+// Only named summary fields can be added, so a typo cannot silently make an
+// expensive request or produce a response shape the caller did not expect.
+function parseHistoryInclude(body){
+    if(body.include === undefined || body.include === null) return { include: [] };
+    if(!Array.isArray(body.include))
+        return refusal('include must be an array containing details and/or status', 'INVALID_INCLUDE');
+    const include = [];
+    for(const field of body.include){
+        if(typeof field !== 'string' || !HISTORY_INCLUDES.has(field))
+            return refusal('include accepts only details and status', 'INVALID_INCLUDE');
+        if(!include.includes(field)) include.push(field);
+    }
+    return { include };
 }
 
 // Canonical spelling of each address, in request order. A spelling the coin
@@ -146,9 +161,9 @@ function chainIndex(value){
     return (value === undefined || value === null) ? null : String(value);
 }
 
-function shapeAction(page, row, effects){
+function shapeAction(page, row, effects, include){
     const base = row || {};
-    return {
+    const action = {
         action_index:  String(page.action_index),
         action:        (base.action === undefined) ? null : base.action,
         block_index:   chainIndex(base.block_index),
@@ -159,6 +174,9 @@ function shapeAction(page, row, effects){
         addresses:     page.addresses,
         effects:       effects || []
     };
+    if(include.includes('details')) action.details = (base.details === undefined) ? false : base.details;
+    if(include.includes('status'))  action.status  = (base.status === undefined) ? null : base.status;
+    return action;
 }
 
 class AddressHistoryBatch {
@@ -171,6 +189,9 @@ class AddressHistoryBatch {
         const opts = parseHistoryOptions(this.util, body);
         if(opts.refusal)
             return this.sendBatchJson(res, 400, opts.refusal);
+        const included = parseHistoryInclude(body);
+        if(included.refusal)
+            return this.sendBatchJson(res, 400, included.refusal);
         const coin = String((req.params && req.params.coin) || '').toUpperCase();
         const gate = await coinReadGate(this, coin, res);
         if(gate.refusal)
@@ -178,6 +199,7 @@ class AddressHistoryBatch {
         const canonical = canonicalAddresses(gate.config, coin, parsed.addresses);
         if(canonical.invalid !== undefined)
             return this.sendBatchJson(res, 400, { error: 'Invalid address: ' + canonical.invalid.slice(0, 128), code: 'INVALID_ADDRESS' });
+        opts.options.include = included.include;
         const out = await this.readAddressHistory({ coin, data: {} }, canonical.addresses, opts.options);
         return this.sendBatchJson(res, 200, out);
     }
@@ -185,10 +207,13 @@ class AddressHistoryBatch {
     // The three statements, then the response body. No statement runs per
     // address or per row: page, rows and effects each cover the whole request.
     async readAddressHistory(dbConfig, addresses, options){
+        const include = options.include || [];
         const page    = await this.db.getAddressHistoryPage(dbConfig, addresses, options);
         const indexes = page.map((entry) => entry.action_index);
         const rows    = await this.db.getAddressHistoryRows(dbConfig, indexes);
         const effects = await this.db.getAddressHistoryEffects(dbConfig, indexes, addresses);
+        if(include.length)
+            await this.db.getActionSummaryData(dbConfig, rows, { bulkReads: true });
         const rowByIndex = new Map(rows.map((row) => [Number(row.action_index), row]));
         const folded  = foldEffects(this.util, effects, addresses);
         return {
@@ -199,9 +224,9 @@ class AddressHistoryBatch {
             since:       options.since,
             until:       options.until,
             next_cursor: (page.length === options.limit) ? String(page[page.length - 1].action_index) : null,
-            actions:     page.map((entry) => shapeAction(entry, rowByIndex.get(entry.action_index), folded.get(entry.action_index)))
+            actions:     page.map((entry) => shapeAction(entry, rowByIndex.get(entry.action_index), folded.get(entry.action_index), include))
         };
     }
 }
 
-module.exports = { methods: AddressHistoryBatch.prototype, parseHistoryOptions, HISTORY_LIMIT_MAX };
+module.exports = { methods: AddressHistoryBatch.prototype, parseHistoryOptions, parseHistoryInclude, HISTORY_LIMIT_MAX };

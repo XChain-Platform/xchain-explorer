@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 350,
+    "count": 353,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2364,6 +2364,7 @@
       "getActionType",
       "getActions",
       "getActionsSince",
+      "getActivityStats",
       "getAddress",
       "getAddressBalanceCeiling",
       "getAddressBalances",
@@ -2409,6 +2410,7 @@
       "getBlock",
       "getBlockHashesSince",
       "getBlockLeafRows",
+      "getBlockStats",
       "getBlockTimeAtHeightOrNull",
       "getBlocks",
       "getBlocksSince",
@@ -2520,6 +2522,7 @@
       "getMarketHistory",
       "getMarketInfo",
       "getMarketOrders",
+      "getMarketStats",
       "getMarkets",
       "getMaxActionIndex",
       "getMaxBlockIndex",
@@ -2947,6 +2950,18 @@
         "UTXO tracker egress: the end client reaches the reader a batch inner read carries the batch caller's ip",
         "UTXO tracker egress: the end client reaches the reader request state carries req.ip as config.clientIp"
       ],
+      "0a0a1e7155a7f577": [
+        "getBlockStats SQL against indexer DDL names only columns present on the real blocks table",
+        "getBlockStats average measures skipped heights from endpoint indexes instead of row count",
+        "getBlockStats average returns null for zero and negative endpoint time spans",
+        "getBlockStats average rounds a 58799-second span over 100 heights to one decimal",
+        "getBlockStats average uses only the endpoint times when interior block times are out of order",
+        "getBlockStats bounded statement issues the same one argument-free statement for short and full windows",
+        "getBlockStats composition reaches Database.prototype through the entity reader composition",
+        "getBlockStats response collapses a one-row window onto its numeric tip and keeps the average null",
+        "getBlockStats response returns the exact 101-row example with keys in the specified order",
+        "getBlockStats response returns the zero tip and a collapsed window for an empty chain"
+      ],
       "0a3d87a27d1bcc72": [
         "Fuzz: Utility input sanitization escapeLike leaves no unescaped % or _ wildcard across 2000 hostile strings",
         "Fuzz: Utility input sanitization jsonStringify never throws and always emits parseable JSON across 2000 objects",
@@ -2954,6 +2969,12 @@
         "Fuzz: Utility input sanitization sanitizeInt always returns a finite integer across 2000 garbage inputs",
         "Fuzz: Utility numeric classification isFloat is false for integers past 32 bits and true for a real fraction",
         "Fuzz: Utility numeric classification isInteger and isFloat are mutually exclusive for every finite number (2000)"
+      ],
+      "0ad3483b316a2c70": [
+        "stats markets OpenAPI fragment declares the markets stats route and response schema",
+        "stats markets OpenAPI fragment keeps every schema reference inside this fragment resolvable",
+        "stats markets OpenAPI fragment marks all eight counted sections nullable while counting",
+        "stats markets OpenAPI fragment requires the complete wire body with counting last"
       ],
       "0b34a578c0b72e50": [
         "Boundary: Icon Path Traversal backslash traversal on Linux: treated as literal chars, file not found",
@@ -4860,6 +4881,20 @@
         "mirror row upsert SQL gates mutable-table upserts on their marker columns",
         "mirror row upsert SQL updates oracle content before its generation and never updates its key"
       ],
+      "2e606e1e8170225f": [
+        "getMarketStats SQL against indexer DDL names only columns present on every aliased real table",
+        "getMarketStats bounded SQL never restores a whole-table markets or order_matches read",
+        "getMarketStats market and trade orientation orients both last-trade directions and returns null without a row",
+        "getMarketStats market and trade orientation orients figures like getMarkets and expands stored exponents",
+        "getMarketStats ranked boards caps and ranks each board using indexed statement order",
+        "getMarketStats response semantics answers the exact empty-chain shape in four statements",
+        "getMarketStats response semantics keeps market and order readiness independent",
+        "getMarketStats response semantics nulls unavailable families and skips their stats statements",
+        "getMarketStats statement plan and cache keeps normalized SQL text and order independent of data size",
+        "getMarketStats statement plan and cache serves warm, reorg-invalidated and concurrent calls with bounded loads",
+        "getMarketStats statement plan and cache uses the same five bulk statements for a large cold load",
+        "getMarketStats statement plan and cache uses the same five bulk statements for a small cold load"
+      ],
       "2f3b9347d1a904c1": [
         "Fuzz: Utility BC math addition & multiplication are commutative across 2000 random pairs",
         "Fuzz: Utility BC math bcformat always yields a well-formed fixed-decimal string across 2000 values",
@@ -5357,6 +5392,20 @@
         "@p2 @consistency Transaction-Send cross-reference regression send at action_index 9 shares tx_hash with its transaction",
         "@p2 @consistency Transaction-Send cross-reference regression transaction actions array includes all actions in that tx",
         "@p2 @icon Icon endpoint regression nonexistent icon redirects to default"
+      ],
+      "3e625d9d70c4426b": [
+        "getActivityStats composition reaches Database.prototype through the entity reader",
+        "getActivityStats readiness and bounded reads keeps every source-table statement on an indexed range or bounded walk",
+        "getActivityStats readiness and bounded reads nulls sender sections and skips their statement while address counts build",
+        "getActivityStats response boundaries binds tip plus one for every missing cutoff",
+        "getActivityStats response boundaries clamps out-of-window mix rows to the nearest day",
+        "getActivityStats response semantics orders types, zero-fills days and preserves both sum rules",
+        "getActivityStats response semantics returns the empty-chain shape after only the anchor statement",
+        "getActivityStats statement plan and cache keeps statement text and order independent of data size",
+        "getActivityStats statement plan and cache serves warm calls from cache and invalidates on reorg generation",
+        "getActivityStats statement plan and cache shares one four-statement promise between concurrent cold calls",
+        "getActivityStats statement plan and cache uses the same four bulk statements for a large cold load",
+        "getActivityStats statement plan and cache uses the same four bulk statements for a small cold load"
       ],
       "3eae330fe921766d": [
         "data cache isolation keeps values for different keys separate",
@@ -13898,8 +13947,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 616,
-        "titleCount": 9130,
+        "fileCount": 620,
+        "titleCount": 9168,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14221,9 +14270,11 @@
           "test/unit/db/readers/dispenser/dispenser_list_postpass_concurrency.test.js": "2cc82c97bbb364f3",
           "test/unit/db/readers/dispenser/dispenser_price_stale/dispenser_price_stale.test.js": "ec5292d336fec81a",
           "test/unit/db/readers/dispenser/dispenser_snapshot_lifecycle.test.js": "92f2617a955643a0",
+          "test/unit/db/readers/entities/activity_stats.test.js": "3e625d9d70c4426b",
           "test/unit/db/readers/entities/address_route_parallelism.test.js": "2ceebf81004ecfb6",
           "test/unit/db/readers/entities/address_tracker_egress.test.js": "09bc7cc9762f2665",
           "test/unit/db/readers/entities/address_tracker_sync.test.js": "393afc8f9c4b6108",
+          "test/unit/db/readers/entities/block_stats.test.js": "0a0a1e7155a7f577",
           "test/unit/db/readers/entities/blocks_file_part_counts.test.js": "e15db38a5cbd7726",
           "test/unit/db/readers/entities/blocks_speed.test.js": "1218584f25c1481f",
           "test/unit/db/readers/entities/compactable_address_id_case.test.js": "2188448afc7121ea",
@@ -14240,6 +14291,7 @@
           "test/unit/db/readers/lists/db_union_list_membership.test.js": "23f79a1a896739ee",
           "test/unit/db/readers/markets/amounts_fixed_notation.test.js": "1c8fccee6defea87",
           "test/unit/db/readers/markets/db_orderbook_memoless.test.js": "ac459281d01e49b0",
+          "test/unit/db/readers/markets/market_stats.test.js": "2e606e1e8170225f",
           "test/unit/db/readers/markets/markets_native_coin_side.test.js": "edcfed4e5189ca51",
           "test/unit/db/readers/markets/order_display_precision.test.js": "82666ae359972f98",
           "test/unit/db/readers/markets/order_remaining_pending_coinpay.test.js": "2b1a61c1dc884236",
@@ -14368,6 +14420,7 @@
           "test/unit/http/openapi_coverage.test.js": "c6acb9b19da28242",
           "test/unit/http/openapi_response_schemas.test.js": "aab15b91e5ebf99f",
           "test/unit/http/openapi_specs/decoder_health_values.test.js": "82f9963d058e7746",
+          "test/unit/http/openapi_specs/stats_markets.test.js": "0ad3483b316a2c70",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",
           "test/unit/http/preflight_route.test/shared_indexer_egress_budget.test.js": "cfd98f78eeb5603f",

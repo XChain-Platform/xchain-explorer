@@ -137,10 +137,10 @@ function expectedBody(){
         latest: {
             poll_index: 5794, tick: 'MGRTEST', question: 'Approve the MGRTEST proposal?',
             source: POLL.source, options: ['YES', 'NO'], poll_status: 'finalized',
-            winning_option: 0, fail_reason: null, decided_early: false,
+            winning_option: 0, fail_reason: null, decided_early: 0,
             weight_mode: 'balance', tally_mode: 'plurality', total_weight: '199',
-            total_voters: 3, min_voters: 1, min_voters_met: true, quorum: '0.1',
-            quorum_met: true, block_index: 68025857, timestamp: 1793141287,
+            total_voters: 3, min_voters: 1, min_voters_met: 1, quorum: '0.1',
+            quorum_met: 1, block_index: 68025857, timestamp: 1793141287,
             end_block: 68025862, close_block: 68025862, resolved_block: 68025863,
             resolved_time: 1793141347, delegations_active: 1,
             results: [

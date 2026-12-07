@@ -92,6 +92,17 @@ describe('every explorer feed pages one named way', function () {
 });
 
 describe('explorer rows end with the cursor their list pages on', function () {
+    it('projects the optional archive body digest on SDK-facing anchor rows', async function () {
+        const db = makeDb();
+        const config = makeConfig({ type: 'api', data: { method: 'getAnchors', sql: {
+            where: { data: 'm.action_index IS NOT NULL', offset: '', offsetArgs: [] },
+            order: 'DESC', limit: 10, apiOffset: 0
+        } } });
+        const [query] = await db.getAnchors(config);
+        expect(query).to.include("LOWER(NULLIF(m.body_sha256, '')) as body_sha256");
+        expect(query).to.include('m.batch_crc32').and.to.include('m.total_chunks');
+    });
+
     it('ends a full-node verification row with its id and keeps action_index beside it', function () {
         const row = stakeLifecycleRows({ action_index: 40, id: 7, passed: 1 },
             { count_reverse: 1, status: 1, method: 'getFullNodeVerifications' });

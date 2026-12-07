@@ -124,6 +124,49 @@ const STAKING_ATTESTATIONS = {
     ]
 };
 
+const STAKING_UNSTAKES = {
+    type: 'object',
+    description: 'capability UNSTAKE rows by outcome: completed, still cooling down, invalid, other',
+    properties: {
+        rows: COUNT,
+        completed_rows: COUNT,
+        cooling_rows: COUNT,
+        invalid_rows: COUNT,
+        other_rows: COUNT,
+        completed_amount: AMOUNT,
+        cooling_amount: AMOUNT,
+        next_release_block: INDEX,
+        latest_release_block: INDEX
+    },
+    required: [
+        'rows', 'completed_rows', 'cooling_rows', 'invalid_rows', 'other_rows',
+        'completed_amount', 'cooling_amount', 'next_release_block', 'latest_release_block'
+    ]
+};
+
+const STAKING_SERIES = {
+    type: 'object',
+    description: 'stake and unstake rows of any status per UTC month, the 12 months ending with the current one',
+    properties: {
+        months: {
+            type: 'array',
+            minItems: 12,
+            maxItems: 12,
+            items: {
+                type: 'object',
+                properties: {
+                    month: { type: 'string', pattern: '^[0-9]{4}-[0-9]{2}$' },
+                    start_time: { type: 'integer', minimum: 0 },
+                    stakes: COUNT,
+                    unstakes: COUNT
+                },
+                required: ['month', 'start_time', 'stakes', 'unstakes']
+            }
+        }
+    },
+    required: ['months']
+};
+
 const HUB_STATUS_COUNTS = {
     type: 'object',
     properties: {
@@ -187,6 +230,14 @@ const STAKING_SUMMARY_RESPONSE = {
             description: 'ATTEST counters; null while the indexer is still counting',
             oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/StakingAttestations' }]
         },
+        unstakes: {
+            description: 'capability UNSTAKE rows by outcome: completed, still cooling down, invalid, other; null while the indexer is still counting',
+            oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/StakingUnstakes' }]
+        },
+        series: {
+            description: 'stake and unstake rows of any status per UTC month, the 12 months ending with the current one; null while the indexer is still counting',
+            oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/StakingSeries' }]
+        },
         hub_status: {
             description: 'Valid stake rows by the hub status of their signing key',
             oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/StakingHubStatus' }]
@@ -206,7 +257,7 @@ const STAKING_SUMMARY_RESPONSE = {
         }
     },
     required: [
-        'tip', 'stake_rows', 'valid', 'attestations', 'hub_status',
+        'tip', 'stake_rows', 'valid', 'attestations', 'unstakes', 'series', 'hub_status',
         'capabilities', 'runtime', 'counting'
     ]
 };
@@ -226,6 +277,8 @@ const SCHEMAS = {
     StakingStakeRows: STAKING_STAKE_ROWS,
     StakingValid: STAKING_VALID,
     StakingAttestations: STAKING_ATTESTATIONS,
+    StakingUnstakes: STAKING_UNSTAKES,
+    StakingSeries: STAKING_SERIES,
     HubStatusCounts: HUB_STATUS_COUNTS,
     StakingHubStatus: STAKING_HUB_STATUS,
     StakingCapabilities: STAKING_CAPABILITIES,

@@ -47,7 +47,10 @@ describe('staking summary OpenAPI fragment', function () {
 
     it('requires the nullable sections and leaves counting last', function () {
         const response = SCHEMAS.StakingSummaryResponse;
-        const sections = ['stake_rows', 'valid', 'attestations', 'hub_status', 'capabilities'];
+        const sections = [
+            'stake_rows', 'valid', 'attestations', 'unstakes', 'series',
+            'hub_status', 'capabilities'
+        ];
         expect(response.required).to.include.members(sections);
         for(const section of sections) {
             expect(allowsNull(response.properties[section]), section + ' nullable').to.equal(true);
@@ -58,6 +61,14 @@ describe('staking summary OpenAPI fragment', function () {
             .to.include('null while the indexer is still counting');
         expect(response.properties.attestations.description)
             .to.include('null while the indexer is still counting');
+        expect(response.properties.unstakes.description)
+            .to.include('null while the indexer is still counting');
+        expect(response.properties.unstakes.description)
+            .to.include('capability UNSTAKE rows by outcome: completed, still cooling down, invalid, other');
+        expect(response.properties.series.description)
+            .to.include('null while the indexer is still counting');
+        expect(response.properties.series.description)
+            .to.include('stake and unstake rows of any status per UTC month');
         expect(response.properties.hub_status.description.toLowerCase())
             .to.equal('valid stake rows by the hub status of their signing key');
         expect(response.properties.capabilities.description.toLowerCase())
@@ -74,5 +85,20 @@ describe('staking summary OpenAPI fragment', function () {
         expect(SCHEMAS.StakingWindow.properties.amount.type).to.equal('string');
         expect(attestations.quality_min.type).to.include('string');
         expect(attestations.quality_min.pattern).to.equal('^-?[0-9]+\\.[0-9]{4}$');
+    });
+});
+
+describe('staking summary OpenAPI fragment', function () {
+    it('types unstake outcomes and exactly twelve monthly buckets', function () {
+        const unstakes = SCHEMAS.StakingUnstakes.properties;
+        const months = SCHEMAS.StakingSeries.properties.months;
+        expect(unstakes.rows.type).to.equal('integer');
+        expect(unstakes.completed_amount.type).to.equal('string');
+        expect(unstakes.next_release_block.type).to.include('null');
+        expect(unstakes.latest_release_block.type).to.include('null');
+        expect(months.minItems).to.equal(12);
+        expect(months.maxItems).to.equal(12);
+        expect(months.items.properties.stakes.type).to.equal('integer');
+        expect(months.items.properties.unstakes.type).to.equal('integer');
     });
 });

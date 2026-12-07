@@ -218,18 +218,38 @@ function attestationSection(db, values, quality, seeks){
     };
 }
 
-function unstakeSection(db, values, seeks){
+function unstakeClass(status){
+    if(status === 'completed') return 'completed';
+    if(status === 'valid' || status === 'pending') return 'cooling';
+    if(status.startsWith('invalid')) return 'invalid';
+    return 'other';
+}
+
+function unstakeGroups(values){
     const rows = values.unstake_rows || {};
     const amounts = values.unstake_amount || {};
+    const groups = {
+        completed: { rows: 0, amounts: [] }, cooling: { rows: 0, amounts: [] },
+        invalid: { rows: 0, amounts: [] }, other: { rows: 0, amounts: [] }
+    };
+    for(const [status, value] of Object.entries(rows))
+        groups[unstakeClass(status)].rows += numberValue(value);
+    for(const [status, value] of Object.entries(amounts))
+        groups[unstakeClass(status)].amounts.push(value);
+    return groups;
+}
+
+function unstakeSection(db, values, seeks){
+    const groups = unstakeGroups(values);
     return {
         rows: ['completed', 'cooling', 'invalid', 'other'].reduce((sum, state) =>
-            sum + numberValue(rows[state]), 0),
-        completed_rows: numberValue(rows.completed),
-        cooling_rows: numberValue(rows.cooling),
-        invalid_rows: numberValue(rows.invalid),
-        other_rows: numberValue(rows.other),
-        completed_amount: sumAmounts(db, [amounts.completed]),
-        cooling_amount: sumAmounts(db, [amounts.cooling]),
+            sum + groups[state].rows, 0),
+        completed_rows: groups.completed.rows,
+        cooling_rows: groups.cooling.rows,
+        invalid_rows: groups.invalid.rows,
+        other_rows: groups.other.rows,
+        completed_amount: sumAmounts(db, groups.completed.amounts),
+        cooling_amount: sumAmounts(db, groups.cooling.amounts),
         next_release_block: nullableNumber(seeks.next_release_block),
         latest_release_block: nullableNumber(seeks.latest_release_block)
     };

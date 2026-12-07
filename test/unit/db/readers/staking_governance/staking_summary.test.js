@@ -40,17 +40,14 @@ const summaryMethods = proxyquire(
 function flat(sql){
     return String(sql).replace(/\s+/g, ' ').trim();
 }
-
 function config(){
     return makeConfig({ coin: 'TBTC', type: 'api', data: { method: 'getStakingSummary' } });
 }
 
 const CAPABILITIES = ['full_node', 'attestation', 'oracle_publish', 'cross_chain', 'price'];
-
 function pubkey(id){
     return 'signing-key-' + id;
 }
-
 function capabilityRows(keys = 9, names = CAPABILITIES){
     const rows = [];
     for(let id = 1; id <= keys; id += 1)
@@ -63,7 +60,6 @@ function capabilityRows(keys = 9, names = CAPABILITIES){
         });
     return rows;
 }
-
 function registryRows(keys = 9){
     return Array.from({ length: keys }, (_, index) => {
         const id = index + 1;
@@ -71,13 +67,11 @@ function registryRows(keys = 9){
         return { signing_pubkey: pubkey(id), addr: null, chains: null, status };
     });
 }
-
 function registryMap(){
     return Object.fromEntries(registryRows().map(row => [row.signing_pubkey, {
         addr: row.addr, chains: row.chains, status: row.status
     }]));
 }
-
 function stakeKeyRows(signingKeys){
     const valid = signingKeys === 3 ? [11, 2, 5] : [5, 6, 2, 5];
     const active = signingKeys === 3 ? [10, 0, 2] : [5, 5, 0, 2];
@@ -89,7 +83,6 @@ function stakeKeyRows(signingKeys){
     });
     return rows;
 }
-
 function counterRows(signingKeys = 9, withAttest = true, unstakeStates = 1){
     const rows = [
         ['stake_rows', 'all', '19'], ['stake_rows', 'active', '12'],
@@ -100,8 +93,10 @@ function counterRows(signingKeys = 9, withAttest = true, unstakeStates = 1){
         ['stake_version', '1', '13'], ['stake_version', '2', '5'],
         ['total', 'stake_signing_keys', String(signingKeys)],
         ['total', 'stake_active_signing_keys', '7'], ['total', 'stakers', '13'],
-        ['unstake_rows', 'completed', '6'], ['unstake_rows', 'invalid', '1'],
-        ['unstake_amount', 'completed', '150000'], ['unstake_amount', 'invalid', '1000'],
+        ['unstake_rows', 'completed', '6'],
+        ['unstake_rows', 'invalid: insufficient funds (UNSTAKE)', '1'],
+        ['unstake_amount', 'completed', '150000'],
+        ['unstake_amount', 'invalid: insufficient funds (UNSTAKE)', '1000'],
         ['stake_month', '2026-08', '6'], ['stake_month', '2026-09', '12'],
         ['stake_month', '2026-10', '1'], ['unstake_month', '2026-08', '1'],
         ['unstake_month', '2026-09', '5'], ['unstake_month', '2026-10', '1']
@@ -114,7 +109,6 @@ function counterRows(signingKeys = 9, withAttest = true, unstakeStates = 1){
         ['attest', 'missed', '4'], ['attest', 'slashed', '1']);
     return rows.map(row => ({ scope: row[0], bucket: row[1], value: row[2], last_index: '165028' }));
 }
-
 function makeDb(options = {}){
     const configInfo = createConfigInfoStub();
     const capabilities = Object.hasOwn(options, 'capabilities')
@@ -160,13 +154,11 @@ function makeDb(options = {}){
     });
     return db;
 }
-
 function calls(db){
     return db.doQuery.getCalls().map(call => ({
         text: flat(call.args[1]), args: call.args[2] || []
     }));
 }
-
 function expectedBody(){
     return {
         tip: 165028,
@@ -220,7 +212,6 @@ function expectedBody(){
 
 describe('getStakingSummary response', function(){
     beforeEach(function(){ readiness = { ready: { staking: true }, counting: [] }; });
-
     it('folds the counters and bounded seeks into the exact summary shape', async function(){
         const db = makeDb();
         const registry = sinon.stub(db, 'getFederationRegistry').resolves(registryMap());
@@ -232,7 +223,6 @@ describe('getStakingSummary response', function(){
         assert.strictEqual(registry.callCount, 1);
         assert.strictEqual(registry.firstCall.args[1].length, 45);
     });
-
     it('nulls both hub sections when both hub sources are unknown', async function(){
         const db = makeDb({ hubOperational: false, coLocated: false });
         const capabilities = sinon.spy(db, 'federationCapabilityRows');
@@ -242,7 +232,6 @@ describe('getStakingSummary response', function(){
         assert.strictEqual(capabilities.callCount, 1);
         assert.strictEqual(db.doQuery.callCount, 6);
     });
-
     it('orders known capabilities first and additional capabilities alphabetically', async function(){
         const names = ['zeta', 'price', 'full_node', 'alpha'];
         const db = makeDb({ capabilities: capabilityRows(2, names) });
@@ -254,19 +243,19 @@ describe('getStakingSummary response', function(){
 
 describe('getStakingSummary response', function(){
     beforeEach(function(){ readiness = { ready: { staking: true }, counting: [] }; });
-
     it('answers null attestations when no validator total or attest bucket exists', async function(){
         const db = makeDb({ withAttest: false });
         const [body] = await db.getStakingSummary(config());
         assert.strictEqual(body.attestations, null);
         assert.strictEqual(body.valid.stakers, 13);
     });
-
     it('folds cooling unstakes and selects the next release block', async function(){
         const counters = counterRows();
         counters.push(
-            { scope: 'unstake_rows', bucket: 'cooling', value: '2', last_index: '165028' },
-            { scope: 'unstake_amount', bucket: 'cooling', value: '25.5', last_index: '165028' });
+            { scope: 'unstake_rows', bucket: 'valid', value: '1', last_index: '165028' },
+            { scope: 'unstake_rows', bucket: 'pending', value: '1', last_index: '165028' },
+            { scope: 'unstake_amount', bucket: 'valid', value: '20', last_index: '165028' },
+            { scope: 'unstake_amount', bucket: 'pending', value: '5.5', last_index: '165028' });
         const db = makeDb({ counters, seeks: {
             newest_stake_block: '164990', newest_stake_time: '1796400000',
             newest_join_block: '164900', newest_join_time: '1796300000',
@@ -282,9 +271,8 @@ describe('getStakingSummary response', function(){
     });
 });
 
-describe('getStakingSummary response edge cases', function(){
+describe('getStakingSummary response', function(){
     beforeEach(function(){ readiness = { ready: { staking: true }, counting: [] }; });
-
     it('orders invalid statuses and preserves null quality and newest seek results', async function(){
         const counters = counterRows();
         counters.find(row => row.scope === 'stake_rows' && row.bucket === 'all').value = '24';
@@ -305,7 +293,6 @@ describe('getStakingSummary response edge cases', function(){
         assert.strictEqual(body.attestations.quality_min, null);
         assert.strictEqual(body.attestations.quality_max, null);
     });
-
     it('measures both windows from the tip block time', async function(){
         const db = makeDb();
         await db.getStakingSummary(config());
@@ -317,7 +304,6 @@ describe('getStakingSummary response edge cases', function(){
 
 describe('getStakingSummary statement plan', function(){
     beforeEach(function(){ readiness = { ready: { staking: true }, counting: [] }; });
-
     it('exports a class-body descriptor with its name and arity intact', function(){
         const descriptor = Object.getOwnPropertyDescriptor(summaryMethods, 'getStakingSummary');
         assert.strictEqual(typeof Database.prototype.getStakingSummary, 'function');
@@ -328,8 +314,7 @@ describe('getStakingSummary statement plan', function(){
         assert.strictEqual(descriptor.writable, true);
         assert.strictEqual(descriptor.configurable, true);
     });
-
-    it('keeps statement count constant across key and unstake-state cardinalities', async function(){
+    it('runs the same five statements at three and sixty signing keys', async function(){
         const statementCounts = [];
         for(const [signingKeys, unstakeStates] of [[3, 1], [60, 8]]){
             const db = makeDb({ signingKeys, unstakeStates });
@@ -344,7 +329,6 @@ describe('getStakingSummary statement plan', function(){
         }
         assert.deepStrictEqual(statementCounts, [6, 6]);
     });
-
     it('reads each co-located hub table once with a constant statement count', async function(){
         for(const keys of [1, 10]){
             const db = makeDb({ hubOperational: false, capabilities: capabilityRows(keys) });
@@ -359,7 +343,6 @@ describe('getStakingSummary statement plan', function(){
 
 describe('getStakingSummary statement plan', function(){
     beforeEach(function(){ readiness = { ready: { staking: true }, counting: [] }; });
-
     it('uses only counters, index walks, indexed predicates and the attestation max seek', async function(){
         const db = makeDb({ signingKeys: 60 });
         await db.getStakingSummary(config());
@@ -378,7 +361,6 @@ describe('getStakingSummary statement plan', function(){
         assert.match(text, /FROM index_pubkeys WHERE id IN \(/);
         assert.doesNotMatch(text, /GROUP BY[^\n]*stakes|FROM stakes[^\n]*GROUP BY/);
     });
-
     it('reads each ready-plan statement exactly once and in plan order', async function(){
         const db = makeDb();
         await db.getStakingSummary(config());
@@ -409,7 +391,6 @@ describe('getStakingSummary readiness', function(){
         assert.strictEqual(db.explorer.hubOperational.getValidatorCapabilities.callCount, 0);
         assert.strictEqual(db.explorer.hubOperational.getFederationValidators.callCount, 0);
     });
-
     it('returns an empty counting list when the family is ready', async function(){
         readiness = { ready: { staking: true }, counting: [] };
         const db = makeDb();

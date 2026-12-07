@@ -46,7 +46,7 @@ const HISTORY_EFFECT = {
 
 const HISTORY_ACTION = {
     type: 'object',
-    description: 'One confirmed action, with the GET /history/{address}/address feed columns. Per-action details and status are served by GET /action/{ACTION_INDEX}',
+    description: 'One confirmed action, with the GET /history/{address}/address feed columns. `details` and `status` are present when requested through include',
     properties: {
         action_index: INDEX,
         action:       { type: ['string', 'null'], description: 'Action name, including the transaction-less ledger actions (DISPENSE, ORDER_MATCH, DIVIDEND, SWEEP, ...)' },
@@ -57,6 +57,8 @@ const HISTORY_ACTION = {
         parent_batch_action_index: NULLABLE_INDEX,
         addresses:    { type: 'array', items: { type: 'string' }, description: 'The requested addresses this action is mapped to' },
         effects:      { type: 'array', items: HISTORY_EFFECT },
+        details:      { type: ['object', 'boolean'], description: 'The same compact detail object as GET /history/{address}/address; present only when requested' },
+        status:       { type: ['string', 'null'], description: 'The same action status as GET /history/{address}/address; present only when requested' },
     },
 };
 
@@ -169,6 +171,7 @@ const WALLET_RANGE_ROUTES = [
                                     before:    { type: ['integer', 'string'], pattern: '^[0-9]+$', description: 'Cursor: the previous page\'s next_cursor (exclusive)' },
                                     since:     { type: 'integer', minimum: 0, description: 'Window start, unix seconds' },
                                     until:     { type: 'integer', minimum: 0, description: 'Window end, unix seconds' },
+                                    include:   { type: 'array', uniqueItems: true, items: { type: 'string', enum: ['details', 'status'] }, description: 'Optional row fields. Omitting this keeps the legacy response unchanged' },
                                 },
                                 required: ['addresses'],
                             },

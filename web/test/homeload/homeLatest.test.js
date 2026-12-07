@@ -34,6 +34,33 @@ function requestedLimit(url) {
 function responseBody(url) {
     const coin = coinFrom(url);
     const limit = requestedLimit(url);
+    if (url.includes('/api/home?')) {
+        return {
+            network: { totals: { tokens: 1 } },
+            actionsTotal: ACTIONS[coin],
+            blocks: {
+                total: HEIGHTS[coin] + 1,
+                data: Array.from({ length: limit }, (_, offset) => ({
+                    actions: { SEND: offset + 1 },
+                    block_index: String(HEIGHTS[coin] - offset),
+                    timestamp: String(9_000_000 + HEIGHTS[coin] + offset),
+                })).reverse(),
+            },
+            history: {
+                total: ACTIONS[coin],
+                data: Array.from({ length: limit }, (_, offset) => ({
+                    action: 'SEND',
+                    action_index: String(ACTIONS[coin] - offset),
+                    details: {
+                        amount: String(offset + 1),
+                        destination: `destination-${coin}`,
+                        source: `sender-${coin}-${offset}`,
+                    },
+                    tick: 'XCHAIN',
+                })),
+            },
+        };
+    }
     if (url.endsWith('/api/network')) return { totals: { tokens: 1 } };
     if (url.includes('/api/blocks?')) {
         return {
@@ -119,7 +146,7 @@ describe('home latest data', () => {
 
         expect(checkPageLoad({
             page: 'Home latest',
-            expected: 13,
+            expected: 4,
             small: small.counter.urls(),
             large: large.counter.urls(),
         })).toEqual([]);

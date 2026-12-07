@@ -8670,6 +8670,12 @@
         "Relay egress deadline releases the held slot after a failed fetch",
         "Relay egress deadline releases the held slot after a successful fetch"
       ],
+      "83619ae668d35915": [
+        "address stats OpenAPI fragment keeps every component reference inside the fragment",
+        "address stats OpenAPI fragment models partial counting and the bounded newest sender list",
+        "address stats OpenAPI fragment publishes the address stats route contract",
+        "address stats OpenAPI fragment requires the complete response body with counting last"
+      ],
       "8372e81d200825cb": [
         "anchor archive publisher electorate keeps archive rows below the gate and non-archive rows on oracle_publish",
         "anchor archive publisher electorate names the selected set in the election note and member label",
@@ -14052,8 +14058,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 632,
-        "titleCount": 9243,
+        "fileCount": 633,
+        "titleCount": 9247,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14533,6 +14539,7 @@
           "test/unit/http/openapi_response_schemas.test.js": "aab15b91e5ebf99f",
           "test/unit/http/openapi_specs/decoder_health_values.test.js": "82f9963d058e7746",
           "test/unit/http/openapi_specs/stats_activity.test.js": "a2e2bf6edb8fcfe5",
+          "test/unit/http/openapi_specs/stats_addresses.test.js": "83619ae668d35915",
           "test/unit/http/openapi_specs/stats_blocks.test.js": "9f08bc7e003252c1",
           "test/unit/http/openapi_specs/stats_orders.test.js": "9722fce4358a0055",
           "test/unit/http/openapi_specs/stats_prices.test.js": "448afe681d8d6532",

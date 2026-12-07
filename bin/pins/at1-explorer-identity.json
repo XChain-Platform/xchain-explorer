@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 350,
+    "count": 353,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2364,6 +2364,7 @@
       "getActionType",
       "getActions",
       "getActionsSince",
+      "getActivityStats",
       "getAddress",
       "getAddressBalanceCeiling",
       "getAddressBalances",
@@ -2409,6 +2410,7 @@
       "getBlock",
       "getBlockHashesSince",
       "getBlockLeafRows",
+      "getBlockStats",
       "getBlockTimeAtHeightOrNull",
       "getBlocks",
       "getBlocksSince",
@@ -2478,6 +2480,7 @@
       "getDispenserInfo",
       "getDispenserLifecycleDispenserIndex",
       "getDispenserPriceStaleBatch",
+      "getDispenserStats",
       "getDispensers",
       "getDispenses",
       "getDividends",
@@ -2946,6 +2949,18 @@
         "UTXO tracker egress: refusals and the log pauses the tracker for its Retry-After, then asks again",
         "UTXO tracker egress: the end client reaches the reader a batch inner read carries the batch caller's ip",
         "UTXO tracker egress: the end client reaches the reader request state carries req.ip as config.clientIp"
+      ],
+      "0a0a1e7155a7f577": [
+        "getBlockStats SQL against indexer DDL names only columns present on the real blocks table",
+        "getBlockStats average measures skipped heights from endpoint indexes instead of row count",
+        "getBlockStats average returns null for zero and negative endpoint time spans",
+        "getBlockStats average rounds a 58799-second span over 100 heights to one decimal",
+        "getBlockStats average uses only the endpoint times when interior block times are out of order",
+        "getBlockStats bounded statement issues the same one argument-free statement for short and full windows",
+        "getBlockStats composition reaches Database.prototype through the entity reader composition",
+        "getBlockStats response collapses a one-row window onto its numeric tip and keeps the average null",
+        "getBlockStats response returns the exact 101-row example with keys in the specified order",
+        "getBlockStats response returns the zero tip and a collapsed window for an empty chain"
       ],
       "0a3d87a27d1bcc72": [
         "Fuzz: Utility input sanitization escapeLike leaves no unescaped % or _ wildcard across 2000 hostile strings",
@@ -5297,6 +5312,12 @@
         "blocks paging: a blocks listing pages over blocks, not over actions still pages an ACTION listing by action_index, filter axis notwithstanding",
         "blocks paging: a blocks listing pages over blocks, not over actions takes the same path with no type as it does with type=block"
       ],
+      "3c3e427c2208fa04": [
+        "dispenser stats OpenAPI fragment exports the dispenser stats route and response schema",
+        "dispenser stats OpenAPI fragment keeps every component reference inside this fragment",
+        "dispenser stats OpenAPI fragment marks every counter-backed section nullable while counting",
+        "dispenser stats OpenAPI fragment requires every body key, with counting last"
+      ],
       "3c960c0bf29273dc": [
         "action-detail queries never select into a reserved payload slot @regression every selected column that shadows a generic slot is aliased"
       ],
@@ -5357,6 +5378,20 @@
         "@p2 @consistency Transaction-Send cross-reference regression send at action_index 9 shares tx_hash with its transaction",
         "@p2 @consistency Transaction-Send cross-reference regression transaction actions array includes all actions in that tx",
         "@p2 @icon Icon endpoint regression nonexistent icon redirects to default"
+      ],
+      "3e625d9d70c4426b": [
+        "getActivityStats composition reaches Database.prototype through the entity reader",
+        "getActivityStats readiness and bounded reads keeps every source-table statement on an indexed range or bounded walk",
+        "getActivityStats readiness and bounded reads nulls sender sections and skips their statement while address counts build",
+        "getActivityStats response boundaries binds tip plus one for every missing cutoff",
+        "getActivityStats response boundaries clamps out-of-window mix rows to the nearest day",
+        "getActivityStats response semantics orders types, zero-fills days and preserves both sum rules",
+        "getActivityStats response semantics returns the empty-chain shape after only the anchor statement",
+        "getActivityStats statement plan and cache keeps statement text and order independent of data size",
+        "getActivityStats statement plan and cache serves warm calls from cache and invalidates on reorg generation",
+        "getActivityStats statement plan and cache shares one four-statement promise between concurrent cold calls",
+        "getActivityStats statement plan and cache uses the same four bulk statements for a large cold load",
+        "getActivityStats statement plan and cache uses the same four bulk statements for a small cold load"
       ],
       "3eae330fe921766d": [
         "data cache isolation keeps values for different keys separate",
@@ -8344,6 +8379,18 @@
         "client: the summary fallback set is declared, not silent every registered type without a summary branch is on the fallback list, and only those",
         "client: the summary fallback set is declared, not silent every summary part getActionDetails calls is defined in the scanned source",
         "client: the summary fallback set is declared, not silent the system summary types are counted as summarized, not as fallback-only"
+      ],
+      "7a3c1ae2635d5cac": [
+        "Database#getDispenserStats response semantics keeps the better all-time tie breaker at the five-row boundary",
+        "Database#getDispenserStats response semantics maps statuses, expiration, escrow, records, windows and weekly buckets",
+        "Database#getDispenserStats response semantics never restores an unbounded dispensers or dispenses source read",
+        "Database#getDispenserStats response semantics nulls dispense counters and buyer and skips their counter statements",
+        "Database#getDispenserStats response semantics nulls dispenser-backed fields and skips persisted dispenser statements",
+        "Database#getDispenserStats response semantics orders all three trending windows and reports the effective last time",
+        "Database#getDispenserStats statement plan and cache caches, invalidates on reorg, and shares one cold promise",
+        "Database#getDispenserStats statement plan and cache keeps the ten-statement live plan constant from 3 to 300 dispensers",
+        "Database#getDispenserStats statement plan and cache stops an empty chain after anchor and counters",
+        "Database#getDispenserStats statement plan and cache uses seven post-readiness statements when no dispenser is live"
       ],
       "7b73323831ace85a": [
         "decoder block-time window reader makes no read for no heights or an unknown or unsafe decoder DB, and yields no rows on a failed read",
@@ -13898,8 +13945,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 616,
-        "titleCount": 9130,
+        "fileCount": 620,
+        "titleCount": 9166,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14218,12 +14265,15 @@
           "test/unit/db/readers/dispenser/db_dispenser_edit_escrow.test.js": "8b154c932c941166",
           "test/unit/db/readers/dispenser/db_dispenser_escrow.test.js": "91f3e4eebb1ece3d",
           "test/unit/db/readers/dispenser/db_dispenser_list_delay.test.js": "4eb9f331b8168c7c",
+          "test/unit/db/readers/dispenser/db_dispenser_stats.test.js": "7a3c1ae2635d5cac",
           "test/unit/db/readers/dispenser/dispenser_list_postpass_concurrency.test.js": "2cc82c97bbb364f3",
           "test/unit/db/readers/dispenser/dispenser_price_stale/dispenser_price_stale.test.js": "ec5292d336fec81a",
           "test/unit/db/readers/dispenser/dispenser_snapshot_lifecycle.test.js": "92f2617a955643a0",
+          "test/unit/db/readers/entities/activity_stats.test.js": "3e625d9d70c4426b",
           "test/unit/db/readers/entities/address_route_parallelism.test.js": "2ceebf81004ecfb6",
           "test/unit/db/readers/entities/address_tracker_egress.test.js": "09bc7cc9762f2665",
           "test/unit/db/readers/entities/address_tracker_sync.test.js": "393afc8f9c4b6108",
+          "test/unit/db/readers/entities/block_stats.test.js": "0a0a1e7155a7f577",
           "test/unit/db/readers/entities/blocks_file_part_counts.test.js": "e15db38a5cbd7726",
           "test/unit/db/readers/entities/blocks_speed.test.js": "1218584f25c1481f",
           "test/unit/db/readers/entities/compactable_address_id_case.test.js": "2188448afc7121ea",
@@ -14368,6 +14418,7 @@
           "test/unit/http/openapi_coverage.test.js": "c6acb9b19da28242",
           "test/unit/http/openapi_response_schemas.test.js": "aab15b91e5ebf99f",
           "test/unit/http/openapi_specs/decoder_health_values.test.js": "82f9963d058e7746",
+          "test/unit/http/openapi_specs/stats_dispensers.test.js": "3c3e427c2208fa04",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",
           "test/unit/http/preflight_route.test/shared_indexer_egress_budget.test.js": "cfd98f78eeb5603f",

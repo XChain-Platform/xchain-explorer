@@ -61,6 +61,7 @@ const validatorDetailMethods   = require('./staking_governance/validator_detail.
 const rewardStatsMethods       = require('./staking_governance/reward_stats.js');
 const addressStakingMethods    = require('./staking_governance/address_staking.js');
 const priceControllerMethods   = require('./staking_governance/prices_controllers.js');
+const priceStatsMethods = require('./staking_governance/price_stats.js');
 const governanceMethods        = require('./staking_governance/governance.js');
 
 module.exports = composeReaderParts(
@@ -71,5 +72,6 @@ module.exports = composeReaderParts(
     rewardStatsMethods,
     addressStakingMethods,
     priceControllerMethods,
+    priceStatsMethods,
     governanceMethods
 );

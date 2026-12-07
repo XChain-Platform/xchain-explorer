@@ -13819,6 +13819,12 @@
         "cancel and edit parent links keeps the rejected child memo visible",
         "cancel and edit parent links renders every missing-parent sentinel without an anchor"
       ],
+      "fd84badca8e96b3b": [
+        "staking summary OpenAPI fragment exports the staking summary route in the route-table shape",
+        "staking summary OpenAPI fragment keeps every component reference inside this fragment",
+        "staking summary OpenAPI fragment requires the nullable sections and leaves counting last",
+        "staking summary OpenAPI fragment types amounts as decimal strings and attestation quality at four decimals"
+      ],
       "fe1d2bee2fe9022b": [
         "collectibles gallery (M5.1) classification drops a DIVISIBLE token the server should never have served",
         "collectibles gallery (M5.1) classification drops an indivisible token whose ceiling is NOT locked",
@@ -13987,8 +13993,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 625,
-        "titleCount": 9195,
+        "fileCount": 626,
+        "titleCount": 9199,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14466,6 +14472,7 @@
           "test/unit/http/openapi_specs/stats_activity.test.js": "a2e2bf6edb8fcfe5",
           "test/unit/http/openapi_specs/stats_blocks.test.js": "9f08bc7e003252c1",
           "test/unit/http/openapi_specs/stats_rewards.test.js": "fcd72e7a23d37852",
+          "test/unit/http/openapi_specs/stats_staking.test.js": "fd84badca8e96b3b",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",
           "test/unit/http/preflight_route.test/shared_indexer_egress_budget.test.js": "cfd98f78eeb5603f",

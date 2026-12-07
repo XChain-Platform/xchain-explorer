@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 353,
+    "count": 356,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2498,6 +2498,7 @@
       "getFullNodeVerifications",
       "getGatedFileRaw",
       "getGovernanceProposals",
+      "getGovernanceStats",
       "getGovernanceVotes",
       "getHistory",
       "getHistoryData",
@@ -2557,6 +2558,7 @@
       "getPolls",
       "getPriceBatchesOverlappingRange",
       "getPriceSnapshots",
+      "getPriceStats",
       "getPrices",
       "getProject",
       "getProjectRosterInfo",
@@ -2584,6 +2586,7 @@
       "getSleeps",
       "getStakeKeyRevocations",
       "getStakes",
+      "getStakingSummary",
       "getStateNode",
       "getStateTreeRow",
       "getStatus",
@@ -3297,6 +3300,18 @@
         "SM-03: Config skips a coin with a missing config file skips a non-existent coin instead of throwing, so startup survives",
         "SM-04: SSL certificates are accessible config.js loads when SSL files are present (stubbed)",
         "SM-04: SSL certificates are accessible config.js loads without SSL when certificate files are missing"
+      ],
+      "162ca2c6d107cdad": [
+        "getStakingSummary readiness nulls every staking section and skips its statements while counting",
+        "getStakingSummary readiness returns an empty counting list when the family is ready",
+        "getStakingSummary response answers null attestations when no validator total or attest bucket exists",
+        "getStakingSummary response folds the counters and bounded seeks into the exact summary shape",
+        "getStakingSummary response measures both windows from the tip block time",
+        "getStakingSummary response orders invalid statuses and preserves null quality and newest seek results",
+        "getStakingSummary statement plan exports a class-body descriptor with its name and arity intact",
+        "getStakingSummary statement plan reads each ready-plan statement exactly once and in plan order",
+        "getStakingSummary statement plan runs the same five statements at three and sixty signing keys",
+        "getStakingSummary statement plan uses only counters, index walks, indexed predicates and the attestation max seek"
       ],
       "165e78574722e25c": [
         "xchain_ws.js reconnect from cursor zero advances from zero when its catch-up completes",
@@ -4073,6 +4088,25 @@
         "HubDbSync price barriers apply to every block @regression @tier1 re-floors a bounded mirror for the earliest regtest block",
         "HubDbSync price barriers apply to every block @regression @tier1 re-floors a bounded mirror for the earliest testnet block"
       ],
+      "207070357a322fad": [
+        "every explorer feed pages one named way maps multi-word action tables explicitly instead of deriving them from the method",
+        "every explorer feed pages one named way names each feed method as boundary-paged, cursor-paged, slice-paged or unpaged",
+        "every explorer feed pages one named way pages multi-row lists by row position, fetching start+length rows",
+        "every explorer feed pages one named way passes the inbound cursor through for a feed with no boundary table",
+        "explorer rows end with the cursor their list pages on ends a full-node verification row with its id and keeps action_index beside it",
+        "explorer rows end with the cursor their list pages on ends an attestation row with its action_index after the batch fields",
+        "explorer rows end with the cursor their list pages on projects the optional archive body digest on SDK-facing anchor rows",
+        "explorer rows end with the cursor their list pages on selects the id the full-node verification list orders by",
+        "malformed paging parameters answer 400 ignores the offset on a feed paged by row position, whose last cell is not a cursor",
+        "malformed paging parameters answer 400 keeps valid paging requests as they were",
+        "malformed paging parameters answer 400 refuses a non-integer explorer offset on a cursor-paged feed",
+        "malformed paging parameters answer 400 refuses a non-integer or out-of-range limit and an unknown sortorder",
+        "malformed paging parameters answer 400 refuses fractional explorer lengths and totals instead of emitting a fractional LIMIT",
+        "self-run list readers honour the page and report a numeric total applies the API page to /api/blocks and counts as a number",
+        "self-run list readers honour the page and report a numeric total applies the explorer cursor and the API page to market history, its total still a string",
+        "the explorer stop marker walks away from the cursor reads the prev stop marker upward and the next one downward",
+        "the explorer stop marker walks away from the cursor reads the tokens stop marker on the m.id cursor the list pages on"
+      ],
       "20e419de26013908": [
         "M5.1 getCollectibles classification (spec rows 32) binds the classification to the COUNT query too, not only the row query",
         "M5.1 getCollectibles classification (spec rows 32) classifies on the ISSUE fields, indivisible with a frozen ceiling",
@@ -4233,6 +4267,15 @@
         "hub-schema-version exports exactly HUB_SCHEMA_VERSION and nothing else",
         "hub-schema-version is a stable primitive (not an object that could drift a JSON payload)",
         "hub-schema-version matches hub mirror schema version 11"
+      ],
+      "2426d6860474ee9d": [
+        "getGovernanceStats bounded statement plan keeps six statements for three and 600 canned ballot rows",
+        "getGovernanceStats bounded statement plan runs only the poll, counters and seven-day statements without a closed poll",
+        "getGovernanceStats index-bounded SQL puts an indexed predicate on every polls, votes and delegations read",
+        "getGovernanceStats index-bounded SQL reports counting empty and counts_ready true when governance is ready",
+        "getGovernanceStats live TDOGE response builds the exact counters, poll result and six-event timeline",
+        "getGovernanceStats readiness and schema gates nulls counters and skips S2 while governance counting is incomplete",
+        "getGovernanceStats readiness and schema gates skips S3 and returns null last_7d without the required blocks index"
       ],
       "2442df610ebb6911": [
         "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins BTC.js is byte-identical to the canonical xchain-hub copy",
@@ -6791,24 +6834,6 @@
         "settlement anchor panels shows dashes when the snapshot is not mirrored",
         "settlement anchor panels tells an empty XPOLICY list from no list",
         "settlement anchor panels wires both actions into the action page"
-      ],
-      "5720fc2817a4c6bb": [
-        "every explorer feed pages one named way maps multi-word action tables explicitly instead of deriving them from the method",
-        "every explorer feed pages one named way names each feed method as boundary-paged, cursor-paged, slice-paged or unpaged",
-        "every explorer feed pages one named way pages multi-row lists by row position, fetching start+length rows",
-        "every explorer feed pages one named way passes the inbound cursor through for a feed with no boundary table",
-        "explorer rows end with the cursor their list pages on ends a full-node verification row with its id and keeps action_index beside it",
-        "explorer rows end with the cursor their list pages on ends an attestation row with its action_index after the batch fields",
-        "explorer rows end with the cursor their list pages on selects the id the full-node verification list orders by",
-        "malformed paging parameters answer 400 ignores the offset on a feed paged by row position, whose last cell is not a cursor",
-        "malformed paging parameters answer 400 keeps valid paging requests as they were",
-        "malformed paging parameters answer 400 refuses a non-integer explorer offset on a cursor-paged feed",
-        "malformed paging parameters answer 400 refuses a non-integer or out-of-range limit and an unknown sortorder",
-        "malformed paging parameters answer 400 refuses fractional explorer lengths and totals instead of emitting a fractional LIMIT",
-        "self-run list readers honour the page and report a numeric total applies the API page to /api/blocks and counts as a number",
-        "self-run list readers honour the page and report a numeric total applies the explorer cursor and the API page to market history, its total still a string",
-        "the explorer stop marker walks away from the cursor reads the prev stop marker upward and the next one downward",
-        "the explorer stop marker walks away from the cursor reads the tokens stop marker on the m.id cursor the list pages on"
       ],
       "57872038936ff0db": [
         "IconResolver and the token page agree on whitespace-padded descriptions \" ar:abc123 \" resolves to the page's URL on both sides",
@@ -10201,6 +10226,11 @@
         "Security: Proxy spoofing: req.ip through Cloudflare and Apache keys on the visitor when mod_remoteip resolved CF-Connecting-IP",
         "Security: Proxy spoofing: req.ip through Cloudflare and Apache never reads CF-Connecting-IP itself"
       ],
+      "9f08bc7e003252c1": [
+        "block statistics OpenAPI module keeps every component reference inside the exported schema set",
+        "block statistics OpenAPI module publishes the block statistics route contract",
+        "block statistics OpenAPI module requires exactly the response body keys and permits a null average"
+      ],
       "9faae2fa2817f069": [
         "Database#getSlashProposals (M3.6 dual-path data leg) RPC-first via HubOperationalCache maps type=pubkey to the validator_pubkey param and leaves status undefined",
         "Database#getSlashProposals (M3.6 dual-path data leg) RPC-first via HubOperationalCache maps type=status to the status param and leaves validator_pubkey undefined",
@@ -10351,6 +10381,11 @@
         "Security: .npmrc hygiene does not disable integrity or signature checking",
         "Security: .npmrc hygiene does not point installs at an unencrypted registry"
       ],
+      "a2e2bf6edb8fcfe5": [
+        "activity stats OpenAPI module keeps every component reference inside the module",
+        "activity stats OpenAPI module publishes the activity reader on the Network route",
+        "activity stats OpenAPI module requires the response body keys and makes sender counts nullable"
+      ],
       "a3d5244af17f4b8c": [
         "flattenHubConfig input ownership does not mutate the hub tree or coin map",
         "flattenHubConfig returns one entry per known coin and network with every service",
@@ -10405,6 +10440,16 @@
         "@p1 @contract Special endpoints regression relay blocks non-http protocols",
         "@p1 @contract Special endpoints regression relay blocks private IPs (SSRF)",
         "@p1 @contract Special endpoints regression relay without url param returns error"
+      ],
+      "a42b66840d4ff560": [
+        "price stats reader availability and schema answers unavailable feed fields after only the batch statement",
+        "price stats reader availability and schema names only columns present in the real table definitions",
+        "price stats reader cache and boundaries keeps reading oracle totals when the chain has no batches",
+        "price stats reader cache and boundaries serves the second call from cache and reloads after a reorg",
+        "price stats reader cache and boundaries shares one load between simultaneous cold calls",
+        "price stats reader is composed onto Database.prototype",
+        "price stats reader keeps one three-statement bulk plan at small and large sizes",
+        "price stats reader returns the exact key order with integer and decimal coercions"
       ],
       "a4a4ffcd25aa1936": [
         "client: token summary nullable fields links the chain-valid ticker null while leaving an absent ticker unlinked",
@@ -13942,8 +13987,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 620,
-        "titleCount": 9163,
+        "fileCount": 625,
+        "titleCount": 9195,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14214,7 +14259,7 @@
           "test/unit/db/query_sql/issues_ids_first_real_ddl.test.js": "4be9769ccc00d430",
           "test/unit/db/query_sql/keyset/keyset_binding.test.js": "1c52506761fd1dcd",
           "test/unit/db/query_sql/keyset/keyset_requests.test.js": "9bcf7bacd56dd6f7",
-          "test/unit/db/query_sql/list_paging_contracts.test.js": "5720fc2817a4c6bb",
+          "test/unit/db/query_sql/list_paging_contracts.test.js": "207070357a322fad",
           "test/unit/db/query_sql/list_paging_real_ddl.test.js": "dc960c7a7119da45",
           "test/unit/db/query_sql/lists/list_meta_grouped_route.test.js": "fef50a5e2a1d86b4",
           "test/unit/db/query_sql/offset_cursors.test.js": "2b0502bfb008c233",
@@ -14280,6 +14325,7 @@
           "test/unit/db/readers/entities/transaction_network_fee.test.js": "5c86024844078216",
           "test/unit/db/readers/entities/transaction_primary_action.test.js": "11b02229ddc6a5c2",
           "test/unit/db/readers/files_multipart_part_detail.test.js": "8d398aa3ee7c05b6",
+          "test/unit/db/readers/governance/governance_stats.test.js": "2426d6860474ee9d",
           "test/unit/db/readers/governance_parent_labels/db_governance_parent_labels.test.js": "c7f0e0c27e12078a",
           "test/unit/db/readers/list_item_gates.test.js": "0c7a9fa2eb524fae",
           "test/unit/db/readers/list_share/db_list_share_mirror.test.js": "0511b140e1bed140",
@@ -14293,6 +14339,7 @@
           "test/unit/db/readers/oracle/db_oracle_fees.test.js": "848ec7b4eb6a7563",
           "test/unit/db/readers/oracle/db_oracle_price_record.test.js": "54a8fb5c0bb49270",
           "test/unit/db/readers/oracle/db_oracle_stats_rejected.test.js": "c2000b4e7bbcaf0b",
+          "test/unit/db/readers/oracle/price_stats.test.js": "a42b66840d4ff560",
           "test/unit/db/readers/project_roster/project_roster_coin_items.test.js": "94de69b5f5aa2e24",
           "test/unit/db/readers/project_roster/project_roster_items.test.js": "c963715ecba4937c",
           "test/unit/db/readers/search/contracts_name_fulltext_missing.test.js": "9bf3b4e752d10319",
@@ -14301,6 +14348,7 @@
           "test/unit/db/readers/search/search_token_panel.test.js": "e237e3f8871288fc",
           "test/unit/db/readers/staking/reward_stats.test.js": "cc9de0bd7b80d2b6",
           "test/unit/db/readers/staking_governance/staking_detail_parallel_reads.test.js": "b8cbefe686c75841",
+          "test/unit/db/readers/staking_governance/staking_summary.test.js": "162ca2c6d107cdad",
           "test/unit/db/readers/status_barrier_hold/health_tip_replay_window.test.js": "aeb3ed801c47f3bf",
           "test/unit/db/readers/status_barrier_hold/status_barrier_hold.test.js": "21ec38c475d648f9",
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",
@@ -14415,6 +14463,8 @@
           "test/unit/http/openapi_coverage.test.js": "c6acb9b19da28242",
           "test/unit/http/openapi_response_schemas.test.js": "aab15b91e5ebf99f",
           "test/unit/http/openapi_specs/decoder_health_values.test.js": "82f9963d058e7746",
+          "test/unit/http/openapi_specs/stats_activity.test.js": "a2e2bf6edb8fcfe5",
+          "test/unit/http/openapi_specs/stats_blocks.test.js": "9f08bc7e003252c1",
           "test/unit/http/openapi_specs/stats_rewards.test.js": "fcd72e7a23d37852",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",

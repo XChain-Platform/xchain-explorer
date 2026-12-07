@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 350,
+    "count": 354,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2364,6 +2364,7 @@
       "getActionType",
       "getActions",
       "getActionsSince",
+      "getActivityStats",
       "getAddress",
       "getAddressBalanceCeiling",
       "getAddressBalances",
@@ -2409,6 +2410,7 @@
       "getBlock",
       "getBlockHashesSince",
       "getBlockLeafRows",
+      "getBlockStats",
       "getBlockTimeAtHeightOrNull",
       "getBlocks",
       "getBlocksSince",
@@ -2448,6 +2450,7 @@
       "getContractStakes",
       "getContractState",
       "getContractStateValueAtHeight",
+      "getContractStats",
       "getContractUnstakes",
       "getContracts",
       "getControllers",
@@ -2486,6 +2489,7 @@
       "getEscrows",
       "getExactAddressId",
       "getExecution",
+      "getExecutionStats",
       "getExecutions",
       "getFederationRegistry",
       "getFeeEstimate",
@@ -2946,6 +2950,18 @@
         "UTXO tracker egress: refusals and the log pauses the tracker for its Retry-After, then asks again",
         "UTXO tracker egress: the end client reaches the reader a batch inner read carries the batch caller's ip",
         "UTXO tracker egress: the end client reaches the reader request state carries req.ip as config.clientIp"
+      ],
+      "0a0a1e7155a7f577": [
+        "getBlockStats SQL against indexer DDL names only columns present on the real blocks table",
+        "getBlockStats average measures skipped heights from endpoint indexes instead of row count",
+        "getBlockStats average returns null for zero and negative endpoint time spans",
+        "getBlockStats average rounds a 58799-second span over 100 heights to one decimal",
+        "getBlockStats average uses only the endpoint times when interior block times are out of order",
+        "getBlockStats bounded statement issues the same one argument-free statement for short and full windows",
+        "getBlockStats composition reaches Database.prototype through the entity reader composition",
+        "getBlockStats response collapses a one-row window onto its numeric tip and keeps the average null",
+        "getBlockStats response returns the exact 101-row example with keys in the specified order",
+        "getBlockStats response returns the zero tip and a collapsed window for an empty chain"
       ],
       "0a3d87a27d1bcc72": [
         "Fuzz: Utility input sanitization escapeLike leaves no unescaped % or _ wildcard across 2000 hostile strings",
@@ -5358,6 +5374,20 @@
         "@p2 @consistency Transaction-Send cross-reference regression transaction actions array includes all actions in that tx",
         "@p2 @icon Icon endpoint regression nonexistent icon redirects to default"
       ],
+      "3e625d9d70c4426b": [
+        "getActivityStats composition reaches Database.prototype through the entity reader",
+        "getActivityStats readiness and bounded reads keeps every source-table statement on an indexed range or bounded walk",
+        "getActivityStats readiness and bounded reads nulls sender sections and skips their statement while address counts build",
+        "getActivityStats response boundaries binds tip plus one for every missing cutoff",
+        "getActivityStats response boundaries clamps out-of-window mix rows to the nearest day",
+        "getActivityStats response semantics orders types, zero-fills days and preserves both sum rules",
+        "getActivityStats response semantics returns the empty-chain shape after only the anchor statement",
+        "getActivityStats statement plan and cache keeps statement text and order independent of data size",
+        "getActivityStats statement plan and cache serves warm calls from cache and invalidates on reorg generation",
+        "getActivityStats statement plan and cache shares one four-statement promise between concurrent cold calls",
+        "getActivityStats statement plan and cache uses the same four bulk statements for a large cold load",
+        "getActivityStats statement plan and cache uses the same four bulk statements for a small cold load"
+      ],
       "3eae330fe921766d": [
         "data cache isolation keeps values for different keys separate",
         "data cache isolation recomputes an entry past the TTL",
@@ -5946,6 +5976,17 @@
         "attestation.html detail page @regression whole page: the shipped inline script [not-found] a 404 renders an explicit not-found branch, not blank placeholders",
         "attestation.html detail page @regression whole page: the shipped inline script [pending-past-deadline] the whole page never reports the live request as expired",
         "attestation.html detail page @regression whole page: the shipped inline script [relay] the whole page marks the relay legs"
+      ],
+      "4a22fcb6b4e60191": [
+        "contract execution statistics SQL against sibling DDL names only real columns on every aliased base table",
+        "contract execution statistics reader composition reaches Database.prototype",
+        "contract execution statistics reader statement plan answers an empty chain after the tip statement",
+        "contract execution statistics reader statement plan keeps the same five bulk statements at small and large sizes",
+        "contract execution statistics reader statement plan serves the cache, invalidates on reorg, and shares a cold load",
+        "contract execution statistics response folding folds statuses, constructors, recent calls, and the largest call",
+        "contract execution statistics response folding looks up the newest call only when the thirty-day window is empty",
+        "contract execution statistics response folding nulls only counter-backed sections while execution counters build",
+        "contract execution statistics response folding uses a Map for user method names, reorders ties, and caps at twenty"
       ],
       "4b0fcfde925ca917": [
         "structure markers client: actionDetail_renderDisclosure colours completed UNSTAKE members green and leaves missing status neutral",
@@ -9184,6 +9225,20 @@
         "getFilePartDetail row mapping returns the part detail from exactly one query",
         "getFilePartDetail without a valid manifest keeps the part and returns a null manifest index"
       ],
+      "8d6b10ef1d945b6f": [
+        "getContractStats SQL against indexer DDL names only columns present on every aliased real table",
+        "getContractStats ranking and readiness semantics bounds source reads and excludes constructor rows from the window",
+        "getContractStats ranking and readiness semantics nulls unavailable families and runs no counter-family statements",
+        "getContractStats ranking and readiness semantics orders unknown status, caps boards, applies ties and preserves missing names",
+        "getContractStats response semantics answers an empty chain with zeros while preserving the schema canary",
+        "getContractStats response semantics keeps the unbounded newest deployment time outside the 30-day window",
+        "getContractStats response semantics returns the ordered contract statistics shape with Number values",
+        "getContractStats statement plan and cache keeps statement order and normalized text independent of data size",
+        "getContractStats statement plan and cache skips the execution detail statement when no contract was called",
+        "getContractStats statement plan and cache uses cache, reorg invalidation and one concurrent cold load",
+        "getContractStats statement plan and cache uses the fixed bulk statement plan for a large cold load",
+        "getContractStats statement plan and cache uses the fixed bulk statement plan for a small cold load"
+      ],
       "8e37884a9d16ffee": [
         "XBRIDGE user leg state from the hub-mirrored transfer @regression ends the in-flight state once the transfer is finalized, and names it",
         "XBRIDGE user leg state from the hub-mirrored transfer @regression reads the co-located hub DB by source ref, never the replica own copy",
@@ -10506,6 +10561,12 @@
         "logWindowed counts inside a window and reports the count on the next window first line",
         "logWindowed sends the stack on the first line only, across windows",
         "logWindowed windows each event and each owner separately"
+      ],
+      "aa16ab379b4df1c1": [
+        "contract execution statistics OpenAPI module keeps every component reference inside this schema module",
+        "contract execution statistics OpenAPI module marks only counter-backed sections nullable while counting",
+        "contract execution statistics OpenAPI module publishes the execution statistics route",
+        "contract execution statistics OpenAPI module requires the exact response body and caps the methods board"
       ],
       "aa47e0dfc947e362": [
         "REST address validation accepts a checksummed address for the selected coin",
@@ -13898,8 +13959,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 616,
-        "titleCount": 9130,
+        "fileCount": 621,
+        "titleCount": 9177,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14207,6 +14268,8 @@
           "test/unit/db/readers/bets/db_bet_feed_timeline.test.js": "e038f4a92fd91e5e",
           "test/unit/db/readers/bets/db_bet_leg_status.test.js": "82bf43fea502fa27",
           "test/unit/db/readers/bridge_panels.test.js": "4572f66ebe0af844",
+          "test/unit/db/readers/contracts/contract_stats.test.js": "8d6b10ef1d945b6f",
+          "test/unit/db/readers/contracts/execution_stats.test.js": "4a22fcb6b4e60191",
           "test/unit/db/readers/db_attest_batch_probe.test.js": "fce077957ca91145",
           "test/unit/db/readers/db_block_counts_cache.test.js": "99823bd0c742d8bd",
           "test/unit/db/readers/db_checkpoint_hub_url_invariant.test.js": "296dd0840e4efd5d",
@@ -14221,9 +14284,11 @@
           "test/unit/db/readers/dispenser/dispenser_list_postpass_concurrency.test.js": "2cc82c97bbb364f3",
           "test/unit/db/readers/dispenser/dispenser_price_stale/dispenser_price_stale.test.js": "ec5292d336fec81a",
           "test/unit/db/readers/dispenser/dispenser_snapshot_lifecycle.test.js": "92f2617a955643a0",
+          "test/unit/db/readers/entities/activity_stats.test.js": "3e625d9d70c4426b",
           "test/unit/db/readers/entities/address_route_parallelism.test.js": "2ceebf81004ecfb6",
           "test/unit/db/readers/entities/address_tracker_egress.test.js": "09bc7cc9762f2665",
           "test/unit/db/readers/entities/address_tracker_sync.test.js": "393afc8f9c4b6108",
+          "test/unit/db/readers/entities/block_stats.test.js": "0a0a1e7155a7f577",
           "test/unit/db/readers/entities/blocks_file_part_counts.test.js": "e15db38a5cbd7726",
           "test/unit/db/readers/entities/blocks_speed.test.js": "1218584f25c1481f",
           "test/unit/db/readers/entities/compactable_address_id_case.test.js": "2188448afc7121ea",
@@ -14368,6 +14433,7 @@
           "test/unit/http/openapi_coverage.test.js": "c6acb9b19da28242",
           "test/unit/http/openapi_response_schemas.test.js": "aab15b91e5ebf99f",
           "test/unit/http/openapi_specs/decoder_health_values.test.js": "82f9963d058e7746",
+          "test/unit/http/openapi_specs/stats_executions.test.js": "aa16ab379b4df1c1",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",
           "test/unit/http/preflight_route.test/shared_indexer_egress_budget.test.js": "cfd98f78eeb5603f",

@@ -56,6 +56,35 @@ function baseScenario(total = 4){
     };
 }
 
+function smallPlanScenario(){
+    const scenario = baseScenario(4);
+    scenario.counters = counterRows(4).filter(row => row.scope === 'total');
+    scenario.counters.push(
+        { scope: 'exec_status', bucket: 'valid', value: '3', last_index: '0' },
+        { scope: 'exec_status', bucket: 'invalid: insufficient fee', value: '1', last_index: '0' });
+    scenario.methods = [
+        { bucket: 'poke', value: '2', last_index: '6519' },
+        { bucket: 'enter', value: '1', last_index: '6470' },
+    ];
+    return scenario;
+}
+
+function largePlanScenario(){
+    const scenario = baseScenario(5000);
+    scenario.counters = counterRows(5000).filter(row => row.scope === 'total');
+    scenario.counters.push(
+        { scope: 'exec_status', bucket: 'valid', value: '4000', last_index: '0' },
+        { scope: 'exec_status', bucket: 'reverted', value: '400', last_index: '0' },
+        { scope: 'exec_status', bucket: 'invalid: large case', value: '300', last_index: '0' },
+        { scope: 'exec_status', bucket: 'failed', value: '150', last_index: '0' },
+        { scope: 'exec_status', bucket: 'out_of_resource', value: '100', last_index: '0' },
+        { scope: 'exec_status', bucket: 'unknown', value: '50', last_index: '0' });
+    scenario.methods = Array.from({ length: 300 }, (_, index) => ({
+        bucket: 'method_' + index, value: String(300 - index), last_index: String(7000 - index),
+    }));
+    return scenario;
+}
+
 function resultFor(sql, args, scenario){
     if(/FROM blocks b\s+ORDER BY b\.block_index DESC/.test(sql)) return scenario.tip;
     if(/^SELECT scope, bucket, value, last_index FROM stats_counts/.test(sql)) return scenario.counters;
@@ -100,8 +129,8 @@ describe('contract execution statistics reader statement plan', () => {
     beforeEach(() => { readiness = { ready: { execution: true }, counting: [] }; });
 
     it('keeps the same five bulk statements at small and large sizes', async () => {
-        const small = harness(baseScenario(4));
-        const large = harness(baseScenario(5000));
+        const small = harness(smallPlanScenario());
+        const large = harness(largePlanScenario());
         const smallBody = await read(small);
         const largeBody = await read(large);
         expect(small.calls).to.have.length(5);
@@ -109,6 +138,12 @@ describe('contract execution statistics reader statement plan', () => {
         expect(new Set(small.calls.map(call => call.sql)).size).to.equal(5);
         expect(smallBody.total).to.equal(4);
         expect(largeBody.total).to.equal(5000);
+        expect(largeBody.callers).to.equal(900);
+        expect(largeBody.by_status).to.deep.equal({
+            valid: 4000, reverted: 400, invalid: 300,
+            failed: 150, out_of_resource: 100, other: 50,
+        });
+        expect(Object.values(largeBody.by_status).reduce((sum, value) => sum + value, 0)).to.equal(5000);
         expect(smallBody.gas.total).to.equal('90071992547409931234');
         expectBoundedExecutionReads(small.calls);
         const bound = small.calls.flatMap(call => call.args).map(String);

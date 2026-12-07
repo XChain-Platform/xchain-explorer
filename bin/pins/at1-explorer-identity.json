@@ -10226,6 +10226,11 @@
         "Security: Proxy spoofing: req.ip through Cloudflare and Apache keys on the visitor when mod_remoteip resolved CF-Connecting-IP",
         "Security: Proxy spoofing: req.ip through Cloudflare and Apache never reads CF-Connecting-IP itself"
       ],
+      "9f08bc7e003252c1": [
+        "block statistics OpenAPI module keeps every component reference inside the exported schema set",
+        "block statistics OpenAPI module publishes the block statistics route contract",
+        "block statistics OpenAPI module requires exactly the response body keys and permits a null average"
+      ],
       "9faae2fa2817f069": [
         "Database#getSlashProposals (M3.6 dual-path data leg) RPC-first via HubOperationalCache maps type=pubkey to the validator_pubkey param and leaves status undefined",
         "Database#getSlashProposals (M3.6 dual-path data leg) RPC-first via HubOperationalCache maps type=status to the status param and leaves validator_pubkey undefined",
@@ -13972,8 +13977,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 622,
-        "titleCount": 9186,
+        "fileCount": 623,
+        "titleCount": 9189,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14448,6 +14453,7 @@
           "test/unit/http/openapi_coverage.test.js": "c6acb9b19da28242",
           "test/unit/http/openapi_response_schemas.test.js": "aab15b91e5ebf99f",
           "test/unit/http/openapi_specs/decoder_health_values.test.js": "82f9963d058e7746",
+          "test/unit/http/openapi_specs/stats_blocks.test.js": "9f08bc7e003252c1",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",
           "test/unit/http/preflight_route.test/shared_indexer_egress_budget.test.js": "cfd98f78eeb5603f",

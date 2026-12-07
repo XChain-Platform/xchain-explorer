@@ -18,6 +18,8 @@
  * composeReaderParts). The one read that answers for every served coin at
  * once: indexed tip, decoder tip, supply, per-coin availability and the
  * freshness verdict that decides whether a coin is listed at all.
+ * The assembled report is shared for up to two seconds, so every field may
+ * reflect database and decoder state at most that much older than a cold read.
  *
  * It is alone in a part because it is the only reader that fans out across
  * coins rather than reading one entity, so it reaches the decoder and the
@@ -69,14 +71,18 @@ async function measureIndexerPosition(db, data, coin){
     try {
         // Indexer position per coin: highest block index processed and its
         // block_time.
-        data.last_block[coin]      = await db.getMaxBlockIndex({ coin, data: {} });
-        data.last_block_time[coin] = await db.getMaxBlockTime({ coin, data: {} });
+        let [lastBlock, lastBlockTime, decoderTip] = await Promise.all([
+            db.getMaxBlockIndex({ coin, data: {} }),
+            db.getMaxBlockTime({ coin, data: {} }),
+            db.getDecoderTip({ coin, data: {} })
+        ]);
+        data.last_block[coin]      = lastBlock;
+        data.last_block_time[coin] = lastBlockTime;
         // Decoder tip (decoder's highest processed block) and the gap to the
         // indexer. decoder_tip can be null when the decoder DB is
         // unreachable/unknown; decoder_lag_blocks is then null too. Clamp to
         // >= 0: the indexer reads from the decoder so it can never lead the
         // decoder's tip.
-        let decoderTip = await db.getDecoderTip({ coin, data: {} });
         data.decoder_tip[coin]        = decoderTip;
         data.decoder_lag_blocks[coin] = (decoderTip === null) ? null : Math.max(0, decoderTip - data.last_block[coin]);
     } catch (e) {
@@ -145,20 +151,25 @@ async function measureIndexerState(db, data, coin, nowSec, coinConfigs){
 
 // Everything /status measures for one coin this instance actually holds a pool for.
 async function measureCoinStatus(db, data, coin, coinConfigs){
-    await measureIndexerPosition(db, data, coin);
-    data.list_any_coin_items[coin] = listAnyCoinItemsAtTip(coinConfigs, coin, data.last_block[coin]);
-    // Flag a frozen replica: a coin whose newest indexed block has aged past
-    // its threshold reads `stale`, so a consumer cannot mistake a 55-hour-old
-    // tip for live data. Only coins this instance actually MEASURED are gated;
-    // a coin with no pool here is the "supported but not configured" case.
-    let nowSec = Math.floor(Date.now() / 1000);
-    let tipSec = data.last_block_time[coin];
-    measureTipAge(data, coin, nowSec, tipSec);
-    await measureIndexerState(db, data, coin, nowSec, coinConfigs);
+    let nowSec, tipSec;
+    let [halted] = await Promise.all([
+        db.getReplicaHaltStatus(coin),
+        (async () => {
+            await measureIndexerPosition(db, data, coin);
+            data.list_any_coin_items[coin] = listAnyCoinItemsAtTip(coinConfigs, coin, data.last_block[coin]);
+            // Flag a frozen replica: a coin whose newest indexed block has aged past
+            // its threshold reads `stale`, so a consumer cannot mistake a 55-hour-old
+            // tip for live data. Only coins this instance actually MEASURED are gated;
+            // a coin with no pool here is the "supported but not configured" case.
+            nowSec = Math.floor(Date.now() / 1000);
+            tipSec = data.last_block_time[coin];
+            measureTipAge(data, coin, nowSec, tipSec);
+            await measureIndexerState(db, data, coin, nowSec, coinConfigs);
+        })()
+    ]);
     // Same verdict as db.getCoinFreshness: an active replica halt is stale
     // even while the tip is young, so /status agrees with the header, the WS
     // marker and the opt-in 503.
-    let halted = await db.getReplicaHaltStatus(coin);
     data.stale[coin] = db.isTipStale(coin, tipSec, nowSec) || halted === true;
     // A stale coin stays listed in `available`: it IS served, with its
     // rows annotated (see staleFailClosed). The client reads `stale`,
@@ -309,6 +320,7 @@ async function measureChainVisibility(db, data, coinConfigs, available){
 
 // A coin past its deadline degrades to the nulls a failed read gives.
 const STATUS_COIN_DEADLINE_MS = 8000;
+const STATUS_RESULT_CACHE_MS = 2000;
 async function measureCoinWithDeadline(db, data, coin, coinConfigs, deadlineMs){
     let timer;
     // Measure into a private copy of this coin's slice and publish it only if the
@@ -340,27 +352,47 @@ async function measureCoinWithDeadline(db, data, coin, coinConfigs, deadlineMs){
     if (staleFailClosed(db.configInfo)) delete data.available[coin];
 }
 
+async function buildStatus(db, config){
+    let coinConfigs = await db.configInfo.getConfig();
+    // Age of the explorer's last successful hub-config fetch. The explorer caches hub
+    // config (in memory + on disk) and serves it even when the hub is unreachable, so a
+    // climbing age here is the only signal that the served hub-derived config is stale.
+    // null until the first successful fetch. getHubConfigFetchedAt may be absent against
+    // an older config module; guard so /status never throws on the lookup.
+    let hubFetchedAtMs = (typeof db.configInfo.getHubConfigFetchedAt === 'function')
+                            ? db.configInfo.getHubConfigFetchedAt()
+                            : null;
+    let data = statusReportSkeleton(coinConfigs, hubFetchedAtMs);
+    let available = coinConfigs['COIN_AVAILABLE'] || {};
+    // Coins run in parallel, each under a deadline: one coin's unreachable DB
+    // must not stall the route (one deadline at most, never the sum).
+    let deadlineMs = Number(db.statusCoinDeadlineMs) > 0 ? Number(db.statusCoinDeadlineMs) : STATUS_COIN_DEADLINE_MS;
+    let coins = Object.keys(available)
+        .filter((coin) => db.pools && db.pools[coin] && db.pools[coin].pool);
+    await Promise.all([
+        Promise.all(coins.map((coin) => measureCoinWithDeadline(db, data, coin, coinConfigs, deadlineMs))),
+        measureChainVisibility(db, data, coinConfigs, available)
+    ]);
+    return [data];
+}
+
+function readCachedStatus(db, config){
+    let now = Date.now(), hit = db.statusResultCache;
+    let failClosed = Boolean(db.configInfo.env && db.configInfo.env.EXPLORER_STALE_FAIL_CLOSED === '1');
+    let cacheMs = (db.indexerHealthCacheMs === 0 || db.decoderHealthCacheMs === 0) ? 0 : STATUS_RESULT_CACHE_MS;
+    if(hit && hit.pools === db.pools && hit.failClosed === failClosed &&
+       (hit.pending || (cacheMs > 0 && now - hit.t < cacheMs))) return hit.outcome;
+    let entry = { t: now, pending: true, pools: db.pools, failClosed };
+    entry.outcome = buildStatus(db, config).then(
+        (rows) => { entry.pending = false; entry.t = Date.now(); return rows; },
+        (err) => { if(db.statusResultCache === entry) db.statusResultCache = null; throw err; });
+    db.statusResultCache = entry;
+    return entry.outcome;
+}
+
 class EntityStatusReaders {
     async getStatus(config){
-        let coinConfigs = await this.configInfo.getConfig();
-        // Age of the explorer's last successful hub-config fetch. The explorer caches hub
-        // config (in memory + on disk) and serves it even when the hub is unreachable, so a
-        // climbing age here is the only signal that the served hub-derived config is stale.
-        // null until the first successful fetch. getHubConfigFetchedAt may be absent against
-        // an older config module; guard so /status never throws on the lookup.
-        let hubFetchedAtMs = (typeof this.configInfo.getHubConfigFetchedAt === 'function')
-                                ? this.configInfo.getHubConfigFetchedAt()
-                                : null;
-        let data = statusReportSkeleton(coinConfigs, hubFetchedAtMs);
-        let available = coinConfigs['COIN_AVAILABLE'] || {};
-        // Coins run in parallel, each under a deadline: one coin's unreachable DB
-        // must not stall the route (one deadline at most, never the sum).
-        let deadlineMs = Number(this.statusCoinDeadlineMs) > 0 ? Number(this.statusCoinDeadlineMs) : STATUS_COIN_DEADLINE_MS;
-        await Promise.all(Object.keys(available)
-            .filter((coin) => this.pools && this.pools[coin] && this.pools[coin].pool)
-            .map((coin) => measureCoinWithDeadline(this, data, coin, coinConfigs, deadlineMs)));
-        await measureChainVisibility(this, data, coinConfigs, available);
-        return [data];
+        return readCachedStatus(this, config);
     }
 }
 

@@ -37,6 +37,7 @@
 
 const { MUTABLE_ACTION_FIELDS } = require('../shared.js');
 const { attachBlockIdentities, identityOf } = require('./block_identity.js');
+const { recordCacheLookup } = require('../../observability/request_timing.js');
 
 // Name the ANCHOR wire versions whose status a later chunk can restamp (see isCacheableAction).
 const ANCHOR_RESTAMPED_VERSIONS = [1, 3];
@@ -93,7 +94,11 @@ class DatabaseCache {
      *****************************************************************/
 
     cacheGet(cache, key){
-        if(!cache.has(key)) return undefined;
+        if(!cache.has(key)){
+            recordCacheLookup(false);
+            return undefined;
+        }
+        recordCacheLookup(true);
         const val = cache.get(key);
         cache.delete(key);
         cache.set(key, val);

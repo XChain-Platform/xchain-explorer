@@ -23,6 +23,33 @@ import styles from '../../src/pages/home/home.module.css';
 const now = Math.floor(Date.now() / 1000);
 const testDir = dirname(fileURLToPath(import.meta.url));
 
+function initialHome() {
+    return {
+        network: {
+            coin: { price: { usd: 1 } }, fee: { low: 1 },
+            network: { block: 1 }, totals: { tokens: 1 },
+        },
+        blocks: {
+            total: 1,
+            data: [{ actions: {}, block_index: 1, timestamp: now }],
+        },
+        history: {
+            total: 1,
+            data: [{
+                action: 'SEND', action_index: 1,
+                details: {
+                    amount: 1,
+                    destination: 'tb1qdestination0000000000000000000000000000000',
+                    source: 'tb1qsource000000000000000000000000000000000',
+                    tick: 'XCHAIN',
+                },
+                timestamp: now, tx_hash: 'abc',
+            }],
+        },
+        actionsTotal: 1,
+    };
+}
+
 function tableClient() {
     return {
         readNetwork: async () => ({
@@ -32,6 +59,7 @@ function tableClient() {
             totals: { tokens: 1 },
         }),
         read: async (resource) => {
+            if (resource === 'home') return initialHome();
             if (resource === 'blocks') {
                 return { data: [{ actions: {}, block_index: 1, timestamp: now }] };
             }

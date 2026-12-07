@@ -10763,6 +10763,53 @@
         }
       }
     },
+    "/{COIN}/api/home": {
+      "get": {
+        "operationId": "home",
+        "tags": [
+          "Core"
+        ],
+        "summary": "Home-page network, block, and action summaries",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            },
+            "description": "Rows per block and history page; a larger value is clamped to 100. A value that is not a whole number of at least 1 answers 400 INVALID_LIMIT"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
     "/{COIN}/api/search/{QUERY}": {
       "get": {
         "operationId": "search_query",
@@ -11135,6 +11182,94 @@
                     "total",
                     "data"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/counts/address/{QUERY}": {
+      "get": {
+        "operationId": "counts_address_query",
+        "tags": [
+          "Core"
+        ],
+        "summary": "Visible tab totals for one address",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "name": "QUERY",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The value to look up (interpreted per {TYPE}): address = an XChain address"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressTabCounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/counts/token/{QUERY}": {
+      "get": {
+        "operationId": "counts_token_query",
+        "tags": [
+          "Tokens"
+        ],
+        "summary": "Visible tab totals for one token",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "name": "QUERY",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The value to look up (interpreted per {TYPE}): token = a token tick"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenTabCounts"
                 }
               }
             }
@@ -11980,6 +12115,41 @@
         }
       }
     },
+    "/{COIN}/api/stats/governance": {
+      "get": {
+        "operationId": "stats_governance",
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Token poll stats for one coin: polls by state, ballots cast all time and in the last 7 days of block time, and the most recently closed poll with its per-option result, its active vote delegations and a timeline of up to 10 ballots and delegations between its opening and its close. Counts are null while the indexer builds its counters. Network parameter proposals are not included; they come from the hub",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernanceStats"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
     "/{COIN}/api/stats/tokens": {
       "get": {
         "operationId": "stats_tokens",
@@ -12047,6 +12217,18 @@
               ]
             },
             "description": "How to interpret {QUERY}"
+          },
+          {
+            "in": "query",
+            "name": "include",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "primary_action"
+              ]
+            },
+            "description": "Set to primary_action to embed the same full action detail available from /{COIN}/api/action/{QUERY}"
           }
         ],
         "responses": {
@@ -15718,6 +15900,18 @@
                     "type": "integer",
                     "minimum": 0,
                     "description": "Window end, unix seconds"
+                  },
+                  "include": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "details",
+                        "status"
+                      ]
+                    },
+                    "description": "Optional row fields. Omitting this keeps the legacy response unchanged"
                   }
                 },
                 "required": [
@@ -15787,7 +15981,7 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "description": "One confirmed action, with the GET /history/{address}/address feed columns. Per-action details and status are served by GET /action/{ACTION_INDEX}",
+                        "description": "One confirmed action, with the GET /history/{address}/address feed columns. `details` and `status` are present when requested through include",
                         "properties": {
                           "action_index": {
                             "type": "string",
@@ -15901,6 +16095,20 @@
                                 "net_whole"
                               ]
                             }
+                          },
+                          "details": {
+                            "type": [
+                              "object",
+                              "boolean"
+                            ],
+                            "description": "The same compact detail object as GET /history/{address}/address; present only when requested"
+                          },
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The same action status as GET /history/{address}/address; present only when requested"
                           }
                         }
                       },
@@ -23216,6 +23424,44 @@
           }
         }
       },
+      "AddressTabCounts": {
+        "type": "object",
+        "description": "Visible address-page tab totals",
+        "properties": {
+          "credits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "debits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "escrows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "executions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fees": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sends": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "credits",
+          "debits",
+          "escrows",
+          "executions",
+          "fees",
+          "sends"
+        ]
+      },
       "ExecutionDetail": {
         "type": "object",
         "description": "One contract execution with its input and error detail",
@@ -23312,6 +23558,309 @@
             "pattern": "^[0-9]+$"
           }
         }
+      },
+      "GovernanceStats": {
+        "type": "object",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "counts_ready": {
+            "type": "boolean"
+          },
+          "polls": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "open": {
+                "type": "integer"
+              },
+              "finalized": {
+                "type": "integer"
+              },
+              "failed_quorum": {
+                "type": "integer"
+              },
+              "refused": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total",
+              "open",
+              "finalized",
+              "failed_quorum",
+              "refused"
+            ]
+          },
+          "ballots": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "last_7d": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "total",
+              "last_7d"
+            ]
+          },
+          "latest": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "poll_index": {
+                "type": "integer"
+              },
+              "tick": {
+                "type": "string"
+              },
+              "question": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "poll_status": {
+                "type": "string"
+              },
+              "winning_option": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "fail_reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "decided_early": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              "weight_mode": {
+                "type": "string"
+              },
+              "tally_mode": {
+                "type": "string"
+              },
+              "total_weight": {
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$"
+              },
+              "total_voters": {
+                "type": "integer"
+              },
+              "min_voters": {
+                "type": "integer"
+              },
+              "min_voters_met": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              "quorum": {
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$"
+              },
+              "quorum_met": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              "block_index": {
+                "type": "integer"
+              },
+              "timestamp": {
+                "type": "integer"
+              },
+              "end_block": {
+                "type": "integer"
+              },
+              "close_block": {
+                "type": "integer"
+              },
+              "resolved_block": {
+                "type": "integer"
+              },
+              "resolved_time": {
+                "type": "integer"
+              },
+              "delegations_active": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "option_index": {
+                      "type": "integer"
+                    },
+                    "total_weight": {
+                      "type": "string",
+                      "pattern": "^[0-9]+(\\.[0-9]+)?$"
+                    },
+                    "voter_count": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "option_index",
+                    "total_weight",
+                    "voter_count"
+                  ]
+                }
+              },
+              "timeline": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GovernanceTimelineItem"
+                }
+              },
+              "timeline_truncated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "poll_index",
+              "tick",
+              "question",
+              "source",
+              "options",
+              "poll_status",
+              "winning_option",
+              "fail_reason",
+              "decided_early",
+              "weight_mode",
+              "tally_mode",
+              "total_weight",
+              "total_voters",
+              "min_voters",
+              "min_voters_met",
+              "quorum",
+              "quorum_met",
+              "block_index",
+              "timestamp",
+              "end_block",
+              "close_block",
+              "resolved_block",
+              "resolved_time",
+              "delegations_active",
+              "results",
+              "timeline",
+              "timeline_truncated"
+            ]
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Amount of time to execute and return the data"
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "counter families still being built; their sections are null"
+          }
+        },
+        "required": [
+          "coin",
+          "counts_ready",
+          "polls",
+          "ballots",
+          "latest",
+          "counting"
+        ]
+      },
+      "GovernanceTimelineItem": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opened",
+              "ballot",
+              "delegation",
+              "finalized",
+              "failed"
+            ]
+          },
+          "action_index": {
+            "type": "integer"
+          },
+          "block_index": {
+            "type": "integer"
+          },
+          "timestamp": {
+            "type": "integer"
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delegate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "replaced": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "action_index",
+          "block_index",
+          "timestamp",
+          "address",
+          "delegate",
+          "choices",
+          "replaced"
+        ]
       },
       "History": {
         "type": "object",
@@ -23433,6 +23982,98 @@
             ]
           }
         }
+      },
+      "HomeResponse": {
+        "type": "object",
+        "properties": {
+          "network": {
+            "$ref": "#/components/schemas/NetworkResponse"
+          },
+          "blocks": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "description": "Total number of records available"
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Block"
+                }
+              },
+              "runtime": {
+                "type": "string",
+                "description": "Amount of time to execute and return the data"
+              }
+            },
+            "required": [
+              "total",
+              "data"
+            ]
+          },
+          "history": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "description": "Total number of records available"
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/History"
+                }
+              },
+              "runtime": {
+                "type": "string",
+                "description": "Amount of time to execute and return the data"
+              }
+            },
+            "required": [
+              "total",
+              "data"
+            ]
+          },
+          "actions": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "description": "Total number of records available"
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Action"
+                }
+              },
+              "runtime": {
+                "type": "string",
+                "description": "Amount of time to execute and return the data"
+              }
+            },
+            "required": [
+              "total",
+              "data"
+            ]
+          },
+          "actionsTotal": {
+            "type": "integer",
+            "description": "Total number of actions available"
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Amount of time to execute and return the data"
+          }
+        },
+        "required": [
+          "network",
+          "blocks",
+          "history",
+          "actions",
+          "actionsTotal"
+        ]
       },
       "Market": {
         "type": "object",
@@ -23949,6 +24590,39 @@
           "supply"
         ]
       },
+      "TokenTabCounts": {
+        "type": "object",
+        "description": "Visible token-page tab totals",
+        "properties": {
+          "history": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "holders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "issues": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mints": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sends": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "history",
+          "holders",
+          "issues",
+          "mints",
+          "sends"
+        ]
+      },
       "Transaction": {
         "type": "object",
         "description": "Transaction data. An unknown transaction answers only an empty actions list and a null tx_data.",
@@ -24004,6 +24678,10 @@
               "null"
             ],
             "description": "Miner fee paid by the transaction, in satoshis"
+          },
+          "primary_action": {
+            "$ref": "#/components/schemas/ActionDetail",
+            "description": "Full detail for the primary action when include=primary_action; absent otherwise"
           },
           "runtime": {
             "type": "string",

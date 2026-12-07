@@ -13798,6 +13798,11 @@
         "token page bridge route coverage pins the local panel paths to installed database readers",
         "token page bridge route coverage requires every direct token-page lifecycle API call to exist in the complete route table"
       ],
+      "fcd72e7a23d37852": [
+        "validator reward stats OpenAPI module keeps every component reference inside this module resolvable",
+        "validator reward stats OpenAPI module publishes the reward stats route and response component",
+        "validator reward stats OpenAPI module requires the response fields and marks counting-backed sections nullable"
+      ],
       "fce077957ca91145": [
         "attestBatchColumnsPresent caches a confirmed absence within the TTL and reports it once",
         "attestBatchColumnsPresent caches a probe that finds every batch column",
@@ -13982,8 +13987,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 624,
-        "titleCount": 9192,
+        "fileCount": 625,
+        "titleCount": 9195,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14460,6 +14465,7 @@
           "test/unit/http/openapi_specs/decoder_health_values.test.js": "82f9963d058e7746",
           "test/unit/http/openapi_specs/stats_activity.test.js": "a2e2bf6edb8fcfe5",
           "test/unit/http/openapi_specs/stats_blocks.test.js": "9f08bc7e003252c1",
+          "test/unit/http/openapi_specs/stats_rewards.test.js": "fcd72e7a23d37852",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",
           "test/unit/http/preflight_route.test/shared_indexer_egress_budget.test.js": "cfd98f78eeb5603f",

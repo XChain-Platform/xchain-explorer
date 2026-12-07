@@ -5330,6 +5330,11 @@
         "getStakingSummary statement plan runs the same five statements at three and sixty signing keys",
         "getStakingSummary statement plan uses only counters, index walks, indexed predicates and the attestation max seek"
       ],
+      "38f42c205a38daf2": [
+        "swap stats OpenAPI fragment keeps every component reference inside this fragment",
+        "swap stats OpenAPI fragment publishes the swap stats route contract",
+        "swap stats OpenAPI fragment requires the complete response body with counting last"
+      ],
       "39167009f1ed0842": [
         "formatLink: absent and literal ticker targets does not strip a token whose name merely contains null",
         "formatLink: absent and literal ticker targets fires on the final PATH SEGMENT only, not anywhere in the url",
@@ -14073,8 +14078,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 634,
-        "titleCount": 9259,
+        "fileCount": 635,
+        "titleCount": 9262,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14561,6 +14566,7 @@
           "test/unit/http/openapi_specs/stats_prices.test.js": "448afe681d8d6532",
           "test/unit/http/openapi_specs/stats_rewards.test.js": "fcd72e7a23d37852",
           "test/unit/http/openapi_specs/stats_staking.test.js": "fd84badca8e96b3b",
+          "test/unit/http/openapi_specs/stats_swaps.test.js": "38f42c205a38daf2",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",
           "test/unit/http/preflight_route.test/shared_indexer_egress_budget.test.js": "cfd98f78eeb5603f",

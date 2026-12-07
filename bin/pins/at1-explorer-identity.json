@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 356,
+    "count": 358,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2480,6 +2480,7 @@
       "getDispenserInfo",
       "getDispenserLifecycleDispenserIndex",
       "getDispenserPriceStaleBatch",
+      "getDispenserStats",
       "getDispensers",
       "getDispenses",
       "getDividends",
@@ -2550,6 +2551,7 @@
       "getOrderInfoBatch",
       "getOrderMatchSettlement",
       "getOrderMatches",
+      "getOrderStats",
       "getOrderbook",
       "getOrders",
       "getPeers",
@@ -5933,6 +5935,11 @@
         "federation reads: getrollcallsigners parity with the indexer getrollcallsigners agrees on no tip block time",
         "federation reads: getrollcallsigners parity with the indexer getrollcallsigners agrees on no window cut yet"
       ],
+      "448afe681d8d6532": [
+        "price statistics OpenAPI module exports the required route tuple",
+        "price statistics OpenAPI module keeps every component reference inside this module",
+        "price statistics OpenAPI module requires the response body and caps nullable feeds at twelve"
+      ],
       "4572f66ebe0af844": [
         "bridge panel database readers binds, chain-filters, orders, and caps the bridge transfer read",
         "bridge panel database readers reads only the latest locally applied policy with indexed predicates",
@@ -8407,6 +8414,18 @@
         "client: the summary fallback set is declared, not silent every summary part getActionDetails calls is defined in the scanned source",
         "client: the summary fallback set is declared, not silent the system summary types are counted as summarized, not as fallback-only"
       ],
+      "7a3c1ae2635d5cac": [
+        "Database#getDispenserStats response semantics keeps the better all-time tie breaker at the five-row boundary",
+        "Database#getDispenserStats response semantics maps statuses, expiration, escrow, records, windows and weekly buckets",
+        "Database#getDispenserStats response semantics never restores an unbounded dispensers or dispenses source read",
+        "Database#getDispenserStats response semantics nulls dispense counters and buyer and skips their counter statements",
+        "Database#getDispenserStats response semantics nulls dispenser-backed fields and skips persisted dispenser statements",
+        "Database#getDispenserStats response semantics orders all three trending windows and reports the effective last time",
+        "Database#getDispenserStats statement plan and cache caches, invalidates on reorg, and shares one cold promise",
+        "Database#getDispenserStats statement plan and cache keeps the ten-statement live plan constant from 3 to 300 dispensers",
+        "Database#getDispenserStats statement plan and cache stops an empty chain after anchor and counters",
+        "Database#getDispenserStats statement plan and cache uses seven post-readiness statements when no dispenser is live"
+      ],
       "7b73323831ace85a": [
         "decoder block-time window reader makes no read for no heights or an unknown or unsafe decoder DB, and yields no rows on a failed read",
         "decoder block-time window reader reads a whole page of heights in one bound statement",
@@ -8823,6 +8842,14 @@
         "client: protocol sentinel meanings renders ISSUE lock flags and SWEEP flags as words",
         "client: protocol sentinel meanings renders ISSUE zero caps and windows as absent restrictions",
         "client: protocol sentinel meanings renders SLEEP resume sentinels without block links on every surface"
+      ],
+      "8556a8475470d266": [
+        "Database#getOrderStats answers an empty chain with zeros, null times and the same plan",
+        "Database#getOrderStats caps weekly history at 104 Monday buckets",
+        "Database#getOrderStats folds invalid reasons, matches and bounded time buckets",
+        "Database#getOrderStats keeps the same two statements from three to 300 orders",
+        "Database#getOrderStats returns null counter sections without running their statement",
+        "Database#getOrderStats serves warm calls, invalidates on reorg and shares cold loads"
       ],
       "85622d6bfa9a6bb0": [
         "broadcaster coin map contains exactly the supported coin keys",
@@ -9842,6 +9869,11 @@
         "action summary key-fields fixture names the four intended action types with nonempty, unique field lists",
         "action summary key-fields fixture rejects a field absent from both the detail SQL and handler"
       ],
+      "9722fce4358a0055": [
+        "order stats OpenAPI fragment keeps every component reference inside this fragment",
+        "order stats OpenAPI fragment publishes the order stats route contract",
+        "order stats OpenAPI fragment requires the complete response body with counting last"
+      ],
       "976e4c1517f34e26": [
         "explorer FILE decompression BATCH-wrapped FILE fails closed on a BATCH carrying no FILE",
         "explorer FILE decompression BATCH-wrapped FILE finds the FILE wherever it sits in the command list",
@@ -10388,6 +10420,11 @@
         "Security: .npmrc hygiene does not disable TLS certificate verification",
         "Security: .npmrc hygiene does not disable integrity or signature checking",
         "Security: .npmrc hygiene does not point installs at an unencrypted registry"
+      ],
+      "a2e2bf6edb8fcfe5": [
+        "activity stats OpenAPI module keeps every component reference inside the module",
+        "activity stats OpenAPI module publishes the activity reader on the Network route",
+        "activity stats OpenAPI module requires the response body keys and makes sender counts nullable"
       ],
       "a3d5244af17f4b8c": [
         "flattenHubConfig input ownership does not mutate the hub tree or coin map",
@@ -13801,6 +13838,11 @@
         "token page bridge route coverage pins the local panel paths to installed database readers",
         "token page bridge route coverage requires every direct token-page lifecycle API call to exist in the complete route table"
       ],
+      "fcd72e7a23d37852": [
+        "validator reward stats OpenAPI module keeps every component reference inside this module resolvable",
+        "validator reward stats OpenAPI module publishes the reward stats route and response component",
+        "validator reward stats OpenAPI module requires the response fields and marks counting-backed sections nullable"
+      ],
       "fce077957ca91145": [
         "attestBatchColumnsPresent caches a confirmed absence within the TTL and reports it once",
         "attestBatchColumnsPresent caches a probe that finds every batch column",
@@ -13816,6 +13858,12 @@
         "cancel and edit parent links keeps nonzero parent links for every renderer",
         "cancel and edit parent links keeps the rejected child memo visible",
         "cancel and edit parent links renders every missing-parent sentinel without an anchor"
+      ],
+      "fd84badca8e96b3b": [
+        "staking summary OpenAPI fragment exports the staking summary route in the route-table shape",
+        "staking summary OpenAPI fragment keeps every component reference inside this fragment",
+        "staking summary OpenAPI fragment requires the nullable sections and leaves counting last",
+        "staking summary OpenAPI fragment types amounts as decimal strings and attestation quality at four decimals"
       ],
       "fe1d2bee2fe9022b": [
         "collectibles gallery (M5.1) classification drops a DIVISIBLE token the server should never have served",
@@ -13985,8 +14033,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 624,
-        "titleCount": 9195,
+        "fileCount": 631,
+        "titleCount": 9227,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14305,6 +14353,7 @@
           "test/unit/db/readers/dispenser/db_dispenser_edit_escrow.test.js": "8b154c932c941166",
           "test/unit/db/readers/dispenser/db_dispenser_escrow.test.js": "91f3e4eebb1ece3d",
           "test/unit/db/readers/dispenser/db_dispenser_list_delay.test.js": "4eb9f331b8168c7c",
+          "test/unit/db/readers/dispenser/db_dispenser_stats.test.js": "7a3c1ae2635d5cac",
           "test/unit/db/readers/dispenser/dispenser_list_postpass_concurrency.test.js": "2cc82c97bbb364f3",
           "test/unit/db/readers/dispenser/dispenser_price_stale/dispenser_price_stale.test.js": "ec5292d336fec81a",
           "test/unit/db/readers/dispenser/dispenser_snapshot_lifecycle.test.js": "92f2617a955643a0",
@@ -14329,6 +14378,7 @@
           "test/unit/db/readers/list_share/db_list_share_mirror.test.js": "0511b140e1bed140",
           "test/unit/db/readers/lists/db_union_list_membership.test.js": "23f79a1a896739ee",
           "test/unit/db/readers/markets/amounts_fixed_notation.test.js": "1c8fccee6defea87",
+          "test/unit/db/readers/markets/db_order_stats.test.js": "8556a8475470d266",
           "test/unit/db/readers/markets/db_orderbook_memoless.test.js": "ac459281d01e49b0",
           "test/unit/db/readers/markets/markets_native_coin_side.test.js": "edcfed4e5189ca51",
           "test/unit/db/readers/markets/order_display_precision.test.js": "82666ae359972f98",
@@ -14462,7 +14512,12 @@
           "test/unit/http/openapi_coverage.test.js": "c6acb9b19da28242",
           "test/unit/http/openapi_response_schemas.test.js": "aab15b91e5ebf99f",
           "test/unit/http/openapi_specs/decoder_health_values.test.js": "82f9963d058e7746",
+          "test/unit/http/openapi_specs/stats_activity.test.js": "a2e2bf6edb8fcfe5",
           "test/unit/http/openapi_specs/stats_blocks.test.js": "9f08bc7e003252c1",
+          "test/unit/http/openapi_specs/stats_orders.test.js": "9722fce4358a0055",
+          "test/unit/http/openapi_specs/stats_prices.test.js": "448afe681d8d6532",
+          "test/unit/http/openapi_specs/stats_rewards.test.js": "fcd72e7a23d37852",
+          "test/unit/http/openapi_specs/stats_staking.test.js": "fd84badca8e96b3b",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",
           "test/unit/http/preflight_route.test/shared_indexer_egress_budget.test.js": "cfd98f78eeb5603f",

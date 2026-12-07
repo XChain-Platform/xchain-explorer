@@ -5793,6 +5793,11 @@
         "federation reads: getrollcallsigners parity with the indexer getrollcallsigners agrees on no tip block time",
         "federation reads: getrollcallsigners parity with the indexer getrollcallsigners agrees on no window cut yet"
       ],
+      "448afe681d8d6532": [
+        "price statistics OpenAPI module exports the required route tuple",
+        "price statistics OpenAPI module keeps every component reference inside this module",
+        "price statistics OpenAPI module requires the response body and caps nullable feeds at twelve"
+      ],
       "4572f66ebe0af844": [
         "bridge panel database readers binds, chain-filters, orders, and caps the bridge transfer read",
         "bridge panel database readers reads only the latest locally applied policy with indexed predicates",
@@ -14020,8 +14025,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 629,
-        "titleCount": 9218,
+        "fileCount": 630,
+        "titleCount": 9221,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14501,6 +14506,7 @@
           "test/unit/http/openapi_specs/stats_activity.test.js": "a2e2bf6edb8fcfe5",
           "test/unit/http/openapi_specs/stats_blocks.test.js": "9f08bc7e003252c1",
           "test/unit/http/openapi_specs/stats_orders.test.js": "9722fce4358a0055",
+          "test/unit/http/openapi_specs/stats_prices.test.js": "448afe681d8d6532",
           "test/unit/http/openapi_specs/stats_rewards.test.js": "fcd72e7a23d37852",
           "test/unit/http/openapi_specs/stats_staking.test.js": "fd84badca8e96b3b",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",

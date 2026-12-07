@@ -52,6 +52,7 @@ const { expect } = require('chai');
 const ANCHOR = [{
     action: 'ANCHOR', action_index: 1006, version: 5, chain: 'BTC', network: 'mainnet',
     block_index: 2497, checkpoint_seq: 110, snapshot_block: 110, match_batch_seq: 3,
+    body_sha256: null,
     validator_signatures: '[{"pubkey":"' + PK + '","sig":"aa"}]',
     publisher: PK, publisher_attestations: '[{"pubkey":"' + PK + '","sig":"bb"}]',
     tx_hash: TXID, archive_b64_length: 4096
@@ -81,14 +82,17 @@ const SECTIONS = [
     { section_index: 0, chain: 'BTC',  network: 'regtest', block_index: 2497, block_hash: 'b7'.repeat(32),
       checkpoint_seq: 110, snapshot_block: 110, state_root: '18'.repeat(32), state_root_version: 1,
       block_merkle_root: '29'.repeat(32), block_merkle_version: 1,
+      body_sha256: null,
       validator_signatures: '[{"pubkey":"' + PK + '","sig":"aa"}]', status: 'valid' },
     { section_index: 1, chain: 'DOGE', network: 'regtest', block_index: 3001, block_hash: 'd0'.repeat(32),
       checkpoint_seq: 112, snapshot_block: 112, state_root: '3a'.repeat(32), state_root_version: 1,
       block_merkle_root: '4b'.repeat(32), block_merkle_version: 1,
+      body_sha256: null,
       validator_signatures: '[{"pubkey":"' + PK + '","sig":"bb"},{"pubkey":"' + ADDR + '","sig":"cc"}]', status: 'valid' },
     { section_index: 2, chain: 'LTC',  network: 'regtest', block_index: 1200, block_hash: '1c'.repeat(32),
       checkpoint_seq: 111, snapshot_block: 111, state_root: '5c'.repeat(32), state_root_version: 1,
       block_merkle_root: '6d'.repeat(32), block_merkle_version: 1,
+      body_sha256: null,
       validator_signatures: '[]', status: 'valid' }
 ];
 
@@ -285,6 +289,8 @@ describe('Database#getAnchor (M4 composed anchor detail)', () => {
         for(const q of captured(db))
             expect(q.query, 'archive_b64 blob selected').to.not.match(/(SELECT|,)\s*m\.archive_b64\s*(,|\s+FROM)/);
         expect(captured(db)[0].query).to.include('CHAR_LENGTH(m.archive_b64) as archive_b64_length');
+        expect(captured(db)[0].query).to.include(
+            "LOWER(NULLIF(m.body_sha256, '')) as body_sha256");
     });
 
     it('serves entirely from the co-located mirror, with the hub RPC unreachable', async () => {
@@ -302,6 +308,7 @@ describe('Database#getAnchor (M4 composed anchor detail)', () => {
     it('parses both signature blobs and bounds the continuation-chunk list', async () => {
         const db = anchorDb();
         const [data] = await db.getAnchor(detailConfig('getAnchor', '1006'));
+        expect(data.body_sha256).to.equal(null);
         expect(data.validator_signatures).to.deep.equal([{ pubkey: PK, sig: 'aa' }]);
         expect(data.publisher_attestations).to.deep.equal([{ pubkey: PK, sig: 'bb' }]);
         const chunks = captured(db).find(q => q.query.includes('WHERE m.match_batch_seq=?'));
@@ -324,6 +331,7 @@ describe('Database#getAnchor (M4 composed anchor detail)', () => {
 const FOLD_ARCHIVE = { section_index: 3, chain: null, network: 'regtest', block_index: null,
     checkpoint_seq: null, snapshot_block: 112, match_batch_seq: 27, match_count: 5,
     batch_crc32: 'deadbeef', total_chunks: 2, chunk_index: 0, archive_b64_length: 4096,
+    body_sha256: '12'.repeat(32),
     validator_signatures: '[]', status: 'valid' };
 
 function foldDb(sections, header = {}){
@@ -339,14 +347,29 @@ function foldDb(sections, header = {}){
 
 function foldComposition() {
     it('fans a v3 fold out into its chain sections plus the archive row, counting chains only', async () => {
+        const legacySections = SECTIONS.map(s => Object.assign({}, s, {
+            validator_signatures: typeof s.validator_signatures === 'string'
+                ? JSON.parse(s.validator_signatures) : s.validator_signatures
+        }));
         const db = foldDb(SECTIONS.concat([FOLD_ARCHIVE]));
         const [data] = await db.getAnchor(bundleConfig());
         expect(data.sections.map(s => s.chain)).to.deep.equal(['BTC', 'DOGE', 'LTC', null]);
         expect(data.section_count).to.equal(3);
         expect(data.snapshot_block).to.equal(112);
         expect(data.local_section_index).to.equal(1);
+        expect(data.sections.map(s => s.body_sha256)).to.deep.equal([
+            null, null, null, '12'.repeat(32)
+        ]);
+        const withoutDigest = row => {
+            const copy = Object.assign({}, row);
+            delete copy.body_sha256;
+            return copy;
+        };
+        expect(data.sections.slice(0, 3).map(withoutDigest))
+            .to.deep.equal(legacySections.map(withoutDigest));
         const sections = findQuery(db, 'WHERE m.action_index=? ORDER BY m.section_index ASC');
         expect(sections.query).to.include('m.match_batch_seq').and.to.include('CHAR_LENGTH(m.archive_b64)');
+        expect(sections.query).to.include("LOWER(NULLIF(m.body_sha256, '')) as body_sha256");
         expect(sections.query).to.not.match(/m\.archive_b64,/);
     });
 

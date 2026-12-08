@@ -243,6 +243,46 @@ describe('Database#getSwapStats empty response and cache', function(){
             expect(value.db.capturedQueries).to.have.length(12);
         } finally { closeFixture(value); }
     });
+
+    it('keeps an older generation load from replacing the current cache', async function(){
+        const db = makeDb(null);
+        let reachedLastQuery;
+        let releaseOldLoad;
+        let matches = 3;
+        let firstLatest = true;
+        const atLastQuery = new Promise(resolve => { reachedLastQuery = resolve; });
+        const oldLoadGate = new Promise(resolve => { releaseOldLoad = resolve; });
+        try {
+            db.doQuery.callsFake(async (request, sql, args) => {
+                const text = flat(sql);
+                db.capturedQueries.push({ text, normalized: normalized(sql), args: args || [] });
+                if(text.startsWith('SELECT scope, bucket')) return [
+                    { scope: 'total', bucket: 'swaps', value: 0, last_index: 0 },
+                    { scope: 'total', bucket: 'swap_matches', value: matches, last_index: 0 }
+                ];
+                if(text.includes('FROM stats_counts WHERE scope=?')) return [];
+                if(text.includes('FROM stats_members')) return [];
+                if(firstLatest){
+                    firstLatest = false;
+                    reachedLastQuery();
+                    await oldLoadGate;
+                }
+                return [];
+            });
+            const oldLoad = db.getSwapStats(config());
+            await atLastQuery;
+            matches = 9;
+            db._reorgGen.TDOGE++;
+            const [current] = await db.getSwapStats(config());
+            expect(current.matches.total).to.equal(9);
+            releaseOldLoad();
+            const [old] = await oldLoad;
+            expect(old.matches.total).to.equal(3);
+            const [cached] = await db.getSwapStats(config());
+            expect(cached.matches.total).to.equal(9);
+            expect(db.capturedQueries).to.have.length(8);
+        } finally { releaseOldLoad(); }
+    });
 });
 
 describe('Database#getSwapStats response semantics', function(){

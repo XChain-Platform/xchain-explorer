@@ -769,6 +769,7 @@ function operation([p, method, types, tag, summary], opts) {
         { $ref: '#/components/parameters/page' },
         { $ref: '#/components/parameters/' + (listLimitMax(method) > 100 ? 'limitLarge' : 'limit') },
         { $ref: '#/components/parameters/sortorder' });
+    if (method === 'getSends') params.push({ $ref: '#/components/parameters/legs' });
     if (isList && KEYSET_METHODS.has(method)) params.push(
         { $ref: '#/components/parameters/before' },
         { $ref: '#/components/parameters/after' });
@@ -891,6 +892,8 @@ const spec = {
                 description: 'Rows per page; a larger value is clamped to 500. A value that is not a whole number of at least 1 answers 400 INVALID_LIMIT' },
             sortorder: { name: 'sortorder', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'] },
                 description: 'Sort order, case-insensitive; descending by default (ascending on balances). Any other value answers 400 INVALID_SORTORDER' },
+            legs: { name: 'legs', in: 'query', schema: { type: 'string', enum: ['all'] },
+                description: 'Return every matching leg of each SEND action. Omit to cap each action at its first 10 legs; each row reports the uncapped legs_total' },
             before: {
                 name: 'before', in: 'query', schema: { type: 'string', pattern: '^[0-9]+$' },
                 description: 'Keyset paging: the page of rows whose cursor lies just below this value, '

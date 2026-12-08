@@ -20,8 +20,9 @@
 
 'use strict';
 
-const { feeRows } = require('../../../action-detail/contracts.js'), { tablesPresent, columnsPresent } = require('../../schema_probe.js'), { buildListsQuery } = require('../../method_tables.js'), contentReaders = require('./content.js'), { optionalTransactionSql } = require('../txless_actions.js'), { legOrder } = require('../../query_sql/query_limits.js');
+const { feeRows } = require('../../../action-detail/contracts.js'), { tablesPresent, columnsPresent } = require('../../schema_probe.js'), { buildListsQuery } = require('../../method_tables.js'), contentReaders = require('./content.js'), { optionalTransactionSql } = require('../txless_actions.js'), { legOrder } = require('../../query_sql/query_limits.js'), { buildSendQueries } = require('./send_leg_window.js');
 delete contentReaders.getLists;
+
 class TransferReaders { async getLists(config){ let out=await buildListsQuery(this, config, tablesPresent); out[0]=optionalTransactionSql(out[0]); out[2]=optionalTransactionSql(out[2]); return out; }
     // Contract-emitted sends have no transaction. Join blocks from the action and
     // keep the transaction optional so those actions remain visible in the feed.
@@ -29,7 +30,7 @@ class TransferReaders { async getLists(config){ let out=await buildListsQuery(th
         let sql   = config.data.sql;
         let args  = [config.data.search];
         // Read leg_ordinal only where the replica has it; an older one pages its legs unsorted, as readLegs does.
-        let legOrdinal = await columnsPresent(this, config, 'sends', ['leg_ordinal']) ? 'm.leg_ordinal' : '0 AS leg_ordinal';
+        let legOrdinal = await columnsPresent(this, config, 'sends', ['leg_ordinal']) ? 'm.leg_ordinal' : '0';
         let rawExplorerOffset = config.type=='explorer' && !(config.data.offset && config.data.offset.action);
         let requestedOffset = (config.type=='api') ? Number(sql.apiOffset) : Number(config.data.query && config.data.query.start);
         let pageOffset = (Number.isSafeInteger(requestedOffset) && requestedOffset > 0)
@@ -62,25 +63,8 @@ class TransferReaders { async getLists(config){ let out=await buildListsQuery(th
         let filterCte = filterIndex ? `send_filter AS (SELECT ${Array.from({ length: filterIndex },
             (_, i) => '? AS p' + (i + 1)).join(', ')}), ` : '';
         let filterJoin = filterIndex ? ' CROSS JOIN send_filter' : '';
-        let pageQuery = `WITH ` + filterCte + `page_actions AS (
-                    SELECT DISTINCT m.action_index FROM ` + joins + filterJoin + `
-                    WHERE ` + pageWhere + sql.where.offset + ` ORDER BY m.action_index ` + sql.order + `
-                    LIMIT ` + sql.limit + ` OFFSET ` + pageOffset + `)
-                SELECT a4.action, m.action_index, a1.action_format, a2.address as source, a3.address as destination,
-                    t3.tick, m.amount, b1.block_index, b1.block_time as timestamp, t2.hash as tx_hash, t1.tx_index, m1.memo, s1.status
-                FROM ` + joins + ` INNER JOIN page_actions p ON (p.action_index=m.action_index)` + filterJoin + `
-                WHERE ` + pageWhere + `
-                ORDER BY m.action_index ` + sql.order + `, ` + (legOrdinal=='m.leg_ordinal' ? legOrdinal : 'm.action_index') + ` ` + legOrder(config);
-        let filteredQuery = `SELECT m.action, m.action_index, m.action_format, m.source, m.destination,
-                    m.tick, m.amount, m.block_index, m.timestamp, m.tx_hash, m.tx_index, m.memo, m.status
-                FROM (WITH filtered_sends AS (
-                    SELECT a4.action, m.action_index, a1.action_format, a2.address as source, a3.address as destination,
-                        t3.tick, m.amount, b1.block_index, b1.block_time as timestamp, t2.hash as tx_hash, t1.tx_index, m1.memo, s1.status, ` + legOrdinal + `
-                    FROM ` + joins + ` WHERE ` + sql.where.data + sql.where.offset + `),
-                page_actions AS (SELECT DISTINCT action_index FROM filtered_sends
-                    ORDER BY action_index ` + sql.order + ` LIMIT ` + sql.limit + ` OFFSET ` + pageOffset + `)
-                SELECT m.* FROM filtered_sends m INNER JOIN page_actions p ON (p.action_index=m.action_index)) m
-                ORDER BY m.action_index ` + sql.order + `, m.leg_ordinal ` + legOrder(config);
+        let { pageQuery, filteredQuery } = buildSendQueries({ config, sql, pageOffset, joins,
+            legOrdinal, filterCte, filterJoin, pageWhere, order: legOrder(config) });
         let query = pageFirst ? pageQuery : filteredQuery;
         return [query, args, count];
     }

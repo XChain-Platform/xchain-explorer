@@ -37,6 +37,8 @@
  *                              balance) behind their size caps
  *   - contracts/executions.js  the execution feed, one execution, and the
  *                              emission, deposit and withdrawal rollups
+ *   - contracts/contract_stats.js the contract summary and leaderboards
+ *   - contracts/execution_stats.js the execution status statistics
  *
  * HOW THIS ATTACHES
  *
@@ -55,10 +57,12 @@
 
 const { composeReaderParts } = require('../reader_parts.js');
 
-// The three method parts. composeReaderParts throws at require time if two of them
+// The five method parts. composeReaderParts throws at require time if two of them
 // declare the same name, so a method moved between parts cannot shadow another.
 const contractMethods  = require('./contracts/contracts.js');
 const stateMethods     = require('./contracts/state.js');
 const executionMethods = require('./contracts/executions.js');
+const statsMethods     = require('./contracts/contract_stats.js');
+const executionStatsMethods = require('./contracts/execution_stats.js');
 
-module.exports = composeReaderParts(contractMethods, stateMethods, executionMethods);
+module.exports = composeReaderParts(contractMethods, stateMethods, executionMethods, statsMethods, executionStatsMethods);

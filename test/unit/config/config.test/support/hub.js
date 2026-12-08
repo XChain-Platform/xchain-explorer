@@ -71,10 +71,8 @@ describe("config", function () {
             class NullHubConnector {
                 async getAllConfig() { return null; }
             }
-            // On a fresh module with no in-memory cache and a disk-cache read that fails
-            // (fsStub.readFileSync returns a non-JSON string), the source degrades to an
-            // empty {configs:[]} payload and returns a valid config object with no
-            // COIN_AVAILABLE entries instead of returning null.
+            // With no in-memory cache or disk-cache fixture, the source degrades
+            // to {configs:[]} and returns no COIN_AVAILABLE entries instead of null.
             const config = proxyquire('../../../../../src/config.js', {
                 'fs':                   fsStub,
                 'path':                 path,

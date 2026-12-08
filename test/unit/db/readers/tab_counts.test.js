@@ -139,7 +139,10 @@ function seedInferredFee(index){
 function installDatabase(){
     const configInfo = createConfigInfoStub();
     db = new Database({ configInfo, util: new Utility(configInfo) });
-    sinon.stub(db, 'doQuery').callsFake(async (config, sql, args) => run(sql, args));
+    sinon.stub(db, 'doQuery').callsFake(async (config, sql, args) => {
+        if(String(sql).includes('information_schema.COLUMNS')) return [];
+        return run(sql, args);
+    });
 }
 
 function countConfig(method, type, search){

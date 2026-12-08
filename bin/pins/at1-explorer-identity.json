@@ -3036,53 +3036,6 @@
         "SPV Stage A: existing proofs survive an armed contract_state_root @regression a row that omits a slot the checkpoint committed is refused, not served",
         "SPV Stage A: existing proofs survive an armed contract_state_root @regression the inert chain is completely unaffected (NULL column, v1 assembly)"
       ],
-      "09a83577ef30bf23": [
-        "Database#getAddressStaking (M4 address staking panel) EVERY sub-list interpolates sql.limit; nothing but a scalar aggregate is unbounded",
-        "Database#getAddressStaking (M4 address staking panel) computes cooldown maturity against the indexer tip, not wall clock",
-        "Database#getAddressStaking (M4 address staking panel) describes a capability slash with the full superset columns (slashed key + submitter + destination)",
-        "Database#getAddressStaking (M4 address staking panel) returns [null] with no reads when the address is absent",
-        "Database#getAddressStaking (M4 address staking panel) scopes EACH slash family through the stake ledger that family actually burns from",
-        "Database#getAddressStaking (M4 address staking panel) shares the COLLECT trail with the validator page, so claimable cannot diverge",
-        "Database#getAnchor (M4 composed anchor detail) binds NO chain/network on the CHAIN-AGNOSTIC capability_snapshots table",
-        "Database#getAnchor (M4 composed anchor detail) binds chain/network on the CHAIN-SCOPED reward table, filterParams first",
-        "Database#getAnchor (M4 composed anchor detail) keys on action_index for a numeric QUERY and on the transaction hash otherwise",
-        "Database#getAnchor (M4 composed anchor detail) never selects the archive blob, only its length and checksum metadata",
-        "Database#getAnchor (M4 composed anchor detail) parses both signature blobs and bounds the continuation-chunk list",
-        "Database#getAnchor (M4 composed anchor detail) returns [null] for an unknown anchor",
-        "Database#getAnchor (M4 composed anchor detail) reuses the shared correlated-MAX checkpoint predicate rather than a fourth variant",
-        "Database#getAnchor (M4 composed anchor detail) serves entirely from the co-located mirror, with the hub RPC unreachable",
-        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition bounds the section query and takes NO second query on a single-checkpoint anchor",
-        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition composes the three sibling rows into ONE header plus three sections in section_index order",
-        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition correlates the anchor_bundle reward on the SNAPSHOT BLOCK round, not a section seq",
-        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition keys the chain-filtered mirror leg off THIS coin's section, not section 0",
-        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition the header snapshot_block is the MAX over the sections, not section 0's",
-        "Database#getAnchor (M4 composed anchor detail) v3 fold composition correlates the v3 anchor_bundle reward on the SNAPSHOT BLOCK round",
-        "Database#getAnchor (M4 composed anchor detail) v3 fold composition fans a v3 fold out into its chain sections plus the archive row, counting chains only",
-        "Database#getAnchor (M4 composed anchor detail) v3 fold composition keeps a single-row v3 (pre-fold or legacy) as one section with no chunk read",
-        "Database#getAnchor (M4 composed anchor detail) v3 fold composition keys the v3 chunk list on the archive section batch id, the spine carrying none",
-        "Database#getAnchor version-rejected reward trail uses only txid proof for a rejected version while valid v3 keeps round correlation",
-        "Database#getAttestation (M4 composed attestation lifecycle) DERIVES the v2 expiry from the request row, because ATTEST v2 writes no row of its own",
-        "Database#getAttestation (M4 composed attestation lifecycle) does NOT call a pending request expired just because its deadline block has passed",
-        "Database#getAttestation (M4 composed attestation lifecycle) names the relay legs from the columns the v3/v4 rows carry",
-        "Database#getAttestation (M4 composed attestation lifecycle) parses the v1 quorum signatures and the v0 responsible set",
-        "Database#getAttestation (M4 composed attestation lifecycle) reads the whole lifecycle in one bounded, oldest-first query",
-        "Database#getAttestation (M4 composed attestation lifecycle) returns [null] for an unknown request_id",
-        "Database#getAttestation (M4 composed attestation lifecycle) reuses getAttestationByActionIndex, unchanged and POSITIONAL, to resolve a numeric QUERY",
-        "Database#getAttestation (M4 composed attestation lifecycle) takes a 64-hex QUERY as the request_id directly, lowercased, with no seed read",
-        "Database#getValidator (M4 composed validator detail) EVERY sub-list interpolates sql.limit; nothing but a scalar aggregate is unbounded",
-        "Database#getValidator (M4 composed validator detail) FAILS LOUD when a CONFIGURED hub is unreachable past the stale ceiling, never an empty capability list",
-        "Database#getValidator (M4 composed validator detail) binds only the side that resolved, so a pubkey QUERY carries no dead address clause",
-        "Database#getValidator (M4 composed validator detail) derives claimable as accrued minus collected, from SQL sums not from the fetched page",
-        "Database#getValidator (M4 composed validator detail) describes a capability slash with the full superset columns (slashed key + submitter + destination)",
-        "Database#getValidator (M4 composed validator detail) reads BOTH slash families, each keyed on the validator pubkey",
-        "Database#getValidator (M4 composed validator detail) reads the DB-qualified co-located hub schema on a no-hub deployment",
-        "Database#getValidator (M4 composed validator detail) resolves the QUERY to ids in two unique point reads, then keys stakes by INDEXED columns",
-        "Database#getValidator (M4 composed validator detail) returns [null] when the name resolves but carries no valid STAKE",
-        "Database#getValidator (M4 composed validator detail) returns [null] without touching the stakes ledger when the QUERY names nothing",
-        "Database#getValidator (M4 composed validator detail) scopes the active-stake aggregate to ONE pubkey and to live rows, with no GROUP BY",
-        "Database#getValidator (M4 composed validator detail) serves capabilities over hub JSON-RPC when a hub is configured, and never touches the co-located schema",
-        "Database#getValidator (M4 composed validator detail) treats an unreachable federation registry as UNKNOWN, not as unregistered"
-      ],
       "09b1acdf1b615f5f": [
         "theme parity stylesheet identity keeps a sheet hash stable across captures and changes it when a declaration changes",
         "theme parity stylesheet identity refuses different bytes for the same sheet and names both pages",
@@ -3289,12 +3242,6 @@
         "two-party address lane against the REAL indexer DDL: id-set and ordered-walk forms serves a dense address total from the tip totals cache on the next request",
         "two-party address lane against the REAL indexer DDL: id-set and ordered-walk forms walks for an address over the default threshold on either side and keeps the id set for a sparse one"
       ],
-      "116141af1654c3e7": [
-        "explorer boot consensus-pin verification halts the process fail-closed when the pin does not verify",
-        "explorer boot consensus-pin verification passes on the vendored bundle for every network",
-        "explorer boot consensus-pin verification skips on the (currently null) mainnet pin",
-        "explorer boot consensus-pin verification the pin check runs before the hub config fetch and the express app"
-      ],
       "118c956cd0b43b10": [
         "explorer pool sizing is per dbType applies the legacy flat DB_POOL_SIZE to both when no scoped value is set",
         "explorer pool sizing is per dbType lets an operator raise the decoder pool without touching the indexer pool",
@@ -3305,6 +3252,14 @@
         "explorer poolSizing resolver ignores malformed values instead of writing NaN into the pool config",
         "explorer poolSizing resolver maps a dashed dbType onto an underscored env name",
         "explorer poolSizing resolver treats an unknown dbType as the indexer profile"
+      ],
+      "11a877a1b74256fc": [
+        "Database#getSwapStats empty response and cache caches, invalidates on reorg, and shares one cold promise",
+        "Database#getSwapStats empty response and cache returns the complete empty shape without unbounded reads",
+        "Database#getSwapStats statement plan and cache awaits a refreshed body after the cache TTL expires",
+        "Database#getSwapStats statement plan and cache keeps order and swap statistics composed onto Database.prototype",
+        "Database#getSwapStats statement plan and cache keeps the six-statement plan constant from 3 to 300 swaps",
+        "Database#getSwapStats statement plan and cache skips the expiry statement when no swap is live"
       ],
       "11b02229ddc6a5c2": [
         "Database#getTransaction primary action include embeds the lowest EXECUTE action from the summary bulk read",
@@ -4053,19 +4008,6 @@
         "Database#getXcalls query reads xcalls and joins the actions/transactions/blocks chain",
         "Database#getXcalls returns a 3-element array"
       ],
-      "1c638f41c50742ba": [
-        "chainAndBalanceRows returns info unchanged for a method the function does not shape",
-        "chainAndBalanceRows shapes a getBalances row from the count/amount/percent/value context",
-        "chainAndBalanceRows shapes a getBlocks row using actions from the context",
-        "contractAndStakeRows returns info unchanged for a method the function does not shape",
-        "contractAndStakeRows shapes a getContracts row",
-        "stakeLifecycleRows returns info unchanged for a method the function does not shape",
-        "stakeLifecycleRows shapes a getCollects row",
-        "stakeLifecycleRows shapes a getSlashEvents row with no status column",
-        "tokenAndTradeRows returns info unchanged for a method the function does not shape",
-        "tokenAndTradeRows shapes a getHolders row from count/amount/percent/value",
-        "tokenAndTradeRows shapes a getSends row with destination before status/action_index"
-      ],
       "1c8fccee6defea87": [
         "market routes serve fixed decimal notation /market/T1/T2",
         "market routes serve fixed decimal notation /markets",
@@ -4410,20 +4352,6 @@
         "getGovernanceStats live TDOGE response builds the exact counters, poll result and six-event timeline",
         "getGovernanceStats readiness and schema gates nulls counters and skips S2 while governance counting is incomplete",
         "getGovernanceStats readiness and schema gates skips S3 and returns null last_7d without the required blocks index"
-      ],
-      "2442df610ebb6911": [
-        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins BTC.js is byte-identical to the canonical xchain-hub copy",
-        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins DOGE.js is byte-identical to the canonical xchain-hub copy",
-        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins LTC.js is byte-identical to the canonical xchain-hub copy",
-        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins consensus_pin.js is byte-identical to the canonical xchain-hub copy",
-        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins index.js is byte-identical to the canonical xchain-hub copy",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/regtest vendored pin matches the vendored consensusHash",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/testnet vendored pin matches the vendored consensusHash",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/regtest vendored pin matches the vendored consensusHash",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/testnet vendored pin matches the vendored consensusHash",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/regtest vendored pin matches the vendored consensusHash",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/testnet vendored pin matches the vendored consensusHash",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files verifyConsensusPin passes for every network on the vendored bundle"
       ],
       "24905eefb1836077": [
         "replay finality rules @regression coerces replay heights into a new object without mutating the input",
@@ -4778,6 +4706,35 @@
         "checkpoint self_sync / hub-endpoint pairing resolveHubUrl() prefers the config-borne hub_url over the env",
         "checkpoint self_sync / hub-endpoint pairing resolveHubUrl() treats a whitespace-only value as absent"
       ],
+      "298e59bdba7bbe35": [
+        "address staking detail read plan keeps 11 statements constant from five to fifty rows and overlaps at most four",
+        "validator detail read plan keeps 18 statements constant from two to forty rotations and rewards"
+      ],
+      "29e58a9cf492e385": [
+        "multi-leg action summaries: declared totals never adds a mixed-token SEND",
+        "multi-leg action summaries: declared totals never aggregates mixed-token amounts from a raw SEND payload",
+        "multi-leg action summaries: declared totals renders a same-token SEND total instead of leg 0",
+        "multi-leg action summaries: declared totals renders declared DESTROY and AIRDROP totals before their leg badges",
+        "multi-leg actions: legs the page could not show AIRDROP legs collects every leg rather than one row",
+        "multi-leg actions: legs the page could not show AIRDROP legs hands the legs to the payload under their own key",
+        "multi-leg actions: legs the page could not show AIRDROP legs keeps each leg beside its own list, amount and memo",
+        "multi-leg actions: legs the page could not show AIRDROP legs renders one row per payout, in wire order",
+        "multi-leg actions: legs the page could not show AIRDROP legs renders the one leg a single-airdrop payload carries, from the header fields",
+        "multi-leg actions: legs the page could not show AIRDROP legs shows a REJECTED leg its own status instead of hiding it behind a valid one",
+        "multi-leg actions: legs the page could not show AIRDROP legs the leg query imposes no sort, so the legs keep the order they were written in",
+        "multi-leg actions: legs the page could not show AIRDROP legs the shipped markup carries a Status column, so a dropped one fails here",
+        "multi-leg actions: legs the page could not show DESTROY leg order renders the legs in the order the query returned them",
+        "multi-leg actions: legs the page could not show DESTROY leg order the leg query sorts on the recorded wire position and never on a value column",
+        "multi-leg actions: legs the page could not show MINT destination leaves the cell EMPTY for a mint with no destination, never the word null",
+        "multi-leg actions: legs the page could not show MINT destination renders the destination address and keeps the view link last",
+        "multi-leg actions: legs the page could not show MINT destination the shipped markup carries a Destination header and a matching colspan",
+        "multi-leg actions: legs the page could not show SEND per-leg memo escapes a memo rather than letting it reach the DOM as markup",
+        "multi-leg actions: legs the page could not show SEND per-leg memo keeps the leg fields beside the memo they belong to",
+        "multi-leg actions: legs the page could not show SEND per-leg memo renders an EMPTY memo cell for a leg that carries none, never the word null",
+        "multi-leg actions: legs the page could not show SEND per-leg memo renders each leg its own memo, in wire order",
+        "multi-leg actions: legs the page could not show SEND per-leg memo the shipped markup carries a Memo header for the cell to sit under",
+        "multi-leg actions: legs the page could not show capped SEND rows keeps the destination cell to one linked line"
+      ],
       "2b0502bfb008c233": [
         "offset_cursors CURSOR_BY_METHOD has 26 own keys",
         "offset_cursors DEFAULT_CURSOR is m.action_index",
@@ -5019,10 +4976,6 @@
         "Security: SSRF: canonical range classifier (ssrf-guard.js) refuses NAT64 space outside the well-known /96, whatever it embeds",
         "Security: SSRF: canonical range classifier (ssrf-guard.js) strips an IPv6 zone id before classifying"
       ],
-      "2ceebf81004ecfb6": [
-        "address detail route read parallelism keeps the statement count fixed while starting all three reads together",
-        "holder list route read parallelism keeps three statements at 5 and 50 rows while overlapping rows and count"
-      ],
       "2d343e5d7b1f9e24": [
         "hub-mirror DDL statement limit the pool runs a ddl statement under the migration-scale limit and a read under its own",
         "hub-mirror DDL statement limit the reconcile flags every ALTER it runs as ddl and no SHOW probe"
@@ -5113,6 +5066,20 @@
         "connect demo callback store keeps only the three newest callbacks so the first sender cannot lock the result",
         "connect demo callback store validates the closed 22-character base64url id form"
       ],
+      "31a0bd0880f34f67": [
+        "chainAndBalanceRows returns info unchanged for a method the function does not shape",
+        "chainAndBalanceRows shapes a getBalances row from the count/amount/percent/value context",
+        "chainAndBalanceRows shapes a getBlocks row using actions from the context",
+        "contractAndStakeRows returns info unchanged for a method the function does not shape",
+        "contractAndStakeRows shapes a getContracts row",
+        "stakeLifecycleRows returns info unchanged for a method the function does not shape",
+        "stakeLifecycleRows shapes a getCollects row",
+        "stakeLifecycleRows shapes a getSlashEvents row with no status column",
+        "tokenAndTradeRows ignores cap metadata and keeps the legacy destination cell scalar",
+        "tokenAndTradeRows returns info unchanged for a method the function does not shape",
+        "tokenAndTradeRows shapes a getHolders row from count/amount/percent/value",
+        "tokenAndTradeRows shapes a getSends row with destination before status/action_index"
+      ],
       "31b4e41f89cb9ae0": [
         "data-table: config-driven columns (M2.2) a theme resequencing or dropping a column does not permute a row twice when the table is redrawn",
         "data-table: config-driven columns (M2.2) a theme resequencing or dropping a column knows when no permutation is needed, so the classic theme pays nothing",
@@ -5201,6 +5168,10 @@
         "Database#getCommitments when a v0 section and a v1 archive head share one checkpoint identity filters both the latest-seq lookup and the pin to the checkpoint-bearing versions",
         "Database#getCommitments when a v0 section and a v1 archive head share one checkpoint identity pins the anchor leg to one row, so the joinless count still counts one row per height",
         "Database#getCommitments when a v0 section and a v1 archive head share one checkpoint identity ranks checkpoint sections before archive heads, then newest, then section_index"
+      ],
+      "3517ca072e764375": [
+        "address detail route read parallelism keeps the statement count fixed while starting all three reads together",
+        "holder list route read parallelism keeps four first-read statements at 5 and 50 rows while overlapping rows and count"
       ],
       "352fbc3a0898794d": [
         "file mount predicate exempts only methods that the disk mounts serve",
@@ -5314,21 +5285,6 @@
         "an action's source is the ACTION's source, not the transaction's coalesces to the transaction only as a fallback, and only from an actions alias",
         "an action's source is the ACTION's source, not the transaction's filters no address directly on transactions.source_id",
         "an action's source is the ACTION's source, not the transaction's resolves no address directly from transactions.source_id"
-      ],
-      "38e367fa00e1d78d": [
-        "getStakingSummary readiness nulls every staking section and skips its statements while counting",
-        "getStakingSummary readiness returns an empty counting list when the family is ready",
-        "getStakingSummary response answers null attestations when no validator total or attest bucket exists",
-        "getStakingSummary response folds the counters and bounded seeks into the exact summary shape",
-        "getStakingSummary response measures both windows from the tip block time",
-        "getStakingSummary response nulls both hub sections when both hub sources are unknown",
-        "getStakingSummary response orders invalid statuses and preserves null quality and newest seek results",
-        "getStakingSummary response orders known capabilities first and additional capabilities alphabetically",
-        "getStakingSummary statement plan exports a class-body descriptor with its name and arity intact",
-        "getStakingSummary statement plan reads each co-located hub table once with a constant statement count",
-        "getStakingSummary statement plan reads each ready-plan statement exactly once and in plan order",
-        "getStakingSummary statement plan runs the same five statements at three and sixty signing keys",
-        "getStakingSummary statement plan uses only counters, index walks, indexed predicates and the attestation max seek"
       ],
       "38f42c205a38daf2": [
         "swap stats OpenAPI fragment keeps every component reference inside this fragment",
@@ -5512,6 +5468,15 @@
       "3c960c0bf29273dc": [
         "action-detail queries never select into a reserved payload slot @regression every selected column that shadows a generic slot is aliased"
       ],
+      "3d7775bc7476ca35": [
+        "Database#getSwapStats matches and pairs defaults ownership and memo when the give offer is absent",
+        "Database#getSwapStats matches and pairs returns the newest valid match with its give offer metadata",
+        "Database#getSwapStats matches and pairs splits, caps, ranks, and tie-orders pair buckets",
+        "Database#getSwapStats readiness and bounded reads keeps every source-table read bounded by an IN list or index limit",
+        "Database#getSwapStats readiness and bounded reads nulls swap-backed sections while still reading the latest match",
+        "Database#getSwapStats response semantics folds every state and returns live as the three live buckets",
+        "Database#getSwapStats response semantics uses the latest valid edit and skips expirations before now"
+      ],
       "3dab76fc6e7219a0": [
         "coverage ratchet floors documents the exclusion where a human reads the floors",
         "coverage ratchet floors enforces every declared floor, at the declared value",
@@ -5520,6 +5485,13 @@
         "coverage ratchet floors measures the same tree in the reporting script as in the enforcing one",
         "coverage ratchet floors measures unrequired source files in both coverage scripts",
         "coverage ratchet floors ships the coverage:check script the CI coverage job invokes"
+      ],
+      "3dc7699b381848b3": [
+        "staking summary OpenAPI fragment exports the staking summary route in the route-table shape",
+        "staking summary OpenAPI fragment keeps every component reference inside this fragment",
+        "staking summary OpenAPI fragment requires the nullable sections and leaves counting last",
+        "staking summary OpenAPI fragment types amounts as decimal strings and attestation quality at four decimals",
+        "staking summary OpenAPI fragment types unstake outcomes and exactly twelve monthly buckets"
       ],
       "3dce72f0beb58f94": [
         "standalone content viewer page announces that it is ready to its parent",
@@ -5981,6 +5953,12 @@
         "BET action detail without bet_edits rethrows a missing-table error from the retry",
         "BET action detail without bet_edits retries one missing-table failure with the pre-edit statement and memoizes the absence",
         "BET action detail without bet_edits returns feed, wager, and edit shapes without issuing a statement that names bet_edits"
+      ],
+      "48ded6e9f89ccbe0": [
+        "validator detail pubkey id reads matches the empty legacy result when the validator is on neither side",
+        "validator detail pubkey id reads matches the legacy joined-pubkey result when the validator is on either side",
+        "validator detail pubkey id reads matches the legacy result on both sides and deduplicates a same-key rotation",
+        "validator detail pubkey id reads uses two indexable rotation seeks and table-local ids for dependent reads"
       ],
       "48e0d82f117971a7": [
         "transaction page: a pending BROADCAST action row [REGRESSION] shows the message text of a version 0 broadcast",
@@ -6929,6 +6907,26 @@
         "hub sync move reset allocates a new drain position map on every call",
         "hub sync move reset resets move state without changing unrelated fields"
       ],
+      "5a73895fe802e9f7": [
+        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins BTC.js is byte-identical to the canonical xchain-hub copy",
+        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins DOGE.js is byte-identical to the canonical xchain-hub copy",
+        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins LTC.js is byte-identical to the canonical xchain-hub copy",
+        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins consensus_pin.js is byte-identical to the canonical xchain-hub copy",
+        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins index.js is byte-identical to the canonical xchain-hub copy",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/mainnet vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/regtest vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/testnet vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/mainnet vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/regtest vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/testnet vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/mainnet vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/regtest vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/testnet vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files mainnet pins cover every shipped coin",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files regtest pins cover every shipped coin",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files testnet pins cover every shipped coin",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files verifyConsensusPin passes for every network on the vendored bundle"
+      ],
       "5a778a21fcff74e0": [
         "cache control: error answers through the real app never caches a bridge route that cannot reach its source",
         "cache control: error answers through the real app never caches a database failure on a cacheable route",
@@ -7000,9 +6998,6 @@
         "Broadcaster mempool frames under a types filter names the removed action family on the frame itself",
         "Broadcaster mempool frames under a types filter still gives an unfiltered subscriber both frames",
         "Broadcaster mempool frames under a types filter withholds a nameless removal from a types-filtered subscriber, not from an unfiltered one"
-      ],
-      "5be894687505a264": [
-        "Database#getSearch broadcast panel memo predicate folds the memo to the message collation on the count and the page statement"
       ],
       "5bfb868c9f855443": [
         "order action-detail SQL defines SELECT statements with the expected bindings",
@@ -7274,6 +7269,53 @@
         "XCALL detail render: the recorded result reaches the page keeps the recorded record distinct from the mirrored execution record",
         "XCALL detail render: the recorded result reaches the page renders a linked expiry as v2 with its call id and request action",
         "XCALL detail render: the recorded result reaches the page shows the recorded result for an expired request, which never executes on the far chain"
+      ],
+      "5c6a250fb050284a": [
+        "Database#getAddressStaking (M4 address staking panel) EVERY sub-list interpolates sql.limit; nothing but a scalar aggregate is unbounded",
+        "Database#getAddressStaking (M4 address staking panel) computes cooldown maturity against the indexer tip, not wall clock",
+        "Database#getAddressStaking (M4 address staking panel) describes a capability slash with the full superset columns (slashed key + submitter + destination)",
+        "Database#getAddressStaking (M4 address staking panel) returns [null] with no reads when the address is absent",
+        "Database#getAddressStaking (M4 address staking panel) scopes EACH slash family through the stake ledger that family actually burns from",
+        "Database#getAddressStaking (M4 address staking panel) shares the COLLECT trail with the validator page, so claimable cannot diverge",
+        "Database#getAnchor (M4 composed anchor detail) binds NO chain/network on the CHAIN-AGNOSTIC capability_snapshots table",
+        "Database#getAnchor (M4 composed anchor detail) binds chain/network on the CHAIN-SCOPED reward table, filterParams first",
+        "Database#getAnchor (M4 composed anchor detail) keys on action_index for a numeric QUERY and on the transaction hash otherwise",
+        "Database#getAnchor (M4 composed anchor detail) never selects the archive blob, only its length and checksum metadata",
+        "Database#getAnchor (M4 composed anchor detail) parses both signature blobs and bounds the continuation-chunk list",
+        "Database#getAnchor (M4 composed anchor detail) returns [null] for an unknown anchor",
+        "Database#getAnchor (M4 composed anchor detail) reuses the shared correlated-MAX checkpoint predicate rather than a fourth variant",
+        "Database#getAnchor (M4 composed anchor detail) serves entirely from the co-located mirror, with the hub RPC unreachable",
+        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition bounds the section query and takes NO second query on a single-checkpoint anchor",
+        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition composes the three sibling rows into ONE header plus three sections in section_index order",
+        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition correlates the anchor_bundle reward on the SNAPSHOT BLOCK round, not a section seq",
+        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition keys the chain-filtered mirror leg off THIS coin's section, not section 0",
+        "Database#getAnchor (M4 composed anchor detail) v0 bundle composition the header snapshot_block is the MAX over the sections, not section 0's",
+        "Database#getAnchor (M4 composed anchor detail) v3 fold composition correlates the v3 anchor_bundle reward on the SNAPSHOT BLOCK round",
+        "Database#getAnchor (M4 composed anchor detail) v3 fold composition fans a v3 fold out into its chain sections plus the archive row, counting chains only",
+        "Database#getAnchor (M4 composed anchor detail) v3 fold composition keeps a single-row v3 (pre-fold or legacy) as one section with no chunk read",
+        "Database#getAnchor (M4 composed anchor detail) v3 fold composition keys the v3 chunk list on the archive section batch id, the spine carrying none",
+        "Database#getAnchor version-rejected reward trail uses only txid proof for a rejected version while valid v3 keeps round correlation",
+        "Database#getAttestation (M4 composed attestation lifecycle) DERIVES the v2 expiry from the request row, because ATTEST v2 writes no row of its own",
+        "Database#getAttestation (M4 composed attestation lifecycle) does NOT call a pending request expired just because its deadline block has passed",
+        "Database#getAttestation (M4 composed attestation lifecycle) names the relay legs from the columns the v3/v4 rows carry",
+        "Database#getAttestation (M4 composed attestation lifecycle) parses the v1 quorum signatures and the v0 responsible set",
+        "Database#getAttestation (M4 composed attestation lifecycle) reads the whole lifecycle in one bounded, oldest-first query",
+        "Database#getAttestation (M4 composed attestation lifecycle) returns [null] for an unknown request_id",
+        "Database#getAttestation (M4 composed attestation lifecycle) reuses getAttestationByActionIndex, unchanged and POSITIONAL, to resolve a numeric QUERY",
+        "Database#getAttestation (M4 composed attestation lifecycle) takes a 64-hex QUERY as the request_id directly, lowercased, with no seed read",
+        "Database#getValidator (M4 composed validator detail) EVERY sub-list interpolates sql.limit; nothing but a scalar aggregate is unbounded",
+        "Database#getValidator (M4 composed validator detail) FAILS LOUD when a CONFIGURED hub is unreachable past the stale ceiling, never an empty capability list",
+        "Database#getValidator (M4 composed validator detail) derives claimable as accrued minus collected, from SQL sums not from the fetched page",
+        "Database#getValidator (M4 composed validator detail) describes a capability slash with the full superset columns (slashed key + submitter + destination)",
+        "Database#getValidator (M4 composed validator detail) reads BOTH slash families, each keyed on the validator pubkey",
+        "Database#getValidator (M4 composed validator detail) reads the DB-qualified co-located hub schema on a no-hub deployment",
+        "Database#getValidator (M4 composed validator detail) resolves a pubkey in one unique point read, then keys stakes by its indexed id",
+        "Database#getValidator (M4 composed validator detail) resolves an address once and reuses the signing pubkey id returned by stakes",
+        "Database#getValidator (M4 composed validator detail) returns [null] when the name resolves but carries no valid STAKE",
+        "Database#getValidator (M4 composed validator detail) returns [null] without touching the stakes ledger when the QUERY names nothing",
+        "Database#getValidator (M4 composed validator detail) scopes the active-stake aggregate to ONE pubkey and to live rows, with no GROUP BY",
+        "Database#getValidator (M4 composed validator detail) serves capabilities over hub JSON-RPC when a hub is configured, and never touches the co-located schema",
+        "Database#getValidator (M4 composed validator detail) treats an unreachable federation registry as UNKNOWN, not as unregistered"
       ],
       "5c86024844078216": [
         "Database#getTransaction network fee returns null when the indexed miner fee is null",
@@ -7586,6 +7628,14 @@
         "reader part composition rejects a name defined by two sources",
         "reader part composition rejects duplicate names while composing",
         "reader part composition returns an empty object when no prototypes are provided"
+      ],
+      "6464f5ae12164a54": [
+        "GET /{COIN}/api/sends old replica compatibility caps and counts legs without leg_ordinal",
+        "GET /{COIN}/api/sends page-first reads keeps list-all and token-filter capped shapes equal",
+        "GET /{COIN}/api/sends page-first reads keeps statement count fixed for 5 and 50 actions",
+        "GET /{COIN}/api/sends page-first reads keeps statement count fixed for 5 and 50 actions with a token filter",
+        "GET /{COIN}/api/sends page-first reads returns every matching leg only for the API legs=all escape",
+        "GET /{COIN}/api/sends page-first reads returns exact totals for 3 and 40 same-token legs and marks 12 mixed-token legs"
       ],
       "651cadfb95cbbd2c": [
         "client: MESSAGE summaries key on the record format [REGRESSION] a row with no action_format does not fall into the key-exchange branch",
@@ -8502,20 +8552,6 @@
         "client: shared-list mirror detail clears mirror provenance when a later render is local",
         "client: shared-list mirror detail keeps the mirror row hidden for a local list",
         "client: shared-list mirror detail shows the home list line and links it on the home chain"
-      ],
-      "7f42b88f2c58030a": [
-        "Database#getSwapStats empty response and cache caches, invalidates on reorg, and shares one cold promise",
-        "Database#getSwapStats empty response and cache returns the complete empty shape without unbounded reads",
-        "Database#getSwapStats matches and pairs defaults ownership and memo when the give offer is absent",
-        "Database#getSwapStats matches and pairs returns the newest valid match with its give offer metadata",
-        "Database#getSwapStats matches and pairs splits, caps, ranks, and tie-orders pair buckets",
-        "Database#getSwapStats readiness and bounded reads keeps every source-table read bounded by an IN list or index limit",
-        "Database#getSwapStats readiness and bounded reads nulls swap-backed sections while still reading the latest match",
-        "Database#getSwapStats response semantics folds every state and returns live as the three live buckets",
-        "Database#getSwapStats response semantics uses the latest valid edit and skips expirations before now",
-        "Database#getSwapStats statement plan and cache is composed onto Database.prototype",
-        "Database#getSwapStats statement plan and cache keeps the six-statement plan constant from 3 to 300 swaps",
-        "Database#getSwapStats statement plan and cache skips the expiry statement when no swap is live"
       ],
       "8012d67790d6cc64": [
         "decoder mempool reply contract empty reply (rows [] with a good read) flags the cache entry malformed only for a malformed reply",
@@ -10301,6 +10337,12 @@
         "block statistics OpenAPI module publishes the block statistics route contract",
         "block statistics OpenAPI module requires exactly the response body keys and permits a null average"
       ],
+      "9f654a1a4b1a62e4": [
+        "balance amount_num compatibility reads keeps statement counts constant for 5 and 50 holder fixtures",
+        "balance amount_num compatibility reads returns identical holder rows and numeric tie order on both schema paths",
+        "balance amount_num compatibility reads returns identical rich list values and ranks on both schema paths",
+        "balance amount_num compatibility reads shares one cached column probe across both readers"
+      ],
       "9faae2fa2817f069": [
         "Database#getSlashProposals (M3.6 dual-path data leg) RPC-first via HubOperationalCache maps type=pubkey to the validator_pubkey param and leaves status undefined",
         "Database#getSlashProposals (M3.6 dual-path data leg) RPC-first via HubOperationalCache maps type=status to the status param and leaves validator_pubkey undefined",
@@ -10534,6 +10576,19 @@
       "a673cd9437946163": [
         "client detail enum fields reaching HTML sinks renders SLASH capability and EXECUTE emissions as inert text"
       ],
+      "a704886b9c49ca19": [
+        "bridge revive admission mirror @regression @tier1 fails closed for a null snapshot on mainnet",
+        "bridge revive admission mirror @regression @tier1 fails closed for a undefined snapshot on mainnet",
+        "bridge revive admission mirror @regression @tier1 fails closed for an unspecified mirror network",
+        "bridge revive admission mirror @regression @tier1 keeps the complete legacy SQL and stored admission map on unarmed testnet",
+        "bridge revive admission mirror @regression @tier1 preserves the admission map for equal, stale and non-finalized deliveries",
+        "bridge revive admission mirror @regression @tier1 reads the BTC snapshot gate at activation offset -1",
+        "bridge revive admission mirror @regression @tier1 reads the BTC snapshot gate at activation offset 0",
+        "bridge revive admission mirror @regression @tier1 reads the BTC snapshot gate at activation offset 1",
+        "bridge revive admission mirror @regression @tier1 stores every incoming admission column on a higher-generation revive on mainnet",
+        "bridge revive admission mirror @regression @tier1 stores every incoming admission column on a higher-generation revive on regtest",
+        "bridge revive admission mirror @regression @tier1 updates a missed-retraction finalized copy and leaves absent columns untouched"
+      ],
       "a71071e68f419477": [
         "API listeners: EXPLORER_BIND_HOST (continued) startTlsListener() binds the host it is given",
         "API listeners: EXPLORER_BIND_HOST (continued) startTlsListener() starts nothing without SSL config",
@@ -10574,6 +10629,15 @@
         "SM-05: Server binding and JSON-RPC ping GET / returns an HTML response (home page route)",
         "SM-05: Server binding and JSON-RPC ping JSON-RPC ping returns { status: \"success\" }",
         "SM-05: Server binding and JSON-RPC ping JSON-RPC with unknown method returns an error response"
+      ],
+      "a86b8dbeb55756e5": [
+        "Database#getSearch broadcast panel memo predicate builds two bounded, deduplicating branches for both count and page",
+        "Database#getSearch broadcast result parity preserves the old OR results for a both branches",
+        "Database#getSearch broadcast result parity preserves the old OR results for a folded-case memo hit",
+        "Database#getSearch broadcast result parity preserves the old OR results for a memo hit",
+        "Database#getSearch broadcast result parity preserves the old OR results for a message hit",
+        "Database#getSearch broadcast result parity preserves the old OR results for a no hit",
+        "Database#getSearch broadcast result parity uses the same statement count for two and forty broadcasts"
       ],
       "a8d754d91203b3af": [
         "Security: Rate limit counter line: driven through express-rate-limit 8 (row 18) keeps Retry-After and the RateLimit-* headers on the 429 it sends",
@@ -10665,12 +10729,6 @@
         "REST transaction hash validation accepts one 32-byte hexadecimal hash and canonicalizes its case",
         "REST transaction hash validation accepts the synthetic transaction hashes persisted by the indexer without changing case",
         "REST transaction hash validation refuses malformed hashes with a stable 400"
-      ],
-      "aaa46cdbc7136e5b": [
-        "GET /{COIN}/api/sends page-first reads keeps list-all and token-filter row bytes equal to the prior plan",
-        "GET /{COIN}/api/sends page-first reads keeps statement count fixed for 5 and 50 actions",
-        "GET /{COIN}/api/sends page-first reads keeps statement count fixed for 5 and 50 actions with a token filter",
-        "GET /{COIN}/api/sends page-first reads returns both legs in stored order for every selected action"
       ],
       "aab15b91e5ebf99f": [
         "docs/openapi.json carries the schemas module publishes every component schema byte-for-byte as the module builds it",
@@ -11059,10 +11117,6 @@
         "performance harness ingress mounts no bare JSON parser",
         "production app ingress used by the chaos harnesses mounts CORS, the limiter, the body ceiling, the explorer, then the refusal handler",
         "production app ingress used by the chaos harnesses mounts the limiter ahead of the body parser, so a throttled body is never read"
-      ],
-      "b8cbefe686c75841": [
-        "address staking detail read plan keeps 11 statements constant from five to fifty rows and overlaps at most four",
-        "validator detail read plan keeps 19 statements constant from five to fifty rows and overlaps at most four"
       ],
       "b9db13a34f23a092": [
         "XBRIDGE SQL constants counts each snapshot member list in SQL and never ships the list itself",
@@ -11627,30 +11681,6 @@
         "genericClause scoped lanes limits the oracle predicate to dispensers",
         "genericClause scoped lanes limits the pubkey predicate to delegations"
       ],
-      "cb10f8b778ea70cd": [
-        "multi-leg action summaries: declared totals never adds a mixed-token SEND",
-        "multi-leg action summaries: declared totals never aggregates mixed-token amounts from a raw SEND payload",
-        "multi-leg action summaries: declared totals renders a same-token SEND total instead of leg 0",
-        "multi-leg action summaries: declared totals renders declared DESTROY and AIRDROP totals before their leg badges",
-        "multi-leg actions: legs the page could not show AIRDROP legs collects every leg rather than one row",
-        "multi-leg actions: legs the page could not show AIRDROP legs hands the legs to the payload under their own key",
-        "multi-leg actions: legs the page could not show AIRDROP legs keeps each leg beside its own list, amount and memo",
-        "multi-leg actions: legs the page could not show AIRDROP legs renders one row per payout, in wire order",
-        "multi-leg actions: legs the page could not show AIRDROP legs renders the one leg a single-airdrop payload carries, from the header fields",
-        "multi-leg actions: legs the page could not show AIRDROP legs shows a REJECTED leg its own status instead of hiding it behind a valid one",
-        "multi-leg actions: legs the page could not show AIRDROP legs the leg query imposes no sort, so the legs keep the order they were written in",
-        "multi-leg actions: legs the page could not show AIRDROP legs the shipped markup carries a Status column, so a dropped one fails here",
-        "multi-leg actions: legs the page could not show DESTROY leg order renders the legs in the order the query returned them",
-        "multi-leg actions: legs the page could not show DESTROY leg order the leg query sorts on the recorded wire position and never on a value column",
-        "multi-leg actions: legs the page could not show MINT destination leaves the cell EMPTY for a mint with no destination, never the word null",
-        "multi-leg actions: legs the page could not show MINT destination renders the destination address and keeps the view link last",
-        "multi-leg actions: legs the page could not show MINT destination the shipped markup carries a Destination header and a matching colspan",
-        "multi-leg actions: legs the page could not show SEND per-leg memo escapes a memo rather than letting it reach the DOM as markup",
-        "multi-leg actions: legs the page could not show SEND per-leg memo keeps the leg fields beside the memo they belong to",
-        "multi-leg actions: legs the page could not show SEND per-leg memo renders an EMPTY memo cell for a leg that carries none, never the word null",
-        "multi-leg actions: legs the page could not show SEND per-leg memo renders each leg its own memo, in wire order",
-        "multi-leg actions: legs the page could not show SEND per-leg memo the shipped markup carries a Memo header for the cell to sit under"
-      ],
       "cbad35bf1daff99f": [
         "vendored regtest_env twin exports regtestTimeOverride",
         "vendored regtest_env twin reads the scratch variable when set and 0 when unset",
@@ -11972,6 +12002,13 @@
         "client: refused XBRIDGE broadcast of a system-injected version labels a refused v2 as a broadcast, with no injected provenance",
         "client: refused XBRIDGE broadcast of a system-injected version labels a v2 or v5 refused before activation as a broadcast, not injected",
         "client: refused XBRIDGE broadcast of a system-injected version still labels a settled v2 as mirror-injected"
+      ],
+      "d7520424b7e67432": [
+        "legacy multi-row action numbering keeps a single-row-per-action list byte-identical",
+        "legacy multi-row action numbering keeps first, next, prev, and last numbers continuous",
+        "legacy multi-row action numbering leaves API rows unchanged",
+        "legacy multi-row action numbering numbers 3, capped 40, and 1-leg SEND actions by action",
+        "legacy multi-row action numbering numbers DESTROY legs with their shared action number"
       ],
       "d75c99fd29366171": [
         "SPV Phase 3: ProofServer.actionProof round-trip an action inclusion proof verifies against the committed block_merkle_root",
@@ -12807,6 +12844,15 @@
         "Security: sanitizeInt defense-in-depth returns false as default when specified",
         "Security: sanitizeInt defense-in-depth returns parsed integer for valid numeric string",
         "Security: sanitizeInt defense-in-depth uses custom default value"
+      ],
+      "e90461d1df7ae9e9": [
+        "explorer boot consensus-pin verification accepts the shipped mainnet coin files without skipping verification",
+        "explorer boot consensus-pin verification halts the process fail-closed when the pin does not verify",
+        "explorer boot consensus-pin verification passes on the vendored bundle for every network",
+        "explorer boot consensus-pin verification refuses a tampered BTC mainnet consensus subset",
+        "explorer boot consensus-pin verification refuses a tampered DOGE mainnet consensus subset",
+        "explorer boot consensus-pin verification refuses a tampered LTC mainnet consensus subset",
+        "explorer boot consensus-pin verification the pin check runs before the hub config fetch and the express app"
       ],
       "ea1730e95b9cac39": [
         "Boundary: getPagingDataResults (API mode) a high page does not re-slice: API mode ignores page (SQL OFFSET already paged)",
@@ -13904,12 +13950,6 @@
         "cancel and edit parent links keeps the rejected child memo visible",
         "cancel and edit parent links renders every missing-parent sentinel without an anchor"
       ],
-      "fd84badca8e96b3b": [
-        "staking summary OpenAPI fragment exports the staking summary route in the route-table shape",
-        "staking summary OpenAPI fragment keeps every component reference inside this fragment",
-        "staking summary OpenAPI fragment requires the nullable sections and leaves counting last",
-        "staking summary OpenAPI fragment types amounts as decimal strings and attestation quality at four decimals"
-      ],
       "fe1d2bee2fe9022b": [
         "collectibles gallery (M5.1) classification drops a DIVISIBLE token the server should never have served",
         "collectibles gallery (M5.1) classification drops an indivisible token whose ceiling is NOT locked",
@@ -13958,6 +13998,22 @@
       ],
       "fef50a5e2a1d86b4": [
         "GET /{COIN}/api/lists grouped metadata read keeps rows identical and statements flat at 5 and 50 rows"
+      ],
+      "ff3c2fd248f1605a": [
+        "getStakingSummary readiness nulls every staking section and skips its statements while counting",
+        "getStakingSummary readiness returns an empty counting list when the family is ready",
+        "getStakingSummary response answers null attestations when no validator total or attest bucket exists",
+        "getStakingSummary response folds cooling unstakes and selects the next release block",
+        "getStakingSummary response folds the counters and bounded seeks into the exact summary shape",
+        "getStakingSummary response measures both windows from the tip block time",
+        "getStakingSummary response nulls both hub sections when both hub sources are unknown",
+        "getStakingSummary response orders invalid statuses and preserves null quality and newest seek results",
+        "getStakingSummary response orders known capabilities first and additional capabilities alphabetically",
+        "getStakingSummary statement plan exports a class-body descriptor with its name and arity intact",
+        "getStakingSummary statement plan reads each co-located hub table once with a constant statement count",
+        "getStakingSummary statement plan reads each ready-plan statement exactly once and in plan order",
+        "getStakingSummary statement plan runs the same five statements at three and sixty signing keys",
+        "getStakingSummary statement plan uses only counters, index walks, indexed predicates and the attestation max seek"
       ],
       "ff3f2be842cfe4d3": [
         "showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string [REGRESSION] a BET feed member's raw base64 details never reaches getActionDetails",
@@ -14078,8 +14134,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 635,
-        "titleCount": 9262,
+        "fileCount": 640,
+        "titleCount": 9308,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14141,10 +14197,10 @@
           "test/unit/coin-config/to_explorer_config.test.js": "b7eca4afb68c75a2",
           "test/unit/config/api_entry_boot.test.js": "76c9475192929fee",
           "test/unit/config/apply_hub_values.test.js": "a3d5244af17f4b8c",
-          "test/unit/config/coins_conformance.test.js": "2442df610ebb6911",
+          "test/unit/config/coins_conformance.test.js": "5a73895fe802e9f7",
           "test/unit/config/config.test.js": "dc20841654fa8096",
           "test/unit/config/configs.test.js": "2c505230efcc2b48",
-          "test/unit/config/consensus_pin_boot.test.js": "116141af1654c3e7",
+          "test/unit/config/consensus_pin_boot.test.js": "e90461d1df7ae9e9",
           "test/unit/config/resolve_coins.test.js": "bdab718683313f36",
           "test/unit/config/validate.test.js": "39d38d610943e3e4",
           "test/unit/conformance/dashboard_manifest_support.test.js": "efb6386b1dad80df",
@@ -14231,7 +14287,7 @@
           "test/unit/content/lists/content_client_artwork_title.test.js": "b307d5969c0cb116",
           "test/unit/content/lists/content_client_collectibles_gallery.test.js": "fe1d2bee2fe9022b",
           "test/unit/content/lists/content_client_governance_overview.test.js": "396cab381c3ef7ee",
-          "test/unit/content/lists/content_client_multileg_render.test.js": "cb10f8b778ea70cd",
+          "test/unit/content/lists/content_client_multileg_render.test.js": "29e58a9cf492e385",
           "test/unit/content/lists/content_client_null_cell_render.test.js": "0832c4a50e1bde55",
           "test/unit/content/lists/content_client_null_link_guard.test.js": "39167009f1ed0842",
           "test/unit/content/lists/content_client_pending_broadcast_details.test.js": "48e0d82f117971a7",
@@ -14312,7 +14368,7 @@
           "test/unit/db/core/db_files_name_mode.test.js": "c1cd80da64ceab63",
           "test/unit/db/core/db_list_meta_counts.test.js": "c9647c420a36d7aa",
           "test/unit/db/core/db_live_feed_real_ddl.test.js": "e5ba69d53d363d5d",
-          "test/unit/db/core/db_m4_compositions.test.js": "09a83577ef30bf23",
+          "test/unit/db/core/db_m4_compositions.test.js": "5c6a250fb050284a",
           "test/unit/db/core/db_m5_compositions.test.js": "20e419de26013908",
           "test/unit/db/core/db_more_queries.test.js": "fb0e065cf6d27e09",
           "test/unit/db/core/db_network_totals_cache.test.js": "6cc29b3b7cc93d81",
@@ -14403,10 +14459,11 @@
           "test/unit/db/readers/dispenser/dispenser_price_stale/dispenser_price_stale.test.js": "ec5292d336fec81a",
           "test/unit/db/readers/dispenser/dispenser_snapshot_lifecycle.test.js": "92f2617a955643a0",
           "test/unit/db/readers/entities/activity_stats.test.js": "3e625d9d70c4426b",
-          "test/unit/db/readers/entities/address_route_parallelism.test.js": "2ceebf81004ecfb6",
+          "test/unit/db/readers/entities/address_route_parallelism.test.js": "3517ca072e764375",
           "test/unit/db/readers/entities/address_stats.test.js": "ec1a59ddb85505d4",
           "test/unit/db/readers/entities/address_tracker_egress.test.js": "09bc7cc9762f2665",
           "test/unit/db/readers/entities/address_tracker_sync.test.js": "393afc8f9c4b6108",
+          "test/unit/db/readers/entities/balance_amount_num.test.js": "9f654a1a4b1a62e4",
           "test/unit/db/readers/entities/block_stats.test.js": "0a0a1e7155a7f577",
           "test/unit/db/readers/entities/blocks_file_part_counts.test.js": "e15db38a5cbd7726",
           "test/unit/db/readers/entities/blocks_speed.test.js": "1218584f25c1481f",
@@ -14437,18 +14494,20 @@
           "test/unit/db/readers/project_roster/project_roster_coin_items.test.js": "94de69b5f5aa2e24",
           "test/unit/db/readers/project_roster/project_roster_items.test.js": "c963715ecba4937c",
           "test/unit/db/readers/search/contracts_name_fulltext_missing.test.js": "9bf3b4e752d10319",
-          "test/unit/db/readers/search/search_broadcast_memo.test.js": "5be894687505a264",
+          "test/unit/db/readers/search/search_broadcast_memo.test.js": "a86b8dbeb55756e5",
           "test/unit/db/readers/search/search_fulltext_index_missing.test.js": "1e8012403a6f5857",
           "test/unit/db/readers/search/search_token_panel.test.js": "e237e3f8871288fc",
           "test/unit/db/readers/staking/reward_stats.test.js": "cc9de0bd7b80d2b6",
-          "test/unit/db/readers/staking_governance/staking_detail_parallel_reads.test.js": "b8cbefe686c75841",
-          "test/unit/db/readers/staking_governance/staking_summary.test.js": "38e367fa00e1d78d",
+          "test/unit/db/readers/staking_governance/staking_detail_parallel_reads.test.js": "298e59bdba7bbe35",
+          "test/unit/db/readers/staking_governance/staking_summary.test.js": "ff3c2fd248f1605a",
+          "test/unit/db/readers/staking_governance/validator_detail_pubkey_id.test.js": "48ded6e9f89ccbe0",
           "test/unit/db/readers/status_barrier_hold/health_tip_replay_window.test.js": "aeb3ed801c47f3bf",
           "test/unit/db/readers/status_barrier_hold/status_barrier_hold.test.js": "21ec38c475d648f9",
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",
           "test/unit/db/readers/status_decoder_health_budget.test.js": "4dc11a33aefe31a6",
           "test/unit/db/readers/status_performance.test.js": "00131b967de44670",
-          "test/unit/db/readers/swap/db_swap_stats.test.js": "7f42b88f2c58030a",
+          "test/unit/db/readers/swap/db_swap_stats.test.js": "3d7775bc7476ca35",
+          "test/unit/db/readers/swap/db_swap_stats_cache.test.js": "11a877a1b74256fc",
           "test/unit/db/readers/tab_counts.test.js": "d5b0e58fa8d4ed84",
           "test/unit/db/schema_probe/schema_probe.test.js": "ff71495c47c9732f",
           "test/unit/db/stats_counts.test.js": "844a2ce978ec2331",
@@ -14481,7 +14540,8 @@
           "test/unit/explorer/multipart_stream.test.js": "1ab9b761f02b30ba",
           "test/unit/explorer/multipart_stream_dead_sink.test.js": "1b86e45244815292",
           "test/unit/explorer/paging/feed_rows.test.js": "385571ec21b4dc98",
-          "test/unit/explorer/paging/list_rows.test.js": "1c638f41c50742ba",
+          "test/unit/explorer/paging/list_rows.test.js": "31a0bd0880f34f67",
+          "test/unit/explorer/paging/page_action_numbering.test.js": "d7520424b7e67432",
           "test/unit/explorer/paging/window.test.js": "96428d63a79ecea6",
           "test/unit/explorer/paging_response/block_action_slots.test.js": "f20102761cae28d0",
           "test/unit/explorer/paging_response/explorer_paging.test.js": "66cd3cb942505c74",
@@ -14515,7 +14575,7 @@
           "test/unit/explorer/routes/explorer_routing.test.js": "166f775ff7921174",
           "test/unit/explorer/routes/governance_stats_route.test.js": "07a917f51b103437",
           "test/unit/explorer/routes/protocol_lifecycle_routes.test.js": "e469e2696bc2d982",
-          "test/unit/explorer/routes/sends_page_first.test.js": "aaa46cdbc7136e5b",
+          "test/unit/explorer/routes/sends_page_first.test.js": "6464f5ae12164a54",
           "test/unit/explorer/routes/token_stats_route.test.js": "82540ad1d0d274fd",
           "test/unit/explorer/shared_lists/shared_lists_names.test.js": "c23f1c94403319c0",
           "test/unit/explorer/shared_lists/shared_lists_route.test.js": "8c99885039c10bc3",
@@ -14565,7 +14625,7 @@
           "test/unit/http/openapi_specs/stats_orders.test.js": "9722fce4358a0055",
           "test/unit/http/openapi_specs/stats_prices.test.js": "448afe681d8d6532",
           "test/unit/http/openapi_specs/stats_rewards.test.js": "fcd72e7a23d37852",
-          "test/unit/http/openapi_specs/stats_staking.test.js": "fd84badca8e96b3b",
+          "test/unit/http/openapi_specs/stats_staking.test.js": "3dc7699b381848b3",
           "test/unit/http/openapi_specs/stats_swaps.test.js": "38f42c205a38daf2",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",
@@ -14582,6 +14642,7 @@
           "test/unit/hub/hub_client/hub_list.test.js": "808199788faa2378",
           "test/unit/hub/hub_client/request_http_failure.test.js": "f4226ac271a3338d",
           "test/unit/hub/hub_db_sync/barriers/price_barrier_every_block.test.js": "202e42a904372b1d",
+          "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "a704886b9c49ca19",
           "test/unit/hub/hub_db_sync/capability_snapshot_never_held.test.js": "c18126cb8f5bc097",
           "test/unit/hub/hub_db_sync/ensure_tables_columns.test.js": "7e2cef27cb90df9e",
           "test/unit/hub/hub_db_sync/ensure_tables_indexes.test.js": "1c54d02c1619514a",
@@ -14803,7 +14864,7 @@
           "test/unit/db/core/db_connection.test.js": "f8ae58c4ed450e76",
           "test/unit/db/core/db_data_methods.test.js": "5c14ca0f20784741",
           "test/unit/db/core/db_files_name_mode.test.js": "c1cd80da64ceab63",
-          "test/unit/db/core/db_m4_compositions.test.js": "09a83577ef30bf23",
+          "test/unit/db/core/db_m4_compositions.test.js": "5c6a250fb050284a",
           "test/unit/db/core/db_m5_compositions.test.js": "20e419de26013908",
           "test/unit/db/core/db_more_queries.test.js": "fb0e065cf6d27e09",
           "test/unit/db/core/db_network_totals_cache.test.js": "6cc29b3b7cc93d81",

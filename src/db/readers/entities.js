@@ -81,6 +81,7 @@ const blockMethods    = require('./entities/blocks.js');
 const blockStatsMethods = require('./entities/block_stats.js');
 const homeMethods     = require('./entities/home.js');
 const addressMethods  = require('./entities/addresses.js');
+const addressStatsMethods = require('./entities/stats/address_stats.js');
 const resolverMethods = require('./entities/resolvers.js');
 const networkMethods  = require('./entities/network.js');
 const statusMethods   = require('./entities/status.js');
@@ -94,4 +95,4 @@ const activityStatsMethods = require('./entities/activity_stats.js');
 
 module.exports = composeReaderParts(actionMethods, blockMethods, blockStatsMethods, homeMethods, addressMethods, resolverMethods,
     networkMethods, statusMethods, tokenMethods, richListMethods, tokenStatsMethods, lookupMethods,
-    balanceSnapshotMethods, multipartMethods, activityStatsMethods);
+    balanceSnapshotMethods, multipartMethods, activityStatsMethods, addressStatsMethods);

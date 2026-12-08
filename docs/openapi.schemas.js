@@ -142,7 +142,10 @@ const ROWS = [
         'action:S action_index:D action_format:i give_coin:s give_action_index:d give_amount:s give_ownership:i get_coin:s'
             + ' get_action_index:d get_amount:s get_ownership:i settlement_type:s block_index:D timestamp:D status:s'],
     ['Send', 'getSends', 'SEND action data',
-        ACTION_HEAD + ' destination:s tick:s amount:s memo:s status:s ' + TX_TAIL],
+        ACTION_HEAD + ' destination:s tick:s amount:s memo:s status:s legs_total:D leg_total:s mixed_tokens:I ' + TX_TAIL,
+        { legs_total: 'Number of matching legs carried by this action before the list response caps them at 10',
+          leg_total: 'Exact declared amount across every matching leg when all matching legs use one token; null for mixed-token actions',
+          mixed_tokens: '1 when matching legs use different token ticks, otherwise 0' }],
     ['Sleep', 'getSleeps', 'SLEEP action data',
         ACTION_HEAD + ' type:d tick:s resume_block:s memo:s status:s ' + TX_TAIL],
     ['Swap', 'getSwaps', 'SWAP action data',
@@ -226,6 +229,82 @@ const ACTION_FEE = rowSchema('The protocol fee this action paid',
 const RUNTIME = { type: 'string', description: 'Amount of time to execute and return the data' };
 const NULLABLE_STRING = { type: ['string', 'null'] };
 const NULLABLE_INTEGER = { type: ['integer', 'null'] };
+const DECIMAL_WEIGHT = { type: 'string', pattern: '^[0-9]+(\\.[0-9]+)?$' };
+
+const GOVERNANCE_TIMELINE_ITEM = {
+    type: 'object',
+    properties: {
+        kind: { type: 'string', enum: ['opened', 'ballot', 'delegation', 'finalized', 'failed'] },
+        action_index: { type: 'integer' },
+        block_index: { type: 'integer' },
+        timestamp: { type: 'integer' },
+        address: NULLABLE_STRING,
+        delegate: NULLABLE_STRING,
+        choices: { type: 'array', items: { type: 'integer' } },
+        replaced: { type: 'boolean' },
+    },
+    required: ['kind', 'action_index', 'block_index', 'timestamp', 'address', 'delegate', 'choices', 'replaced'],
+};
+
+const GOVERNANCE_STATS = {
+    type: 'object',
+    properties: {
+        coin: { type: 'string' },
+        counts_ready: { type: 'boolean' },
+        polls: {
+            type: ['object', 'null'],
+            properties: {
+                total: { type: 'integer' }, open: { type: 'integer' }, finalized: { type: 'integer' },
+                failed_quorum: { type: 'integer' }, refused: { type: 'integer' },
+            },
+            required: ['total', 'open', 'finalized', 'failed_quorum', 'refused'],
+        },
+        ballots: {
+            type: 'object',
+            properties: { total: NULLABLE_INTEGER, last_7d: NULLABLE_INTEGER },
+            required: ['total', 'last_7d'],
+        },
+        latest: {
+            type: ['object', 'null'],
+            properties: {
+                poll_index: { type: 'integer' }, tick: { type: 'string' }, question: { type: 'string' },
+                source: { type: 'string' }, options: { type: 'array', items: { type: 'string' } },
+                poll_status: { type: 'string' }, winning_option: NULLABLE_INTEGER, fail_reason: NULLABLE_STRING,
+                decided_early: { type: 'integer', enum: [0, 1] },
+                weight_mode: { type: 'string' }, tally_mode: { type: 'string' },
+                total_weight: DECIMAL_WEIGHT, total_voters: { type: 'integer' }, min_voters: { type: 'integer' },
+                min_voters_met: { type: 'integer', enum: [0, 1] }, quorum: DECIMAL_WEIGHT,
+                quorum_met: { type: 'integer', enum: [0, 1] },
+                block_index: { type: 'integer' }, timestamp: { type: 'integer' }, end_block: { type: 'integer' },
+                close_block: { type: 'integer' }, resolved_block: { type: 'integer' }, resolved_time: { type: 'integer' },
+                delegations_active: NULLABLE_INTEGER,
+                results: {
+                    type: 'array', items: {
+                        type: 'object',
+                        properties: {
+                            option_index: { type: 'integer' }, total_weight: DECIMAL_WEIGHT,
+                            voter_count: { type: 'integer' },
+                        },
+                        required: ['option_index', 'total_weight', 'voter_count'],
+                    },
+                },
+                timeline: { type: 'array', items: { $ref: '#/components/schemas/GovernanceTimelineItem' } },
+                timeline_truncated: { type: 'boolean' },
+            },
+            required: ['poll_index', 'tick', 'question', 'source', 'options', 'poll_status', 'winning_option',
+                'fail_reason', 'decided_early', 'weight_mode', 'tally_mode', 'total_weight', 'total_voters',
+                'min_voters', 'min_voters_met', 'quorum', 'quorum_met', 'block_index', 'timestamp', 'end_block',
+                'close_block', 'resolved_block', 'resolved_time', 'delegations_active', 'results', 'timeline',
+                'timeline_truncated'],
+        },
+        runtime: RUNTIME,
+        counting: {
+            type: 'array', items: { type: 'string' },
+            description: 'counter families still being built; their sections are null',
+        },
+    },
+    required: ['coin', 'counts_ready', 'polls', 'ballots', 'latest', 'counting'],
+};
 
 const ACTION_DETAIL = {
     type: 'object',
@@ -686,6 +765,7 @@ const COMPONENT_SCHEMAS = Object.assign(
         AddressTabCounts: countBody('Visible address-page tab totals',
             ['credits', 'debits', 'escrows', 'executions', 'fees', 'sends']),
         ExecutionDetail: EXECUTION_DETAIL,
+        GovernanceStats: GOVERNANCE_STATS, GovernanceTimelineItem: GOVERNANCE_TIMELINE_ITEM,
         History: HISTORY, Holder: HOLDER, HolderRow: rowSchema('One holder of a token', 'address:s amount:s'), HomeResponse: HOME,
         Market: MARKET, MarketHistory: MARKET_HISTORY, MarketOrder: MARKET_ORDER, Orderbook: ORDERBOOK,
         Token: TOKEN,
@@ -709,7 +789,8 @@ const LIST_EXTRAS = {
 const BODY_SCHEMAS = {
     getAction: 'ActionDetail', getAddress: 'AddressInfo', getAddressCounts: 'AddressTabCounts',
     getBlock: 'Block', getContract: 'Contract', getHolders: 'Holder',
-    getExecution: 'ExecutionDetail', getOrderbook: 'Orderbook', getStatus: 'ExplorerStatus', getToken: 'Token',
+    getExecution: 'ExecutionDetail', getGovernanceStats: 'GovernanceStats', getOrderbook: 'Orderbook',
+    getStatus: 'ExplorerStatus', getToken: 'Token',
     getTokenCounts: 'TokenTabCounts', getTransaction: 'Transaction',
 };
 

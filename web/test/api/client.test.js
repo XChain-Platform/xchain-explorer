@@ -191,6 +191,7 @@ describe('API client', () => {
             validatorCapabilities: '/{COIN}/api/validator_capabilities',
             governanceProposals: '/{COIN}/api/governance_proposals',
             governanceVotes: '/{COIN}/api/governance_votes',
+            governanceStats: '/{COIN}/api/stats/governance',
             peers: '/{COIN}/api/peers',
             consensusState: '/{COIN}/api/consensus_state',
             configs: '/{COIN}/api/configs',

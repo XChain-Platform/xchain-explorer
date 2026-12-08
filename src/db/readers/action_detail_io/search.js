@@ -49,7 +49,22 @@ const TOKEN_DESC_COLUMNS  = ['description'];
 // then COLLATE: a replica that has not run the memo migrations still holds memo as
 // utf8mb3, where a bare COLLATE utf8mb4_general_ci is a charset error that would
 // fail the whole search.
-const MEMO_FOLDED = 'CONVERT(m.memo USING utf8mb4) COLLATE utf8mb4_general_ci';
+const memoFolded = alias => `CONVERT(${alias}.memo USING utf8mb4) COLLATE utf8mb4_general_ci`;
+
+// Split the broadcast OR into independently bounded prefix branches. The message
+// branch can seek a message index, while the memo branch starts at index_memos and
+// resolves matching memo ids through broadcasts.memo_id. The fold remains on memo:
+// its byte-exact upstream index cannot serve this comparison, but removing it would
+// make memo matching case-sensitive and change existing results. UNION deduplicates
+// a broadcast whose message and memo both match. For a page, each branch first keeps
+// its newest possible rows; the caller joins those ids back to the display columns
+// and applies the final order and limit.
+function broadcastHitsQuery(limit, forPage){
+    const orderBy    = forPage ? ' ORDER BY b.action_index DESC' : '';
+    const messageHit = `SELECT b.action_index FROM broadcasts b WHERE b.message LIKE ?`;
+    const memoHit    = `SELECT b.action_index FROM index_memos m INNER JOIN broadcasts b ON (b.memo_id=m.id) WHERE ${memoFolded('m')} LIKE ?`;
+    return `(${messageHit}${orderBy} LIMIT ${limit}) UNION (${memoHit}${orderBy} LIMIT ${limit})`;
+}
 
 // The token hits, for the caller to bound with its own LIMIT. The tick branch is
 // driven from index_tickers by its prefix index and joins tokens on tick_id; it is
@@ -79,7 +94,7 @@ function searchCountQueries(search, ftTerm, indexes){
     let byType = {
         address:     { query: `SELECT 1 FROM index_addresses WHERE address LIKE ?`, args: [search] },
         transaction: { query: `SELECT 1 FROM transactions t1 LEFT JOIN index_transactions t2 ON (t2.id=t1.tx_hash_id) WHERE t2.hash LIKE ?`, args: [search] },
-        broadcast:   { query: `SELECT 1 FROM broadcasts b LEFT JOIN index_memos m ON (m.id=b.memo_id) WHERE b.message LIKE ? OR ${MEMO_FOLDED} LIKE ?`, args: [search, search] },
+        broadcast:   { query: broadcastHitsQuery(100, false), args: [search, search] },
         token:       { query: tokenHitsQuery(indexes.tokenDescription, 100, false), args: tokenArgs },
         contract:    { query: `SELECT 1 FROM contracts m WHERE MATCH (m.meta_name, m.meta_description) AGAINST (? IN BOOLEAN MODE)`, args: [ftTerm] }
     };
@@ -186,12 +201,10 @@ function searchLikeQuery(dataType, searchLimit){
                             b.action_index,
                             s.status
                         FROM
-                            broadcasts b
+                            (${broadcastHitsQuery(searchLimit, true)}) hits
+                            INNER JOIN broadcasts      b ON (b.action_index=hits.action_index)
                             LEFT  JOIN index_memos    m ON (m.id=b.memo_id)
                             LEFT  JOIN index_statuses s ON (s.id=b.status_id)
-                        WHERE
-                            b.message LIKE ? OR
-                            ${MEMO_FOLDED} LIKE ?
                         ORDER BY b.action_index DESC
                         LIMIT ` + searchLimit;
     return query;

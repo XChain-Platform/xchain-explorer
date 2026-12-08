@@ -34,6 +34,7 @@
 const { readTrackerInfo } = require('../../../connectors/utxo_tracker.js');
 const { listQueryArgs, pagedRowQuery } = require('../../query_sql/data_rows.js');
 const { countTotal } = require('../../query_sql/data_totals.js');
+const { columnsPresent } = require('../../schema_probe.js');
 
 // The total order of a credit, debit or escrow list. An action writes several rows,
 // so the row's own columns break action_index ties and a page edge never splits or
@@ -308,6 +309,12 @@ class EntityAddressReaders {
             if(!tickCheck || tickCheck.length === 0)
                 return [[], null, 0];
         }
+        let indexedAmount = await columnsPresent(this, config, 'balances', ['amount_num']);
+        // Valid balance rows are positive and zero rows are deleted, so the indexed
+        // numeric key needs no ABS. Keep ABS on the legacy VARCHAR fallback.
+        let amountOrder = indexedAmount
+            ? 'm.amount_num'
+            : 'ABS(CAST(m.amount AS DECIMAL(65,18)))';
         let count = `SELECT
                         count(*) as total
                     FROM
@@ -329,7 +336,7 @@ class EntityAddressReaders {
                         LEFT  JOIN index_addresses a2 ON (a2.id=m.address_id)
                         INNER JOIN tokens          t4 ON (t4.tick_id=m.tick_id)
                     WHERE ` + sql.where.data + `
-                    ORDER BY ABS(CAST(m.amount AS DECIMAL(65,18))) ` + sql.order + `, m.address_id ` + sql.order + `
+                    ORDER BY ` + amountOrder + ` ` + sql.order + `, m.address_id ` + sql.order + `
                     LIMIT ` + sql.limit;
         if(!holdersPagePrepared(config))
             return [query, null, count];

@@ -309,6 +309,20 @@ const AS_DECLARED_IN = {
                 // Governance stats: poll and ballot counters, the 7-day ballots and the latest closed poll with its timeline.
                 '/{COIN}/api/stats/governance'                 : ['getGovernanceStats'],
                 '/{COIN}/api/stats/tokens'                     : ['getTokenStats'],
+                '/{COIN}/api/stats/activity'                   : ['getActivityStats'],
+                '/{COIN}/api/stats/addresses'                  : ['getAddressStats'],
+                '/{COIN}/api/stats/blocks'                     : ['getBlockStats'],
+                '/{COIN}/api/stats/contracts'                  : ['getContractStats'],
+                '/{COIN}/api/stats/dispensers'                 : ['getDispenserStats'],
+                '/{COIN}/api/stats/executions'                 : ['getExecutionStats'],
+                '/{COIN}/api/stats/markets'                    : ['getMarketStats'],
+                '/{COIN}/api/stats/orders'                     : ['getOrderStats'],
+                '/{COIN}/api/stats/prices'                     : ['getPriceStats'],
+                // Validator reward stats: 24 h, 7 day and all-time counts, the split by type and 100 full UTC days.
+                '/{COIN}/api/stats/rewards'                    : ['getRewardStats'],
+                // Validator set and staking totals in one object.
+                '/{COIN}/api/stats/staking'                    : ['getStakingSummary'],
+                '/{COIN}/api/stats/swaps'                      : ['getSwapStats'],
                 '/{COIN}/api/token/{QUERY}'                    : ['getToken',            'token'],
                 '/{COIN}/api/tokens/{QUERY}/{TYPE}'            : ['getTokens',           ['block', 'address', 'token', 'subtoken']],
                 '/{COIN}/api/transaction/{QUERY}/{TYPE}'       : ['getTransaction',      ['tx_hash', 'tx_index']],

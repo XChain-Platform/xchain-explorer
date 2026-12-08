@@ -44,6 +44,21 @@ function sumAmounts(db, values){
     return db.util.bcformat(total, 8);
 }
 
+function monthKeys(tipTime){
+    const tip = new Date(numberValue(tipTime) * 1000);
+    const year = tip.getUTCFullYear();
+    const month = tip.getUTCMonth();
+    return Array.from({ length: 12 }, (unused, index) => {
+        const startTime = Date.UTC(year, month - 11 + index, 1) / 1000;
+        const start = new Date(startTime * 1000);
+        return {
+            month: String(start.getUTCFullYear()).padStart(4, '0') + '-' +
+                String(start.getUTCMonth() + 1).padStart(2, '0'),
+            start_time: startTime
+        };
+    });
+}
+
 async function readTip(db, config){
     const rows = await db.doQuery(config,
         `SELECT b.block_index AS tip, b.block_time AS tip_time
@@ -55,17 +70,21 @@ async function readTip(db, config){
     } : { tip: 0, time: 0 };
 }
 
-function counterRequest(){
+function counterRequest(months){
     return {
         scopes: [
             'stake_rows', 'stake_amount', 'stake_status', 'stake_version', 'attest',
-            'stake_key_valid', 'stake_key_active'
+            'stake_key_valid', 'stake_key_active', 'unstake_rows', 'unstake_amount'
         ],
         pairs: [
             { scope: 'total', bucket: 'stake_signing_keys' },
             { scope: 'total', bucket: 'stake_active_signing_keys' },
             { scope: 'total', bucket: 'stakers' },
             { scope: 'total', bucket: 'attest_validators' }
+        ],
+        ranges: [
+            { scope: 'stake_month', from: months[0].month },
+            { scope: 'unstake_month', from: months[0].month }
         ]
     };
 }
@@ -87,7 +106,17 @@ async function readSeeks(db, config, tip){
                 joined.block_time AS newest_join_time,
                 (SELECT MAX(s.deactivation_block) FROM stakes s
                     WHERE s.deactivation_block <= ?) AS latest_deactivation_block,
-                (SELECT MAX(a.last_updated_block) FROM attest_validator_stats a) AS last_attestation_block
+                (SELECT MAX(a.last_updated_block) FROM attest_validator_stats a) AS last_attestation_block,
+                (SELECT MIN(u.cooldown_end_block)
+                    FROM unstakes u FORCE INDEX (status_cooldown)
+                    INNER JOIN index_statuses us ON us.id=u.status_id
+                    WHERE us.status IN ('valid','pending')
+                        AND u.cooldown_end_block IS NOT NULL) AS next_release_block,
+                (SELECT MAX(u.cooldown_end_block)
+                    FROM unstakes u FORCE INDEX (status_cooldown)
+                    INNER JOIN index_statuses us ON us.id=u.status_id
+                    WHERE us.status='completed'
+                        AND u.cooldown_end_block IS NOT NULL) AS latest_release_block
             FROM (SELECT 1 AS seed) seed
             LEFT JOIN (SELECT s.block_index, b.block_time
                 FROM stakes s INNER JOIN blocks b ON b.block_index=s.block_index
@@ -189,6 +218,56 @@ function attestationSection(db, values, quality, seeks){
     };
 }
 
+function unstakeClass(status){
+    if(status === 'completed') return 'completed';
+    if(status === 'valid' || status === 'pending') return 'cooling';
+    if(status.startsWith('invalid')) return 'invalid';
+    return 'other';
+}
+
+function unstakeGroups(values){
+    const rows = values.unstake_rows || {};
+    const amounts = values.unstake_amount || {};
+    const groups = {
+        completed: { rows: 0, amounts: [] }, cooling: { rows: 0, amounts: [] },
+        invalid: { rows: 0, amounts: [] }, other: { rows: 0, amounts: [] }
+    };
+    for(const [status, value] of Object.entries(rows))
+        groups[unstakeClass(status)].rows += numberValue(value);
+    for(const [status, value] of Object.entries(amounts))
+        groups[unstakeClass(status)].amounts.push(value);
+    return groups;
+}
+
+function unstakeSection(db, values, seeks){
+    const groups = unstakeGroups(values);
+    return {
+        rows: ['completed', 'cooling', 'invalid', 'other'].reduce((sum, state) =>
+            sum + groups[state].rows, 0),
+        completed_rows: groups.completed.rows,
+        cooling_rows: groups.cooling.rows,
+        invalid_rows: groups.invalid.rows,
+        other_rows: groups.other.rows,
+        completed_amount: sumAmounts(db, groups.completed.amounts),
+        cooling_amount: sumAmounts(db, groups.cooling.amounts),
+        next_release_block: nullableNumber(seeks.next_release_block),
+        latest_release_block: nullableNumber(seeks.latest_release_block)
+    };
+}
+
+function seriesSection(values, months){
+    const stakes = values.stake_month || {};
+    const unstakes = values.unstake_month || {};
+    return {
+        months: months.map(item => ({
+            month: item.month,
+            start_time: item.start_time,
+            stakes: numberValue(stakes[item.month]),
+            unstakes: numberValue(unstakes[item.month])
+        }))
+    };
+}
+
 function stakeKeyIds(values){
     const ids = new Set();
     for(const scope of ['stake_key_valid', 'stake_key_active'])
@@ -285,12 +364,15 @@ class StakingSummaryReaders {
                 stake_rows: null,
                 valid: null,
                 attestations: null,
+                unstakes: null,
+                series: null,
                 hub_status: null,
                 capabilities: null,
                 counting: readiness.counting
             }];
         }
-        const counts = await readStatsCounts(this, config, counterRequest());
+        const months = monthKeys(tip.time);
+        const counts = await readStatsCounts(this, config, counterRequest(months));
         const quality = await readQuality(this, config);
         const seeks = await readSeeks(this, config, tip.tip);
         const windows = await readWindows(this, config, tip.time);
@@ -303,6 +385,8 @@ class StakingSummaryReaders {
             stake_rows: stakeRowsSection(counts.values),
             valid: validSection(this, counts.values, seeks, windows),
             attestations: attestationSection(this, counts.values, quality, seeks),
+            unstakes: unstakeSection(this, counts.values, seeks),
+            series: seriesSection(counts.values, months),
             hub_status: hubStatusSection(counts.values, pubkeys, registry),
             capabilities: capabilitySection(caps),
             counting: readiness.counting

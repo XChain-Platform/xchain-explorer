@@ -18,18 +18,17 @@ function sendDetailsCell() {
         ...column,
         render(row, index, context) {
             const rendered = column.render(row, index, context);
-            const count = row.details?.sends?.length ?? 0;
+            const returnedCount = row.details?.sends?.length ?? 0;
+            const count = Number(row.legs_total) || returnedCount;
             if (count < 2) return rendered;
-
             return cloneElement(rendered, {
-                segments: [
-                    { text: 'sent ' },
-                    ...rendered.props.segments.map((segment) => (
-                        segment?.text === `${count} recipients`
-                            ? { ...segment, text: `${int(count)} recipients` }
-                            : segment
-                    )),
-                ],
+                segments: [{ text: 'sent ' }, ...rendered.props.segments.map((segment) => (
+                    segment?.text === `${returnedCount} recipients`
+                        ? { ...segment, text: `${int(count)} recipients` }
+                        : segment
+                )), ...(rendered.props.segments.some((segment) => (
+                    segment?.text === `${returnedCount} recipients`
+                )) ? [] : [{ text: `${int(count)} recipients` }])],
             });
         },
     };
@@ -62,6 +61,20 @@ export function groupSends(rows) {
             },
         });
     });
+
+    for (const row of grouped.values()) {
+        const count = Number(row.legs_total) || row.details.sends.length;
+        if (count < 2) continue;
+        if (Number(row.mixed_tokens) === 1) {
+            row.details.legs_total = count;
+            row.details.mixed_tokens = true;
+        } else if (row.leg_total !== null && row.leg_total !== undefined && row.leg_total !== '') {
+            row.details.legs_total = count;
+            row.details.leg_total = row.leg_total;
+            row.details.mixed_tokens = false;
+            row.details.tick = row.tick;
+        }
+    }
 
     return [...grouped.values()];
 }

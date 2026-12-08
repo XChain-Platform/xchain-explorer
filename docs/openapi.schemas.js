@@ -142,7 +142,10 @@ const ROWS = [
         'action:S action_index:D action_format:i give_coin:s give_action_index:d give_amount:s give_ownership:i get_coin:s'
             + ' get_action_index:d get_amount:s get_ownership:i settlement_type:s block_index:D timestamp:D status:s'],
     ['Send', 'getSends', 'SEND action data',
-        ACTION_HEAD + ' destination:s tick:s amount:s memo:s status:s ' + TX_TAIL],
+        ACTION_HEAD + ' destination:s tick:s amount:s memo:s status:s legs_total:D leg_total:s mixed_tokens:I ' + TX_TAIL,
+        { legs_total: 'Number of matching legs carried by this action before the list response caps them at 10',
+          leg_total: 'Exact declared amount across every matching leg when all matching legs use one token; null for mixed-token actions',
+          mixed_tokens: '1 when matching legs use different token ticks, otherwise 0' }],
     ['Sleep', 'getSleeps', 'SLEEP action data',
         ACTION_HEAD + ' type:d tick:s resume_block:s memo:s status:s ' + TX_TAIL],
     ['Swap', 'getSwaps', 'SWAP action data',

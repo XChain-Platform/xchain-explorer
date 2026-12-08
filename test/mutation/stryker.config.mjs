@@ -63,6 +63,7 @@ export default {
       'test/unit/icons/fontawesome_icons.test.js',
       'test/unit/http/jsonrpc_body_guard.test.js',
       'test/unit/http/openapi_coverage.test.js',
+      'test/unit/http/openapi_specs/decoder_health_values.test.js',
       // Same source-text-reads-the-sandbox-copy failure as the six above, newly
       // reached now that the mutate globs cover every src/db/** file: both walk
       // every module under src/db/ off disk and parse class bodies with a

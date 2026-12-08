@@ -54,6 +54,17 @@ const PIN       = path.join(REPO_ROOT, 'bin', 'pins', 'at1-explorer-identity.jso
 // The frozen base record, taken before any lane of this pass committed.
 const BASE_PIN  = path.join(REPO_ROOT, 'bin', 'pins', 'at1-explorer-identity.8f251b6.json');
 const BASE_REV  = '8f251b6';
+const GOLDEN_FIXTURE = 'test/fixtures/action-detail-golden.json';
+
+function fixtureByPath(identity, fixturePath) {
+    return identity.fixtures.find((fixture) => fixture.path === fixturePath);
+}
+
+function assertGoldenSize(measured, pinned) {
+    assert.ok(measured, `${GOLDEN_FIXTURE} is missing from the measured identity`);
+    assert.ok(pinned, `${GOLDEN_FIXTURE} is missing from the committed pin`);
+    assert.strictEqual(measured.bytes, pinned.bytes, 'the golden changed size, which AT2 owns');
+}
 
 /** The tool as an operator runs it: a child process, from the repo root. */
 function runTool(args) {
@@ -119,6 +130,7 @@ describe('bin/explorer-identity.js (AT1)', function () {
 
     it('carries the values the wave 1 barrier reads', function () {
         const identity = JSON.parse(fs.readFileSync(PIN, 'utf8'));
+        const measured = JSON.parse(fs.readFileSync(runA, 'utf8'));
         // Five after W5: the three predicate-only
         // shims (checkpoint_commitment, list_edit_resolution, retraction_signing)
         // and the separately guarded price batching floor gate dropped out of
@@ -132,8 +144,10 @@ describe('bin/explorer-identity.js (AT1)', function () {
         assert.strictEqual(identity.routes.counts.total,
             identity.routes.counts.pages + identity.routes.counts.feeds + identity.routes.counts.apis);
         assert.strictEqual(identity.fixtures.length, 3);
-        const golden = identity.fixtures.find((f) => f.path.endsWith('action-detail-golden.json'));
-        assert.strictEqual(golden.bytes, 410531, 'the golden changed size, which AT2 owns');
+        assertGoldenSize(
+            fixtureByPath(measured, GOLDEN_FIXTURE),
+            fixtureByPath(identity, GOLDEN_FIXTURE),
+        );
         // Zero enumerable keys is the guarantee the db/index.js carve has to preserve:
         // methods installed by assignment instead of by descriptor copy would
         // show up here long before any behavioural test noticed.
@@ -148,6 +162,16 @@ describe('bin/explorer-identity.js (AT1)', function () {
         assert.strictEqual(identity.suites.totals.errored, 0, 'a test script failed to collect');
         assert.ok(identity.suites.totals.collected > 0, 'no npm script collected any test file');
         assert.strictEqual(Object.keys(identity.suites.scripts).length, identity.suites.totals.scripts);
+    });
+
+    it('rejects a pin with a different golden byte count', function () {
+        const measured = fixtureByPath(JSON.parse(fs.readFileSync(runA, 'utf8')), GOLDEN_FIXTURE);
+        const pinned = { ...measured, bytes: measured.bytes + 1 };
+        assert.throws(() => assertGoldenSize(measured, pinned), (error) => {
+            assert.strictEqual(error.actual, measured.bytes);
+            assert.strictEqual(error.expected, pinned.bytes);
+            return error.message.includes('the golden changed size, which AT2 owns');
+        });
     });
 
     it('--compare against the committed pin exits 0', function () {

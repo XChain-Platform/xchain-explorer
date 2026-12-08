@@ -67,6 +67,14 @@ async function assertWholeActionSelection(method, reader, cte){
         assert.match(query, /page_actions AS \([\s\S]*SELECT DISTINCT m\.action_index FROM sends m/);
         assert.match(query, /ORDER BY m\.action_index DESC[\s\S]*LIMIT 2 OFFSET 0/);
         assert.match(query, /INNER JOIN page_actions p ON \(p\.action_index=m\.action_index\)/);
+        assert.match(query, /COUNT\(\*\) OVER \(PARTITION BY m\.action_index\) AS legs_total/);
+        assert.match(query, /SUM\(CAST\(m\.amount AS DECIMAL\(65,18\)\)\) OVER \(PARTITION BY m\.action_index\)/);
+        assert.match(query, /MIN\(t3\.tick\) OVER \(PARTITION BY m\.action_index\)/);
+        assert.match(query, /MAX\(t3\.tick\) OVER \(PARTITION BY m\.action_index\)/);
+        assert.match(query, /AS leg_total/);
+        assert.match(query, /AS mixed_tokens/);
+        assert.match(query, /ROW_NUMBER\(\) OVER \(PARTITION BY m\.action_index ORDER BY m\.leg_ordinal ASC\) AS leg_rank/);
+        assert.match(query, /WHERE m\.leg_rank <= 10/);
         assert.doesNotMatch(query, /filtered_sends/);
     } else {
         assert.match(query, /^SELECT m\.action, m\.action_index/);
@@ -163,7 +171,9 @@ describe('SEND and DESTROY lists against a replica without leg_ordinal', () => {
             const cfg = Object.assign(config(method), { coin: 'BTC' });
             const [query] = await reader.call(db, cfg);
 
-            assert.match(query, /s1\.status, m\.leg_ordinal\s+FROM/);
+            assert.match(query, method=='getSends'
+                ? /s1\.status, m\.leg_ordinal AS leg_ordinal\s+FROM/
+                : /s1\.status, m\.leg_ordinal\s+FROM/);
             assert.doesNotMatch(query, /0 AS leg_ordinal/);
             assert.match(query, /ORDER BY m\.action_index DESC, m\.leg_ordinal ASC/);
         });

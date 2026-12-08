@@ -75,18 +75,8 @@ function armTestnet(height = fixture.row.snapshot_block) {
             : activeAt(key, ...args));
 }
 
-describe('bridge revive admission mirror @regression @tier1', function () {
-    const opened = [];
-    function open(network, extra) {
-        const m = mirror(network, extra);
-        opened.push(m.db);
-        return m;
-    }
-    afterEach(function () {
-        sinon.restore();
-        for (const db of opened.splice(0)) db.close();
-    });
-
+// Register revive and legacy admission cases.
+function registerReviveCases(open) {
     for (const network of ['mainnet', 'regtest']) {
         it('stores every incoming admission column on a higher-generation revive on ' + network, async function () {
             const m = open(network, { admit_block_btc: 100, admit_block_ltc: 200, admit_block_future: 300 });
@@ -137,7 +127,10 @@ describe('bridge revive admission mirror @regression @tier1', function () {
         assert.strictEqual(m.read().admit_block_btc, null);
         assert.ok(!m.statements[1].includes('`admit_block_btc`'));
     });
+}
 
+// Register snapshot gate and mirror network cases.
+function registerGateCases(open) {
     for (const offset of [-1, 0, 1]) {
         it('reads the BTC snapshot gate at activation offset ' + offset, async function () {
             const activation = fixture.row.snapshot_block;
@@ -168,4 +161,19 @@ describe('bridge revive admission mirror @regression @tier1', function () {
             assert.ok(!sql.split(' ON DUPLICATE KEY UPDATE ')[1].includes('`admit_block_doge`'));
         }
     });
+}
+
+describe('bridge revive admission mirror @regression @tier1', function () {
+    const opened = [];
+    function open(network, extra) {
+        const m = mirror(network, extra);
+        opened.push(m.db);
+        return m;
+    }
+    afterEach(function () {
+        sinon.restore();
+        for (const db of opened.splice(0)) db.close();
+    });
+    registerReviveCases(open);
+    registerGateCases(open);
 });

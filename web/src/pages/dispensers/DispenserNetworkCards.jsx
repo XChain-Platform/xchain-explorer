@@ -44,19 +44,6 @@ function statusSegments(summary) {
         .map(({ key, label, count, color }) => ({ key, label, value: count, color }));
 }
 
-function CountingState({ summary }) {
-    const allSectionsMissing = Object.keys(CARD_SECTIONS)
-        .every((section) => summary?.[section] == null);
-
-    return (
-        <small className={styles.error} role="status" aria-label="Still counting">
-            {allSectionsMissing ? (
-                <><span>Still</span>{' '}<span>counting</span></>
-            ) : 'Still counting'}
-        </small>
-    );
-}
-
 function ChainHeader({ coin, summary }) {
     const chainName = CHAIN_LABELS[baseOf(coin)];
     const lastTime = summary?.dispenses?.last_time;
@@ -87,7 +74,7 @@ function NetworkCard({ chain: { coin, summary, error } }) {
                     <span>Could not load this chain&apos;s summary.</span>
                 </p>
             ) : counting ? (
-                <CountingState summary={summary} />
+                <small className={styles.error}>Still counting</small>
             ) : (
                 <>
                     <dl

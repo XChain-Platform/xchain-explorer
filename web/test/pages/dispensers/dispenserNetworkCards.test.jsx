@@ -94,8 +94,7 @@ describe('DispenserNetworkCards', () => {
 
         expect(cards).toHaveLength(3);
         cards.forEach((card) => {
-            expect(within(card).getByRole('status', { name: 'Still counting' })).toBeTruthy();
-            expect(card.textContent).toContain('Still counting');
+            expect(within(card).getByText('Still counting')).toBeTruthy();
             expect(within(card).queryByRole('group')).toBeNull();
             expect(within(card).queryByText("Could not load this chain's summary.")).toBeNull();
         });

@@ -285,6 +285,7 @@ const ROUTES = [
               description: 'Page of the holder ranking, 1 or more. A page whose first row lies past row 100000 answers 400 PAGE_TOO_DEEP; a value that is not a whole number of at least 1 answers 400 INVALID_PAGE' },
             { name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 100, default: 100 },
               description: 'Holders per page; a larger value is clamped to 100. A value that is not a whole number of at least 1 answers 400 INVALID_LIMIT' }] }],
+    ['/{COIN}/api/stats/governance', 'getGovernanceStats', null, 'Governance', 'Token poll stats for one coin: polls by state, ballots cast all time and in the last 7 days of block time, and the most recently closed poll with its per-option result, its active vote delegations and a timeline of up to 10 ballots and delegations between its opening and its close. Counts are null while the indexer builds its counters. Network parameter proposals are not included; they come from the hub'],
     ['/{COIN}/api/stats/tokens', 'getTokenStats', null, 'Tokens', 'Token leaderboards for one coin: top 10 by holder count, newest 10, top 10 by actions naming the token in the last 7 days with a per-day count, top 10 by valid dispenses, and top 10 by supply, plus the token count. Cached per coin for up to a minute', { schema: { $ref: '#/components/schemas/TokenStatsResponse' } }],
     ['/{COIN}/api/transaction/{QUERY}/{TYPE}', 'getTransaction', ['tx_hash', 'tx_index'], 'Core', 'Transaction lookup',
         { query: [{
@@ -744,6 +745,7 @@ const LIST_METHODS_SINGLE = new Set(['getAction', 'getAddress', 'getBlock', 'get
     'getAddressCounts', 'getTokenCounts',
     'getContract', 'getContractState', 'getContractBalance', 'getExecution', 'getPublicKey',
     'getStatus', 'getNetwork', 'getMarket', 'getOrderbook', 'getTransaction', 'getSearch', 'getXcall', 'getPoll',
+    'getGovernanceStats',
     // BET single-object reads: getBetFeed resolves one market (terms + pools +
     // timeline) and getOracleStats one aggregate record, so neither paginates.
     'getBetFeed', 'getOracleStats',

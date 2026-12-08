@@ -29,7 +29,9 @@ const fs   = require('fs');
 const path = require('path');
 const { siblingCheckout, skipOrFail } = require('./sibling_checkout.js');
 
-const INDEXER_SQL_DIR = path.join(__dirname, '..', '..', '..', 'xchain-indexer', 'src', 'sql');
+const REPO_ROOT = path.join(__dirname, '..', '..');
+const SIBLING_ROOT = process.env.XCHAIN_SIBLING_ROOT || path.join(REPO_ROOT, '..');
+const INDEXER_SQL_DIR = path.join(SIBLING_ROOT, 'xchain-indexer', 'src', 'sql');
 
 function toSqlite(ddl) {
     return ddl

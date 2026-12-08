@@ -34,17 +34,30 @@ jobs:
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: xchain-explorer
+
+      - name: Check out the real indexer DDL (xchain-indexer)
+        uses: actions/checkout@v4
+        with:
+          repository: XChain-Platform/xchain-indexer
+          ref: ${{ (startsWith(github.ref_name, 'release/') || startsWith(github.ref_name, 'hotfix/')) && github.ref_name || (github.ref_name == 'master' && 'master' || 'develop') }}
+          ssh-key: ${{ secrets.XCHAIN_INDEXER_DEPLOY_KEY }}
+          path: xchain-indexer
 
       - name: Use Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
+          cache-dependency-path: xchain-explorer/package-lock.json
 
       - name: Install dependencies
+        working-directory: xchain-explorer
         run: npm ci
 
       - name: Run Stryker mutation testing
+        working-directory: xchain-explorer
         run: npm run test:mutation
 
       # jsonReporter and htmlReporter both write under reports/mutation (see
@@ -53,6 +66,7 @@ jobs:
       # silently archiving an empty directory.
       - name: Verify the mutation report is non-empty
         if: always()
+        working-directory: xchain-explorer
         run: |
           set -euo pipefail
           if [ ! -s reports/mutation/results.json ]; then
@@ -65,6 +79,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mutation-report
-          path: reports/mutation/
+          path: xchain-explorer/reports/mutation/
           if-no-files-found: error
           retention-days: 30

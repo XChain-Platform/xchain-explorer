@@ -5316,6 +5316,15 @@
       "3c960c0bf29273dc": [
         "action-detail queries never select into a reserved payload slot @regression every selected column that shadows a generic slot is aliased"
       ],
+      "3d7775bc7476ca35": [
+        "Database#getSwapStats matches and pairs defaults ownership and memo when the give offer is absent",
+        "Database#getSwapStats matches and pairs returns the newest valid match with its give offer metadata",
+        "Database#getSwapStats matches and pairs splits, caps, ranks, and tie-orders pair buckets",
+        "Database#getSwapStats readiness and bounded reads keeps every source-table read bounded by an IN list or index limit",
+        "Database#getSwapStats readiness and bounded reads nulls swap-backed sections while still reading the latest match",
+        "Database#getSwapStats response semantics folds every state and returns live as the three live buckets",
+        "Database#getSwapStats response semantics uses the latest valid edit and skips expirations before now"
+      ],
       "3dab76fc6e7219a0": [
         "coverage ratchet floors documents the exclusion where a human reads the floors",
         "coverage ratchet floors enforces every declared floor, at the declared value",
@@ -6184,6 +6193,14 @@
         "@regression explorer checkpoint supersede suffix bytes throws when rules_digest is not 64 hexadecimal characters",
         "@regression explorer checkpoint supersede suffix bytes throws when supersedes_from is not a non-negative safe integer"
       ],
+      "51fc2b714eb264e3": [
+        "Database#getSwapStats empty response and cache caches, invalidates on reorg, and shares one cold promise",
+        "Database#getSwapStats empty response and cache returns the complete empty shape without unbounded reads",
+        "Database#getSwapStats statement plan and cache awaits a refreshed body after the cache TTL expires",
+        "Database#getSwapStats statement plan and cache is composed onto Database.prototype",
+        "Database#getSwapStats statement plan and cache keeps the six-statement plan constant from 3 to 300 swaps",
+        "Database#getSwapStats statement plan and cache skips the expiry statement when no swap is live"
+      ],
       "525bb89b3ce779c5": [
         "types filter and state frames a blocks subscription narrowed by types still gets NEW_BLOCK",
         "types filter and state frames a narrowed address subscription gets ADDRESS_UPDATE and still drops other action families",
@@ -6228,21 +6245,6 @@
         "preflight and feequote params ceiling counts UTF-8 bytes POST feequote refuses oversize multibyte params itself",
         "preflight and feequote params ceiling counts UTF-8 bytes POST preflight refuses oversize multibyte params itself",
         "preflight and feequote params ceiling counts UTF-8 bytes control: ASCII params at the exact byte ceiling still reach the connector"
-      ],
-      "53398c5a004e1d2e": [
-        "Database#getSwapStats empty response and cache caches, invalidates on reorg, and shares one cold promise",
-        "Database#getSwapStats empty response and cache returns the complete empty shape without unbounded reads",
-        "Database#getSwapStats matches and pairs defaults ownership and memo when the give offer is absent",
-        "Database#getSwapStats matches and pairs returns the newest valid match with its give offer metadata",
-        "Database#getSwapStats matches and pairs splits, caps, ranks, and tie-orders pair buckets",
-        "Database#getSwapStats readiness and bounded reads keeps every source-table read bounded by an IN list or index limit",
-        "Database#getSwapStats readiness and bounded reads nulls swap-backed sections while still reading the latest match",
-        "Database#getSwapStats response semantics folds every state and returns live as the three live buckets",
-        "Database#getSwapStats response semantics uses the latest valid edit and skips expirations before now",
-        "Database#getSwapStats statement plan and cache awaits a refreshed body after the cache TTL expires",
-        "Database#getSwapStats statement plan and cache is composed onto Database.prototype",
-        "Database#getSwapStats statement plan and cache keeps the six-statement plan constant from 3 to 300 swaps",
-        "Database#getSwapStats statement plan and cache skips the expiry statement when no swap is live"
       ],
       "53f45d90a9a823fb": [
         "bare list-all API routes /BTC/api/projects still requires a lookup subject",
@@ -13955,7 +13957,7 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 620,
+        "fileCount": 621,
         "titleCount": 9175,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
@@ -14319,7 +14321,8 @@
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",
           "test/unit/db/readers/status_decoder_health_budget.test.js": "4dc11a33aefe31a6",
           "test/unit/db/readers/status_performance.test.js": "00131b967de44670",
-          "test/unit/db/readers/swap/db_swap_stats.test.js": "53398c5a004e1d2e",
+          "test/unit/db/readers/swap/db_swap_stats.test.js": "3d7775bc7476ca35",
+          "test/unit/db/readers/swap/db_swap_stats_cache.test.js": "51fc2b714eb264e3",
           "test/unit/db/readers/tab_counts.test.js": "d5b0e58fa8d4ed84",
           "test/unit/db/schema_probe/schema_probe.test.js": "ff71495c47c9732f",
           "test/unit/db/stats_counts.test.js": "844a2ce978ec2331",

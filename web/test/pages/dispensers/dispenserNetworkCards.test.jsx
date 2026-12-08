@@ -12,6 +12,7 @@ import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { DispenserNetworkCards } from '../../../src/pages/dispensers/DispenserNetworkCards.jsx';
+import { statusGroups } from '../../../src/pages/dispensers/dispenserSummary.js';
 import fixture from '../../fixtures/dispenserSummary.json';
 
 const COINS = ['TBTC', 'TLTC', 'TDOGE'];
@@ -55,6 +56,48 @@ describe('DispenserNetworkCards', () => {
         expect(view.getByText("Could not load this chain's summary.")).toBeTruthy();
         const failedCard = view.getByText('Litecoin').closest('section');
         expect(within(failedCard).queryByRole('group', { name: 'Litecoin summary' })).toBeNull();
+    });
+
+    it('shows the counting state when dispenser status totals are not ready', () => {
+        const counting = {
+            ...fixture.TBTC,
+            dispensers: { ...fixture.TBTC.dispensers, by_status: null },
+            counting: ['dispense_week', 'dispenser'],
+        };
+        const view = render(
+            <DispenserNetworkCards chains={[
+                { coin: 'TBTC', summary: counting, error: null },
+            ]} />,
+        );
+        const card = view.getByText('Bitcoin').closest('section');
+
+        expect(statusGroups(counting.dispensers.by_status).every(({ count }) => count === 0))
+            .toBe(true);
+        expect(within(card).getByText('Still counting')).toBeTruthy();
+        expect(within(card).queryByRole('group', { name: 'Bitcoin summary' })).toBeNull();
+        expect(within(card).queryByText("Could not load this chain's summary.")).toBeNull();
+    });
+
+    it('shows every card when all card sections are still counting', () => {
+        const countingChains = COINS.map((coin) => ({
+            coin,
+            summary: {
+                ...fixture[coin],
+                dispensers: null,
+                dispenses: null,
+                counting: ['dispense_week', 'dispenser'],
+            },
+            error: null,
+        }));
+        const view = render(<DispenserNetworkCards chains={countingChains} />);
+        const cards = view.container.querySelectorAll('section');
+
+        expect(cards).toHaveLength(3);
+        cards.forEach((card) => {
+            expect(within(card).getByText('Still counting')).toBeTruthy();
+            expect(within(card).queryByRole('group')).toBeNull();
+            expect(within(card).queryByText("Could not load this chain's summary.")).toBeNull();
+        });
     });
 
     it('renders a single card for a single-chain page', () => {

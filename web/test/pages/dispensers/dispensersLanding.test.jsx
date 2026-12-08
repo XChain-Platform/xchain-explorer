@@ -283,7 +283,8 @@ describe('Dispensers landing view', () => {
         });
 
         render(<DispensersBody data={data} error={null} />);
-        expect(screen.getAllByText('Still counting')).toHaveLength(5);
+        // The network summary card supplies the sixth counting state.
+        expect(screen.getAllByText('Still counting')).toHaveLength(6);
         expect(screen.queryByText('0')).toBeNull();
         expect(screen.queryByText('None yet')).toBeNull();
     });

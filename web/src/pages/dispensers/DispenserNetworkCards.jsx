@@ -24,9 +24,22 @@ const STAT_FIELDS = Object.freeze([
     ['dispenses', (summary) => summary.dispenses?.total],
     ['valid', (summary) => summary.dispenses?.valid],
 ]);
+const CARD_SECTIONS = Object.freeze({
+    dispensers: 'dispenser',
+    dispenses: 'dispense_week',
+});
+
+function isCounting(summary) {
+    const counting = summary?.counting ?? [];
+    return Object.entries(CARD_SECTIONS).some(([section, family]) => (
+        summary?.[section] == null
+        || counting.includes(section)
+        || counting.includes(family)
+    ));
+}
 
 function statusSegments(summary) {
-    return statusGroups(summary.dispensers?.by_status)
+    return statusGroups(summary?.dispensers?.by_status)
         .filter(({ count }) => count > 0)
         .map(({ key, label, count, color }) => ({ key, label, value: count, color }));
 }
@@ -50,6 +63,7 @@ function ChainHeader({ coin, summary }) {
 function NetworkCard({ chain: { coin, summary, error } }) {
     const chainName = CHAIN_LABELS[baseOf(coin)];
     const failed = Boolean(error) || summary == null;
+    const counting = !failed && isCounting(summary);
 
     return (
         <Card className={styles.card}>
@@ -59,6 +73,8 @@ function NetworkCard({ chain: { coin, summary, error } }) {
                     <CircleX size={16} aria-hidden="true" />
                     <span>Could not load this chain&apos;s summary.</span>
                 </p>
+            ) : counting ? (
+                <small className={styles.error}>Still counting</small>
             ) : (
                 <>
                     <dl

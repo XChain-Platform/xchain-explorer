@@ -50,7 +50,9 @@ function chainRow(read) {
 
 function sumField(reads, select) {
     if (reads.length === 0) return null;
-    return reads.reduce((total, read) => total + select(read.data), 0);
+    const values = reads.map(({ data }) => select(data));
+    if (values.some((value) => value == null)) return null;
+    return values.reduce((total, value) => total + value, 0);
 }
 
 function mergeNewest(reads, coinOrder) {
@@ -121,16 +123,20 @@ export async function loadAddressStats({ network, coin, coins, readStats, readHo
         .map(({ data }) => data.first_action_time)
         .filter((value) => value != null);
     const coinOrder = new Map(coinsInView.map((coinCode, index) => [coinCode, index]));
+    const counting = [...new Set(answered.flatMap(({ data }) => (
+        Array.isArray(data.counting) ? data.counting : []
+    )))];
 
     return {
         coins: coinsInView,
         failed: reads.filter(({ ok }) => !ok).map(({ coin: failedCoin }) => failedCoin),
+        counting,
         used_total: sumField(answered, ({ used_total: value }) => value),
         registered_total: sumField(answered, ({ registered_total: value }) => value),
         first_action_time: actionTimes.length > 0 ? Math.min(...actionTimes) : null,
         active: Object.fromEntries(ACTIVE_WINDOWS.map((window) => [
             window,
-            sumField(answered, ({ active }) => active[window]),
+            sumField(answered, ({ active }) => active?.[window] ?? null),
         ])),
         chains: reads.map(chainRow),
         newest: mergeNewest(answered, coinOrder),

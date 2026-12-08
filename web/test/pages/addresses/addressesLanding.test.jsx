@@ -201,6 +201,23 @@ describe('addresses landing page', () => {
         expect(screen.queryByText(/not available right now/i)).toBeNull();
     });
 
+    it('routes the address counting marker to every landing counting state', () => {
+        const data = {
+            ...addressStatsBody('TBTC'),
+            coins: ['TBTC'],
+            failed: [],
+            counting: ['address'],
+            chains: [],
+            holders: richListBody('TBTC'),
+        };
+
+        render(<AddressesLandingBody data={data} error={null} />);
+
+        expect(screen.getAllByText('Still counting')).toHaveLength(3);
+        expect(screen.queryByText(/not available right now/i)).toBeNull();
+        expect(addressesLanding.listSub({ data })).toBe('ADDRESS actions, newest first');
+    });
+
     it.each([
         ['registered_total', null, []],
         ['registered_total', 1, ['registered_total']],

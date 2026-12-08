@@ -160,6 +160,29 @@ describe('loadAddressStats', () => {
         expect(result.chains.every(({ failed }) => failed)).toBe(true);
     });
 
+    it('returns a counting payload with null aggregates without throwing', async () => {
+        const counting = ['address'];
+        const result = await loadAddressStats({
+            network: 'testnet',
+            coin: 'TBTC',
+            readStats: () => ({
+                ...addressStatsBody('TBTC'),
+                counting,
+                active: null,
+                used_total: null,
+                registered_total: null,
+                newest: null,
+            }),
+            readHolders: () => richListBody('TBTC'),
+        });
+
+        expect(result.counting).toEqual(counting);
+        expect(result.used_total).toBeNull();
+        expect(result.registered_total).toBeNull();
+        expect(result.active).toEqual({ h24: null, d7: null, d30: null, d90: null });
+        expect(result.newest).toEqual([]);
+    });
+
     it.each([
         [404, 'missing'],
         [500, 'failed'],

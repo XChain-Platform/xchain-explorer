@@ -166,6 +166,22 @@ async function loadSwapStats(db, config){
         readiness.counting);
 }
 
+function beginSwapStatsLoad(db, config, coin, key){
+    const active = db._swapStatsLoads[coin];
+    if(active && active.key === key) return active.promise;
+    const promise = loadSwapStats(db, config).then(body => [body]);
+    db._swapStatsLoads[coin] = { key, promise };
+    promise.then(([body]) => {
+        const current = db._swapStatsLoads[coin];
+        if(current && current.promise === promise)
+            db._swapStatsCache[coin] = { key, at: Date.now(), body };
+    }).finally(() => {
+        if(db._swapStatsLoads[coin] && db._swapStatsLoads[coin].promise === promise)
+            delete db._swapStatsLoads[coin];
+    }).catch(() => {});
+    return promise;
+}
+
 class SwapStatsReaders {
     // Counts and pairs are stats_counts buckets; live swaps use the stats_members scope_state index.
     // The only source reads are bounded IN lists and the latest-match index walk.
@@ -178,18 +194,7 @@ class SwapStatsReaders {
         if(!this._swapStatsLoads) this._swapStatsLoads = {};
         const cached = this._swapStatsCache[coin];
         if(cached && cached.key === key && Date.now() - cached.at < ttl) return [cached.body];
-        const active = this._swapStatsLoads[coin];
-        if(active && active.key === key) return active.promise;
-        const promise = loadSwapStats(this, config).then(body => {
-            this._swapStatsCache[coin] = { key, at: Date.now(), body };
-            return [body];
-        });
-        this._swapStatsLoads[coin] = { key, promise };
-        try { return await promise; }
-        finally {
-            if(this._swapStatsLoads[coin] && this._swapStatsLoads[coin].promise === promise)
-                delete this._swapStatsLoads[coin];
-        }
+        return beginSwapStatsLoad(this, config, coin, key);
     }
 }
 

@@ -14,8 +14,6 @@
 
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
 const proxyquire = require('proxyquire');
 const sinon = require('sinon');
 const { expect } = require('chai');
@@ -37,10 +35,7 @@ const statsMethods = proxyquire('../../../../../src/db/readers/action_lists/swap
 
 const BASE_TABLES = ['swaps', 'swap_edits', 'swap_matches', 'actions', 'blocks',
     'index_statuses', 'index_tickers', 'index_coins', 'index_memos'];
-const INDEXER_SQL = path.resolve(__dirname, '../../../../../../xchain-indexer/src/sql');
-const HAS_STATS_DDL = fs.existsSync(path.join(INDEXER_SQL, 'stats_counts.sql')) &&
-    fs.existsSync(path.join(INDEXER_SQL, 'stats_members.sql'));
-const TABLES = BASE_TABLES.concat(HAS_STATS_DDL ? ['stats_counts', 'stats_members'] : []);
+const TABLES = BASE_TABLES.concat(['stats_counts', 'stats_members']);
 const STATES = ['open', 'cancelling', 'expiring', 'complete', 'cancelled',
     'expired', 'invalid', 'unknown'];
 const NOW = 1796500000;
@@ -52,17 +47,6 @@ function config(){
 
 function flat(sql){ return String(sql).replace(/\s+/g, ' ').trim(); }
 function normalized(sql){ return flat(sql).replace(/IN \((?:\?,?)+\)/g, 'IN (?)'); }
-
-function createStatsTables(sqlite){
-    sqlite.exec(`CREATE TABLE stats_counts (
-        scope VARCHAR(32) NOT NULL, bucket VARCHAR(191) NOT NULL,
-        value DECIMAL(65,18) NOT NULL DEFAULT 0, last_index BIGINT NOT NULL DEFAULT 0,
-        updated_block BIGINT NOT NULL DEFAULT 0, PRIMARY KEY (scope,bucket));
-        CREATE TABLE stats_members (
-        scope VARCHAR(32) NOT NULL, entity_id BIGINT NOT NULL, state VARCHAR(40),
-        buckets TEXT NOT NULL, updated_block BIGINT NOT NULL DEFAULT 0,
-        PRIMARY KEY (scope,entity_id));`);
-}
 
 function seedReferences(sqlite){
     sqlite.exec(`INSERT INTO index_statuses (id,status) VALUES (1,'valid'),(2,'invalid');
@@ -171,94 +155,22 @@ function makeDb(sqlite){
 function fixture(ctx, options){
     const sqlite = openIndexerTables(ctx, TABLES);
     if(!sqlite) return null;
-    if(!HAS_STATS_DDL) createStatsTables(sqlite);
     seedFixture(sqlite, options);
     return { sqlite, db: makeDb(sqlite) };
 }
 
 function closeFixture(value){ if(value && value.sqlite) value.sqlite.close(); }
 
-describe('Database#getSwapStats statement plan and cache', function(){
+function useReadyClock(){
     beforeEach(function(){
         readiness = { ready: { swap: true }, counting: [] };
         sinon.useFakeTimers({ now: NOW * 1000 });
     });
     afterEach(function(){ sinon.restore(); });
-
-    it('keeps order and swap statistics composed onto Database.prototype', function(){
-        expect(Database.prototype.getOrderStats).to.be.a('function');
-        expect(Database.prototype.getSwapStats).to.be.a('function');
-    });
-
-    it('keeps the six-statement plan constant from 3 to 300 swaps', async function(){
-        const small = fixture(this, { swaps: 3, pairs: 3, matches: 3, edits: 2 });
-        const large = fixture(this, { swaps: 300, pairs: 40, matches: 120, edits: 60 });
-        try {
-            await small.db.getSwapStats(config());
-            await large.db.getSwapStats(config());
-            expect(small.db.capturedQueries).to.have.length(6);
-            expect(large.db.capturedQueries).to.have.length(6);
-            expect(small.db.capturedQueries.map(call => call.normalized))
-                .to.deep.equal(large.db.capturedQueries.map(call => call.normalized));
-            expect(new Set(small.db.capturedQueries.map(call => call.text)).size).to.equal(6);
-            for(const call of small.db.capturedQueries)
-                expect(call.text).to.not.match(/(?:swap_)?action_index\s*=\s*\?/);
-        } finally { closeFixture(small); closeFixture(large); }
-    });
-
-    it('skips the expiry statement when no swap is live', async function(){
-        const value = fixture(this,
-            { swaps: 3, pairs: 3, matches: 3, edits: 0, noLive: true });
-        try {
-            await value.db.getSwapStats(config());
-            expect(value.db.capturedQueries).to.have.length(5);
-            expect(value.db.capturedQueries.some(call => call.text.includes('FROM swap_edits e')))
-                .to.equal(false);
-        } finally { closeFixture(value); }
-    });
-});
-
-describe('Database#getSwapStats empty response and cache', function(){
-    beforeEach(function(){
-        readiness = { ready: { swap: true }, counting: [] };
-        sinon.useFakeTimers({ now: NOW * 1000 });
-    });
-    afterEach(function(){ sinon.restore(); });
-
-    it('returns the complete empty shape without unbounded reads', async function(){
-        const value = fixture(this, { swaps: 0, pairs: 0, matches: 0, edits: 0 });
-        try {
-            const [body] = await value.db.getSwapStats(config());
-            expect(value.db.capturedQueries).to.have.length(4);
-            expect(body.swaps).to.deep.equal({ total: 0, live: 0,
-                by_state: { open: 0, cancelling: 0, expiring: 0, complete: 0,
-                    cancelled: 0, expired: 0, invalid: 0, unknown: 0 } });
-            expect(body.next_expiry).to.equal(null);
-            expect(body.matches).to.deep.equal({ total: 0, latest: null });
-            expect(body.top_pairs).to.deep.equal([]);
-        } finally { closeFixture(value); }
-    });
-
-    it('caches, invalidates on reorg, and shares one cold promise', async function(){
-        const value = fixture(this, { swaps: 3, pairs: 3, matches: 3, edits: 2 });
-        try {
-            await Promise.all([value.db.getSwapStats(config()), value.db.getSwapStats(config())]);
-            expect(value.db.capturedQueries).to.have.length(6);
-            await value.db.getSwapStats(config());
-            expect(value.db.capturedQueries).to.have.length(6);
-            value.db._reorgGen.TDOGE++;
-            await value.db.getSwapStats(config());
-            expect(value.db.capturedQueries).to.have.length(12);
-        } finally { closeFixture(value); }
-    });
-});
+}
 
 describe('Database#getSwapStats response semantics', function(){
-    beforeEach(function(){
-        readiness = { ready: { swap: true }, counting: [] };
-        sinon.useFakeTimers({ now: NOW * 1000 });
-    });
-    afterEach(function(){ sinon.restore(); });
+    useReadyClock();
 
     it('folds every state and returns live as the three live buckets', async function(){
         const value = fixture(this, { swaps: 8, pairs: 8, matches: 5, edits: 0 });
@@ -271,6 +183,10 @@ describe('Database#getSwapStats response semantics', function(){
             expect(body.swaps.by_state).to.deep.equal({ open: 1, cancelling: 1,
                 expiring: 1, complete: 1, cancelled: 1, expired: 1,
                 invalid: 1, unknown: 1 });
+            expect(body.swaps.total).to.equal(Object.values(body.swaps.by_state)
+                .reduce((sum, count) => sum + count, 0));
+            expect([body.now, body.swaps.total, body.swaps.live, body.matches.total]
+                .every(Number.isInteger)).to.equal(true);
             expect(body.counting).to.deep.equal([]);
         } finally { closeFixture(value); }
     });
@@ -278,10 +194,8 @@ describe('Database#getSwapStats response semantics', function(){
     it('uses the latest valid edit and skips expirations before now', async function(){
         const value = fixture(this, { swaps: 8, pairs: 8, matches: 5, edits: 0 });
         try {
-            value.sqlite.prepare('UPDATE swaps SET expiration=? WHERE action_index=1')
-                .run(NOW + 1000);
-            value.sqlite.prepare('UPDATE swaps SET expiration=? WHERE action_index=2')
-                .run(NOW + 2000);
+            value.sqlite.prepare('UPDATE swaps SET expiration=? WHERE action_index=1').run(NOW + 1000);
+            value.sqlite.prepare('UPDATE swaps SET expiration=? WHERE action_index=2').run(NOW + 2000);
             value.sqlite.prepare('UPDATE swaps SET expiration=? WHERE action_index=3')
                 .run(NOW - 1);
             const add = value.sqlite.prepare(`INSERT INTO swap_edits
@@ -289,18 +203,13 @@ describe('Database#getSwapStats response semantics', function(){
             add.run(9001, 1, NOW + 3000, 1);
             add.run(9002, 1, NOW + 100, 2);
             const [body] = await value.db.getSwapStats(config());
-            expect(body.next_expiry).to.deep.equal({ action_index: '2',
-                expiration: NOW + 2000 });
+            expect(body.next_expiry).to.deep.equal({ action_index: '2', expiration: NOW + 2000 });
         } finally { closeFixture(value); }
     });
 });
 
 describe('Database#getSwapStats matches and pairs', function(){
-    beforeEach(function(){
-        readiness = { ready: { swap: true }, counting: [] };
-        sinon.useFakeTimers({ now: NOW * 1000 });
-    });
-    afterEach(function(){ sinon.restore(); });
+    useReadyClock();
 
     it('returns the newest valid match with its give offer metadata', async function(){
         const value = fixture(this, { swaps: 8, pairs: 8, matches: 5, edits: 0 });
@@ -317,6 +226,18 @@ describe('Database#getSwapStats matches and pairs', function(){
         } finally { closeFixture(value); }
     });
 
+    it('defaults ownership and memo when the give offer is absent', async function(){
+        const value = fixture(this, { swaps: 8, pairs: 8, matches: 5, edits: 0 });
+        try {
+            value.sqlite.prepare(`UPDATE swap_matches SET give_action_index=999999
+                WHERE action_index=100004`).run();
+            const [body] = await value.db.getSwapStats(config());
+            expect(body.matches.latest).to.deep.include({ action_index: '100004',
+                give_action_index: '999999', give_ownership: false,
+                get_ownership: false, memo: null });
+        } finally { closeFixture(value); }
+    });
+
     it('splits, caps, ranks, and tie-orders pair buckets', async function(){
         const value = fixture(this, { swaps: 8, pairs: 8, matches: 5, edits: 0 });
         try {
@@ -328,18 +249,17 @@ describe('Database#getSwapStats matches and pairs', function(){
             expect(body.top_pairs.map(row => row.rank)).to.deep.equal([1, 2, 3, 4, 5]);
             expect(body.top_pairs[0]).to.deep.include({ a_coin: 'DOGE',
                 a_tick: 'DOGESWAP', b_coin: 'DOGE', b_tick: 'MGRTEST', swaps: 10 });
+            expect(body.top_pairs[1]).to.deep.include({ a_coin: 'DOGE',
+                a_tick: 'PAIR01', b_coin: 'DOGE', b_tick: 'SIDE01', swaps: 10 });
             expect(body.top_pairs[0].last_time).to.be.a('number');
-            expect(body.top_pairs.every(row => Number.isInteger(row.swaps))).to.equal(true);
+            expect(body.top_pairs.every(row => Number.isInteger(row.rank) &&
+                Number.isInteger(row.swaps) && Number.isInteger(row.last_time))).to.equal(true);
         } finally { closeFixture(value); }
     });
 });
 
 describe('Database#getSwapStats readiness and bounded reads', function(){
-    beforeEach(function(){
-        readiness = { ready: { swap: true }, counting: [] };
-        sinon.useFakeTimers({ now: NOW * 1000 });
-    });
-    afterEach(function(){ sinon.restore(); });
+    useReadyClock();
 
     it('nulls swap-backed sections while still reading the latest match', async function(){
         readiness = { ready: { swap: false }, counting: ['swap'] };

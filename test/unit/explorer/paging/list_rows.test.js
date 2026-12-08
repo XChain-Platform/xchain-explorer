@@ -52,6 +52,18 @@ describe('tokenAndTradeRows', function(){
         );
     });
 
+    it('ignores cap metadata and keeps the legacy destination cell scalar', function(){
+        const info = {
+            block_index: 1, timestamp: 2, source: 'S', tick: 'XCP', amount: '5',
+            destination: 'D', legs_total: 40, action_index: 40
+        };
+        const c = { count_reverse: 42, status: 1, method: 'getSends' };
+        assert.deepStrictEqual(
+            tokenAndTradeRows(info, c),
+            [42, 1, 2, 'S', 'XCP', '5', 'D', 1, 40]
+        );
+    });
+
     it('shapes a getHolders row from count/amount/percent/value', function(){
         const info = { address: 'A' };
         const c = { count: 6, amount: '20', percent: '10', value: '3', method: 'getHolders' };

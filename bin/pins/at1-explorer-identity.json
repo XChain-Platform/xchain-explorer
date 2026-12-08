@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 361,
+    "count": 362,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2526,6 +2526,7 @@
       "getMarketHistory",
       "getMarketInfo",
       "getMarketOrders",
+      "getMarketStats",
       "getMarkets",
       "getMaxActionIndex",
       "getMaxBlockIndex",
@@ -3072,6 +3073,12 @@
         "Fuzz: Utility input sanitization sanitizeInt always returns a finite integer across 2000 garbage inputs",
         "Fuzz: Utility numeric classification isFloat is false for integers past 32 bits and true for a real fraction",
         "Fuzz: Utility numeric classification isInteger and isFloat are mutually exclusive for every finite number (2000)"
+      ],
+      "0ad3483b316a2c70": [
+        "stats markets OpenAPI fragment declares the markets stats route and response schema",
+        "stats markets OpenAPI fragment keeps every schema reference inside this fragment resolvable",
+        "stats markets OpenAPI fragment marks all eight counted sections nullable while counting",
+        "stats markets OpenAPI fragment requires the complete wire body with counting last"
       ],
       "0b34a578c0b72e50": [
         "Boundary: Icon Path Traversal backslash traversal on Linux: treated as literal chars, file not found",
@@ -5011,6 +5018,20 @@
         "mirror row upsert SQL gates mutable-table upserts on their marker columns",
         "mirror row upsert SQL updates oracle content before its generation and never updates its key"
       ],
+      "2e606e1e8170225f": [
+        "getMarketStats SQL against indexer DDL names only columns present on every aliased real table",
+        "getMarketStats bounded SQL never restores a whole-table markets or order_matches read",
+        "getMarketStats market and trade orientation orients both last-trade directions and returns null without a row",
+        "getMarketStats market and trade orientation orients figures like getMarkets and expands stored exponents",
+        "getMarketStats ranked boards caps and ranks each board using indexed statement order",
+        "getMarketStats response semantics answers the exact empty-chain shape in four statements",
+        "getMarketStats response semantics keeps market and order readiness independent",
+        "getMarketStats response semantics nulls unavailable families and skips their stats statements",
+        "getMarketStats statement plan and cache keeps normalized SQL text and order independent of data size",
+        "getMarketStats statement plan and cache serves warm, reorg-invalidated and concurrent calls with bounded loads",
+        "getMarketStats statement plan and cache uses the same five bulk statements for a large cold load",
+        "getMarketStats statement plan and cache uses the same five bulk statements for a small cold load"
+      ],
       "2f3b9347d1a904c1": [
         "Fuzz: Utility BC math addition & multiplication are commutative across 2000 random pairs",
         "Fuzz: Utility BC math bcformat always yields a well-formed fixed-decimal string across 2000 values",
@@ -5470,6 +5491,12 @@
         "blocks paging: a blocks listing pages over blocks, not over actions pages by block_index, the only cursor a blocks row has",
         "blocks paging: a blocks listing pages over blocks, not over actions still pages an ACTION listing by action_index, filter axis notwithstanding",
         "blocks paging: a blocks listing pages over blocks, not over actions takes the same path with no type as it does with type=block"
+      ],
+      "3c3e427c2208fa04": [
+        "dispenser stats OpenAPI fragment exports the dispenser stats route and response schema",
+        "dispenser stats OpenAPI fragment keeps every component reference inside this fragment",
+        "dispenser stats OpenAPI fragment marks every counter-backed section nullable while counting",
+        "dispenser stats OpenAPI fragment requires every body key, with counting last"
       ],
       "3c960c0bf29273dc": [
         "action-detail queries never select into a reserved payload slot @regression every selected column that shadows a generic slot is aliased"
@@ -14154,8 +14181,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 642,
-        "titleCount": 9323,
+        "fileCount": 645,
+        "titleCount": 9343,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14504,6 +14531,7 @@
           "test/unit/db/readers/markets/amounts_fixed_notation.test.js": "1c8fccee6defea87",
           "test/unit/db/readers/markets/db_order_stats.test.js": "8556a8475470d266",
           "test/unit/db/readers/markets/db_orderbook_memoless.test.js": "ac459281d01e49b0",
+          "test/unit/db/readers/markets/market_stats.test.js": "2e606e1e8170225f",
           "test/unit/db/readers/markets/markets_native_coin_side.test.js": "edcfed4e5189ca51",
           "test/unit/db/readers/markets/order_display_precision.test.js": "82666ae359972f98",
           "test/unit/db/readers/markets/order_remaining_pending_coinpay.test.js": "2b1a61c1dc884236",
@@ -14644,6 +14672,8 @@
           "test/unit/http/openapi_specs/stats_addresses.test.js": "83619ae668d35915",
           "test/unit/http/openapi_specs/stats_blocks.test.js": "9f08bc7e003252c1",
           "test/unit/http/openapi_specs/stats_contracts.test.js": "160e3e94b38d0297",
+          "test/unit/http/openapi_specs/stats_dispensers.test.js": "3c3e427c2208fa04",
+          "test/unit/http/openapi_specs/stats_markets.test.js": "0ad3483b316a2c70",
           "test/unit/http/openapi_specs/stats_orders.test.js": "9722fce4358a0055",
           "test/unit/http/openapi_specs/stats_prices.test.js": "448afe681d8d6532",
           "test/unit/http/openapi_specs/stats_rewards.test.js": "fcd72e7a23d37852",

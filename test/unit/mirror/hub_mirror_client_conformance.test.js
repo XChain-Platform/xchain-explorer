@@ -58,7 +58,8 @@ const FOLDED_FILE_HOST = { 'hub_client/request.js': 'hub_db_sync.js' };
 // The two gate modules the client reaches with ../../consensus/gates/, vendored at the
 // same tail every repo carries the W5 twins at (src-relative, directory included).
 const DEP_FILES = ['consensus/gates/mirror_admission_gate.js',
-    'consensus/gates/mirror_admission_margin_gate.js'];
+    'consensus/gates/mirror_admission_margin_gate.js',
+    'consensus/capability_snapshot_proof/held_log.js'];
 
 // The client entry installs a directory of parts (src/hub/hub_db_sync/, subdirectories
 // included), vendored as a SET by the sync script's HUB_DIRS= line. Both sides are walked

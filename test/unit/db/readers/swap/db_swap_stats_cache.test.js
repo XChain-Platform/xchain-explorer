@@ -172,7 +172,8 @@ function useReadyClock(){
 describe('Database#getSwapStats statement plan and cache', function(){
     useReadyClock();
 
-    it('is composed onto Database.prototype', function(){
+    it('keeps order and swap statistics composed onto Database.prototype', function(){
+        expect(Database.prototype.getOrderStats).to.be.a('function');
         expect(Database.prototype.getSwapStats).to.be.a('function');
     });
 

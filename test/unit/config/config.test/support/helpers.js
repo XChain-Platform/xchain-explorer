@@ -26,11 +26,20 @@ if (typeof CustomEvent === 'undefined') {
 }
 
 // Stub fs to prevent SSL cert reads at module load time.
-// existsSync returns true so the coin-config file presence check passes;
-// the real coin config files are loaded from disk via Node's native require.
+// Coin-config presence checks pass and the real modules load through native require.
+// The cache path stays absent unless a test supplies its own fs stub.
 const fsStub = {
-    readFileSync: sinon.stub().returns('mock-cert'),
-    existsSync:   sinon.stub().returns(true)
+    readFileSync: sinon.stub().callsFake(file => {
+        if(String(file).endsWith('config-cache.json')){
+            const error = new Error('config cache is absent in this fixture');
+            error.code = 'ENOENT';
+            throw error;
+        }
+        return 'mock-cert';
+    }),
+    existsSync: sinon.stub().callsFake(file => !String(file).endsWith('config-cache.json')),
+    mkdirSync: sinon.stub(),
+    writeFileSync: sinon.stub()
 };
 
 // A minimal hub config response: shape returned by XChainHubConnector.getAllConfig():

@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 362,
+    "count": 363,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2491,6 +2491,7 @@
       "getEscrows",
       "getExactAddressId",
       "getExecution",
+      "getExecutionStats",
       "getExecutions",
       "getFederationRegistry",
       "getFeeEstimate",
@@ -6054,6 +6055,17 @@
         "attestation.html detail page @regression whole page: the shipped inline script [not-found] a 404 renders an explicit not-found branch, not blank placeholders",
         "attestation.html detail page @regression whole page: the shipped inline script [pending-past-deadline] the whole page never reports the live request as expired",
         "attestation.html detail page @regression whole page: the shipped inline script [relay] the whole page marks the relay legs"
+      ],
+      "4a22fcb6b4e60191": [
+        "contract execution statistics SQL against sibling DDL names only real columns on every aliased base table",
+        "contract execution statistics reader composition reaches Database.prototype",
+        "contract execution statistics reader statement plan answers an empty chain after the tip statement",
+        "contract execution statistics reader statement plan keeps the same five bulk statements at small and large sizes",
+        "contract execution statistics reader statement plan serves the cache, invalidates on reorg, and shares a cold load",
+        "contract execution statistics response folding folds statuses, constructors, recent calls, and the largest call",
+        "contract execution statistics response folding looks up the newest call only when the thirty-day window is empty",
+        "contract execution statistics response folding nulls only counter-backed sections while execution counters build",
+        "contract execution statistics response folding uses a Map for user method names, reorders ties, and caps at twenty"
       ],
       "4b0fcfde925ca917": [
         "structure markers client: actionDetail_renderDisclosure colours completed UNSTAKE members green and leaves missing status neutral",
@@ -10762,6 +10774,12 @@
         "logWindowed sends the stack on the first line only, across windows",
         "logWindowed windows each event and each owner separately"
       ],
+      "aa16ab379b4df1c1": [
+        "contract execution statistics OpenAPI module keeps every component reference inside this schema module",
+        "contract execution statistics OpenAPI module marks only counter-backed sections nullable while counting",
+        "contract execution statistics OpenAPI module publishes the execution statistics route",
+        "contract execution statistics OpenAPI module requires the exact response body and caps the methods board"
+      ],
       "aa47e0dfc947e362": [
         "REST address validation accepts a checksummed address for the selected coin",
         "REST address validation accepts contract addresses from another configured chain",
@@ -14181,8 +14199,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 645,
-        "titleCount": 9343,
+        "fileCount": 647,
+        "titleCount": 9356,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14491,6 +14509,7 @@
           "test/unit/db/readers/bets/db_bet_leg_status.test.js": "82bf43fea502fa27",
           "test/unit/db/readers/bridge_panels.test.js": "4572f66ebe0af844",
           "test/unit/db/readers/contracts/contract_stats.test.js": "8d6b10ef1d945b6f",
+          "test/unit/db/readers/contracts/execution_stats.test.js": "4a22fcb6b4e60191",
           "test/unit/db/readers/db_attest_batch_probe.test.js": "fce077957ca91145",
           "test/unit/db/readers/db_block_counts_cache.test.js": "99823bd0c742d8bd",
           "test/unit/db/readers/db_checkpoint_hub_url_invariant.test.js": "296dd0840e4efd5d",
@@ -14673,6 +14692,7 @@
           "test/unit/http/openapi_specs/stats_blocks.test.js": "9f08bc7e003252c1",
           "test/unit/http/openapi_specs/stats_contracts.test.js": "160e3e94b38d0297",
           "test/unit/http/openapi_specs/stats_dispensers.test.js": "3c3e427c2208fa04",
+          "test/unit/http/openapi_specs/stats_executions.test.js": "aa16ab379b4df1c1",
           "test/unit/http/openapi_specs/stats_markets.test.js": "0ad3483b316a2c70",
           "test/unit/http/openapi_specs/stats_orders.test.js": "9722fce4358a0055",
           "test/unit/http/openapi_specs/stats_prices.test.js": "448afe681d8d6532",

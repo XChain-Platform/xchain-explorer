@@ -5277,21 +5277,6 @@
         "an action's source is the ACTION's source, not the transaction's filters no address directly on transactions.source_id",
         "an action's source is the ACTION's source, not the transaction's resolves no address directly from transactions.source_id"
       ],
-      "38e367fa00e1d78d": [
-        "getStakingSummary readiness nulls every staking section and skips its statements while counting",
-        "getStakingSummary readiness returns an empty counting list when the family is ready",
-        "getStakingSummary response answers null attestations when no validator total or attest bucket exists",
-        "getStakingSummary response folds the counters and bounded seeks into the exact summary shape",
-        "getStakingSummary response measures both windows from the tip block time",
-        "getStakingSummary response nulls both hub sections when both hub sources are unknown",
-        "getStakingSummary response orders invalid statuses and preserves null quality and newest seek results",
-        "getStakingSummary response orders known capabilities first and additional capabilities alphabetically",
-        "getStakingSummary statement plan exports a class-body descriptor with its name and arity intact",
-        "getStakingSummary statement plan reads each co-located hub table once with a constant statement count",
-        "getStakingSummary statement plan reads each ready-plan statement exactly once and in plan order",
-        "getStakingSummary statement plan runs the same five statements at three and sixty signing keys",
-        "getStakingSummary statement plan uses only counters, index walks, indexed predicates and the attestation max seek"
-      ],
       "39167009f1ed0842": [
         "formatLink: absent and literal ticker targets does not strip a token whose name merely contains null",
         "formatLink: absent and literal ticker targets fires on the final PATH SEGMENT only, not anywhere in the url",
@@ -5477,6 +5462,13 @@
         "coverage ratchet floors measures the same tree in the reporting script as in the enforcing one",
         "coverage ratchet floors measures unrequired source files in both coverage scripts",
         "coverage ratchet floors ships the coverage:check script the CI coverage job invokes"
+      ],
+      "3dc7699b381848b3": [
+        "staking summary OpenAPI fragment exports the staking summary route in the route-table shape",
+        "staking summary OpenAPI fragment keeps every component reference inside this fragment",
+        "staking summary OpenAPI fragment requires the nullable sections and leaves counting last",
+        "staking summary OpenAPI fragment types amounts as decimal strings and attestation quality at four decimals",
+        "staking summary OpenAPI fragment types unstake outcomes and exactly twelve monthly buckets"
       ],
       "3dce72f0beb58f94": [
         "standalone content viewer page announces that it is ready to its parent",
@@ -13935,12 +13927,6 @@
         "cancel and edit parent links keeps the rejected child memo visible",
         "cancel and edit parent links renders every missing-parent sentinel without an anchor"
       ],
-      "fd84badca8e96b3b": [
-        "staking summary OpenAPI fragment exports the staking summary route in the route-table shape",
-        "staking summary OpenAPI fragment keeps every component reference inside this fragment",
-        "staking summary OpenAPI fragment requires the nullable sections and leaves counting last",
-        "staking summary OpenAPI fragment types amounts as decimal strings and attestation quality at four decimals"
-      ],
       "fe1d2bee2fe9022b": [
         "collectibles gallery (M5.1) classification drops a DIVISIBLE token the server should never have served",
         "collectibles gallery (M5.1) classification drops an indivisible token whose ceiling is NOT locked",
@@ -13989,6 +13975,22 @@
       ],
       "fef50a5e2a1d86b4": [
         "GET /{COIN}/api/lists grouped metadata read keeps rows identical and statements flat at 5 and 50 rows"
+      ],
+      "ff3c2fd248f1605a": [
+        "getStakingSummary readiness nulls every staking section and skips its statements while counting",
+        "getStakingSummary readiness returns an empty counting list when the family is ready",
+        "getStakingSummary response answers null attestations when no validator total or attest bucket exists",
+        "getStakingSummary response folds cooling unstakes and selects the next release block",
+        "getStakingSummary response folds the counters and bounded seeks into the exact summary shape",
+        "getStakingSummary response measures both windows from the tip block time",
+        "getStakingSummary response nulls both hub sections when both hub sources are unknown",
+        "getStakingSummary response orders invalid statuses and preserves null quality and newest seek results",
+        "getStakingSummary response orders known capabilities first and additional capabilities alphabetically",
+        "getStakingSummary statement plan exports a class-body descriptor with its name and arity intact",
+        "getStakingSummary statement plan reads each co-located hub table once with a constant statement count",
+        "getStakingSummary statement plan reads each ready-plan statement exactly once and in plan order",
+        "getStakingSummary statement plan runs the same five statements at three and sixty signing keys",
+        "getStakingSummary statement plan uses only counters, index walks, indexed predicates and the attestation max seek"
       ],
       "ff3f2be842cfe4d3": [
         "showActionDatatable client: unwraps only a summary OBJECT, never a raw feed BET details string [REGRESSION] a BET feed member's raw base64 details never reaches getActionDetails",
@@ -14110,7 +14112,7 @@
       },
       "test": {
         "fileCount": 637,
-        "titleCount": 9290,
+        "titleCount": 9292,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14474,7 +14476,7 @@
           "test/unit/db/readers/search/search_token_panel.test.js": "e237e3f8871288fc",
           "test/unit/db/readers/staking/reward_stats.test.js": "cc9de0bd7b80d2b6",
           "test/unit/db/readers/staking_governance/staking_detail_parallel_reads.test.js": "298e59bdba7bbe35",
-          "test/unit/db/readers/staking_governance/staking_summary.test.js": "38e367fa00e1d78d",
+          "test/unit/db/readers/staking_governance/staking_summary.test.js": "ff3c2fd248f1605a",
           "test/unit/db/readers/staking_governance/validator_detail_pubkey_id.test.js": "48ded6e9f89ccbe0",
           "test/unit/db/readers/status_barrier_hold/health_tip_replay_window.test.js": "aeb3ed801c47f3bf",
           "test/unit/db/readers/status_barrier_hold/status_barrier_hold.test.js": "21ec38c475d648f9",
@@ -14598,7 +14600,7 @@
           "test/unit/http/openapi_specs/stats_orders.test.js": "9722fce4358a0055",
           "test/unit/http/openapi_specs/stats_prices.test.js": "448afe681d8d6532",
           "test/unit/http/openapi_specs/stats_rewards.test.js": "fcd72e7a23d37852",
-          "test/unit/http/openapi_specs/stats_staking.test.js": "fd84badca8e96b3b",
+          "test/unit/http/openapi_specs/stats_staking.test.js": "3dc7699b381848b3",
           "test/unit/http/preflight_route.test.js": "5568e05ae753519c",
           "test/unit/http/preflight_route.test/params_byte_length.test.js": "52ff975112f61d08",
           "test/unit/http/preflight_route.test/shared_indexer_egress_budget.test.js": "cfd98f78eeb5603f",

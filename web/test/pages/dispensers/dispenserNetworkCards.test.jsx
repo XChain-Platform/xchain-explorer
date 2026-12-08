@@ -78,6 +78,29 @@ describe('DispenserNetworkCards', () => {
         expect(within(card).queryByText("Could not load this chain's summary.")).toBeNull();
     });
 
+    it('shows every card when all card sections are still counting', () => {
+        const countingChains = COINS.map((coin) => ({
+            coin,
+            summary: {
+                ...fixture[coin],
+                dispensers: null,
+                dispenses: null,
+                counting: ['dispense_week', 'dispenser'],
+            },
+            error: null,
+        }));
+        const view = render(<DispenserNetworkCards chains={countingChains} />);
+        const cards = view.container.querySelectorAll('section');
+
+        expect(cards).toHaveLength(3);
+        cards.forEach((card) => {
+            expect(within(card).getByRole('status', { name: 'Still counting' })).toBeTruthy();
+            expect(card.textContent).toContain('Still counting');
+            expect(within(card).queryByRole('group')).toBeNull();
+            expect(within(card).queryByText("Could not load this chain's summary.")).toBeNull();
+        });
+    });
+
     it('renders a single card for a single-chain page', () => {
         const view = render(<DispenserNetworkCards chains={[chains[2]]} />);
 

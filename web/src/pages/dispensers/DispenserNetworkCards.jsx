@@ -31,8 +31,7 @@ const CARD_SECTIONS = Object.freeze({
 
 function isCounting(summary) {
     const counting = summary?.counting ?? [];
-    const hasCardData = Object.keys(CARD_SECTIONS).some((section) => summary?.[section] != null);
-    return hasCardData && Object.entries(CARD_SECTIONS).some(([section, family]) => (
+    return Object.entries(CARD_SECTIONS).some(([section, family]) => (
         summary?.[section] == null
         || counting.includes(section)
         || counting.includes(family)
@@ -43,6 +42,19 @@ function statusSegments(summary) {
     return statusGroups(summary?.dispensers?.by_status)
         .filter(({ count }) => count > 0)
         .map(({ key, label, count, color }) => ({ key, label, value: count, color }));
+}
+
+function CountingState({ summary }) {
+    const allSectionsMissing = Object.keys(CARD_SECTIONS)
+        .every((section) => summary?.[section] == null);
+
+    return (
+        <small className={styles.error} role="status" aria-label="Still counting">
+            {allSectionsMissing ? (
+                <><span>Still</span>{' '}<span>counting</span></>
+            ) : 'Still counting'}
+        </small>
+    );
 }
 
 function ChainHeader({ coin, summary }) {
@@ -75,7 +87,7 @@ function NetworkCard({ chain: { coin, summary, error } }) {
                     <span>Could not load this chain&apos;s summary.</span>
                 </p>
             ) : counting ? (
-                <small className={styles.error}>Still counting</small>
+                <CountingState summary={summary} />
             ) : (
                 <>
                     <dl

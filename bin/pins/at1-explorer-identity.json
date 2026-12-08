@@ -5465,6 +5465,12 @@
         "blocks paging: a blocks listing pages over blocks, not over actions still pages an ACTION listing by action_index, filter axis notwithstanding",
         "blocks paging: a blocks listing pages over blocks, not over actions takes the same path with no type as it does with type=block"
       ],
+      "3c3e427c2208fa04": [
+        "dispenser stats OpenAPI fragment exports the dispenser stats route and response schema",
+        "dispenser stats OpenAPI fragment keeps every component reference inside this fragment",
+        "dispenser stats OpenAPI fragment marks every counter-backed section nullable while counting",
+        "dispenser stats OpenAPI fragment requires every body key, with counting last"
+      ],
       "3c960c0bf29273dc": [
         "action-detail queries never select into a reserved payload slot @regression every selected column that shadows a generic slot is aliased"
       ],
@@ -14134,8 +14140,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 640,
-        "titleCount": 9308,
+        "fileCount": 641,
+        "titleCount": 9312,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14622,6 +14628,7 @@
           "test/unit/http/openapi_specs/stats_activity.test.js": "a2e2bf6edb8fcfe5",
           "test/unit/http/openapi_specs/stats_addresses.test.js": "83619ae668d35915",
           "test/unit/http/openapi_specs/stats_blocks.test.js": "9f08bc7e003252c1",
+          "test/unit/http/openapi_specs/stats_dispensers.test.js": "3c3e427c2208fa04",
           "test/unit/http/openapi_specs/stats_orders.test.js": "9722fce4358a0055",
           "test/unit/http/openapi_specs/stats_prices.test.js": "448afe681d8d6532",
           "test/unit/http/openapi_specs/stats_rewards.test.js": "fcd72e7a23d37852",

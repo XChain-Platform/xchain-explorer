@@ -40,6 +40,15 @@ function startApiBody(){
     return src.slice(at);
 }
 
+// Spawn an API child whose consensus-pin verifier fails before boot completes.
+function spawnApiWithRejectedPin(){
+    return spawnSync(process.execPath, ['-e', [
+        "const coins = require('./src/coins');",
+        "coins.verifyConsensusPin = () => { throw new Error('CONSENSUS CONFIG PIN MISMATCH (boot test)'); };",
+        "require('./src/api.js');"
+    ].join('\n')], { cwd: REPO, encoding: 'utf8', timeout: 30000 });
+}
+
 describe('explorer boot consensus-pin verification', function(){
 
     it('the pin check runs before the hub config fetch and the express app', function(){
@@ -89,11 +98,7 @@ describe('explorer boot consensus-pin verification', function(){
 
         // The child replaces the verifier with a thrower before requiring api.js,
         // so nothing on disk changes and no port is ever reached.
-        const child = spawnSync(process.execPath, ['-e', [
-            "const coins = require('./src/coins');",
-            "coins.verifyConsensusPin = () => { throw new Error('CONSENSUS CONFIG PIN MISMATCH (boot test)'); };",
-            "require('./src/api.js');"
-        ].join('\n')], { cwd: REPO, encoding: 'utf8', timeout: 30000 });
+        const child = spawnApiWithRejectedPin();
 
         assert.strictEqual(child.status, 1, 'a pin mismatch must exit the process non-zero');
         assert.match(child.stderr || '', /CONSENSUS CONFIG PIN MISMATCH \(boot test\)/);

@@ -18,8 +18,9 @@ import { loadAddressStats } from './loadAddressStats.js';
 import styles from './addressesLanding.module.css';
 
 function isCounting(data, ...sections) {
-    return sections.some((section) => (
-        data?.[section] === null || data?.counting?.includes(section)
+    const counting = Array.isArray(data?.counting) ? data.counting : [];
+    return counting.includes('address') || sections.some((section) => (
+        data?.[section] === null || counting.includes(section)
     ));
 }
 
@@ -85,7 +86,7 @@ export function AddressesLandingBody({ data, error }) {
 function listSub({ data }) {
     if (data !== null
         && data.failed?.length === 0
-        && !data.counting?.includes('registered_total')
+        && !isCounting(data, 'registered_total')
         && typeof data.registered_total === 'number') {
         return `${data.registered_total.toLocaleString('en-US')} ADDRESS actions, newest first`;
     }

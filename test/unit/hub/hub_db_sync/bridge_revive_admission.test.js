@@ -22,6 +22,8 @@ const { mirrorUpsertSql } = require('../../../../src/hub/hub_db_sync/row_upserts
 const rowApply = require('../../../../src/hub/hub_db_sync/row_apply.js');
 const fixture = require('../../../fixtures/bridge_revive_admission.json');
 const KEY = 'bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION';
+// A BTC snapshot at or above each armed network's activation height.
+const ARMED_SNAPSHOT = { mainnet: 981500, regtest: fixture.row.snapshot_block };
 
 function sqliteSql(sql) {
     return sql.replace(' ON DUPLICATE KEY UPDATE ', ' ON CONFLICT(transfer_id) DO UPDATE SET ')
@@ -79,7 +81,8 @@ function armTestnet(height = fixture.row.snapshot_block) {
 function registerReviveCases(open) {
     for (const network of ['mainnet', 'regtest']) {
         it('stores every incoming admission column on a higher-generation revive on ' + network, async function () {
-            const m = open(network, { admit_block_btc: 100, admit_block_ltc: 200, admit_block_future: 300 });
+            const m = open(network, { snapshot_block: ARMED_SNAPSHOT[network],
+                admit_block_btc: 100, admit_block_ltc: 200, admit_block_future: 300 });
             const stored = await revive(m, { admit_block_btc: null, admit_block_ltc: 201, admit_block_future: 301 });
             assert.strictEqual(stored.admit_block_doge, fixture.revivedAdmission);
             assert.strictEqual(stored.admit_block_btc, null);
@@ -109,8 +112,9 @@ function registerReviveCases(open) {
     });
 
     it('preserves the admission map for equal, stale and non-finalized deliveries', async function () {
-        const m = open('mainnet');
+        const m = open('mainnet', { snapshot_block: ARMED_SNAPSHOT.mainnet });
         const stored = await revive(m);
+        assert.strictEqual(stored.admit_block_doge, fixture.revivedAdmission);
         for (const [generation, status] of [[489, 'finalized'], [487, 'finalized'], [490, 'retracted']]) {
             await m.apply({ ...m.row, push_generation: generation, status, admit_block_doge: 1 });
             assert.strictEqual(m.read().admit_block_doge, stored.admit_block_doge);

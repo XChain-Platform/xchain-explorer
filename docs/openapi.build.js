@@ -24,6 +24,20 @@ const fs = require('fs');
 const path = require('path');
 const { COMPONENT_SCHEMAS, KEYSET_FIELDS, responseSchema } = require('./openapi.schemas.js');
 const { WALLET_RANGE_ROUTES } = require('./openapi.wallet_routes.js');
+const STATS_FRAGMENTS = [
+    require('./openapi.stats_activity.js'),
+    require('./openapi.stats_addresses.js'),
+    require('./openapi.stats_blocks.js'),
+    require('./openapi.stats_contracts.js'),
+    require('./openapi.stats_dispensers.js'),
+    require('./openapi.stats_executions.js'),
+    require('./openapi.stats_markets.js'),
+    require('./openapi.stats_orders.js'),
+    require('./openapi.stats_prices.js'),
+    require('./openapi.stats_rewards.js'),
+    require('./openapi.stats_staking.js'),
+    require('./openapi.stats_swaps.js'),
+];
 const { api } = require('../src/explorer/routes/api_methods.js');
 const { supportsBareApiList } = require('../src/explorer/request/resolve_route.js');
 const { KEYSET_METHODS } = require('../src/db/query_sql/keyset.js');
@@ -308,6 +322,7 @@ const ROUTES = [
     ['/{COIN}/api/market/{TICK1}/{TICK2}/orders/{ADDRESS}', 'getMarketOrders', null, 'Markets', 'Open orders for a pair, one address'],
     ['/{COIN}/api/market/{TICK1}/{TICK2}/orderbook', 'getOrderbook', null, 'Markets', 'Aggregated order book for a pair'],
 ];
+for(const fragment of STATS_FRAGMENTS) ROUTES.push(fragment.ROUTE);
 
 // Document the three-segment aliases resolved from filtered list declarations.
 // Explicit bare routes already in the table retain their tailored summaries.
@@ -1217,6 +1232,11 @@ const spec = {
 for (const name of Object.keys(COMPONENT_SCHEMAS))
     if (spec.components.schemas[name]) throw new Error(`openapi.build: schema ${name} is declared twice`);
 Object.assign(spec.components.schemas, COMPONENT_SCHEMAS);
+for(const fragment of STATS_FRAGMENTS){
+    for(const name of Object.keys(fragment.SCHEMAS))
+        if(spec.components.schemas[name]) throw new Error(`openapi.build: schema ${name} is declared twice`);
+    Object.assign(spec.components.schemas, fragment.SCHEMAS);
+}
 
 const out = path.join(__dirname, 'openapi.json');
 fs.writeFileSync(out, JSON.stringify(spec, null, 2) + '\n');

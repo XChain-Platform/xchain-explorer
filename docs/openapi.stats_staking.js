@@ -267,7 +267,7 @@ const ROUTE = [
     'getStakingSummary',
     'Validator set and staking totals in one object: every stakes row by status, the valid set (active, pending and deactivated against the indexer tip, signing keys, stakers, active and valid stake, new stakes against top-ups, newest stake and join, 24 h and 7 d windows), ATTEST counters, valid stake rows by hub status, and hub capabilities. Stake counts say which population they count: stake_rows is every row, valid is the /validators set',
     'Staking',
-    null,
+    'Validator set and staking totals for one coin',
     { schema: { $ref: '#/components/schemas/StakingSummaryResponse' } }
 ];
 

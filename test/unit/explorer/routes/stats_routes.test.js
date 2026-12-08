@@ -105,6 +105,7 @@ describe('stats routes', function(){
             const specPath = requestPath.replace(/^\/(?:TBTC|TDOGE)/, '/{COIN}');
             const operation = SPEC.paths[specPath].get;
             expect(operation.tags, specPath).to.deep.equal([tag]);
+            expect(operation.summary, specPath).to.equal(fragment.ROUTE[4]);
             expect(operation.responses['200'].content['application/json'].schema)
                 .to.deep.equal({ $ref: '#/components/schemas/' + schema });
             for(const [name, value] of Object.entries(fragment.SCHEMAS))

@@ -191,7 +191,9 @@ function cheapestLot(entries) {
 export function statusGroups(byStatus = {}) {
     return STATUS_GROUPS.map((group) => ({
         ...group,
-        count: group.statuses.reduce((total, status) => total + numberOf(byStatus[status]), 0),
+        count: group.statuses.reduce((total, status) => (
+            total + numberOf(byStatus?.[status])
+        ), 0),
     }));
 }
 
@@ -201,7 +203,7 @@ export function statusGroupOf(status) {
 }
 
 export function mergeSummaries(entries = []) {
-    const loaded = entries.filter(({ summary }) => summary);
+    const loaded = (entries ?? []).filter(({ summary }) => summary);
     const ready = (section) => loaded.every(({ summary }) => summary[section] != null);
     const counting = [...new Set(loaded.flatMap(({ summary }) => summary.counting || []))];
     const dispensersReady = ready('dispensers');
@@ -306,7 +308,7 @@ export function mergeSummaries(entries = []) {
 }
 
 export function defaultWindow(lists = {}) {
-    return lists['7d']?.length ? '7d' : 'all';
+    return lists?.['7d']?.length ? '7d' : 'all';
 }
 
 function utcWeek(timestamp) {
@@ -316,8 +318,8 @@ function utcWeek(timestamp) {
 }
 
 export function weeklyBuckets(dispenses = {}, now) {
-    const weekly = Array.isArray(dispenses.weekly) ? dispenses.weekly : [];
-    const starts = [dispenses.weeks_from, ...weekly.map(({ t }) => t)]
+    const weekly = Array.isArray(dispenses?.weekly) ? dispenses.weekly : [];
+    const starts = [dispenses?.weeks_from, ...weekly.map(({ t }) => t)]
         .filter((value) => value != null)
         .map(utcWeek);
     if (!starts.length || now == null) return [];
@@ -342,7 +344,7 @@ export function weeklyBuckets(dispenses = {}, now) {
 export function runwayDays(runway = {}, now) {
     if (now == null) return { days: [], busiest: null };
     const start = Math.floor(numberOf(now) / DAY_SECONDS) * DAY_SECONDS;
-    const values = new Map((runway.days || []).map((day) => [numberOf(day.t), day]));
+    const values = new Map((runway?.days || []).map((day) => [numberOf(day.t), day]));
     const days = Array.from({ length: 30 }, (_, index) => {
         const t = start + (index * DAY_SECONDS);
         return { t, count: numberOf(values.get(t)?.count) };
@@ -354,23 +356,23 @@ export function runwayDays(runway = {}, now) {
 }
 
 export function lotText(row = {}) {
-    const lot = row.give_ownership
-        ? `Ownership of ${row.give_tick}`
-        : `${amt(row.give_amount)} ${row.give_tick || row.give_coin}`;
-    const price = row.fiat
-        ? `${amt(row.fiat_amount)} ${row.fiat}`
-        : `${amt(row.get_amount)} ${row.get_tick || row.get_coin}`;
+    const lot = row?.give_ownership
+        ? `Ownership of ${row?.give_tick}`
+        : `${amt(row?.give_amount)} ${row?.give_tick || row?.give_coin}`;
+    const price = row?.fiat
+        ? `${amt(row?.fiat_amount)} ${row?.fiat}`
+        : `${amt(row?.get_amount)} ${row?.get_tick || row?.get_coin}`;
     return `${lot} for ${price}`;
 }
 
 export function stockText(row = {}) {
-    if (row.give_ownership) return 'Ownership';
-    return `${amt(row.escrow_remaining ?? 0)} of ${amt(row.give_escrow)}`;
+    if (row?.give_ownership) return 'Ownership';
+    return `${amt(row?.escrow_remaining ?? 0)} of ${amt(row?.give_escrow)}`;
 }
 
 export function shareLeft(row = {}) {
-    const remaining = decimalParts(row.escrow_remaining);
-    const escrow = decimalParts(row.give_escrow);
+    const remaining = decimalParts(row?.escrow_remaining);
+    const escrow = decimalParts(row?.give_escrow);
     if (escrow.integer === 0n) return '0%';
     const numerator = remaining.integer * (10n ** BigInt(escrow.scale)) * 100n;
     const denominator = escrow.integer * (10n ** BigInt(remaining.scale));

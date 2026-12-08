@@ -2310,7 +2310,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 359,
+    "count": 360,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2598,6 +2598,7 @@
       "getSwapEdits",
       "getSwapExpires",
       "getSwapMatches",
+      "getSwapStats",
       "getSwaps",
       "getSweeps",
       "getTelemetryPings",
@@ -10656,6 +10657,19 @@
         "bare singular detail paths with no list page of that type /BTC/transaction answers the 404 page with status 404",
         "bare singular detail paths with no list page of that type answers 404 for the trailing-slash form too"
       ],
+      "a9486e9b721cfce0": [
+        "Database#getSwapStats empty response and cache caches, invalidates on reorg, and shares one cold promise",
+        "Database#getSwapStats empty response and cache returns the complete empty shape without unbounded reads",
+        "Database#getSwapStats matches and pairs returns the newest valid match with its give offer metadata",
+        "Database#getSwapStats matches and pairs splits, caps, ranks, and tie-orders pair buckets",
+        "Database#getSwapStats readiness and bounded reads keeps every source-table read bounded by an IN list or index limit",
+        "Database#getSwapStats readiness and bounded reads nulls swap-backed sections while still reading the latest match",
+        "Database#getSwapStats response semantics folds every state and returns live as the three live buckets",
+        "Database#getSwapStats response semantics uses the latest valid edit and skips expirations before now",
+        "Database#getSwapStats statement plan and cache keeps order and swap statistics composed onto Database.prototype",
+        "Database#getSwapStats statement plan and cache keeps the six-statement plan constant from 3 to 300 swaps",
+        "Database#getSwapStats statement plan and cache skips the expiry statement when no swap is live"
+      ],
       "a962f322924936a0": [
         "action LRU checks embedded BATCH members caches only batches whose members are all immutable actions",
         "action LRU checks embedded BATCH members keeps a batch with a mutable member out of the LRU",
@@ -14111,8 +14125,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 637,
-        "titleCount": 9292,
+        "fileCount": 638,
+        "titleCount": 9303,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14483,6 +14497,7 @@
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",
           "test/unit/db/readers/status_decoder_health_budget.test.js": "4dc11a33aefe31a6",
           "test/unit/db/readers/status_performance.test.js": "00131b967de44670",
+          "test/unit/db/readers/swap/db_swap_stats.test.js": "a9486e9b721cfce0",
           "test/unit/db/readers/tab_counts.test.js": "d5b0e58fa8d4ed84",
           "test/unit/db/schema_probe/schema_probe.test.js": "ff71495c47c9732f",
           "test/unit/db/stats_counts.test.js": "844a2ce978ec2331",

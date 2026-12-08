@@ -232,56 +232,34 @@ describe('Database#getSwapStats empty response and cache', function(){
     });
 
     it('caches, invalidates on reorg, and shares one cold promise', async function(){
-        const value = fixture(this, { swaps: 3, pairs: 3, matches: 3, edits: 2 });
-        try {
-            await Promise.all([value.db.getSwapStats(config()), value.db.getSwapStats(config())]);
-            expect(value.db.capturedQueries).to.have.length(6);
-            await value.db.getSwapStats(config());
-            expect(value.db.capturedQueries).to.have.length(6);
-            value.db._reorgGen.TDOGE++;
-            await value.db.getSwapStats(config());
-            expect(value.db.capturedQueries).to.have.length(12);
-        } finally { closeFixture(value); }
-    });
-
-    it('keeps an older generation load from replacing the current cache', async function(){
-        const db = makeDb(null);
-        let reachedLastQuery;
-        let releaseOldLoad;
-        let matches = 3;
-        let firstLatest = true;
-        const atLastQuery = new Promise(resolve => { reachedLastQuery = resolve; });
-        const oldLoadGate = new Promise(resolve => { releaseOldLoad = resolve; });
+        const db = makeDb(null); let matches = 3, firstLatest = true;
+        const atLastQuery = Promise.withResolvers(), oldLoadGate = Promise.withResolvers();
         try {
             db.doQuery.callsFake(async (request, sql, args) => {
-                const text = flat(sql);
-                db.capturedQueries.push({ text, normalized: normalized(sql), args: args || [] });
+                const text = flat(sql); db.capturedQueries.push({ text,
+                    normalized: normalized(sql), args: args || [] });
                 if(text.startsWith('SELECT scope, bucket')) return [
                     { scope: 'total', bucket: 'swaps', value: 0, last_index: 0 },
-                    { scope: 'total', bucket: 'swap_matches', value: matches, last_index: 0 }
-                ];
-                if(text.includes('FROM stats_counts WHERE scope=?')) return [];
-                if(text.includes('FROM stats_members')) return [];
+                    { scope: 'total', bucket: 'swap_matches', value: matches, last_index: 0 }];
+                if(text.includes('FROM stats_counts WHERE scope=?') ||
+                    text.includes('FROM stats_members')) return [];
                 if(firstLatest){
                     firstLatest = false;
-                    reachedLastQuery();
-                    await oldLoadGate;
+                    atLastQuery.resolve();
+                    await oldLoadGate.promise;
                 }
                 return [];
             });
-            const oldLoad = db.getSwapStats(config());
-            await atLastQuery;
-            matches = 9;
-            db._reorgGen.TDOGE++;
+            const oldLoad = db.getSwapStats(config()), sharedOldLoad = db.getSwapStats(config());
+            await atLastQuery.promise;
+            matches = 9; db._reorgGen.TDOGE++;
             const [current] = await db.getSwapStats(config());
-            expect(current.matches.total).to.equal(9);
-            releaseOldLoad();
-            const [old] = await oldLoad;
-            expect(old.matches.total).to.equal(3);
+            expect(current.matches.total).to.equal(9); oldLoadGate.resolve();
+            const [[old], [sharedOld]] = await Promise.all([oldLoad, sharedOldLoad]);
+            expect([old.matches.total, sharedOld.matches.total]).to.deep.equal([3, 3]);
             const [cached] = await db.getSwapStats(config());
-            expect(cached.matches.total).to.equal(9);
-            expect(db.capturedQueries).to.have.length(8);
-        } finally { releaseOldLoad(); }
+            expect(cached.matches.total).to.equal(9); expect(db.capturedQueries).to.have.length(8);
+        } finally { oldLoadGate.resolve(); }
     });
 });
 

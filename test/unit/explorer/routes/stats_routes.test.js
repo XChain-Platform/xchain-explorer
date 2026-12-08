@@ -124,6 +124,7 @@ describe('stats routes', function(){
         const db = makeRewardDb();
         const first = await db.getData(rewardConfig());
         const statements = db.doQuery.callCount;
+        expect(db._rewardStatsCache.size).to.equal(1);
         const second = await db.getData(rewardConfig());
         expect(statements).to.be.greaterThan(0);
         expect(db.doQuery.callCount).to.equal(statements);

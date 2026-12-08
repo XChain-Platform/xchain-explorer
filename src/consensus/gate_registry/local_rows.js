@@ -47,6 +47,16 @@ function registerLocalRows(registry) {
         testnet: UNARMED,
         regtest: 0,
     });
+    // Carry the signed admission map when a higher-generation bridge transfer revives.
+    // Mainnet arms at BTC 981500 for 1.0.2 with the indexer row's same-instant chain keys.
+    registry.addGate('bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION', 'height', {
+        mainnet: 981500,
+        'BTC:mainnet': 981500,
+        'LTC:mainnet': 3235500,
+        'DOGE:mainnet': 6512500,
+        testnet: UNARMED,
+        regtest: 0,
+    });
 }
 
 module.exports = { registerLocalRows };

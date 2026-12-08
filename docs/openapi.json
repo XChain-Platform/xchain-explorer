@@ -2888,6 +2888,9 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/legs"
           }
         ],
         "responses": {
@@ -15299,6 +15302,9 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/legs"
           }
         ],
         "responses": {
@@ -18639,6 +18645,17 @@
         },
         "description": "Sort order, case-insensitive; descending by default (ascending on balances). Any other value answers 400 INVALID_SORTORDER"
       },
+      "legs": {
+        "name": "legs",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "all"
+          ]
+        },
+        "description": "Return every matching leg of each SEND action. Omit to cap each action at its first 10 legs; each row reports the uncapped legs_total"
+      },
       "before": {
         "name": "before",
         "in": "query",
@@ -21803,11 +21820,27 @@
               "null"
             ]
           },
+          "leg_total": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Exact declared amount across every matching leg when all matching legs use one token; null for mixed-token actions"
+          },
+          "legs_total": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Number of matching legs carried by this action before the list response caps them at 10"
+          },
           "memo": {
             "type": [
               "string",
               "null"
             ]
+          },
+          "mixed_tokens": {
+            "type": "integer",
+            "description": "1 when matching legs use different token ticks, otherwise 0"
           },
           "source": {
             "type": [

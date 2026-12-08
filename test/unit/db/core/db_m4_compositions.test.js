@@ -135,7 +135,7 @@ function pageBoundedQueries(db){
 }
 
 const IDENTITY = [{
-    signing_pubkey: PK, source: ADDR, stake_action_index: 900,
+    signing_pubkey: PK, signing_pubkey_id: 7, source: ADDR, stake_action_index: 900,
     version: 1, activation_block: 100, deactivation_block: null, block_index: 90
 }];
 
@@ -157,6 +157,9 @@ describe('Database#getValidator (M4 composed validator detail)', () => {
         stubQueries(db, []);
         const out = await db.getValidator(detailConfig('getValidator', PK));
         expect(out).to.deep.equal([null]);
+        expect(captured(db)).to.deep.equal([{
+            query: 'SELECT id FROM index_pubkeys WHERE pubkey=? LIMIT 1', args: [PK]
+        }]);
         expect(findQuery(db, 'FROM stakes m'), 'scanned stakes for a name that does not exist').to.not.exist;
     });
 
@@ -167,18 +170,17 @@ describe('Database#getValidator (M4 composed validator detail)', () => {
         expect(findQuery(db, 'FROM stakes m LEFT JOIN index_addresses'), 'spine never ran').to.exist;
     });
 
-    it('resolves the QUERY to ids in two unique point reads, then keys stakes by INDEXED columns', async () => {
+    it('resolves a pubkey in one unique point read, then keys stakes by its indexed id', async () => {
         const db = validatorDb();
         db.getFederationRegistry = async () => null;
         await db.getValidator(detailConfig('getValidator', PK));
         const reads = captured(db);
         expect(reads[0].query).to.equal('SELECT id FROM index_pubkeys WHERE pubkey=? LIMIT 1');
         expect(reads[0].args).to.deep.equal([PK]);
-        expect(reads[1].query).to.equal('SELECT id FROM index_addresses WHERE address=? LIMIT 1');
-        expect(reads[1].args).to.deep.equal([PK]);
         const spine = findQuery(db, 'FROM stakes m LEFT JOIN index_addresses');
-        expect(spine.query).to.include('(m.signing_pubkey_id=? OR m.source_id=?)');
-        expect(spine.args).to.deep.equal([7, 9]);
+        expect(spine.query).to.include('m.signing_pubkey_id=?');
+        expect(spine.query).to.not.include('m.source_id=?');
+        expect(spine.args).to.deep.equal([7]);
         expect(spine.query).to.include("WHERE s1.status='valid'");
         // The one-query form spanning two JOINED aliases reads correctly and scans the
         // whole stakes table: an OR across two joined tables leaves `stakes` as the only
@@ -187,16 +189,17 @@ describe('Database#getValidator (M4 composed validator detail)', () => {
             .to.not.match(/a3\.pubkey=\?\s*OR|a2\.address=\?\s*OR/);
     });
 
-    it('binds only the side that resolved, so a pubkey QUERY carries no dead address clause', async () => {
+    it('resolves an address once and reuses the signing pubkey id returned by stakes', async () => {
         const db = makeDb();
-        stubQueries(db, [...PUBKEY_ID,
-                         ['FROM stakes m LEFT JOIN index_addresses', IDENTITY]]);
+        stubQueries(db, [...ADDRESS_ID,
+                         ['FROM stakes m LEFT JOIN index_addresses', [{ ...IDENTITY[0], signing_pubkey_id: 12 }]]]);
         db.getFederationRegistry = async () => null;
-        await db.getValidator(detailConfig('getValidator', PK));
+        await db.getValidator(detailConfig('getValidator', ADDR));
         const spine = findQuery(db, 'FROM stakes m LEFT JOIN index_addresses');
-        expect(spine.query).to.include('(m.signing_pubkey_id=?)');
-        expect(spine.query).to.not.include('m.source_id=?');
-        expect(spine.args).to.deep.equal([7]);
+        expect(captured(db)[0].query).to.equal('SELECT id FROM index_addresses WHERE address=? LIMIT 1');
+        expect(spine.query).to.include('m.source_id=?');
+        expect(spine.args).to.deep.equal([9]);
+        expect(findQuery(db, 'FROM validator_rewards m INNER JOIN blocks').args).to.deep.equal([12]);
     });
 });
 
@@ -226,10 +229,10 @@ describe('Database#getValidator (M4 composed validator detail)', () => {
         const con = findQuery(db, 'FROM slash_events m INNER JOIN blocks');
         expect(cap, 'capability slash family missing').to.exist;
         expect(con, 'contract slash family missing').to.exist;
-        expect(cap.query).to.include('WHERE a3.pubkey=?');
-        expect(con.query).to.include('WHERE a3.pubkey=?');
-        expect(cap.args).to.deep.equal([PK]);
-        expect(con.args).to.deep.equal([PK]);
+        expect(cap.query).to.include('WHERE m.signing_pubkey_id=?');
+        expect(con.query).to.include('WHERE m.signing_pubkey_id=?');
+        expect(cap.args).to.deep.equal([7]);
+        expect(con.args).to.deep.equal([7]);
     });
 
     it('describes a capability slash with the full superset columns (slashed key + submitter + destination)', async () => {
@@ -252,7 +255,7 @@ describe('Database#getValidator (M4 composed validator detail)', () => {
         expect(agg).to.exist;
         expect(agg.query).to.include('SUM(CAST(m.amount AS DECIMAL(65,18)))');
         expect(agg.query).to.include('m.deactivation_block IS NULL');
-        expect(agg.query).to.include('a3.pubkey=?');
+        expect(agg.query).to.include('m.signing_pubkey_id=?');
         // Latest/active semantics come from the deactivation_block column and a
         // single-key predicate, never from grouping the whole table.
         expect(agg.query).to.not.match(/GROUP BY/i);

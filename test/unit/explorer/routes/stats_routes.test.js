@@ -113,6 +113,13 @@ describe('stats routes', function(){
         }
     });
 
+    it('publishes the root staking fragment summary', function(){
+        const fragment = require('../../../../docs/openapi.stats_staking.js');
+        const operation = SPEC.paths['/{COIN}/api/stats/staking'].get;
+        expect(fragment.ROUTE[4]).to.equal('Validator set and staking totals for one coin');
+        expect(operation.summary).to.equal(fragment.ROUTE[4]);
+    });
+
     it('caches identical reward stats reads at one tip', async function(){
         const db = makeRewardDb();
         const first = await db.getData(rewardConfig());

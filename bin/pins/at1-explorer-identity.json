@@ -7795,6 +7795,13 @@
         "IconResolver.selectIconUrlFromCip25Json takes a 64x64 icon ahead of a same-size entry that is not an icon",
         "IconResolver.selectIconUrlFromCip25Json uses top-level icon field (legacy)"
       ],
+      "6836663887d366bf": [
+        "stats routes caches identical reward stats reads at one tip",
+        "stats routes classifies every stats route as tip cached",
+        "stats routes publishes every fragment route and schema in OpenAPI",
+        "stats routes publishes the root staking fragment summary",
+        "stats routes resolves every stats path and preserves its neighboring routes"
+      ],
       "6869de799069b0aa": [
         "explorer hub-mirror staleness gate GET /:coin/api/hub-mirror/status 404 on unknown coin",
         "explorer hub-mirror staleness gate GET /:coin/api/hub-mirror/status passes the manager status through",
@@ -12399,12 +12406,6 @@
         "action page: a VM-emitted action says where it came from leaves an ordinary broadcast action untouched: no row, plain label",
         "action page: a VM-emitted action says where it came from names the emitting EXECUTE, its contract and the emission position"
       ],
-      "dd14093338967823": [
-        "stats routes caches identical reward stats reads at one tip",
-        "stats routes classifies every stats route as tip cached",
-        "stats routes publishes every fragment route and schema in OpenAPI",
-        "stats routes resolves every stats path and preserves its neighboring routes"
-      ],
       "dd2b29dee44f9b10": [
         "WS-07: the replay applies backpressure replays in full to a client that keeps up",
         "WS-07: the replay applies backpressure sheds a socket that never drains once the drain window passes, at a row boundary, with no COMPLETE",
@@ -14164,7 +14165,7 @@
       },
       "test": {
         "fileCount": 643,
-        "titleCount": 9328,
+        "titleCount": 9329,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14604,7 +14605,7 @@
           "test/unit/explorer/routes/governance_stats_route.test.js": "07a917f51b103437",
           "test/unit/explorer/routes/protocol_lifecycle_routes.test.js": "e469e2696bc2d982",
           "test/unit/explorer/routes/sends_page_first.test.js": "aaa46cdbc7136e5b",
-          "test/unit/explorer/routes/stats_routes.test.js": "dd14093338967823",
+          "test/unit/explorer/routes/stats_routes.test.js": "6836663887d366bf",
           "test/unit/explorer/routes/token_stats_route.test.js": "82540ad1d0d274fd",
           "test/unit/explorer/shared_lists/shared_lists_names.test.js": "c23f1c94403319c0",
           "test/unit/explorer/shared_lists/shared_lists_route.test.js": "8c99885039c10bc3",

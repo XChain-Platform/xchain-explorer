@@ -2525,6 +2525,7 @@
       "getMarketHistory",
       "getMarketInfo",
       "getMarketOrders",
+      "getMarketStats",
       "getMarkets",
       "getMaxActionIndex",
       "getMaxBlockIndex",
@@ -3117,6 +3118,12 @@
         "Fuzz: Utility input sanitization sanitizeInt always returns a finite integer across 2000 garbage inputs",
         "Fuzz: Utility numeric classification isFloat is false for integers past 32 bits and true for a real fraction",
         "Fuzz: Utility numeric classification isInteger and isFloat are mutually exclusive for every finite number (2000)"
+      ],
+      "0ad3483b316a2c70": [
+        "stats markets OpenAPI fragment declares the markets stats route and response schema",
+        "stats markets OpenAPI fragment keeps every schema reference inside this fragment resolvable",
+        "stats markets OpenAPI fragment marks all eight counted sections nullable while counting",
+        "stats markets OpenAPI fragment requires the complete wire body with counting last"
       ],
       "0b34a578c0b72e50": [
         "Boundary: Icon Path Traversal backslash traversal on Linux: treated as literal chars, file not found",
@@ -5050,6 +5057,20 @@
         "mirror row upsert SQL delegates status-bearing price snapshots to the shared builder",
         "mirror row upsert SQL gates mutable-table upserts on their marker columns",
         "mirror row upsert SQL updates oracle content before its generation and never updates its key"
+      ],
+      "2e606e1e8170225f": [
+        "getMarketStats SQL against indexer DDL names only columns present on every aliased real table",
+        "getMarketStats bounded SQL never restores a whole-table markets or order_matches read",
+        "getMarketStats market and trade orientation orients both last-trade directions and returns null without a row",
+        "getMarketStats market and trade orientation orients figures like getMarkets and expands stored exponents",
+        "getMarketStats ranked boards caps and ranks each board using indexed statement order",
+        "getMarketStats response semantics answers the exact empty-chain shape in four statements",
+        "getMarketStats response semantics keeps market and order readiness independent",
+        "getMarketStats response semantics nulls unavailable families and skips their stats statements",
+        "getMarketStats statement plan and cache keeps normalized SQL text and order independent of data size",
+        "getMarketStats statement plan and cache serves warm, reorg-invalidated and concurrent calls with bounded loads",
+        "getMarketStats statement plan and cache uses the same five bulk statements for a large cold load",
+        "getMarketStats statement plan and cache uses the same five bulk statements for a small cold load"
       ],
       "2f3b9347d1a904c1": [
         "Fuzz: Utility BC math addition & multiplication are commutative across 2000 random pairs",
@@ -14414,6 +14435,7 @@
           "test/unit/db/readers/markets/amounts_fixed_notation.test.js": "1c8fccee6defea87",
           "test/unit/db/readers/markets/db_order_stats.test.js": "8556a8475470d266",
           "test/unit/db/readers/markets/db_orderbook_memoless.test.js": "ac459281d01e49b0",
+          "test/unit/db/readers/markets/market_stats.test.js": "2e606e1e8170225f",
           "test/unit/db/readers/markets/markets_native_coin_side.test.js": "edcfed4e5189ca51",
           "test/unit/db/readers/markets/order_display_precision.test.js": "82666ae359972f98",
           "test/unit/db/readers/markets/order_remaining_pending_coinpay.test.js": "2b1a61c1dc884236",

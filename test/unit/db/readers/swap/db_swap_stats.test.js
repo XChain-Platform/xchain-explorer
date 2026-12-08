@@ -161,12 +161,16 @@ function fixture(ctx, options){
 
 function closeFixture(value){ if(value && value.sqlite) value.sqlite.close(); }
 
-describe('Database#getSwapStats statement plan and cache', function(){
+function useReadyClock(){
     beforeEach(function(){
         readiness = { ready: { swap: true }, counting: [] };
         sinon.useFakeTimers({ now: NOW * 1000 });
     });
     afterEach(function(){ sinon.restore(); });
+}
+
+describe('Database#getSwapStats statement plan and cache', function(){
+    useReadyClock();
 
     it('is composed onto Database.prototype', function(){
         expect(Database.prototype.getSwapStats).to.be.a('function');
@@ -198,6 +202,21 @@ describe('Database#getSwapStats statement plan and cache', function(){
         } finally { closeFixture(small); closeFixture(large); }
     });
 
+    it('awaits a refreshed body after the cache TTL expires', async function(){
+        const value = fixture(this, { swaps: 3, pairs: 3, matches: 3, edits: 2 });
+        try {
+            const [initial] = await value.db.getSwapStats(config());
+            expect(initial.matches.total).to.equal(3);
+            value.sqlite.prepare(`UPDATE stats_counts SET value=9
+                WHERE scope='total' AND bucket='swap_matches'`).run();
+            sinon.clock.tick(60001);
+            const [refreshed] = await value.db.getSwapStats(config());
+            expect(refreshed.matches.total).to.equal(9);
+            expect(refreshed.now).to.equal(NOW + 60);
+            expect(value.db.capturedQueries).to.have.length(12);
+        } finally { closeFixture(value); }
+    });
+
     it('skips the expiry statement when no swap is live', async function(){
         const value = fixture(this,
             { swaps: 3, pairs: 3, matches: 3, edits: 0, noLive: true });
@@ -211,11 +230,7 @@ describe('Database#getSwapStats statement plan and cache', function(){
 });
 
 describe('Database#getSwapStats empty response and cache', function(){
-    beforeEach(function(){
-        readiness = { ready: { swap: true }, counting: [] };
-        sinon.useFakeTimers({ now: NOW * 1000 });
-    });
-    afterEach(function(){ sinon.restore(); });
+    useReadyClock();
 
     it('returns the complete empty shape without unbounded reads', async function(){
         const value = fixture(this, { swaps: 0, pairs: 0, matches: 0, edits: 0 });
@@ -264,11 +279,7 @@ describe('Database#getSwapStats empty response and cache', function(){
 });
 
 describe('Database#getSwapStats response semantics', function(){
-    beforeEach(function(){
-        readiness = { ready: { swap: true }, counting: [] };
-        sinon.useFakeTimers({ now: NOW * 1000 });
-    });
-    afterEach(function(){ sinon.restore(); });
+    useReadyClock();
 
     it('folds every state and returns live as the three live buckets', async function(){
         const value = fixture(this, { swaps: 8, pairs: 8, matches: 5, edits: 0 });
@@ -292,10 +303,8 @@ describe('Database#getSwapStats response semantics', function(){
     it('uses the latest valid edit and skips expirations before now', async function(){
         const value = fixture(this, { swaps: 8, pairs: 8, matches: 5, edits: 0 });
         try {
-            value.sqlite.prepare('UPDATE swaps SET expiration=? WHERE action_index=1')
-                .run(NOW + 1000);
-            value.sqlite.prepare('UPDATE swaps SET expiration=? WHERE action_index=2')
-                .run(NOW + 2000);
+            value.sqlite.prepare('UPDATE swaps SET expiration=? WHERE action_index=1').run(NOW + 1000);
+            value.sqlite.prepare('UPDATE swaps SET expiration=? WHERE action_index=2').run(NOW + 2000);
             value.sqlite.prepare('UPDATE swaps SET expiration=? WHERE action_index=3')
                 .run(NOW - 1);
             const add = value.sqlite.prepare(`INSERT INTO swap_edits
@@ -303,18 +312,13 @@ describe('Database#getSwapStats response semantics', function(){
             add.run(9001, 1, NOW + 3000, 1);
             add.run(9002, 1, NOW + 100, 2);
             const [body] = await value.db.getSwapStats(config());
-            expect(body.next_expiry).to.deep.equal({ action_index: '2',
-                expiration: NOW + 2000 });
+            expect(body.next_expiry).to.deep.equal({ action_index: '2', expiration: NOW + 2000 });
         } finally { closeFixture(value); }
     });
 });
 
 describe('Database#getSwapStats matches and pairs', function(){
-    beforeEach(function(){
-        readiness = { ready: { swap: true }, counting: [] };
-        sinon.useFakeTimers({ now: NOW * 1000 });
-    });
-    afterEach(function(){ sinon.restore(); });
+    useReadyClock();
 
     it('returns the newest valid match with its give offer metadata', async function(){
         const value = fixture(this, { swaps: 8, pairs: 8, matches: 5, edits: 0 });
@@ -364,11 +368,7 @@ describe('Database#getSwapStats matches and pairs', function(){
 });
 
 describe('Database#getSwapStats readiness and bounded reads', function(){
-    beforeEach(function(){
-        readiness = { ready: { swap: true }, counting: [] };
-        sinon.useFakeTimers({ now: NOW * 1000 });
-    });
-    afterEach(function(){ sinon.restore(); });
+    useReadyClock();
 
     it('nulls swap-backed sections while still reading the latest match', async function(){
         readiness = { ready: { swap: false }, counting: ['swap'] };

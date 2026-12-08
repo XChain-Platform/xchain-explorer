@@ -10514,6 +10514,19 @@
       "a673cd9437946163": [
         "client detail enum fields reaching HTML sinks renders SLASH capability and EXECUTE emissions as inert text"
       ],
+      "a704886b9c49ca19": [
+        "bridge revive admission mirror @regression @tier1 fails closed for a null snapshot on mainnet",
+        "bridge revive admission mirror @regression @tier1 fails closed for a undefined snapshot on mainnet",
+        "bridge revive admission mirror @regression @tier1 fails closed for an unspecified mirror network",
+        "bridge revive admission mirror @regression @tier1 keeps the complete legacy SQL and stored admission map on unarmed testnet",
+        "bridge revive admission mirror @regression @tier1 preserves the admission map for equal, stale and non-finalized deliveries",
+        "bridge revive admission mirror @regression @tier1 reads the BTC snapshot gate at activation offset -1",
+        "bridge revive admission mirror @regression @tier1 reads the BTC snapshot gate at activation offset 0",
+        "bridge revive admission mirror @regression @tier1 reads the BTC snapshot gate at activation offset 1",
+        "bridge revive admission mirror @regression @tier1 stores every incoming admission column on a higher-generation revive on mainnet",
+        "bridge revive admission mirror @regression @tier1 stores every incoming admission column on a higher-generation revive on regtest",
+        "bridge revive admission mirror @regression @tier1 updates a missed-retraction finalized copy and leaves absent columns untouched"
+      ],
       "a71071e68f419477": [
         "API listeners: EXPLORER_BIND_HOST (continued) startTlsListener() binds the host it is given",
         "API listeners: EXPLORER_BIND_HOST (continued) startTlsListener() starts nothing without SSL config",
@@ -14058,8 +14071,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 633,
-        "titleCount": 9247,
+        "fileCount": 634,
+        "titleCount": 9258,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14560,6 +14573,7 @@
           "test/unit/hub/hub_client/hub_list.test.js": "808199788faa2378",
           "test/unit/hub/hub_client/request_http_failure.test.js": "f4226ac271a3338d",
           "test/unit/hub/hub_db_sync/barriers/price_barrier_every_block.test.js": "202e42a904372b1d",
+          "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "a704886b9c49ca19",
           "test/unit/hub/hub_db_sync/capability_snapshot_never_held.test.js": "c18126cb8f5bc097",
           "test/unit/hub/hub_db_sync/ensure_tables_columns.test.js": "7e2cef27cb90df9e",
           "test/unit/hub/hub_db_sync/ensure_tables_indexes.test.js": "1c54d02c1619514a",

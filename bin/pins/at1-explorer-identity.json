@@ -3288,12 +3288,6 @@
         "two-party address lane against the REAL indexer DDL: id-set and ordered-walk forms serves a dense address total from the tip totals cache on the next request",
         "two-party address lane against the REAL indexer DDL: id-set and ordered-walk forms walks for an address over the default threshold on either side and keeps the id set for a sparse one"
       ],
-      "116141af1654c3e7": [
-        "explorer boot consensus-pin verification halts the process fail-closed when the pin does not verify",
-        "explorer boot consensus-pin verification passes on the vendored bundle for every network",
-        "explorer boot consensus-pin verification skips on the (currently null) mainnet pin",
-        "explorer boot consensus-pin verification the pin check runs before the hub config fetch and the express app"
-      ],
       "118c956cd0b43b10": [
         "explorer pool sizing is per dbType applies the legacy flat DB_POOL_SIZE to both when no scoped value is set",
         "explorer pool sizing is per dbType lets an operator raise the decoder pool without touching the indexer pool",
@@ -4409,20 +4403,6 @@
         "getGovernanceStats live TDOGE response builds the exact counters, poll result and six-event timeline",
         "getGovernanceStats readiness and schema gates nulls counters and skips S2 while governance counting is incomplete",
         "getGovernanceStats readiness and schema gates skips S3 and returns null last_7d without the required blocks index"
-      ],
-      "2442df610ebb6911": [
-        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins BTC.js is byte-identical to the canonical xchain-hub copy",
-        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins DOGE.js is byte-identical to the canonical xchain-hub copy",
-        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins LTC.js is byte-identical to the canonical xchain-hub copy",
-        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins consensus_pin.js is byte-identical to the canonical xchain-hub copy",
-        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins index.js is byte-identical to the canonical xchain-hub copy",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/regtest vendored pin matches the vendored consensusHash",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/testnet vendored pin matches the vendored consensusHash",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/regtest vendored pin matches the vendored consensusHash",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/testnet vendored pin matches the vendored consensusHash",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/regtest vendored pin matches the vendored consensusHash",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/testnet vendored pin matches the vendored consensusHash",
-        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files verifyConsensusPin passes for every network on the vendored bundle"
       ],
       "24905eefb1836077": [
         "replay finality rules @regression coerces replay heights into a new object without mutating the input",
@@ -6922,6 +6902,26 @@
       "59f7c444d240b0d2": [
         "hub sync move reset allocates a new drain position map on every call",
         "hub sync move reset resets move state without changing unrelated fields"
+      ],
+      "5a73895fe802e9f7": [
+        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins BTC.js is byte-identical to the canonical xchain-hub copy",
+        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins DOGE.js is byte-identical to the canonical xchain-hub copy",
+        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins LTC.js is byte-identical to the canonical xchain-hub copy",
+        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins consensus_pin.js is byte-identical to the canonical xchain-hub copy",
+        "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins index.js is byte-identical to the canonical xchain-hub copy",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/mainnet vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/regtest vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/testnet vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/mainnet vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/regtest vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/testnet vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/mainnet vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/regtest vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/testnet vendored pin matches the vendored consensusHash",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files mainnet pins cover every shipped coin",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files regtest pins cover every shipped coin",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files testnet pins cover every shipped coin",
+        "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files verifyConsensusPin passes for every network on the vendored bundle"
       ],
       "5a778a21fcff74e0": [
         "cache control: error answers through the real app never caches a bridge route that cannot reach its source",
@@ -12801,6 +12801,15 @@
         "Security: sanitizeInt defense-in-depth returns parsed integer for valid numeric string",
         "Security: sanitizeInt defense-in-depth uses custom default value"
       ],
+      "e90461d1df7ae9e9": [
+        "explorer boot consensus-pin verification accepts the shipped mainnet coin files without skipping verification",
+        "explorer boot consensus-pin verification halts the process fail-closed when the pin does not verify",
+        "explorer boot consensus-pin verification passes on the vendored bundle for every network",
+        "explorer boot consensus-pin verification refuses a tampered BTC mainnet consensus subset",
+        "explorer boot consensus-pin verification refuses a tampered DOGE mainnet consensus subset",
+        "explorer boot consensus-pin verification refuses a tampered LTC mainnet consensus subset",
+        "explorer boot consensus-pin verification the pin check runs before the hub config fetch and the express app"
+      ],
       "ea1730e95b9cac39": [
         "Boundary: getPagingDataResults (API mode) a high page does not re-slice: API mode ignores page (SQL OFFSET already paged)",
         "Boundary: getPagingDataResults (API mode) getBalances default limit is 500",
@@ -14072,7 +14081,7 @@
       },
       "test": {
         "fileCount": 634,
-        "titleCount": 9258,
+        "titleCount": 9267,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14134,10 +14143,10 @@
           "test/unit/coin-config/to_explorer_config.test.js": "b7eca4afb68c75a2",
           "test/unit/config/api_entry_boot.test.js": "76c9475192929fee",
           "test/unit/config/apply_hub_values.test.js": "a3d5244af17f4b8c",
-          "test/unit/config/coins_conformance.test.js": "2442df610ebb6911",
+          "test/unit/config/coins_conformance.test.js": "5a73895fe802e9f7",
           "test/unit/config/config.test.js": "dc20841654fa8096",
           "test/unit/config/configs.test.js": "2c505230efcc2b48",
-          "test/unit/config/consensus_pin_boot.test.js": "116141af1654c3e7",
+          "test/unit/config/consensus_pin_boot.test.js": "e90461d1df7ae9e9",
           "test/unit/config/resolve_coins.test.js": "bdab718683313f36",
           "test/unit/config/validate.test.js": "39d38d610943e3e4",
           "test/unit/conformance/dashboard_manifest_support.test.js": "efb6386b1dad80df",

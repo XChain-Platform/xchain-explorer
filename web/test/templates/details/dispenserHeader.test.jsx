@@ -64,11 +64,11 @@ describe('DispenserHeader', () => {
         expect(await screen.findByText('Send exactly')).toBeTruthy();
         expect(screen.getByRole('link', { name: machine.give_tick }).getAttribute('href'))
             .toBe(`/TDOGE/token/${encodeURIComponent(machine.give_tick)}`);
-        expect(client.read).toHaveBeenCalledWith(
+        await waitFor(() => expect(client.read).toHaveBeenCalledWith(
             'addressDispensers',
             { COIN: 'TDOGE', QUERY: machine.get_address },
             { query: { limit: 1 } },
-        );
+        ));
         expect(client.read).toHaveBeenCalledWith(
             'addressMempool',
             { COIN: 'TDOGE', QUERY: machine.get_address },

@@ -226,11 +226,13 @@ CREATE TABLE balances (
     id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     address_id BIGINT UNSIGNED, -- id of record in index_addresses
     tick_id    BIGINT UNSIGNED, -- id of record in index_tickers
-    amount     VARCHAR(250)      -- AMOUNT of balance
+    amount     VARCHAR(250),     -- AMOUNT of balance
+    amount_num DECIMAL(65,18) GENERATED ALWAYS AS (CAST(amount AS DECIMAL(65,18))) VIRTUAL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 
 CREATE INDEX address_id ON balances (address_id);
 CREATE INDEX tick_id    ON balances (tick_id);
+CREATE INDEX balances_tick_amount_address ON balances (tick_id, amount_num, address_id);
 
 DROP TABLE IF EXISTS credits;
 CREATE TABLE credits (
@@ -1291,6 +1293,7 @@ CREATE TABLE anchor_actions (
     status_id            BIGINT UNSIGNED,                 -- FK to index_statuses
     pre_archive_status_id BIGINT UNSIGNED DEFAULT NULL,   -- status before a gated invalid_archive stamp; cleared by rollback
     block_index_doge     BIGINT UNSIGNED NOT NULL,        -- DOGE block the ANCHOR action landed in (rollback anchor)
+    body_sha256          VARCHAR(64) DEFAULT NULL,         -- SHA-256 of decompressed archive JSON
     PRIMARY KEY (action_index, section_index)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 

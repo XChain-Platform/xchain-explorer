@@ -110,6 +110,7 @@ async function runHolders(rowCount){
     db.doQuery = async (config, query) => {
         statements++;
         if(query.includes('SELECT id FROM index_tickers')) return [{ id: 1 }];
+        if(query.includes('information_schema.COLUMNS')) return [];
         active++;
         maxActive = Math.max(maxActive, active);
         await gate.promise;
@@ -139,10 +140,10 @@ function registerAddressTests(){
 }
 
 function registerHolderTests(){
-    it('keeps three statements at 5 and 50 rows while overlapping rows and count', async function () {
+    it('keeps four first-read statements at 5 and 50 rows while overlapping rows and count', async function () {
         const five = await runHolders(5);
         const fifty = await runHolders(50);
-        expect(five.statements).to.equal(3);
+        expect(five.statements).to.equal(4);
         expect(fifty.statements).to.equal(five.statements);
         expect(five.maxActive).to.equal(2);
         expect(fifty.maxActive).to.equal(2);

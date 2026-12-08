@@ -47,6 +47,7 @@ function queryRows(query, rowCount){
     if(flat.includes('SELECT id FROM index_addresses')) return [{ id: 9 }];
     if(flat.includes('FROM stakes m LEFT JOIN index_addresses')) return [{
         signing_pubkey: PUBKEY,
+        signing_pubkey_id: 7,
         source: ADDRESS,
         stake_action_index: 100,
         version: 1,
@@ -118,15 +119,17 @@ function assertBoundedParallelReads(measurement){
 }
 
 describe('validator detail read plan', function (){
-    it('keeps 19 statements constant from five to fifty rows and overlaps at most four', async function (){
-        const five = await measureValidator(5);
-        const fifty = await measureValidator(50);
-        expect(five.count).to.equal(19);
-        expect(fifty.count).to.equal(five.count);
-        expect(five.output[0].stakes).to.have.lengthOf(5);
-        expect(fifty.output[0].stakes).to.have.lengthOf(50);
-        assertBoundedParallelReads(five);
-        assertBoundedParallelReads(fifty);
+    it('keeps 18 statements constant from two to forty rotations and rewards', async function (){
+        const two = await measureValidator(2);
+        const forty = await measureValidator(40);
+        expect(two.count).to.equal(18);
+        expect(forty.count).to.equal(two.count);
+        expect(two.output[0].rotations).to.have.lengthOf(2);
+        expect(two.output[0].rewards).to.have.lengthOf(2);
+        expect(forty.output[0].rotations).to.have.lengthOf(40);
+        expect(forty.output[0].rewards).to.have.lengthOf(40);
+        assertBoundedParallelReads(two);
+        assertBoundedParallelReads(forty);
     });
 });
 

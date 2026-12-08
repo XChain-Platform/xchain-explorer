@@ -47,6 +47,12 @@ function registerLocalRows(registry) {
         testnet: UNARMED,
         regtest: 0,
     });
+    // Carry the signed admission map when a higher-generation bridge transfer revives.
+    registry.addGate('bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION', 'height', {
+        mainnet: 0,
+        testnet: UNARMED,
+        regtest: 0,
+    });
 }
 
 module.exports = { registerLocalRows };

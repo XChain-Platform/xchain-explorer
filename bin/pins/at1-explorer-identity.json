@@ -2491,6 +2491,7 @@
       "getEscrows",
       "getExactAddressId",
       "getExecution",
+      "getExecutionStats",
       "getExecutions",
       "getFederationRegistry",
       "getFeeEstimate",
@@ -6063,6 +6064,17 @@
         "attestation.html detail page @regression whole page: the shipped inline script [not-found] a 404 renders an explicit not-found branch, not blank placeholders",
         "attestation.html detail page @regression whole page: the shipped inline script [pending-past-deadline] the whole page never reports the live request as expired",
         "attestation.html detail page @regression whole page: the shipped inline script [relay] the whole page marks the relay legs"
+      ],
+      "4a22fcb6b4e60191": [
+        "contract execution statistics SQL against sibling DDL names only real columns on every aliased base table",
+        "contract execution statistics reader composition reaches Database.prototype",
+        "contract execution statistics reader statement plan answers an empty chain after the tip statement",
+        "contract execution statistics reader statement plan keeps the same five bulk statements at small and large sizes",
+        "contract execution statistics reader statement plan serves the cache, invalidates on reorg, and shares a cold load",
+        "contract execution statistics response folding folds statuses, constructors, recent calls, and the largest call",
+        "contract execution statistics response folding looks up the newest call only when the thirty-day window is empty",
+        "contract execution statistics response folding nulls only counter-backed sections while execution counters build",
+        "contract execution statistics response folding uses a Map for user method names, reorders ties, and caps at twenty"
       ],
       "4b0fcfde925ca917": [
         "structure markers client: actionDetail_renderDisclosure colours completed UNSTAKE members green and leaves missing status neutral",
@@ -10684,6 +10696,12 @@
         "logWindowed counts inside a window and reports the count on the next window first line",
         "logWindowed sends the stack on the first line only, across windows",
         "logWindowed windows each event and each owner separately"
+      ],
+      "aa16ab379b4df1c1": [
+        "contract execution statistics OpenAPI module keeps every component reference inside this schema module",
+        "contract execution statistics OpenAPI module marks only counter-backed sections nullable while counting",
+        "contract execution statistics OpenAPI module publishes the execution statistics route",
+        "contract execution statistics OpenAPI module requires the exact response body and caps the methods board"
       ],
       "aa47e0dfc947e362": [
         "REST address validation accepts a checksummed address for the selected coin",

@@ -173,6 +173,13 @@ describe('describeMessage segments', () => {
             leg_count: 2,
             mixed_tokens: true,
         }, 'BTC'))).toBe('Multiple tokens to ');
+        expect(segmentText(describeMessage('SEND', {
+            legs_total: 1_000,
+            leg_total: '48330',
+            mixed_tokens: false,
+            tick: 'TEST',
+            sends: [{ amount: '1', tick: 'TEST', destination: 'recipient' }],
+        }, 'BTC'))).toBe('48,330 TEST to ');
     });
 
     it('describes SWEEP endpoints and every SLEEP resume mode', () => {

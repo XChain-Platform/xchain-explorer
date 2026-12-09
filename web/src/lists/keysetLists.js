@@ -11,8 +11,8 @@
 import endpoints from '../api/endpoints.json';
 
 // The one place the explorer names which API lists page by ?before=/?after=.
-// It mirrors the API's KEYSET_METHODS plus getBlocks and getPriceSnapshots, keyed
-// by the path segment after /api/, with the unique integer row key each bounds.
+// It mirrors the KEYSET_METHODS of the API plus getBlocks and getPriceSnapshots,
+// keyed by the endpoint path segment, with the unique integer row key each bounds.
 const keyed = (method, key = 'action_index') => Object.freeze({ method, key });
 
 export const KEYSET_LISTS = Object.freeze({

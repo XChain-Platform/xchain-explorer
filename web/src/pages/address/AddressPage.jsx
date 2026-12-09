@@ -25,6 +25,7 @@ import { fiat } from '../../money/fiat.js';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { Panel } from '../../parts/Panel.jsx';
 import { TabBar } from '../../parts/TabBar.jsx';
+import { useUrlPage, useUrlTab } from '../../shell/urlState.js';
 import { amt, int } from '../../parts/format.js';
 import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
@@ -118,7 +119,7 @@ function BalancePaging({ state, loaded, total, onPage }) {
 }
 
 export function BalancesPanel({ balances, coin, network, id, labelledBy }) {
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useUrlPage();
     const panelTop = useRef(null);
     const rows = Array.isArray(balances?.data) ? balances.data : [];
     const total = Number.isFinite(Number(balances?.total)) ? Number(balances.total) : rows.length;
@@ -198,7 +199,7 @@ function SelectedPanel({ selected, data, counts, responses, coin, address, clien
 }
 
 export function AddressView({ coin, address, data, client = apiClient }) {
-    const [selected, setSelected] = useState('balances');
+    const [selected, setSelected] = useUrlTab('balances', ALL_TABS.map(({ key }) => key));
     const params = useMemo(() => addressParams(coin, address), [address, coin]);
     const countState = useTabCounts({
         visible: DATA_TABS.visible,

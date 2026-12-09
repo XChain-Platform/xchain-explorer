@@ -14,12 +14,18 @@
 
 import { CHAINS, baseOf } from '../api/networks.js';
 import { mergeNewestBy } from './multiChainSort.js';
+import { cursorKey, moveWindows, pageMove } from './multiChainCursor.js';
+import {
+    pageFromWindows,
+    readMoveWindows,
+    wholeListFits,
+    wholeListPage,
+} from './multiChainMoves.js';
 import { getPreference } from '../shell/preferences.js';
 import {
     actionWindowPlan,
     advanceActionOffsets,
     blockPagePlan,
-    homePageCount,
     windowPlan,
 } from '../pages/home/homePaging.js';
 
@@ -275,6 +281,9 @@ function multiChainRows(reads) {
         .map(({ row }) => row);
 }
 
+// Read one page of an all-chains list. `cursor` is the previous result's cursor;
+// a First, Previous, Next or Last move reads one window per chain beside that
+// page (at most two reads each), so page 2 and page 5,000 cost the same.
 export async function loadMultiChainPage(
     client,
     chains,
@@ -284,32 +293,19 @@ export async function loadMultiChainPage(
     sortField,
     mapRows,
     read = client.read,
+    cursor = null,
 ) {
-    const normalizedPage = normalizedWhole(page, 1);
     const normalizedSize = normalizedWhole(size, homeRowLimit());
-    const windowSize = normalizedPage * normalizedSize;
-    const reads = await Promise.all(chains.map(async (chain) => {
-        const coin = typeof chain === 'string' ? chain : chain.coin;
-        const body = await read(resource, { COIN: coin }, {
-            query: pageQuery(1, windowSize),
-        });
-        const taggedRows = (Array.isArray(body.data) ? body.data : [])
-            .map((row) => ({ ...row, coin }));
-        return {
-            body,
-            coin,
-            rows: typeof mapRows === 'function' ? mapRows(taggedRows) : taggedRows,
-        };
-    }));
-    const total = reads.reduce((sum, { body }) => {
-        const value = Number(body.total);
-        return sum + (Number.isFinite(value) ? value : 0);
-    }, 0);
-    const offset = (normalizedPage - 1) * normalizedSize;
-    const merged = typeof sortField === 'string' && sortField.length > 0
-        ? mergeNewestBy(reads, sortField)
-        : multiChainRows(reads);
-    const rows = merged.slice(offset, offset + normalizedSize);
+    const coins = chains.map((chain) => (typeof chain === 'string' ? chain : chain.coin));
+    const key = cursorKey(resource, coins, sortField);
+    const move = pageMove(normalizedWhole(page, 1), cursor, key, normalizedSize);
+    const sorted = typeof sortField === 'string' && sortField.length > 0;
+    const merge = sorted ? (reads) => mergeNewestBy(reads, sortField) : multiChainRows;
+    const shared = { move, cursor, key, coins, merge, size: normalizedSize, read, resource, mapRows };
+    if (sorted && move !== 'first' && wholeListFits(cursor)) return wholeListPage(shared);
 
-    return { rows, total, pages: homePageCount([total], normalizedSize) };
+    const plan = moveWindows(move, cursor, normalizedSize, coins.length);
+    const known = move === 'first' ? null : cursor.totals;
+    const windows = await readMoveWindows({ read, resource, coins, plan, known, mapRows, cursor });
+    return pageFromWindows({ ...shared, plan, windows, exact: !sorted });
 }

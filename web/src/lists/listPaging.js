@@ -13,6 +13,7 @@
  *********************************************************************/
 
 import { getPreference } from '../shell/preferences.js';
+import { chainWindowReachable } from './chainWindow.js';
 
 export const LIST_PAGE_SIZE = 10;
 export const LIST_PAGE_SIZES = Object.freeze([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
@@ -34,6 +35,8 @@ export function listPageSize(value) {
     return Math.min(100, Math.max(10, Math.round(number / 10) * 10));
 }
 
+// The deepest page a plain top-down query can name; deeper pages are read from
+// the other end of the list (see chainWindow.js), so this no longer caps a list.
 export function maxListPage(size = LIST_PAGE_SIZE) {
     return Math.floor((LIST_ROW_CEILING - 1) / size) + 1;
 }
@@ -60,10 +63,28 @@ export function pageCount(total, size = getPreference('rows')) {
         return 0;
     }
 
-    return Math.min(Math.ceil(number / size), maxListPage(size));
+    return Math.ceil(number / listPageSize(size));
 }
 
-export function pagerState(total, page, size = getPreference('rows')) {
+// A page is reachable from either end within the deepest offset served. Past
+// that (the middle of a list over about 200,000 rows) only a keyset list can
+// step there, bounded by the shown page next to it.
+export function pageReachable(page, total, size = getPreference('rows'), keyset = false) {
+    const normalizedSize = listPageSize(size);
+    return keyset
+        || chainWindowReachable((wholePage(page) - 1) * normalizedSize, normalizedSize, total);
+}
+
+// The page to read for a request: a keyset step into the middle can only move
+// one page from the shown page, so a second click lands one page further.
+export function pageStep(page, shownPage, total, size = getPreference('rows'), keyset = false) {
+    const wanted = wholePage(page);
+    if (!keyset || !shownPage || Math.abs(wanted - shownPage) <= 1) return wanted;
+    if (pageReachable(wanted, total, size)) return wanted;
+    return shownPage + Math.sign(wanted - shownPage);
+}
+
+export function pagerState(total, page, size = getPreference('rows'), keyset = false) {
     const normalizedSize = listPageSize(size);
     const pages = pageCount(total, normalizedSize);
     const normalized = Math.min(wholePage(page), Math.max(pages, 1));
@@ -71,7 +92,9 @@ export function pagerState(total, page, size = getPreference('rows')) {
     return {
         page: normalized,
         pages,
-        hasPrev: normalized > 1,
-        hasNext: normalized < pages,
+        hasPrev: normalized > 1 && pageReachable(normalized - 1, total, normalizedSize, keyset),
+        hasNext: normalized < pages && pageReachable(normalized + 1, total, normalizedSize, keyset),
+        hasFirst: normalized > 1,
+        hasLast: normalized < pages,
     };
 }

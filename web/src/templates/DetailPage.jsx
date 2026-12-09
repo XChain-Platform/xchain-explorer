@@ -10,6 +10,7 @@ import { Card } from '../parts/Card.jsx';
 import { HeaderLine } from '../parts/HeaderLine.jsx';
 import { SheetRows } from '../parts/SheetRows.jsx';
 import { TabBar } from '../parts/TabBar.jsx';
+import { useUrlTab } from '../shell/urlState.js';
 import entityStyles from '../parts/entityHeader.module.css';
 import { PageState } from '../shell/PageState.jsx';
 import styles from './detailPage.module.css';
@@ -74,10 +75,12 @@ function DetailTabs({ query, pageConfig, params, client, record, verify, prefetc
     const preferred = typeof pageConfig.defaultTab === 'function'
         ? pageConfig.defaultTab(record, verify)
         : detailTabKey(tabs[0] ?? {});
-    const [selected, setSelected] = useState(preferred);
+    const [preferredTab, setPreferredTab] = useState(preferred);
+    // A tab the URL names wins over the page's preferred tab.
+    const [selected, setSelected] = useUrlTab(preferredTab, tabs.map(detailTabKey));
 
     useEffect(() => {
-        setSelected(preferred);
+        setPreferredTab(preferred);
     }, [pageConfig, preferred, query, tabs]);
 
     if (tabs.length === 0) return null;

@@ -17,6 +17,8 @@ import { listConfig } from '../templates/listRegistry.js';
 import { resolveLocation } from './legacy.js';
 import { lazyNamed } from './lazyPage.js';
 import { NotFound } from './NotFound.jsx';
+import { PREFERENCES_EVENT } from './preferences.js';
+import { urlStateOwned } from './urlState.js';
 import { LoadingState, PageState } from './PageState.jsx';
 
 export const NETWORK_STORAGE_KEY = 'xchain-explorer-network';
@@ -252,18 +254,33 @@ function shouldNavigate(event, anchor, browser, config, storage) {
     return ['page', 'redirect'].includes(currentRoute(url, config, storage).kind);
 }
 
-function usePopstate(browser, scrollTarget, setPreloadError, setRevision) {
+function usePopstate(browser, scrollTarget, setPreloadError, setRevision, shownPath) {
     useEffect(() => {
         const update = () => {
+            // Back or Forward between a page's own list pages or tabs is the page's
+            // to follow (see urlState.js); remounting it would re-read everything.
+            const path = browser.location.pathname;
+            if (path === shownPath.current && urlStateOwned(path)) return;
             scrollTarget.current = browser.location.hash || null;
             startTransition(() => {
                 setPreloadError(null);
                 setRevision((value) => value + 1);
             });
         };
+        // A settings change re-renders the page, as the Back that closes the
+        // Settings overlay did before pages kept their own URL state.
+        const refresh = (event) => {
+            if (event.detail?.key === 'network') return;
+            scrollTarget.current = browser.location.hash || null;
+            startTransition(() => setRevision((value) => value + 1));
+        };
         browser.addEventListener('popstate', update);
-        return () => browser.removeEventListener('popstate', update);
-    }, [browser, scrollTarget, setPreloadError, setRevision]);
+        browser.addEventListener(PREFERENCES_EVENT, refresh);
+        return () => {
+            browser.removeEventListener('popstate', update);
+            browser.removeEventListener(PREFERENCES_EVENT, refresh);
+        };
+    }, [browser, scrollTarget, setPreloadError, setRevision, shownPath]);
 }
 
 function usePreloadRecovery(browser, setPreloadError) {
@@ -327,10 +344,12 @@ export function Router({
     const [revision, setRevision] = useState(0);
     const [preloadError, setPreloadError] = useState(null);
     const scrollTarget = useRef(browser.location.hash || null);
+    const shownPath = useRef(browser.location.pathname);
+    shownPath.current = browser.location.pathname;
     const route = currentRoute(browser.location, config, storage);
     const shownRoute = initialRoute(browser.location, config, storage);
 
-    usePopstate(browser, scrollTarget, setPreloadError, setRevision);
+    usePopstate(browser, scrollTarget, setPreloadError, setRevision, shownPath);
     usePreloadRecovery(browser, setPreloadError);
     useLinkNavigation(
         browser,

@@ -38,6 +38,7 @@ import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { Panel } from '../../parts/Panel.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { TabBar } from '../../parts/TabBar.jsx';
+import { useUrlTab } from '../../shell/urlState.js';
 import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, date, int } from '../../parts/format.js';
 import entityStyles from '../../parts/entityHeader.module.css';
@@ -275,7 +276,7 @@ function ProofPanel({ client, coin, index }) {
 }
 
 function ActionTabs({ action, client, coin, index, now }) {
-    const [selected, setSelected] = useState('details');
+    const [selected, setSelected] = useUrlTab('details', TABS.map(({ key }) => key));
     const lists = {
         credits: balanceRows(action.credits),
         debits: balanceRows(action.debits),

@@ -53,6 +53,47 @@ async function list(method, query){
     return st.response.json;
 }
 
+// Each page's last key, fed back as before, reads the next page with the total unchanged.
+async function checkBeforeWalk(method){
+    const key = keyOf(method);
+    const all = (await list(method, { limit: '100' })).data.map(key);
+    expect(all).to.have.lengthOf(ROWS);
+    for(let n = 1; n * LIMIT < ROWS; n++){
+        const page = await list(method, { limit: String(LIMIT), page: String(n) });
+        const last = key(page.data[page.data.length - 1]);
+        const next = await list(method, { limit: String(LIMIT), before: String(last) });
+        expect(next.data.map(key), 'page ' + (n + 1)).to.deep.equal(all.slice(n * LIMIT, (n + 1) * LIMIT));
+        expect(next.total).to.equal(ROWS);
+        expect(next.next_before).to.equal(String(key(next.data[next.data.length - 1])));
+    }
+}
+
+// The first key of page 3, fed back as after, reads page 2.
+async function checkAfterPage(method){
+    const key = keyOf(method);
+    const all = (await list(method, { limit: '100' })).data.map(key);
+    const page = await list(method, { limit: String(LIMIT), page: '3' });
+    const first = key(page.data[0]);
+    const up = await list(method, { limit: String(LIMIT), after: String(first) });
+    expect(up.data.map(key)).to.deep.equal(all.slice(LIMIT, 2 * LIMIT));
+    expect(up.total).to.equal(ROWS);
+}
+
+// Following next_after upward from zero visits every row once, in order.
+async function checkAscendingWalk(method){
+    const key = keyOf(method);
+    const seen = [];
+    let cursor = '0';
+    for(let n = 0; n < 10 && cursor !== undefined; n++){
+        const json = await list(method, { limit: String(LIMIT), after: cursor, sortorder: 'asc' });
+        json.data.forEach((r) => seen.push(key(r)));
+        cursor = json.next_after;
+    }
+    expect(seen).to.have.lengthOf(ROWS);
+    expect(new Set(seen).size).to.equal(ROWS);
+    expect(seen).to.deep.equal(seen.slice().sort((x, y) => x - y));
+}
+
 describe('API keyset page edges: getBlocks and getPriceSnapshots', function () {
     before(function () {
         sqlite = openIndexerTables(this, ['blocks']);
@@ -78,41 +119,8 @@ describe('API keyset page edges: getBlocks and getPriceSnapshots', function () {
     afterEach(() => sinon.restore());
 
     for(const method of ['getBlocks', 'getPriceSnapshots']){
-        const key = keyOf(method);
-
-        it(method + ': before = last key of page N reads exactly page N+1, total unchanged', async function () {
-            const all = (await list(method, { limit: '100' })).data.map(key);
-            expect(all).to.have.lengthOf(ROWS);
-            for(let n = 1; n * LIMIT < ROWS; n++){
-                const page = await list(method, { limit: String(LIMIT), page: String(n) });
-                const last = key(page.data[page.data.length - 1]);
-                const next = await list(method, { limit: String(LIMIT), before: String(last) });
-                expect(next.data.map(key), 'page ' + (n + 1)).to.deep.equal(all.slice(n * LIMIT, (n + 1) * LIMIT));
-                expect(next.total).to.equal(ROWS);
-                expect(next.next_before).to.equal(String(key(next.data[next.data.length - 1])));
-            }
-        });
-
-        it(method + ': after = first key of a page above reads the page above it, shown descending', async function () {
-            const all = (await list(method, { limit: '100' })).data.map(key);
-            const page = await list(method, { limit: String(LIMIT), page: '3' });
-            const first = key(page.data[0]);
-            const up = await list(method, { limit: String(LIMIT), after: String(first) });
-            expect(up.data.map(key)).to.deep.equal(all.slice(LIMIT, 2 * LIMIT));
-            expect(up.total).to.equal(ROWS);
-        });
-
-        it(method + ': an ascending walk by after visits every row once and ends empty', async function () {
-            const seen = [];
-            let cursor = '0';
-            for(let n = 0; n < 10 && cursor !== undefined; n++){
-                const json = await list(method, { limit: String(LIMIT), after: cursor, sortorder: 'asc' });
-                json.data.forEach((r) => seen.push(key(r)));
-                cursor = json.next_after;
-            }
-            expect(seen).to.have.lengthOf(ROWS);
-            expect(new Set(seen).size).to.equal(ROWS);
-            expect(seen).to.deep.equal(seen.slice().sort((a, b) => a - b));
-        });
+        it(method + ': before = last key of page N reads exactly page N+1, total unchanged', () => checkBeforeWalk(method));
+        it(method + ': after = first key of a page above reads the page above it, shown descending', () => checkAfterPage(method));
+        it(method + ': an ascending walk by after visits every row once and ends empty', () => checkAscendingWalk(method));
     }
 });

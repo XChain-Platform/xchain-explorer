@@ -38,7 +38,7 @@ const SEARCH = {
     block: '950000', address: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT', source: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
     destination: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT', token: 'TEST', tick: 'TEST', contract: '7', poll: '7',
     feed: '7', status: 'valid', name: 'word', gate: 'TEST', oracle: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
-    dispenser: '7', pubkey: 'ab'.repeat(33)
+    dispenser: '7', pair: 'BTC-USD', round: '42', pubkey: 'ab'.repeat(33)
 };
 
 // One row that satisfies every lookup a reader makes before its list query.
@@ -106,7 +106,8 @@ describe('API keyset paging: every listed method binds before= as one cursor pla
                 expect(hit.value).to.equal(500);
                 expect(hit.sql).to.not.match(/\bOFFSET\b/);
                 // The issues ids leg drives from actions and orders on a1, the same value.
-                const column = cursorField(method).replace(/^m\./, '(m|a1)\\.');
+                // getBlocks orders by its bare block_index column, the same b1.block_index the cursor names.
+                const column = (method == 'getBlocks') ? '(b1\\.)?block_index' : cursorField(method).replace(/^m\./, '(m|a1)\\.');
                 expect(hit.sql).to.match(new RegExp('ORDER BY\\s+' + column + '\\s+DESC'));
             }
             expect(config.data.sql.apiOffset).to.equal(0);

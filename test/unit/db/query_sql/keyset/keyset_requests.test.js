@@ -117,6 +117,37 @@ describe('API keyset paging: refusals', function () {
     });
 });
 
+describe('API keyset paging: blocks and price snapshots', function () {
+    let explorer;
+    before(function () { explorer = new XChainExplorer(mockApp, createConfigInfoStub()); });
+
+    for (const [path, column] of [['/BTC/api/blocks', 'block_index'], ['/BTC/api/price_snapshots', 'id']]) {
+        it(path + ' refuses both bounds at once and a malformed one before any query', async function () {
+            rows = [row(1)];
+            for (const q of [{ before: '5', after: '1' }, { before: '-1' }, { after: '7.5' }]) {
+                const { status, body } = await request(explorer, path, q);
+                expect(status).to.equal(400);
+                expect(body.code).to.equal('INVALID_CURSOR');
+                expect(queried).to.equal(false);
+            }
+        });
+
+        it(path + ' reads the next cursor from ' + column + ' and keeps the total', async function () {
+            rows = [{ [column]: 90 }, { [column]: 80 }];
+            const { status, body } = await request(explorer, path, { before: '100' });
+            expect(status).to.equal(200);
+            expect(body.next_before).to.equal('80');
+            expect(body.total).to.equal(2);
+        });
+
+        it(path + ' carries next_after on an after page', async function () {
+            rows = [{ [column]: 80 }, { [column]: 90 }];
+            const { body } = await request(explorer, path, { after: '70', sortorder: 'asc' });
+            expect(body.next_after).to.equal('90');
+        });
+    }
+});
+
 describe('API keyset paging: the next cursor in the response', function () {
     let explorer;
     before(function () { explorer = new XChainExplorer(mockApp, createConfigInfoStub()); });

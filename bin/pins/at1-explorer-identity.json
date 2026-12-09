@@ -3247,6 +3247,30 @@
         "mempool feed over the colocated decoder DB refuses /api/mempool with DECODER_MEMPOOL_UNAVAILABLE on a failed decoder DB read",
         "mempool feed over the colocated decoder DB stamps read_ok_at on a decoder DB read that returned, even an empty one"
       ],
+      "159c683a09529c22": [
+        "Database#getSearch statement count does not depend on the term case address typed search, tokenDescription=false",
+        "Database#getSearch statement count does not depend on the term case address typed search, tokenDescription=true",
+        "Database#getSearch statement count does not depend on the term case broadcast typed search, tokenDescription=false",
+        "Database#getSearch statement count does not depend on the term case broadcast typed search, tokenDescription=true",
+        "Database#getSearch statement count does not depend on the term case contract typed search, tokenDescription=false",
+        "Database#getSearch statement count does not depend on the term case contract typed search, tokenDescription=true",
+        "Database#getSearch statement count does not depend on the term case hex terms run the same statements in either case",
+        "Database#getSearch statement count does not depend on the term case token typed search, tokenDescription=false",
+        "Database#getSearch statement count does not depend on the term case token typed search, tokenDescription=true",
+        "Database#getSearch statement count does not depend on the term case transaction typed search, tokenDescription=false",
+        "Database#getSearch statement count does not depend on the term case transaction typed search, tokenDescription=true",
+        "Database#getSearch tick match folds the term to upper case binds the typed and the upper-cased prefix for a lower-case term, with tokenDescription=false",
+        "Database#getSearch tick match folds the term to upper case binds the typed and the upper-cased prefix for a lower-case term, with tokenDescription=true",
+        "Database#getSearch tick match folds the term to upper case emits the page as two bounded members unioned, for a lower-case term with no description index",
+        "Database#getSearch tick match folds the term to upper case escapes LIKE wildcards before folding",
+        "Database#getSearch tick match folds the term to upper case keeps each tick member an indexed prefix scan, with tokenDescription=false",
+        "Database#getSearch tick match folds the term to upper case keeps each tick member an indexed prefix scan, with tokenDescription=true",
+        "Database#getSearch tick match folds the term to upper case leaves an already upper-case term on the unchanged SQL and args",
+        "Database#getSearch tick match folds the term to upper case leaves an upper-case term with a description index at two args",
+        "Database#getSearch transaction and address terms binds a mixed-case hex term lower-cased for transactions, counts and rows alike",
+        "Database#getSearch transaction and address terms binds an address-shaped term exactly as typed",
+        "Database#getSearch transaction and address terms does not fold a base58 address that happens to be case-significant"
+      ],
       "15ce3a436af96f18": [
         "request timing query counter counts a pool method and its delegated connection call once",
         "request timing query counter counts parallel query and execute calls in one request",
@@ -14229,8 +14253,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 650,
-        "titleCount": 9380,
+        "fileCount": 651,
+        "titleCount": 9402,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14593,6 +14617,7 @@
           "test/unit/db/readers/project_roster/project_roster_items.test.js": "c963715ecba4937c",
           "test/unit/db/readers/search/contracts_name_fulltext_missing.test.js": "9bf3b4e752d10319",
           "test/unit/db/readers/search/search_broadcast_memo.test.js": "a86b8dbeb55756e5",
+          "test/unit/db/readers/search/search_case_folding.test.js": "159c683a09529c22",
           "test/unit/db/readers/search/search_fulltext_index_missing.test.js": "1e8012403a6f5857",
           "test/unit/db/readers/search/search_token_panel.test.js": "e237e3f8871288fc",
           "test/unit/db/readers/staking/reward_stats.test.js": "cc9de0bd7b80d2b6",

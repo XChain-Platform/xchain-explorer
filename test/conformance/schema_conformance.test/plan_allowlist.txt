@@ -88,6 +88,7 @@ getFullNodeVerifications all count full_node_verifications scan | an unfiltered 
 getFullNodeVerifications all count transactions scan | an unfiltered count covers every transactions row
 getGovernanceProposals status count - unjudged | the probe value matches no seeded row, so EXPLAIN settles the WHERE at plan time and shows no plan
 getGovernanceProposals status row - unjudged | the probe value matches no seeded row, so EXPLAIN settles the WHERE at plan time and shows no plan
+getHome all count actions scan | an unfiltered count covers every actions row
 getIssues all count actions scan | an unfiltered count covers every actions row
 getLinks all count links scan | an unfiltered count covers every links row
 getLinks token count links dependent-count | the count runs a correlated subquery on links once per counted row

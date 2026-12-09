@@ -10253,6 +10253,10 @@
       "a0b4923aa7e3f06a": [
         "Platform switcher: vendored copy vs published matches the list published at xchain.io"
       ],
+      "a0fae56c7144f803": [
+        "explorer-local gate rows match the indexer rows registers every local height row with the indexer gate row value",
+        "explorer-local gate rows match the indexer rows registers every local time row at the indexer flag-day instants"
+      ],
       "a17eef7b6df9c7c5": [
         "client: native coin market legs renders empty and null ticks as native coin legs in current and terminal list rows",
         "client: native coin market legs renders native tick fields plainly across dispenser, order, swap, and match panels",
@@ -14272,8 +14276,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 652,
-        "titleCount": 9419,
+        "fileCount": 653,
+        "titleCount": 9421,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14352,6 +14356,7 @@
           "test/unit/connectors/x_chain_indexer_connector.test.js": "85f3383fd8696d9b",
           "test/unit/consensus/consensus_bound_rows.test.js": "692c8a94cc34ec57",
           "test/unit/consensus/gate_registry/local_rows.test.js": "a76ec0bdf3924d67",
+          "test/unit/consensus/gate_registry/local_rows_indexer_parity.test.js": "a0fae56c7144f803",
           "test/unit/consensus/gate_registry/shared_rows.test.js": "9beefa74ebeeebf7",
           "test/unit/consensus/regtest_env_twin.test.js": "cbad35bf1daff99f",
           "test/unit/content/attest_v5_batch_head_render.test.js": "71e51d6b88fd1922",

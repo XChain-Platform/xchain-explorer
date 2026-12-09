@@ -60,7 +60,8 @@ async function run(p, sql, args) {
     finally { conn.release(); }
 }
 
-// The broadcast and token statements getSearch builds, off the module itself.
+// The broadcast and token statements getSearch builds, off the module itself. The token
+// term is upper-case so the capture is the single-tick-member shape the sort test binds.
 async function captureShipped() {
     const out = {};
     for (const [type, indexes] of [['broadcast', false], ['token', true]]) {
@@ -72,7 +73,7 @@ async function captureShipped() {
             calls.push({ query, args });
             return /COUNT\(\*\)/.test(query) ? [{ count: 1 }] : [];
         });
-        await db.getSearch(makeConfig({ coin: 'RTEST', data: { method: 'getSearch', search: 'hello', type, sql: { limit: 10 } } }));
+        await db.getSearch(makeConfig({ coin: 'RTEST', data: { method: 'getSearch', search: type === 'token' ? 'HELLO' : 'hello', type, sql: { limit: 10 } } }));
         out[type] = {
             count: calls.find(c => /COUNT\(\*\)/.test(c.query) && (type === 'broadcast' ? /broadcasts b/ : /tokens t1/).test(c.query)),
             page:  calls.find(c => !/COUNT\(\*\)/.test(c.query) && (type === 'broadcast' ? /broadcasts b/ : /tokens t1|index_tickers/).test(c.query))

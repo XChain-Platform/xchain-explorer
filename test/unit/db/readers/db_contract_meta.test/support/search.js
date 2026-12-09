@@ -149,7 +149,9 @@ function searchTestsTwo() {
         const likePanels = calls.filter((call) => /LIKE \?/.test(call.q));
         expect(likePanels).to.have.lengthOf(4);
         expect(likePanels.every((call) => call.q.includes('LIMIT 100'))).to.equal(true);
-        expect(likePanels.every((call) => call.a.every((arg) => arg === 'escrow%'))).to.equal(true);
+        // The tick match also binds the upper-cased prefix, since ticks are stored upper-case.
+        expect(likePanels.every((call) => call.a.every((arg) => arg === 'escrow%' || arg === 'ESCROW%'))).to.equal(true);
+        expect(likePanels.filter((call) => call.a.includes('ESCROW%'))).to.have.lengthOf(1);
     });
 
 }

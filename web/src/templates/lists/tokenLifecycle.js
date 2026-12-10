@@ -12,6 +12,7 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
+import { tokensLanding } from '../../pages/tokens/tokensLanding.jsx';
 
 function column(cell, field, options = {}) {
     return Object.freeze({ ...cell, ...options, field });
@@ -96,7 +97,7 @@ export const configs = Object.freeze([
         amount('Max Supply', 'max_supply'),
         amount('Max Mint', 'max_mint'),
         locks(),
-    ), { multiChain: true }),
+    ), { multiChain: true, landing: tokensLanding }),
     config('collectibles', Gem, 'Collectibles', columns(
         token('Token', 'tick'),
         edition(),

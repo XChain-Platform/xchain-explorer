@@ -35,8 +35,10 @@ function renderCheckpointVerdict(v){
     };
 
     let html = '';
-    if(v.verified){
-        html += '<div class="alert alert-success py-2 mb-2">Signatures meet quorum against the hub-mirrored validator set. The set is not independently pinned, so this does not prove it is genuine.</div>';
+    if(v.verified && v.anchored === true){
+        html += '<div class="alert alert-success py-2 mb-2">Verified. The checkpoint commitment and validator root are independently anchored, and the signatures meet quorum.</div>';
+    } else if(v.quorum_verified && v.anchored !== true){
+        html += '<div class="alert alert-warning py-2 mb-2">Unanchored. Signatures meet quorum against the hub-mirrored validator set, but neither that set nor the checkpoint is independently anchored here.</div>';
     } else {
         // Why it failed is the useful part. A young or unstaked chain fails for a
         // structural reason, not because someone forged a signature, and the three

@@ -7,6 +7,14 @@
     margin-bottom: var(--xc-space-2);
 }
 
+.marketGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+    gap: var(--xc-space-2);
+    min-width: 0;
+    margin-bottom: var(--xc-space-2);
+}
+
 .bar {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.8fr);
@@ -191,6 +199,10 @@
     .bar {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--xc-space-4);
+    }
+
+    .marketGrid {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .stats {

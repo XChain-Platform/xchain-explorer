@@ -34,12 +34,20 @@ const { sinon, expect, configInfo, mockResults, makeDb, cfg } = require('./helpe
 
 let db;
 
+function transactionRow(fee = null, data = null) {
+    return mockResults.transactionRow().map((row) => ({
+        ...row,
+        _transaction_fee: fee,
+        _transaction_data: data
+    }));
+}
+
 describe('Database#getTransaction', () => {
     beforeEach(() => { db = makeDb(); });
     afterEach(() => { sinon.restore(); });
 
     it('returns a data object with tx_index, tx_hash, block_index, timestamp, source, actions, tx_data', async () => {
-        const txRow      = mockResults.transactionRow();
+        const txRow      = transactionRow();
         const actionRows = mockResults.actionRows();
 
         let call = 0;
@@ -61,7 +69,7 @@ describe('Database#getTransaction', () => {
     });
 
     it('populates data.actions from the second doQuery call', async () => {
-        const txRow      = mockResults.transactionRow();
+        const txRow      = transactionRow();
         const actionRows = mockResults.actionRows();
 
         let call = 0;
@@ -80,14 +88,15 @@ describe('Database#getTransaction', () => {
         expect(data.actions[0].action_index).to.equal(100);
     });
 
-    it('sets tx_data to null when getTransactionData returns null', async () => {
-        sinon.stub(db, 'doQuery').callsFake(async () => mockResults.transactionRow());
-        sinon.stub(db, 'getTransactionData').resolves(null);
+    it('sets tx_data to null when the selected transaction data is null', async () => {
+        sinon.stub(db, 'doQuery').callsFake(async () => transactionRow());
+        const repeatRead = sinon.stub(db, 'getTransactionData').resolves(null);
         sinon.stub(db, 'getActionSummaryData').callsFake(async (c, a) => a);
 
         const config = cfg({ data: { search: 'abc123', type: 'tx_hash', sql: { where: { data: 'm.tx_index IS NOT NULL', offset: '' } } } });
         const [data] = await db.getTransaction(config);
         expect(data.tx_data).to.be.null;
+        sinon.assert.notCalled(repeatRead);
     });
 });
 
@@ -95,21 +104,22 @@ describe('Database#getTransaction', () => {
     beforeEach(() => { db = makeDb(); });
     afterEach(() => { sinon.restore(); });
 
-    it('sets tx_data from getTransactionData when it returns a row with .data', async () => {
-        const txRow     = mockResults.transactionRow();
-        const decoderRow = { tx_index: 1, block_index: 500, hash: 'abc123', fee: 1000, amount: 50000, data: 'XCHN...' };
+    it('sets tx_data from the first transaction row', async () => {
+        const txRow = transactionRow(1000, 'XCHN...');
 
         let call = 0;
         sinon.stub(db, 'doQuery').callsFake(async () => {
             call++;
             return call === 1 ? txRow : mockResults.actionRows();
         });
-        sinon.stub(db, 'getTransactionData').resolves(decoderRow);
+        const repeatRead = sinon.stub(db, 'getTransactionData').resolves({ data: 'repeat-read' });
         sinon.stub(db, 'getActionSummaryData').callsFake(async (c, a) => a);
 
         const config = cfg({ data: { search: 'abc123', type: 'tx_hash', sql: { where: { data: 'm.tx_index IS NOT NULL', offset: '' } } } });
         const [data] = await db.getTransaction(config);
         expect(data.tx_data).to.equal('XCHN...');
+        expect(data.network_fee).to.equal(1000);
+        sinon.assert.notCalled(repeatRead);
     });
 
     it('returns empty actions array when first doQuery returns no transaction', async () => {

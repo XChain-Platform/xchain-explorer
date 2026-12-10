@@ -47,10 +47,10 @@ const { sendResponse }     = require('./send_response.js');
  */
 async function runRequest(explorer, req, res, host){
     let config = await explorer.configInfo.getConfig()
-
     let st = newRequestState(explorer, req, config);
-
     await resolveRoute(explorer, req, st);
+
+    if(host.afterResolve && host.afterResolve(st)) return;
 
     if(st.redirect){
         res.redirect(st.redirect.code, st.redirect.url);

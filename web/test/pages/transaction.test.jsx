@@ -24,6 +24,7 @@ import { createFetchCounter } from '../helpers/fetchCounter.js';
 const COIN = 'TBTC';
 const HASH = transactionRecord.body.tx_hash;
 const NOW = Number(networkRecord.body.network.time);
+const TRANSACTION_URL = `${transactionRecord.url}?include=primary_action`;
 
 function fixtureData(overrides = {}) {
     const tx = overrides.tx ?? structuredClone(transactionRecord.body);
@@ -98,7 +99,7 @@ describe('loadTransaction request scale', () => {
         const client = {
             read(name, params) {
                 reads.push({ name, params });
-                if (name === 'transaction') return transaction.promise;
+                if (name === 'transactionWithPrimaryAction') return transaction.promise;
                 if (name === 'action') return Promise.resolve(structuredClone(actionRecord.body));
                 throw new Error(`Unexpected read: ${name}`);
             },
@@ -110,7 +111,7 @@ describe('loadTransaction request scale', () => {
 
         const loading = loadTransaction(client, COIN, HASH);
         expect(reads).toEqual([
-            { name: 'transaction', params: { COIN, HASH } },
+            { name: 'transactionWithPrimaryAction', params: { COIN, HASH } },
             { name: 'network', params: { COIN } },
         ]);
 
@@ -120,7 +121,7 @@ describe('loadTransaction request scale', () => {
             await Promise.resolve();
 
             expect(reads).toEqual([
-                { name: 'transaction', params: { COIN, HASH } },
+                { name: 'transactionWithPrimaryAction', params: { COIN, HASH } },
                 { name: 'network', params: { COIN } },
                 { name: 'action', params: { COIN, INDEX: actionRecord.body.action_index } },
             ]);
@@ -132,12 +133,14 @@ describe('loadTransaction request scale', () => {
         expect(result.primary.action_index).toBe(actionRecord.body.action_index);
     });
 
-    it.each([2, 20])('reads exactly one primary action for %s actions', async (actionCount) => {
-        const tx = scaleActions(transactionRecord.body, actionCount);
+    it.each([2, 20])('uses the embedded primary action for %s actions', async (actionCount) => {
+        const tx = {
+            ...scaleActions(transactionRecord.body, actionCount),
+            primary_action: actionRecord.body,
+        };
         const counter = createFetchCounter((url) => {
-            if (url === transactionRecord.url) return { body: tx };
+            if (url === TRANSACTION_URL) return { body: tx };
             if (url === networkRecord.url) return { body: networkRecord.body };
-            if (url === actionRecord.url) return { body: actionRecord.body };
             return null;
         });
         const client = createApiClient({ fetch: counter.fetch, sleep: async () => {} });
@@ -147,11 +150,10 @@ describe('loadTransaction request scale', () => {
 
         expect(result.confirmations).toBe(575);
         expect(counter.urls()).toEqual([
-            transactionRecord.url,
+            TRANSACTION_URL,
             networkRecord.url,
-            actionRecord.url,
         ]);
-        expect(actionReads).toEqual([actionRecord.url]);
+        expect(actionReads).toEqual([]);
     });
 
     it('uses the route coin for the selected primary action read', async () => {
@@ -165,7 +167,7 @@ describe('loadTransaction request scale', () => {
         };
         const actionUrl = `/${COIN}/api/action/3`;
         const counter = createFetchCounter((url) => {
-            if (url === transactionRecord.url) return { body: tx };
+            if (url === TRANSACTION_URL) return { body: tx };
             if (url === networkRecord.url) return { body: networkRecord.body };
             if (url === actionUrl) return { body: { ...actionRecord.body, action_index: '3' } };
             return null;
@@ -176,7 +178,7 @@ describe('loadTransaction request scale', () => {
 
         expect(result.primary.action_index).toBe('3');
         expect(counter.urls()).toEqual([
-            transactionRecord.url,
+            TRANSACTION_URL,
             networkRecord.url,
             actionUrl,
         ]);

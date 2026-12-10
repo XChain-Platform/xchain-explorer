@@ -9,6 +9,8 @@ import { apiClient } from '../../api/client.js';
 import { baseOf, networkOf } from '../../api/networks.js';
 import { fiat } from '../../money/fiat.js';
 import { Card } from '../../parts/Card.jsx';
+import { MarketChartCard } from './MarketChartCard.jsx';
+import { MarketOrderBook } from './MarketOrderBook.jsx';
 import styles from './marketHeader.module.css';
 
 const CHAIN = Object.freeze({
@@ -18,6 +20,7 @@ const CHAIN = Object.freeze({
 });
 
 const DEFAULT_TOKEN_ICON = apiClient.url('iconDefault', {});
+const EMPTY_BOOK = Object.freeze({ asks: Object.freeze([]), bids: Object.freeze([]) });
 
 function isChainCoin(coin, tick) {
     return tick === baseOf(coin);
@@ -110,6 +113,7 @@ export function MarketHeader({ data, coin, client }) {
         && Number.isFinite(numericPrice)
         && numericPrice !== 0;
     const [network, setNetwork] = useState(null);
+    const [book, setBook] = useState(EMPTY_BOOK);
 
     useEffect(() => {
         let current = true;
@@ -129,6 +133,26 @@ export function MarketHeader({ data, coin, client }) {
         return () => { current = false; };
     }, [client, coin, quoteIsChain]);
 
+    useEffect(() => {
+        let current = true;
+        setBook(EMPTY_BOOK);
+        if (typeof client.read !== 'function') return () => { current = false; };
+
+        Promise.resolve()
+            .then(() => client.read('marketOrderbook', {
+                COIN: coin,
+                TICK1: tick1,
+                TICK2: tick2,
+            }))
+            .then((result) => {
+                if (current) setBook(result ?? EMPTY_BOOK);
+            }, () => {
+                if (current) setBook(EMPTY_BOOK);
+            });
+
+        return () => { current = false; };
+    }, [client, coin, tick1, tick2]);
+
     const flipLabel = `Flip to ${tick2} / ${tick1}`;
     const statValue = (value) => (
         hasPrice && value != null && value !== '' ? value : '–'
@@ -138,58 +162,79 @@ export function MarketHeader({ data, coin, client }) {
         : '';
 
     return (
-        <Card className={styles.card}>
-            <div className={styles.bar}>
-                <div className={styles.identity}>
-                    <div className={styles.assets}>
-                        <PairAsset coin={coin} tick={tick1} />
-                        <PairAsset coin={coin} tick={tick2} />
-                    </div>
-                    <div className={styles.pairText}>
-                        <div className={styles.titleLine}>
-                            <h1 className={styles.title}>
-                                <PairLink coin={coin} tick={tick1} />
-                                <span aria-hidden="true"> / </span>
-                                <PairLink coin={coin} tick={tick2} />
-                            </h1>
-                            <a
-                                className={styles.flip}
-                                href={`/${encodeURIComponent(coin)}/market/${encodeURIComponent(tick2)}/${encodeURIComponent(tick1)}`}
-                                aria-label={flipLabel}
-                                title={flipLabel}
-                            >
-                                <ArrowLeftRight aria-hidden="true" width="16" height="16" />
-                            </a>
+        <>
+            <Card className={styles.card}>
+                <div className={styles.bar}>
+                    <div className={styles.identity}>
+                        <div className={styles.assets}>
+                            <PairAsset coin={coin} tick={tick1} />
+                            <PairAsset coin={coin} tick={tick2} />
                         </div>
-                        <div className={styles.subtitle}>{tick1} priced in {tick2}</div>
+                        <div className={styles.pairText}>
+                            <div className={styles.titleLine}>
+                                <h1
+                                    className={styles.title}
+                                    aria-label={`${tick1} / ${tick2} Market`}
+                                >
+                                    <PairLink coin={coin} tick={tick1} />
+                                    <span aria-hidden="true"> / </span>
+                                    <PairLink coin={coin} tick={tick2} />
+                                </h1>
+                                <a
+                                    className={styles.flip}
+                                    href={`/${encodeURIComponent(coin)}/market/${encodeURIComponent(tick2)}/${encodeURIComponent(tick1)}`}
+                                    aria-label={flipLabel}
+                                    title={flipLabel}
+                                >
+                                    <ArrowLeftRight aria-hidden="true" width="16" height="16" />
+                                </a>
+                            </div>
+                            <div className={styles.subtitle}>{tick1} priced in {tick2}</div>
+                        </div>
+                    </div>
+
+                    <div className={styles.quote}>
+                        {hasPrice ? (
+                            <>
+                                <div className={styles.priceLine}>
+                                    <span className={styles.price}>{data.tick1_price}</span>
+                                    <span className={styles.unit}>{tick2}</span>
+                                    <span className={changeClass(data.tick1_24hr_change)}>
+                                        {signedPercent(data.tick1_24hr_change)}
+                                    </span>
+                                </div>
+                                {usdValue ? <div className={styles.fiat}>{usdValue}</div> : null}
+                            </>
+                        ) : (
+                            <div className={styles.noTrades}>No trades yet</div>
+                        )}
+                    </div>
+
+                    <div className={styles.stats}>
+                        <Stat label="24h high">{statValue(data?.tick1_24hr_high)}</Stat>
+                        <Stat label="24h low">{statValue(data?.tick1_24hr_low)}</Stat>
+                        <Stat label="24h volume">
+                            {statValue(data?.tick1_24hr_volume)}{hasPrice ? ` ${tick1}` : ''}
+                        </Stat>
                     </div>
                 </div>
-
-                <div className={styles.quote}>
-                    {hasPrice ? (
-                        <>
-                            <div className={styles.priceLine}>
-                                <span className={styles.price}>{data.tick1_price}</span>
-                                <span className={styles.unit}>{tick2}</span>
-                                <span className={changeClass(data.tick1_24hr_change)}>
-                                    {signedPercent(data.tick1_24hr_change)}
-                                </span>
-                            </div>
-                            {usdValue ? <div className={styles.fiat}>{usdValue}</div> : null}
-                        </>
-                    ) : (
-                        <div className={styles.noTrades}>No trades yet</div>
-                    )}
-                </div>
-
-                <div className={styles.stats}>
-                    <Stat label="24h high">{statValue(data?.tick1_24hr_high)}</Stat>
-                    <Stat label="24h low">{statValue(data?.tick1_24hr_low)}</Stat>
-                    <Stat label="24h volume">
-                        {statValue(data?.tick1_24hr_volume)}{hasPrice ? ` ${tick1}` : ''}
-                    </Stat>
-                </div>
+            </Card>
+            <div className={styles.marketGrid}>
+                <MarketChartCard
+                    coin={coin}
+                    tick1={tick1}
+                    tick2={tick2}
+                    client={client}
+                    book={book}
+                />
+                <MarketOrderBook
+                    book={book}
+                    lastPrice={data?.tick1_price}
+                    change={data?.tick1_24hr_change}
+                    tick1={tick1}
+                    tick2={tick2}
+                />
             </div>
-        </Card>
+        </>
     );
 }

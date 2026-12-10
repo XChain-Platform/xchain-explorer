@@ -28,6 +28,7 @@ import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { Panel } from '../../parts/Panel.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { TabBar } from '../../parts/TabBar.jsx';
+import { useUrlPage, useUrlTab } from '../../shell/urlState.js';
 import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, date, int } from '../../parts/format.js';
 import entityStyles from '../../parts/entityHeader.module.css';
@@ -152,9 +153,9 @@ function actionHref(coin, index) {
 
 function ActionsPanel({ coin, primary, tx }) {
     const rows = actionRows(tx, primary);
-    const [page, setPage] = useState(1);
-    const cardTop = useRef(null);
     const size = listPageSize(getPreference('rows'));
+    const [page, setPage] = useUrlPage(size);
+    const cardTop = useRef(null);
     const state = pagerState(rows.length, page);
     const selectBottomPage = (nextPage) => {
         cardTop.current?.parentElement?.scrollIntoView?.({ block: 'start' });
@@ -219,7 +220,7 @@ function TechnicalPanel({ coin, network, now, primary, tx }) {
 }
 
 function TransactionTabs({ coin, network, now, primary, tx }) {
-    const [selected, setSelected] = useState('actions');
+    const [selected, setSelected] = useUrlTab('actions', TABS.map(({ key }) => key));
     const counts = { actions: tx.actions?.length ?? 0 };
     return (
         <>

@@ -114,13 +114,14 @@ function escapedListText(expr){
 function listMetaSelect(hasMetas){
     if(!hasMetas) return { joins: '', fields: '', name: 'NULL', description: 'NULL' };
     return {
-        joins: `LEFT JOIN list_metas lm ON (lm.action_index=(
-                    SELECT MAX(lm2.action_index)
+        joins: `LEFT JOIN (
+                    SELECT lm2.list_action_index, MAX(lm2.action_index) AS action_index
                     FROM list_metas lm2
                         INNER JOIN index_statuses lms2 ON (lms2.id=lm2.status_id)
-                    WHERE lm2.list_action_index=COALESCE(m.list_action_index, m.action_index)
-                        AND lms2.status='valid'
-                ))`,
+                    WHERE lms2.status='valid'
+                    GROUP BY lm2.list_action_index
+                ) latest_lm ON (latest_lm.list_action_index=COALESCE(m.list_action_index, m.action_index))
+                LEFT JOIN list_metas lm ON (lm.action_index=latest_lm.action_index)`,
         fields: 'lm.name AS name, lm.description AS description,',
         name: 'lm.name',
         description: 'lm.description'

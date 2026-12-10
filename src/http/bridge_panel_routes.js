@@ -17,6 +17,8 @@
  * Mounts the pre-wildcard JSON reads used by token.html. The invariant
  * comes from the hub; transfers and applied policy come from the routed
  * coin's co-located hub mirror plus its local indexer state.
+ * Caches successful hub invariant results for at most 5 seconds and shares
+ * one in-flight call per route coin and RPC parameter set. Errors are never cached.
  *
  ********************************************************************/
 
@@ -25,6 +27,7 @@
 const coins = require('../coins');
 const { getLogger } = require('../observability');
 const log = getLogger();
+const BRIDGE_INVARIANT_CACHE_MS = 5000;
 
 function createBridgePanelHandlers(getExplorer, hubConnector){
     const error = (res, status, message, code) =>
@@ -54,6 +57,7 @@ function createBridgePanelHandlers(getExplorer, hubConnector){
 }
 
 function bridgeInvariantHandler(hubConnector, tickParam, error, nativeTickFor){
+    const readInvariant = invariantResultReader(hubConnector);
     // The two by-design gaps answer 200 so a token page logs no error; the
     // panel reads `available: false` as "could not ask", never as "no copies".
     const notAvailable = (res, reason) => res.json({ available: false, reason });
@@ -69,13 +73,8 @@ function bridgeInvariantHandler(hubConnector, tickParam, error, nativeTickFor){
         if(!chain)
             return error(res, 404, 'Unknown coin.', 'UNKNOWN_COIN');
         const nativeTick = nativeTickFor(tick, chain);
-        // Call-scoped diagnostics: the connector's own last-error fields are shared
-        // by every request in flight, so this request reads its answer from `out`.
-        const out = {};
         try {
-            const result = await hubConnector.call({
-                jsonrpc: '2.0', method: 'getbridgeinvariant', params: { tick: nativeTick }, id: 1
-            }, { attempts: 1, out });
+            const { result, out } = await readInvariant(routeCoin, { tick: nativeTick });
             // Every hub endpoint answered "method not found": its build predates the read.
             if((result === null || result === undefined) && out.allEndpointsMethodNotFound === true)
                 return notAvailable(res, 'HUB_METHOD_MISSING');
@@ -93,6 +92,39 @@ function bridgeInvariantHandler(hubConnector, tickParam, error, nativeTickFor){
             log.warn('BRIDGE_INVARIANT_READ_FAILED', { err: err && err.message ? err.message : err });
             return error(res, 503, 'Bridge invariant is unavailable.', 'BRIDGE_INVARIANT_UNAVAILABLE');
         }
+    };
+}
+
+function isBridgeInvariantResult(result){
+    return result !== null && result !== undefined && typeof result === 'object' && result.status !== 'degraded';
+}
+
+function invariantResultReader(hubConnector){
+    const entries = new Map();
+    return async function readInvariant(routeCoin, params){
+        const now = Date.now();
+        for(const [key, entry] of entries){
+            if(!entry.pending && entry.expiresAt <= now) entries.delete(key);
+        }
+        const key = JSON.stringify([routeCoin, params]);
+        const cached = entries.get(key);
+        if(cached) return cached.promise;
+
+        const out = {};
+        const entry = { pending: true, expiresAt: 0, promise: null };
+        entry.promise = Promise.resolve().then(() => hubConnector.call({
+            jsonrpc: '2.0', method: 'getbridgeinvariant', params, id: 1
+        }, { attempts: 1, out })).then(result => {
+            entry.pending = false;
+            if(isBridgeInvariantResult(result)) entry.expiresAt = Date.now() + BRIDGE_INVARIANT_CACHE_MS;
+            else entries.delete(key);
+            return { result, out };
+        }, err => {
+            entries.delete(key);
+            throw err;
+        });
+        entries.set(key, entry);
+        return entry.promise;
     };
 }
 

@@ -26,13 +26,16 @@
 
 'use strict';
 
+const { recordCacheLookup } = require('../../observability/request_timing.js');
+
 // Short-TTL result cache for the unauthenticated filesort-heavy list paths.
 // getHolders sorts by ABS(amount) on a VARCHAR column,
 // getBalances sorts by tick across a balances/tokens join, and getTokens is a
 // multi-table join whose token/subtoken search is a leading-% LIKE: none of
 // these have an index-only path, so each call to the public /api or /explorer
 // route is a full filesort and a cheap DoS-amplification vector. A small
-// per-request-shape cache collapses a request burst into one query. The key
+// per-request-shape cache collapses a request burst into one query, and a burst
+// of identical requests collapses to one set of reads. The key
 // carries the coin's current tip so a cached answer can never outlive the
 // block it was read at (see resultCacheGeneration); the TTL is a ceiling on
 // top of that, and each map is size-capped (oldest-evicted) so the cache
@@ -44,6 +47,12 @@ const RESULT_CACHES = {
     getTokens:   ['_tokensCache',   'EXPLORER_TOKENS_CACHE'],
     getBalances: ['_balancesCache', 'EXPLORER_BALANCES_CACHE']
 };
+Object.defineProperty(RESULT_CACHES, 'getGovernanceStats', {
+    value: ['_governanceStatsCache', 'EXPLORER_GOVERNANCE_STATS_CACHE']
+});
+Object.defineProperty(RESULT_CACHES, 'getRewardStats', {
+    value: ['_rewardStatsCache', 'EXPLORER_REWARD_STATS_CACHE']
+});
 
 // Resolves the cache this request belongs to and answers a live entry. Returns
 // the cache name and key getData carries to the store below, plus `hit`: the
@@ -72,6 +81,7 @@ async function resultCacheLookup(db, config){
             const ttl = parseInt(db.configInfo.env[envPrefix + '_MS'], 10) || 15000;
             if(!db[cacheName]) db[cacheName] = new Map();
             const hit = db[cacheName].get(cacheKey);
+            recordCacheLookup(Boolean(hit && (Date.now() - hit.at) < ttl));
             if(hit && (Date.now() - hit.at) < ttl)
                 return { cacheName, cacheKey, hit: [hit.data, hit.total] };
         }

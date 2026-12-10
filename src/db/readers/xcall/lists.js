@@ -229,6 +229,7 @@ class XcallListReaders {
                         m.match_batch_seq,
                         m.match_count,
                         m.batch_crc32,
+                        LOWER(NULLIF(m.body_sha256, '')) as body_sha256,
                         m.total_chunks,
                         m.chunk_index,
                         m.state_root,

@@ -30,6 +30,7 @@
 
 'use strict';
 
+const crypto = require('crypto');
 const { DbInputError } = require('../../shared.js');
 const { isMissingTableError } = require('../../schema_probe.js');
 const { pagedRowQuery } = require('../../query_sql/data_rows.js');
@@ -76,17 +77,8 @@ function blockActionCountSql(db, blockIndexes){
 // without a supplemental table counts without it rather than failing the page.
 async function readBlockActionCounts(db, config, blockMap, blockIndexes){
     let [query2, blockArgs] = blockActionCountSql(db, blockIndexes);
-    let results2 = await db.doQuery(config, query2, blockArgs);
-    if(results2 && results2.length){
-        for(let row of results2){
-            let bIdx = Number(row.block_index);
-            if(blockMap[bIdx])
-                blockMap[bIdx].actions[row.action] = row.count;
-        }
-    }
-    let renameRows = [];
-    try {
-        renameRows = await db.doQuery(config, `SELECT
+    const actionRowsPromise = db.doQuery(config, query2, blockArgs);
+    const renameRowsPromise = db.doQuery(config, `SELECT
                             b1.block_index,
                             count(*) as count
                         FROM
@@ -97,9 +89,24 @@ async function readBlockActionCounts(db, config, blockMap, blockIndexes){
                         WHERE
                             a1.action_format = 5
                             AND b1.block_index IN (` + blockIndexes.map(() => '?').join(',') + `)
-                        GROUP BY b1.block_index`, blockIndexes);
-    } catch(e){
+                        GROUP BY b1.block_index`, blockIndexes).catch(e => {
         if(!isMissingTableError(e)) throw e;
+        return [];
+    });
+    let [partQuery, partArgs] = filePartBlockCountSql(blockIndexes);
+    const partRowsPromise = db.doQuery(config, partQuery, partArgs).catch(e => {
+        if(!isMissingTableError(e)) throw e;
+        return [];
+    });
+    const [results2, renameRows, partRows] = await Promise.all([
+        actionRowsPromise, renameRowsPromise, partRowsPromise
+    ]);
+    if(results2 && results2.length){
+        for(let row of results2){
+            let bIdx = Number(row.block_index);
+            if(blockMap[bIdx])
+                blockMap[bIdx].actions[row.action] = row.count;
+        }
     }
     if(renameRows && renameRows.length){
         for(let row of renameRows){
@@ -107,13 +114,6 @@ async function readBlockActionCounts(db, config, blockMap, blockIndexes){
             if(blockMap[bIdx])
                 blockMap[bIdx].actions.lists = Number(blockMap[bIdx].actions.lists || 0) + Number(row.count);
         }
-    }
-    let partRows = [];
-    try {
-        let [partQuery, partArgs] = filePartBlockCountSql(blockIndexes);
-        partRows = await db.doQuery(config, partQuery, partArgs);
-    } catch(e){
-        if(!isMissingTableError(e)) throw e;
     }
     mergeFilePartCounts(blockMap, partRows || []);
 }
@@ -123,10 +123,46 @@ async function readBlockActionCounts(db, config, blockMap, blockIndexes){
 // indexed above it is final. The tip comes from the same probe that keys the result
 // cache, whose token is the height optionally followed by ':' and the block's
 // identity; a failed probe or an empty chain answers null.
-async function cacheableBelow(db, config){
-    const tip = await db.resultCacheGeneration(config);
+function cacheableBelow(tip){
     const m   = (tip === null) ? null : /^([0-9]+)(?::|$)/.exec(String(tip));
     return m ? Number(m[1]) : null;
+}
+
+async function queryBlocksTotal(db, config, query, params){
+    const rows = await db.doQuery(config, query, params && params.length ? params : undefined);
+    return (rows && rows.length) ? Number(rows[0].total) : 0;
+}
+
+function blocksTotalFilter(query, params){
+    return crypto.createHash('sha256')
+        .update(query + '\u0000' + JSON.stringify(params, (k, v) => typeof v === 'bigint' ? v.toString() : v))
+        .digest('hex');
+}
+
+// The block total changes only when the indexed tip changes. Keep one result per
+// tip and coalesce simultaneous cold callers so a request burst pays one COUNT.
+async function readBlocksTotal(db, config, query, params, generationPromise, coldTotalPromise){
+    const generation = await generationPromise;
+    if(generation === null)
+        return coldTotalPromise || queryBlocksTotal(db, config, query, params);
+    if(!db._blocksTotalCache) db._blocksTotalCache = new Map();
+    if(!db._blocksTotalLoads) db._blocksTotalLoads = new Map();
+    const filter = blocksTotalFilter(query, params);
+    const key  = db.cacheKey(config.coin, 'blocks_total:' + generation + ':' + filter);
+    const held = db.cacheGet(db._blocksTotalCache, key);
+    if(held !== undefined) return held;
+    const active = db._blocksTotalLoads.get(key);
+    if(active) return active;
+    const promise = coldTotalPromise || queryBlocksTotal(db, config, query, params);
+    db._blocksTotalLoads.set(key, promise);
+    try {
+        const total = await promise;
+        db.cacheSet(db._blocksTotalCache, key, total, 1000);
+        return total;
+    } finally {
+        if(db._blocksTotalLoads.get(key) === promise)
+            db._blocksTotalLoads.delete(key);
+    }
 }
 
 // Turns the rows of a block-list page into the shape the feed serves, with each
@@ -137,7 +173,7 @@ async function cacheableBelow(db, config){
 // into the count queries. The keys are taken before any query runs, so a reorg
 // generation bump during the read files the new entries under the retired
 // generation, where nothing reads them. A failed read throws before any write.
-async function attachBlockActionCounts(db, config, rows){
+async function attachBlockActionCounts(db, config, rows, generationPromise){
     let blockMap = {};
     let keys     = {};
     let misses   = [];
@@ -149,7 +185,7 @@ async function attachBlockActionCounts(db, config, rows){
         else blockMap[row.block_index].actions = structuredClone(held);
     }
     if(misses.length){
-        const below = await cacheableBelow(db, config);
+        const below = cacheableBelow(await generationPromise);
         await readBlockActionCounts(db, config, blockMap, misses);
         if(below !== null){
             for(let bIdx of misses){
@@ -198,18 +234,13 @@ class EntityBlockReaders {
         let sql     = config.data.sql;
         let offset  = config.data.offset;
         let data    = [];
-        let total   = 0;
         let query   = '';
-        let results = null;
-        query = `SELECT
+        const totalArgs = [];
+        const totalQuery = `SELECT
                     count(*) as total
                 FROM
                     blocks b1
                 WHERE ` + sql.where.data;
-        results = await this.doQuery(config, query);
-        // COUNT(*) arrives as a BigInt; a list total is a JSON number like every other list's.
-        if(results && results.length)
-            total = Number(results[0].total);
         // BIND THE PAGING PLACEHOLDER. getBlocks builds and runs its own queries rather than
         // returning [query, args] to the shared path, and that shared path is where every
         // other list method gets its offset args threaded in. Without them the `?` in
@@ -230,9 +261,23 @@ class EntityBlockReaders {
                 LIMIT ` + sql.limit;
         let queryArgs;
         [query, queryArgs] = pagedRowQuery(config, query, []);
-        results = await this.doQuery(config, query, queryArgs.length ? queryArgs : undefined);
+        // On cold start, begin COUNT before tip discovery so it overlaps the page
+        // and tip reads. Later requests can check the tip-keyed cache first.
+        const coldTotalPromise = this._tipMemo[config.coin]
+            ? null
+            : queryBlocksTotal(this, config, totalQuery, totalArgs);
+        if(coldTotalPromise) coldTotalPromise.catch(() => {});
+        const resultsPromise = this.doQuery(config, query, queryArgs.length ? queryArgs : undefined);
+        const generationPromise = this.resultCacheGeneration(config);
+        const totalPromise = readBlocksTotal(this, config, totalQuery, totalArgs, generationPromise, coldTotalPromise);
+        totalPromise.catch(() => {});
+        const results = await resultsPromise;
+        const dataPromise = (results && results.length)
+            ? attachBlockActionCounts(this, config, results, generationPromise)
+            : Promise.resolve(data);
+        const [pagedData, total] = await Promise.all([dataPromise, totalPromise]);
         if(results && results.length)
-            data = await attachBlockActionCounts(this, config, results);
+            data = pagedData;
         return [data, null, total];
     }
 }

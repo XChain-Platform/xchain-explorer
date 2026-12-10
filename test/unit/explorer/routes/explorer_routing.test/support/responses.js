@@ -95,6 +95,17 @@ describe('response codes', function () {
         expect(res._status).to.equal(404);
     });
 
+    it('returns the JSON 404 for an unmatched uppercase API path', async function () {
+        const res = mockRes();
+        await explorer.processRequest(mockReq('/BTC/API/nope'), res);
+        expect(res._status).to.equal(404);
+        expect(res._type).to.equal('json');
+        expect(JSON.parse(res._body)).to.deep.equal({
+            error: 'The requested resource was not found.',
+            code: 'NOT_FOUND'
+        });
+    });
+
     it('returns 503 for explorer type on unavailable coin', async function () {
         const res = mockRes();
         await explorer.processRequest(mockReq('/LTC/explorer/sends/addr1/address'), res);

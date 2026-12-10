@@ -11,6 +11,12 @@
 import { validateTheme } from '#theme-format';
 
 export const THEME_STORAGE_KEY = 'xchain-explorer.theme';
+const DEFAULT_THEME_ID = 'xchain';
+const THEME_FETCH_OPTIONS = Object.freeze({
+  cache: 'no-cache',
+  credentials: 'same-origin',
+  mode: 'cors',
+});
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 const COLOR_PREFERENCES = new Set(['light', 'dark', 'system']);
 
@@ -103,7 +109,7 @@ function responseOk(response) {
 }
 
 async function fetchJson(fetch, path) {
-  const response = await fetch(path, { cache: 'no-cache' });
+  const response = await fetch(path, THEME_FETCH_OPTIONS);
   if (!responseOk(response)) {
     throw new Error(`${path} returned ${response?.status ?? 'no response'}`);
   }
@@ -219,13 +225,21 @@ function applyLoadedTheme(theme, mode, env, source) {
   };
 }
 
-async function fetchTheme(source, env) {
-  try {
-    return await fetchJson(env.fetch, sourcePath(source));
-  } catch (error) {
-    warn(env.warn, `Theme ${sourcePath(source)} could not be loaded`, error);
-    return null;
-  }
+function startThemeRequest(fetch, source) {
+  const path = sourcePath(source);
+  const result = fetchJson(fetch, path).then(
+    (theme) => ({ theme, error: null }),
+    (error) => ({ theme: null, error }),
+  );
+  return { path, result };
+}
+
+async function fetchTheme(source, env, request) {
+  const path = sourcePath(source);
+  const pending = request?.path === path ? request : startThemeRequest(env.fetch, source);
+  const { theme, error } = await pending.result;
+  if (error) warn(env.warn, `Theme ${path} could not be loaded`, error);
+  return theme;
 }
 
 async function loadDefaultPalette(config, env) {
@@ -297,6 +311,17 @@ export function applyColorPreference(value, config = {}, options = {}) {
   });
 }
 
+export function startThemeRequests(options = {}) {
+  const env = runtime(options);
+  if (typeof env.fetch !== 'function') return null;
+
+  const source = { kind: 'id', id: DEFAULT_THEME_ID, remember: false };
+  return {
+    index: loadIndex(env.fetch, env.warn),
+    theme: startThemeRequest(env.fetch, source),
+  };
+}
+
 export async function loadTheme(config = {}, options = {}) {
   const env = runtime(options);
   disposeActiveMedia();
@@ -305,7 +330,7 @@ export async function loadTheme(config = {}, options = {}) {
     return { applied: false, dispose() {} };
   }
 
-  const ids = await loadIndex(env.fetch, env.warn);
+  const ids = await (options.requests?.index ?? loadIndex(env.fetch, env.warn));
   const storedId = readStoredId(env.storage);
   const source = pickThemeSource({
     search: env.search,
@@ -315,7 +340,7 @@ export async function loadTheme(config = {}, options = {}) {
   });
   if (!source) return { applied: false, dispose() {} };
 
-  const theme = await fetchTheme(source, env);
+  const theme = await fetchTheme(source, env, options.requests?.theme);
   if (!theme) return { applied: false, source, dispose() {} };
 
   const configuredSource = configuredThemeSource(config);

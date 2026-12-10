@@ -240,16 +240,20 @@ class AddressStakingReaders {
         let limit   = this.detailLimit(config);
         let address = config.data.search;
         if(this.util.isNull(address)) return [null];
-        let tip = await this.getMaxBlockIndex(config);
-
-        let { positions, capabilityPositions } = await addressPositionSections(this, config, address, limit);
-
-        let { cooldowns, capabilityCooldowns } = await addressCooldownSections(this, config, address, limit, tip);
-
-        let trail = await this.collectTrail(config, address, limit);
-        let rewards = await addressRewardRows(this, config, address, limit);
-
-        let { capabilitySlashes, contractSlashes } = await addressSlashSections(this, config, address, limit);
+        // Keep at most four independent section readers active against the pool at once.
+        let [tip, positionData, trail, rewards] = await Promise.all([
+            this.getMaxBlockIndex(config),
+            addressPositionSections(this, config, address, limit),
+            this.collectTrail(config, address, limit),
+            addressRewardRows(this, config, address, limit)
+        ]);
+        let [cooldownData, slashData] = await Promise.all([
+            addressCooldownSections(this, config, address, limit, tip),
+            addressSlashSections(this, config, address, limit)
+        ]);
+        let { positions, capabilityPositions } = positionData;
+        let { cooldowns, capabilityCooldowns } = cooldownData;
+        let { capabilitySlashes, contractSlashes } = slashData;
 
         return [{
             address:              address,

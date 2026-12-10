@@ -24,6 +24,20 @@ const fs = require('fs');
 const path = require('path');
 const { COMPONENT_SCHEMAS, KEYSET_FIELDS, responseSchema } = require('./openapi.schemas.js');
 const { WALLET_RANGE_ROUTES } = require('./openapi.wallet_routes.js');
+const STATS_FRAGMENTS = [
+    require('./openapi.stats_activity.js'),
+    require('./openapi.stats_addresses.js'),
+    require('./openapi.stats_blocks.js'),
+    require('./openapi.stats_contracts.js'),
+    require('./openapi.stats_dispensers.js'),
+    require('./openapi.stats_executions.js'),
+    require('./openapi.stats_markets.js'),
+    require('./openapi.stats_orders.js'),
+    require('./openapi.stats_prices.js'),
+    require('./openapi.stats_rewards.js'),
+    require('./openapi.stats_staking.js'),
+    require('./openapi.stats_swaps.js'),
+];
 const { api } = require('../src/explorer/routes/api_methods.js');
 const { supportsBareApiList } = require('../src/explorer/request/resolve_route.js');
 const { KEYSET_METHODS } = require('../src/db/query_sql/keyset.js');
@@ -223,6 +237,11 @@ const ROUTES = [
     // methods and QUERY/{TYPE} shapes as the /explorer datatable routes, so a
     // third-party caller reproduces what the web UI's list/search pages show.
     ['/{COIN}/api/blocks', 'getBlocks', null, 'Core', 'Recent blocks, each with its per-action-type counts'],
+    ['/{COIN}/api/home', 'getHome', null, 'Core', 'Home-page network, block, and action summaries',
+        { schema: { $ref: '#/components/schemas/HomeResponse' },
+          query: [{ name: 'limit', required: false,
+                    schema: { type: 'integer', minimum: 1, maximum: 100, default: 100 },
+                    description: 'Rows per block and history page; a larger value is clamped to 100. A value that is not a whole number of at least 1 answers 400 INVALID_LIMIT' }] }],
     ['/{COIN}/api/search/{QUERY}', 'getSearch', 'search', 'Core', 'Site-wide search: per-category match totals only (no TYPE given, so no rows)',
         { schema: { $ref: '#/components/schemas/SearchResponse' },
           description: 'Search is a deliberate two-form contract, and this untyped form is the '
@@ -246,6 +265,8 @@ const ROUTES = [
     ['/{COIN}/api/credits/{QUERY}/{TYPE}', 'getCredits', ['block', 'address'], 'Core', 'Ledger credits'],
     ['/{COIN}/api/debits/{QUERY}/{TYPE}', 'getDebits', ['block', 'address'], 'Core', 'Ledger debits'],
     ['/{COIN}/api/escrows/{QUERY}/{TYPE}', 'getEscrows', ['block', 'address'], 'Core', 'Escrowed balances (orders/swaps/dispensers)'],
+    ['/{COIN}/api/counts/address/{QUERY}', 'getAddressCounts', 'address', 'Core', 'Visible tab totals for one address'],
+    ['/{COIN}/api/counts/token/{QUERY}', 'getTokenCounts', 'token', 'Tokens', 'Visible tab totals for one token'],
     ['/{COIN}/api/history/{QUERY}/{TYPE}', 'getHistory', ['block', 'address', 'token', 'recent'], 'Core', 'Combined action history'],
     ['/{COIN}/api/holders/{QUERY}', 'getHolders', 'token', 'Tokens', 'Holders of a token'],
     // Registered in both forms on purpose. A holders query is only ever by token,
@@ -278,7 +299,14 @@ const ROUTES = [
               description: 'Page of the holder ranking, 1 or more. A page whose first row lies past row 100000 answers 400 PAGE_TOO_DEEP; a value that is not a whole number of at least 1 answers 400 INVALID_PAGE' },
             { name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 100, default: 100 },
               description: 'Holders per page; a larger value is clamped to 100. A value that is not a whole number of at least 1 answers 400 INVALID_LIMIT' }] }],
-    ['/{COIN}/api/transaction/{QUERY}/{TYPE}', 'getTransaction', ['tx_hash', 'tx_index'], 'Core', 'Transaction lookup'],
+    ['/{COIN}/api/stats/governance', 'getGovernanceStats', null, 'Governance', 'Token poll stats for one coin: polls by state, ballots cast all time and in the last 7 days of block time, and the most recently closed poll with its per-option result, its active vote delegations and a timeline of up to 10 ballots and delegations between its opening and its close. Counts are null while the indexer builds its counters. Network parameter proposals are not included; they come from the hub'],
+    ['/{COIN}/api/stats/tokens', 'getTokenStats', null, 'Tokens', 'Token leaderboards for one coin: top 10 by holder count, newest 10, top 10 by actions naming the token in the last 7 days with a per-day count, top 10 by valid dispenses, and top 10 by supply, plus the token count. Cached per coin for up to a minute', { schema: { $ref: '#/components/schemas/TokenStatsResponse' } }],
+    ['/{COIN}/api/transaction/{QUERY}/{TYPE}', 'getTransaction', ['tx_hash', 'tx_index'], 'Core', 'Transaction lookup',
+        { query: [{
+            name: 'include', required: false,
+            schema: { type: 'string', enum: ['primary_action'] },
+            description: 'Set to primary_action to embed the same full action detail available from /{COIN}/api/action/{QUERY}',
+        }] }],
     // ── Markets ───────────────────────────────────────────────────────────
     ['/{COIN}/api/markets', 'getMarkets', null, 'Markets', 'All trading pairs',
         { description: 'Each tick1_* and tick2_* field describes the tick named in tick1 or tick2 on the same row.' }],
@@ -294,6 +322,7 @@ const ROUTES = [
     ['/{COIN}/api/market/{TICK1}/{TICK2}/orders/{ADDRESS}', 'getMarketOrders', null, 'Markets', 'Open orders for a pair, one address'],
     ['/{COIN}/api/market/{TICK1}/{TICK2}/orderbook', 'getOrderbook', null, 'Markets', 'Aggregated order book for a pair'],
 ];
+for(const fragment of STATS_FRAGMENTS) ROUTES.push(fragment.ROUTE);
 
 // Document the three-segment aliases resolved from filtered list declarations.
 // Explicit bare routes already in the table retain their tailored summaries.
@@ -524,7 +553,8 @@ const SPECIAL = [
           query: [{ name: 'limit', required: false,
                     schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
                     description: 'Rows to return; clamped server-side to 1..100' }] }],
-    ['/{COIN}/api/checkpoint/{BLOCK_INDEX}/verify', 'Checkpoints', 'Verify a checkpoint: 2f+1 signatures, canonical string, validator set'],
+    ['/{COIN}/api/checkpoint/{BLOCK_INDEX}/verify', 'Checkpoints', 'Check checkpoint signatures, anchoring status, canonical string, and validator set',
+        'The checkpoint and validator set are read from the hub mirror. `quorum_verified` reports whether the served signatures meet quorum over the served set. `verified` is true only when both the checkpoint commitment and validator root are independently anchored; otherwise `verification_status` is `unanchored` or `unverified`. Keep using the returned checkpoint, canonical string, and validator set for explicit local verification, but never treat an unanchored answer as a trust root.'],
     // from/to are `required` because the handler 400s (INVALID_RANGE) without them, so a
     // client generated off the inherited page/limit/sortorder set could not call it.
     ['/{COIN}/api/checkpoints/range', 'Checkpoints', 'Quorum-signed checkpoints in a [from,to] block range (SPV forward-following)',
@@ -727,8 +757,10 @@ function pathParams(p, types) {
     return params;
 }
 const LIST_METHODS_SINGLE = new Set(['getAction', 'getAddress', 'getBlock', 'getToken', 'getProject',
+    'getAddressCounts', 'getTokenCounts',
     'getContract', 'getContractState', 'getContractBalance', 'getExecution', 'getPublicKey',
     'getStatus', 'getNetwork', 'getMarket', 'getOrderbook', 'getTransaction', 'getSearch', 'getXcall', 'getPoll',
+    'getGovernanceStats',
     // BET single-object reads: getBetFeed resolves one market (terms + pools +
     // timeline) and getOracleStats one aggregate record, so neither paginates.
     'getBetFeed', 'getOracleStats',
@@ -752,6 +784,7 @@ function operation([p, method, types, tag, summary], opts) {
         { $ref: '#/components/parameters/page' },
         { $ref: '#/components/parameters/' + (listLimitMax(method) > 100 ? 'limitLarge' : 'limit') },
         { $ref: '#/components/parameters/sortorder' });
+    if (method === 'getSends') params.push({ $ref: '#/components/parameters/legs' });
     if (isList && KEYSET_METHODS.has(method)) params.push(
         { $ref: '#/components/parameters/before' },
         { $ref: '#/components/parameters/after' });
@@ -874,6 +907,8 @@ const spec = {
                 description: 'Rows per page; a larger value is clamped to 500. A value that is not a whole number of at least 1 answers 400 INVALID_LIMIT' },
             sortorder: { name: 'sortorder', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'] },
                 description: 'Sort order, case-insensitive; descending by default (ascending on balances). Any other value answers 400 INVALID_SORTORDER' },
+            legs: { name: 'legs', in: 'query', schema: { type: 'string', enum: ['all'] },
+                description: 'Return every matching leg of each SEND action. Omit to cap each action at its first 10 legs; each row reports the uncapped legs_total' },
             before: {
                 name: 'before', in: 'query', schema: { type: 'string', pattern: '^[0-9]+$' },
                 description: 'Keyset paging: the page of rows whose cursor lies just below this value, '
@@ -967,6 +1002,66 @@ const spec = {
                     runtime: { type: 'string', description: 'Server-side render time, present on every JSON response' },
                 },
                 required: ['network', 'totals', 'fee', 'coin', 'xchain', 'finality'],
+            },
+            TokenStatsEntry: {
+                type: 'object',
+                description: 'A ranked token with its current supply and issuance location. Board-specific metrics are present on the boards that rank by them.',
+                properties: {
+                    rank:        { type: 'integer', minimum: 1 },
+                    tick:        { type: 'string' },
+                    supply:      { type: 'string', pattern: '^[0-9]+(\\.[0-9]+)?$' },
+                    max_supply:  { type: 'string', pattern: '^[0-9]+(\\.[0-9]+)?$' },
+                    decimals:    { type: 'integer', minimum: 0 },
+                    block_index: { type: 'integer' },
+                    block_time:  { type: ['integer', 'null'] },
+                    holders:     { type: 'integer', minimum: 0 },
+                    actions:     { type: 'integer', minimum: 0 },
+                    daily:       { type: 'array', minItems: 7, maxItems: 7, items: { type: 'integer', minimum: 0 } },
+                    dispenses:   { type: 'integer', minimum: 0 },
+                },
+                required: ['rank', 'tick', 'supply', 'max_supply', 'decimals', 'block_index', 'block_time'],
+            },
+            TokenStatsResponse: {
+                type: 'object',
+                description: 'Token count and leaderboards for one coin at one indexer tip.',
+                properties: {
+                    coin: { type: 'string' },
+                    tip: {
+                        type: 'object',
+                        properties: {
+                            block: { type: 'integer' },
+                            time:  { type: 'integer' },
+                        },
+                        required: ['block', 'time'],
+                    },
+                    window: {
+                        type: 'object',
+                        properties: {
+                            days:      { type: 'integer' },
+                            from_time: { type: 'integer' },
+                            to_time:   { type: 'integer' },
+                        },
+                        required: ['days', 'from_time', 'to_time'],
+                    },
+                    tokens_total: { type: ['integer', 'null'], description: 'Token count; null while the indexer is still counting' },
+                    top_by_holders: {
+                        type: ['array', 'null'], items: { $ref: '#/components/schemas/TokenStatsEntry' },
+                        description: 'Top tokens by holder count; null while the indexer is still counting',
+                    },
+                    newest: { type: 'array', items: { $ref: '#/components/schemas/TokenStatsEntry' } },
+                    top_by_activity: { type: 'array', items: { $ref: '#/components/schemas/TokenStatsEntry' } },
+                    top_by_dispenses: {
+                        type: ['array', 'null'], items: { $ref: '#/components/schemas/TokenStatsEntry' },
+                        description: 'Top tokens by valid dispenses; null while the indexer is still counting',
+                    },
+                    top_by_supply: {
+                        type: ['array', 'null'], items: { $ref: '#/components/schemas/TokenStatsEntry' },
+                        description: 'Top tokens by current supply; null while the indexer is still counting',
+                    },
+                    runtime: { type: 'string', description: 'Server-side render time, present on every JSON response' },
+                    counting: { type: 'array', items: { type: 'string' }, description: 'Counter families still being built; their sections are null' },
+                },
+                required: ['coin', 'tip', 'window', 'tokens_total', 'top_by_holders', 'newest', 'top_by_activity', 'top_by_dispenses', 'top_by_supply', 'counting'],
             },
             // The checkpoint routes answer {checkpoints, count}, never the generic
             // {total, data} list envelope. /checkpoints additionally spreads the
@@ -1137,6 +1232,11 @@ const spec = {
 for (const name of Object.keys(COMPONENT_SCHEMAS))
     if (spec.components.schemas[name]) throw new Error(`openapi.build: schema ${name} is declared twice`);
 Object.assign(spec.components.schemas, COMPONENT_SCHEMAS);
+for(const fragment of STATS_FRAGMENTS){
+    for(const name of Object.keys(fragment.SCHEMAS))
+        if(spec.components.schemas[name]) throw new Error(`openapi.build: schema ${name} is declared twice`);
+    Object.assign(spec.components.schemas, fragment.SCHEMAS);
+}
 
 const out = path.join(__dirname, 'openapi.json');
 fs.writeFileSync(out, JSON.stringify(spec, null, 2) + '\n');

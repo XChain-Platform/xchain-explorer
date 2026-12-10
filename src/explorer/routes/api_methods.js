@@ -261,6 +261,8 @@ const AS_DECLARED_IN = {
                 '/{COIN}/api/actions'                          : ['getActions'],
                 '/{COIN}/api/action/{QUERY}'                   : ['getAction',           'action_index'],
                 '/{COIN}/api/address/{QUERY}'                  : ['getAddress',          'address'],
+                '/{COIN}/api/counts/address/{QUERY}'           : ['getAddressCounts',    'address'],
+                '/{COIN}/api/counts/token/{QUERY}'             : ['getTokenCounts',      'token'],
                 '/{COIN}/api/balances/{QUERY}'                 : ['getBalances',         'address'],
                 '/{COIN}/api/block/{QUERY}'                    : ['getBlock',            'block'],
                 // Public mirrors of internal /explorer feeds (spec explorer-coverage-completion M1.3-M1.5):
@@ -270,6 +272,7 @@ const AS_DECLARED_IN = {
                 // filter lives in getHistory's branch), so a {QUERY} form would advertise
                 // a filter it silently ignores; single blocks have /{COIN}/api/block/{QUERY}.
                 '/{COIN}/api/blocks'                           : ['getBlocks'],
+                '/{COIN}/api/home'                             : ['getHome'],
                 '/{COIN}/api/search/{QUERY}'                   : ['getSearch'],
                 // 'contract' is the fifth search category (spec contract-meta-manifest
                 // 2.6): a contract found by a word from its declared name or description.
@@ -300,9 +303,26 @@ const AS_DECLARED_IN = {
                 '/{COIN}/api/collectibles'                     : ['getCollectibles'],
                 '/{COIN}/api/collectibles/{QUERY}/{TYPE}'      : ['getCollectibles',     ['block', 'address']],
                 // M5.2 rich list: ONE token's holder ranking plus its supply stats.
-                // Per-token by design; there is no cross-token ranking route, because
-                // that query has no indexed driving column (see getRichList's header).
+                // Cross-token holder-count ranking is /stats/tokens, cached per coin
+                // because that query has no indexed driving column.
                 '/{COIN}/api/rich_list/{QUERY}'                : ['getRichList',         'token'],
+                // Governance stats: poll and ballot counters, the 7-day ballots and the latest closed poll with its timeline.
+                '/{COIN}/api/stats/governance'                 : ['getGovernanceStats'],
+                '/{COIN}/api/stats/tokens'                     : ['getTokenStats'],
+                '/{COIN}/api/stats/activity'                   : ['getActivityStats'],
+                '/{COIN}/api/stats/addresses'                  : ['getAddressStats'],
+                '/{COIN}/api/stats/blocks'                     : ['getBlockStats'],
+                '/{COIN}/api/stats/contracts'                  : ['getContractStats'],
+                '/{COIN}/api/stats/dispensers'                 : ['getDispenserStats'],
+                '/{COIN}/api/stats/executions'                 : ['getExecutionStats'],
+                '/{COIN}/api/stats/markets'                    : ['getMarketStats'],
+                '/{COIN}/api/stats/orders'                     : ['getOrderStats'],
+                '/{COIN}/api/stats/prices'                     : ['getPriceStats'],
+                // Validator reward stats: 24 h, 7 day and all-time counts, the split by type and 100 full UTC days.
+                '/{COIN}/api/stats/rewards'                    : ['getRewardStats'],
+                // Validator set and staking totals in one object.
+                '/{COIN}/api/stats/staking'                    : ['getStakingSummary'],
+                '/{COIN}/api/stats/swaps'                      : ['getSwapStats'],
                 '/{COIN}/api/token/{QUERY}'                    : ['getToken',            'token'],
                 '/{COIN}/api/tokens/{QUERY}/{TYPE}'            : ['getTokens',           ['block', 'address', 'token', 'subtoken']],
                 '/{COIN}/api/transaction/{QUERY}/{TYPE}'       : ['getTransaction',      ['tx_hash', 'tx_index']],

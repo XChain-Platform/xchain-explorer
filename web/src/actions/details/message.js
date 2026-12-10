@@ -44,7 +44,8 @@ function sumAmounts(rows) {
 }
 
 function legTotalLead(info, joiner) {
-    if (!(Number(info.leg_count) > 1 && (info.mixed_tokens === true || !isNull(info.leg_total)))) {
+    const legCount = Number(info.leg_count ?? info.legs_total);
+    if (!(legCount > 1 && (info.mixed_tokens === true || !isNull(info.leg_total)))) {
         return null;
     }
     if (info.mixed_tokens === true) return [{ text: `Multiple tokens ${joiner} ` }];

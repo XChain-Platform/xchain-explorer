@@ -47,8 +47,6 @@ const { isPreflightPostRequest, isFeeQuotePostRequest, MAX_PREFLIGHT_PARAMS_LENG
 // other one.
 const { PREFLIGHT_BODY_LIMIT, CONTRACT_CALL_BODY_LIMIT, isContractCallPostRequest } = require('./explorer/mount.js');
 const { runRequest } = require('./explorer/request/index.js');
-const { newRequestState } = require('./explorer/request/state.js');
-const { resolveRoute } = require('./explorer/request/resolve_route.js');
 
 // One logger for the whole service: getLogger() resolves to the shipper once api.js
 // installs observability, and falls through to bare console before that.
@@ -111,6 +109,9 @@ class XChainExplorer {
         this.util = new util(this.configInfo);
 
         this.db   = new database(this);
+
+        // Concurrent requests for one coin share its current tip observation.
+        this.tipFlights = new Map();
 
         // SPV light-client proof server (Phase 3): builds read-only Merkle proofs
         // a client verifies locally against a quorum-signed checkpoint's state_root.
@@ -186,10 +187,15 @@ class XChainExplorer {
         await this.observeCoinTip(req);
         if(await this.answerActionNotYetIndexed(req, res))
             return;
-        if(await this.answerUnmatchedApiPath(req, res))
-            return;
-        this.applyThemeSelection(req, res);
-        return runRequest(this, req, res, { configEnv, stats });
+        return runRequest(this, req, res, {
+            configEnv,
+            stats,
+            afterResolve: (requestState) => {
+                if(this.answerUnmatchedApiPath(req, res, requestState)) return true;
+                this.applyThemeSelection(req, res);
+                return false;
+            }
+        });
     }
 
     // Read the coin's indexed tip before serving its route, so a block replaced
@@ -205,7 +211,17 @@ class XChainExplorer {
             let coin = m[1].toUpperCase();
             if(!this.db || !this.db.pools || !this.db.pools[coin] || typeof this.db.resultCacheGeneration !== 'function')
                 return;
-            await this.db.resultCacheGeneration({ coin, data: {} });
+            if(!this.tipFlights) this.tipFlights = new Map();
+            let flight = this.tipFlights.get(coin);
+            if(!flight){
+                flight = Promise.resolve().then(() => this.db.resultCacheGeneration({ coin, data: {} }));
+                this.tipFlights.set(coin, flight);
+            }
+            try {
+                await flight;
+            } finally {
+                if(this.tipFlights.get(coin) === flight) this.tipFlights.delete(coin);
+            }
         } catch(_){ /* the caches keep their current generation */ }
     }
 
@@ -235,30 +251,19 @@ class XChainExplorer {
         };
     }
 
-    // A /{COIN}/api/... path that no registered route claims would otherwise
-    // fall through to explorer/request/not_found.js's applyFallbacks, which
-    // answers every unmatched request the same way regardless of request type:
-    // an HTML 404 page. An API client parsing that body as JSON fails. Run the
-    // same route resolution runRequest is about to run, and answer JSON here
-    // only in the exact case applyFallbacks treats as unmatched (neither a file
-    // nor a data method was found), so a route that matched and chose to answer
-    // 404 itself (its own JSON, or a plain string) is left untouched.
-    async answerUnmatchedApiPath(req, res){
-        try {
-            let config = await this.configInfo.getConfig();
-            let st = newRequestState(this, req, config);
-            await resolveRoute(this, req, st);
-            if(st.cfg.type !== 'api' || !this.util.isNull(st.cfg.file) || !this.util.isNull(st.cfg.data.method))
-                return false;
-            res.set('Content-Type', 'application/json; charset=utf-8');
-            res.status(404).send(JSON.stringify({
-                error: 'The requested resource was not found.',
-                code: 'NOT_FOUND'
-            }));
-            return true;
-        } catch(_){
-            return false;
-        }
+    // Answer an unmatched API endpoint immediately after the normal pipeline has
+    // resolved it once. API roots remain HTML paths, and no HTML page is rendered
+    // merely to replace it with this established JSON response.
+    answerUnmatchedApiPath(req, res, requestState){
+        if(!/^\/[^/]+\/api\/[^/]+/i.test(String((req && req.path) || ''))) return false;
+        if(requestState.cfg.type !== 'api' || !this.util.isNull(requestState.cfg.file) ||
+            !this.util.isNull(requestState.cfg.data.method)) return false;
+        res.set('Content-Type', 'application/json; charset=utf-8');
+        res.status(404).send(JSON.stringify({
+            error: 'The requested resource was not found.',
+            code: 'NOT_FOUND'
+        }));
+        return true;
     }
 
     // An action_index above the highest one this instance has indexed is not a

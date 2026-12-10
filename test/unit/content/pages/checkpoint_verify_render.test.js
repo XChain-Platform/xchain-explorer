@@ -101,12 +101,18 @@ describe('checkpoint.html verify verdict: renderCheckpointVerdict @regression', 
     });
 
     it('[control] verified=true renders the success alert, and the warning alert is absent', function () {
-        const $ = renderVerdict({ ...BASE, verified: true, valid_sigs: 3, quorum: 3 });
+        const $ = renderVerdict({ ...BASE, verified: true, anchored: true,
+            quorum_verified: true, verification_status: 'verified', valid_sigs: 3, quorum: 3 });
         const ok = $('#checkpoint-verdict .alert-success');
         expect(ok.length).to.equal(1);
-        expect(ok.text()).to.include('Signatures meet quorum against the hub-mirrored validator set.');
-        expect(ok.text()).to.include('not independently pinned');
+        expect(ok.text()).to.include('independently anchored');
         expect($('#checkpoint-verdict .alert-warning').length).to.equal(0);
+
+        const unanchored = renderVerdict({ ...BASE, verified: false, anchored: false,
+            quorum_verified: true, verification_status: 'unanchored', valid_sigs: 3, quorum: 3 });
+        expect(unanchored('#checkpoint-verdict .alert-warning').text()).to.include('Unanchored.');
+        expect(unanchored('#checkpoint-verdict .alert-warning').text()).to.include('hub-mirrored validator set');
+        expect(unanchored('#checkpoint-verdict .alert-success').length).to.equal(0);
     });
 
     it('[valid-signers] names each counted signer and escapes its pubkey', function () {

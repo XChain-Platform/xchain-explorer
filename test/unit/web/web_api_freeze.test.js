@@ -64,7 +64,8 @@ function quotedLiterals(source) {
 
 function isModuleSpecifier(source, index) {
     const prefix = source.slice(Math.max(0, index - 80), index);
-    return /(?:\bfrom|\bimport|\brequire\()\s*$/.test(prefix);
+    // import( covers lazy route chunks, whose paths name page folders such as pages/api.
+    return /(?:\bfrom|\bimport\(?|\brequire\()\s*$/.test(prefix);
 }
 
 function forbiddenLiterals(files) {

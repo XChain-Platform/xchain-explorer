@@ -1,0 +1,116 @@
+{
+  "coin": "TDOGE",
+  "counts_ready": true,
+  "polls": {
+    "total": 2,
+    "open": 0,
+    "finalized": 2,
+    "failed_quorum": 0,
+    "refused": 0
+  },
+  "ballots": {
+    "total": 3,
+    "last_7d": 0
+  },
+  "latest": {
+    "poll_index": 5794,
+    "tick": "MGRTEST",
+    "question": "QA: delegation and ballot replacement test",
+    "source": "ndNNBSVgGUvHfh6k3xYmZVstV7nLRacsnH",
+    "options": ["YES", "NO"],
+    "poll_status": "finalized",
+    "winning_option": 0,
+    "fail_reason": null,
+    "decided_early": 0,
+    "weight_mode": "balance",
+    "tally_mode": "approval",
+    "total_weight": "199",
+    "total_voters": 2,
+    "min_voters": 2,
+    "min_voters_met": 1,
+    "quorum": "0.1",
+    "quorum_met": 1,
+    "block_index": 68025718,
+    "timestamp": 1793135319,
+    "end_block": 68025863,
+    "close_block": 68025863,
+    "resolved_block": 68025863,
+    "resolved_time": 1793141347,
+    "delegations_active": 1,
+    "results": [
+      {
+        "option_index": 0,
+        "total_weight": "198",
+        "voter_count": 1
+      },
+      {
+        "option_index": 1,
+        "total_weight": "1",
+        "voter_count": 1
+      }
+    ],
+    "timeline_truncated": false,
+    "timeline": [
+      {
+        "kind": "opened",
+        "action_index": 5794,
+        "block_index": 68025718,
+        "timestamp": 1793135319,
+        "address": "ndNNBSVgGUvHfh6k3xYmZVstV7nLRacsnH",
+        "delegate": null,
+        "choices": [],
+        "replaced": false
+      },
+      {
+        "kind": "ballot",
+        "action_index": 5795,
+        "block_index": 68025724,
+        "timestamp": 1793135507,
+        "address": "nYE1cteYw35ztiQqRAHY9TcXMgH75116d4",
+        "delegate": null,
+        "choices": [1],
+        "replaced": false
+      },
+      {
+        "kind": "delegation",
+        "action_index": 5796,
+        "block_index": 68025732,
+        "timestamp": 1793135822,
+        "address": "nW2GuRYehquq4pZR1f8RbBtE2G5fGJUjgj",
+        "delegate": "nYE1cteYw35ztiQqRAHY9TcXMgH75116d4",
+        "choices": [],
+        "replaced": false
+      },
+      {
+        "kind": "ballot",
+        "action_index": 5797,
+        "block_index": 68025735,
+        "timestamp": 1793135915,
+        "address": "ndDEAAyn7DcGeaQ6chBWH2vaSdYAXVGNhc",
+        "delegate": null,
+        "choices": [1],
+        "replaced": false
+      },
+      {
+        "kind": "ballot",
+        "action_index": 5798,
+        "block_index": 68025739,
+        "timestamp": 1793136020,
+        "address": "nYE1cteYw35ztiQqRAHY9TcXMgH75116d4",
+        "delegate": null,
+        "choices": [0],
+        "replaced": true
+      },
+      {
+        "kind": "finalized",
+        "action_index": 5800,
+        "block_index": 68025863,
+        "timestamp": 1793141347,
+        "address": null,
+        "delegate": null,
+        "choices": [],
+        "replaced": false
+      }
+    ]
+  }
+}

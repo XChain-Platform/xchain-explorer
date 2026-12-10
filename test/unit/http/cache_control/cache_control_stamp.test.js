@@ -58,6 +58,7 @@ describe('cache control: scope', function () {
     it('matches the namespace and family case-insensitively', () => {
         expect(classifyRequest('GET', '/BTC/API/MEMPOOL', '/{*path}')).to.equal('noStore');
         expect(classifyRequest('GET', '/BTC/Api/Network', '/{*path}')).to.equal('tip');
+        expect(classifyRequest('GET', '/BTC/API/HOME', '/{*path}')).to.equal('tip');
     });
 });
 

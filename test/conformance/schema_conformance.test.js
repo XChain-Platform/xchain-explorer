@@ -145,7 +145,11 @@ const PROBE_ARGS = {
     // method stopped at its second guard and the tokens query never ran: that is how
     // a `tokens.block_index` reference reached the RDOGE venue as a 500 while this
     // canary printed green.
-    getRichList:        { search: 'RICHTICK' }
+    getRichList:        { search: 'RICHTICK' },
+    // The page tab counts bind their subject in every leg, and the address
+    // counts reuse the fee and send list totals, which bind it too.
+    getAddressCounts:   { search: 'bcrt1qg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyeshlhn', type: 'address' },
+    getTokenCounts:     { search: 'RICHTICK', type: 'token' }
 };
 
 // The canonical UTF-8 ACTION string the decoder writes to

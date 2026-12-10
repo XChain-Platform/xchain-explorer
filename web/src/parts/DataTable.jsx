@@ -35,6 +35,7 @@ export function DataTable({
     rowKey = null,
     className = '',
     context = {},
+    currentRow = null,
 }) {
     return (
         <div className={styles.tableScroll}>
@@ -66,8 +67,13 @@ export function DataTable({
                         const key = typeof rowKey === 'function'
                             ? rowKey(row, rowIndex)
                             : rowKey && !Array.isArray(row) ? row[rowKey] : row.key ?? row.id ?? rowIndex;
+                        const current = currentRow ? currentRow(row, rowIndex, context) : false;
                         return (
-                            <tr key={key}>
+                            <tr
+                                aria-current={current ? 'true' : undefined}
+                                className={current ? tableStyles.current : undefined}
+                                key={key}
+                            >
                                 {columns.map((column, columnIndex) => (
                                     <td
                                         className={cellClassName(column)}

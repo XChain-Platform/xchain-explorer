@@ -95,7 +95,11 @@ describe('loadConfig', () => {
       error: null,
     });
     expect(fetch).toHaveBeenCalledOnce();
-    expect(fetch).toHaveBeenCalledWith('/config.json', { cache: 'no-cache' });
+    expect(fetch).toHaveBeenCalledWith('/config.json', {
+      cache: 'no-cache',
+      credentials: 'same-origin',
+      mode: 'cors',
+    });
   });
 
   it('returns the defaults and status message for a 404 response', async () => {

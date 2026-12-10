@@ -105,7 +105,7 @@ describe('Database#getSearch: broadcast type', () => {
     it('populates broadcast results when broadcast type matches', async () => {
         sinon.stub(db, 'doQuery').callsFake(async (c, q) => {
             // Count queries run via Promise.all; identify by query content
-            if(q.includes('FROM broadcasts')) return [{ count: 1 }];
+            if(q.includes('FROM broadcasts') && q.includes('COUNT(*)')) return [{ count: 1 }];
             if(q.includes('FROM index_addresses')) return [{ count: 0 }];
             if(q.includes('FROM transactions') && q.includes('count')) return [{ count: 0 }];
             if(q.includes('FROM tokens') && q.includes('count')) return [{ count: 0 }];

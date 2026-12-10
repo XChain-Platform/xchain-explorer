@@ -1,0 +1,128 @@
+/* Copyright © 2025–2026 Dankest, LLC */
+/* Based on XChain Platform by Dankest, LLC – https://dankest.llc */
+/* */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* */
+/* This file is part of XChain Platform. Licensed under the GNU Affero */
+/* General Public License v3.0 or later; see LICENSE.md. A commercial */
+/* license (without AGPL source-disclosure terms) is available - */
+/* contact legal@dankest.llc. */
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--xc-space-3);
+}
+
+.tile {
+    display: flex;
+    box-sizing: border-box;
+    height: 100%;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--xc-space-2);
+}
+
+.tile > * {
+    margin-top: 0;
+}
+
+.tile > :first-child,
+.tile > :nth-child(2) {
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.tile > :nth-child(3) {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+}
+
+.label,
+.valueLine,
+.latestDetail,
+.footer,
+.part {
+    display: inline-flex;
+    align-items: center;
+}
+
+.label {
+    gap: var(--xc-space-2);
+}
+
+.label svg,
+.footer svg {
+    flex: 0 0 auto;
+}
+
+.valueLine {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: var(--xc-space-2);
+}
+
+.valueLine small {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-weight: 400;
+}
+
+.body {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--xc-space-2);
+}
+
+.detailLines {
+    display: grid;
+    gap: var(--xc-space-2);
+}
+
+.parts {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: var(--xc-space-2);
+}
+
+.part {
+    gap: var(--xc-space-1);
+}
+
+.part strong {
+    color: var(--xc-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.chainBadge {
+    display: inline-flex;
+    --xc-badge-icon-size-sm: 14px;
+}
+
+.latestDetail {
+    min-width: 0;
+    gap: var(--xc-space-2);
+}
+
+.footer {
+    align-self: flex-start;
+    gap: var(--xc-space-1);
+    margin-top: auto;
+    padding: 2px var(--xc-space-2);
+    border: 1px solid var(--xc-border);
+    border-radius: var(--xc-radius-pill);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    line-height: 1;
+    white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+    .tiles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

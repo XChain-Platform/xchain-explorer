@@ -38,9 +38,12 @@ const { cursorField } = require('./offset_cursors.js');
 const { DbInputError } = require('../shared.js');
 
 // Lists whose driving table is UNIQUE on action_index (or, for commitments, one
-// row per height), checked against the indexer DDL.
+// row per height), checked against the indexer DDL. getPriceSnapshots pages on its
+// AUTO_INCREMENT primary key m.id. getBlocks pages on block_index, which the DDL
+// indexes without UNIQUE: db/blocks/index.js createBlock UPDATEs an existing row
+// instead of inserting a second, so the table holds one row per height.
 const KEYSET_METHODS = new Set([
-    'getHistory', 'getCommitments', 'getActions',
+    'getHistory', 'getCommitments', 'getActions', 'getBlocks', 'getPriceSnapshots',
     'getAddresses', 'getBatches', 'getBetFeeds', 'getBets', 'getBroadcasts', 'getCallbacks',
     'getCoinpayExpires', 'getCoinpayObligations', 'getCoinpays', 'getContracts',
     'getDelegations', 'getDeposits', 'getDispensers', 'getDispenses', 'getDividends',

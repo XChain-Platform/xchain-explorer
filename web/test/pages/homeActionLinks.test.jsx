@@ -17,6 +17,32 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { HomePage } from '../../src/pages/home/HomePage.jsx';
 import styles from '../../src/pages/home/home.module.css';
 
+function initialHome() {
+    return {
+        network: {
+            coin: { price: { usd: 1 } }, fee: { low: 1 },
+            network: { block: 1 }, totals: { tokens: 1 },
+        },
+        blocks: { data: [], total: 0 },
+        history: {
+            total: 2,
+            data: [
+                {
+                    action: 'SEND', action_index: 2,
+                    details: { amount: 1, destination: 'tb1qdestination', source: 'tb1qsource', tick: 'XCHAIN' },
+                    timestamp: 2, tx_hash: 'send',
+                },
+                {
+                    action: 'XBRIDGE', action_index: 1,
+                    details: { dest_chain: 'DOGE', source: 'tb1qsource' },
+                    timestamp: 1, tx_hash: 'xbridge',
+                },
+            ],
+        },
+        actionsTotal: 2,
+    };
+}
+
 function actionClient() {
     return {
         readNetwork: async () => ({
@@ -26,6 +52,7 @@ function actionClient() {
             totals: { tokens: 1 },
         }),
         read: async (resource) => {
+            if (resource === 'home') return initialHome();
             if (resource === 'blocks') return { data: [] };
             if (resource === 'history') {
                 return {

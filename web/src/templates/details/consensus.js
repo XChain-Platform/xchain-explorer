@@ -11,18 +11,14 @@ import {
 
 import { apiClient } from '../../api/client.js';
 import {
-    addressCell,
-    blockCell,
-    numberCell,
-    textCell,
-    timeCell,
-    viewCell,
-} from '../../lists/cells.jsx';
+    fingerprintsTab,
+    signaturesTab,
+} from '../../pages/checkpoint/checkpointTabs.jsx';
+import { nearbyCheckpointsTab } from '../../pages/checkpoint/nearbyCheckpointsTab.js';
 import { amt, date, int } from '../../parts/format.js';
+import { CheckpointHeader } from './CheckpointHeader.jsx';
 
 const DASH = '–';
-
-const columns = (...definitions) => Object.freeze(definitions.map(Object.freeze));
 
 function value(value, format = String) {
     return value === null || value === undefined || value === '' ? DASH : format(value);
@@ -38,13 +34,6 @@ function checkpointTimestamp(createdAt) {
     return Number.isNaN(milliseconds) ? null : Math.floor(milliseconds / 1000);
 }
 
-function checkpointRows(rows) {
-    return rows.map((row) => ({
-        ...row,
-        created_at: checkpointTimestamp(row.created_at),
-    }));
-}
-
 function routeCoin() {
     if (typeof window === 'undefined') return null;
     const encoded = window.location.pathname.split('/').filter(Boolean)[0];
@@ -56,27 +45,47 @@ function routeCoin() {
     }
 }
 
+function checkpointVerifyNotice(response) {
+    if (response?.verified && response?.anchored === true
+        && response?.verification_status === 'verified') {
+        return { alertClass: 'alert alert-success', message: 'Signatures meet quorum.' };
+    }
+    if (response?.quorum_verified && response?.verification_status === 'unanchored') {
+        // Keeps the pill short: it does not wrap, so the explanation goes in the tooltip.
+        return {
+            alertClass: 'alert alert-warning',
+            message: 'Quorum met, not anchored',
+            detail: 'Unanchored. Signatures meet quorum against the hub-mirrored validator set, but neither that set nor the checkpoint is independently anchored here.',
+        };
+    }
+    return {
+        alertClass: 'alert alert-warning',
+        message: 'Signatures did not meet quorum.',
+    };
+}
+
 export function CheckpointVerifyButton({
     blockIndex,
     client = apiClient,
     coin = routeCoin(),
 }) {
-    const [message, setMessage] = useState('');
+    const [notice, setNotice] = useState(null);
     const [loading, setLoading] = useState(false);
 
     async function verify() {
         setLoading(true);
-        setMessage('');
+        setNotice(null);
         try {
             const response = await client.read('checkpointVerify', {
                 COIN: coin,
                 BLOCK_INDEX: blockIndex,
             });
-            setMessage(response?.verified
-                ? 'Signatures meet quorum.'
-                : 'Signatures did not meet quorum.');
+            setNotice(checkpointVerifyNotice(response));
         } catch (error) {
-            setMessage(error?.body?.error ?? error?.message ?? 'Verification failed.');
+            setNotice({
+                alertClass: 'alert alert-warning',
+                message: error?.body?.error ?? error?.message ?? 'Verification failed.',
+            });
         } finally {
             setLoading(false);
         }
@@ -94,7 +103,11 @@ export function CheckpointVerifyButton({
             },
             loading ? 'Verifying...' : 'Verify Signatures',
         ),
-        message ? createElement('output', { role: 'status' }, message) : null,
+        notice ? createElement('output', {
+            className: notice.alertClass,
+            role: 'status',
+            title: notice.detail,
+        }, notice.message) : null,
     );
 }
 
@@ -142,10 +155,6 @@ function checkpointHeader(checkpoint) {
         icon: CheckCircle2,
         title: `Checkpoint at Block ${int(blockIndex)}`,
         sub: 'State Checkpoint',
-        actions: [createElement(CheckpointVerifyButton, {
-            blockIndex,
-            key: 'verify',
-        })],
         left: [
             { label: 'Chain', value: value(checkpoint.chain) },
             { label: 'Network', value: value(checkpoint.network) },
@@ -184,101 +193,53 @@ function validatorHeader(validator) {
     };
 }
 
+const checkpointTab = Object.freeze({
+    ...nearbyCheckpointsTab,
+    params: ({ COIN }) => ({ COIN }),
+});
+
 const configsList = [
     {
         type: 'anchor',
         endpoint: 'anchor',
         params: (query) => ({ QUERY: query }),
         header: anchorHeader,
-        tabs: [{
-            key: 'anchors',
-            label: 'Anchors',
-            icon: Anchor,
-            endpoint: 'anchors',
-            columns: columns(
-                numberCell('Action', 'action_index'),
-                blockCell('Block'),
-                timeCell('Time'),
-                textCell('Chain', 'chain'),
-                textCell('Network', 'network'),
-                numberCell('Version', 'version'),
-                numberCell('Checkpoint Seq', 'checkpoint_seq'),
-                blockCell('Snapshot Block', 'snapshot_block'),
-                numberCell('Matches', 'match_count'),
-                viewCell(),
-            ),
-        }],
+        tabs: [],
     },
     {
         type: 'attestation',
         endpoint: 'attestation',
         params: (query) => ({ QUERY: query }),
         header: attestationHeader,
-        tabs: [{
-            key: 'attestations',
-            label: 'Attestation Legs',
-            icon: BadgeCheck,
-            endpoint: 'attestations',
-            columns: columns(
-                numberCell('Action', 'action_index'),
-                blockCell('Block'),
-                timeCell('Time'),
-                addressCell('Source', 'source'),
-                numberCell('Version', 'version'),
-                textCell('Provider', 'provider_id'),
-                textCell('Request ID', 'request_id'),
-                textCell('Recorded State', 'response_status'),
-                textCell('Status', 'status'),
-                viewCell(),
-            ),
-        }],
+        tabs: [],
     },
     {
         type: 'checkpoint',
         endpoint: 'checkpoint',
         params: (query) => ({ QUERY: query }),
         header: checkpointHeader,
-        tabs: [{
-            key: 'checkpoints',
-            label: 'Checkpoints',
-            icon: CheckCircle2,
-            endpoint: 'checkpoints',
-            mapRows: checkpointRows,
-            columns: columns(
-                blockCell('Block'),
-                timeCell('Time', 'created_at'),
-                numberCell('Checkpoint Seq', 'checkpoint_seq'),
-                blockCell('Snapshot Block', 'snapshot_block'),
-                textCell('State Root', 'state_root'),
-                textCell('Block Merkle Root', 'block_merkle_root'),
-                numberCell('Signers', 'signer_count'),
-            ),
-        }],
+        headerComponent: CheckpointHeader,
+        tabs: [checkpointTab],
+        localTabs: [signaturesTab, fingerprintsTab],
+        tabOrder: ['signatures', 'checkpoints', 'fingerprints'],
+        defaultTab: (record, verify) => (
+            Array.isArray(verify?.validators) ? 'signatures' : 'checkpoints'
+        ),
     },
     {
         type: 'validator',
         endpoint: 'validator',
         params: (query) => ({ QUERY: query }),
         header: validatorHeader,
-        tabs: [{
-            key: 'capabilities',
-            label: 'Capabilities',
-            icon: ShieldCheck,
-            endpoint: 'validatorCapabilities',
-            columns: columns(
-                timeCell('Updated', 'updated_at'),
-                textCell('Signing Key', 'signing_pubkey'),
-                textCell('Capability', 'capability'),
-                textCell('Qualified', 'qualified'),
-                textCell('Self-Test', 'self_test_ok'),
-                textCell('Enabled', 'enabled'),
-                blockCell('Qualified At', 'qualified_at_block'),
-            ),
-        }],
+        tabs: [],
     },
 ];
 
 export const configs = Object.freeze(configsList.map((config) => Object.freeze({
     ...config,
     tabs: Object.freeze(config.tabs.map((tab) => Object.freeze(tab))),
+    ...(config.localTabs ? {
+        localTabs: Object.freeze(config.localTabs.map((tab) => Object.freeze(tab))),
+    } : {}),
+    ...(config.tabOrder ? { tabOrder: Object.freeze(config.tabOrder) } : {}),
 })));

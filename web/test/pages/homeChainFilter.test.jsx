@@ -28,16 +28,29 @@ const fixtures = new Map(manifest.files.map((entry) => [
     entry.url,
     JSON.parse(readFileSync(join(fixtureDir, entry.file), 'utf8')),
 ]));
-const homeReads = (coin) => [
-    `/${coin}/api/network`,
-    `/${coin}/api/blocks?limit=10`,
-    `/${coin}/api/history?limit=10`,
-    `/${coin}/api/actions?limit=10`,
-];
+const homeReads = (coin) => [`/${coin}/api/home?limit=10`];
 
 function fixtureBody(url) {
     const direct = fixtures.get(url);
     if (direct) return direct;
+
+    const homeMatch = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/home\?limit=10$/);
+    if (homeMatch) {
+        const coin = homeMatch[1];
+        const network = fixtureBody(`/${coin}/api/network`);
+        const blocks = fixtureBody(`/${coin}/api/blocks?limit=10`);
+        const history = fixtureBody(`/${coin}/api/history?limit=10`);
+        const actions = fixtureBody(`/${coin}/api/actions?limit=10`);
+        return {
+            status: 200,
+            body: {
+                network: network.body,
+                blocks: blocks.body,
+                history: history.body,
+                actionsTotal: actions.body.total,
+            },
+        };
+    }
 
     const match = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/(blocks|history|actions)\?limit=10$/);
     if (!match) return null;
@@ -131,6 +144,6 @@ describe('HomePage chain preference', () => {
             expect(setPreference('chain', 'DOGE')).toBe(true);
         });
         expect(await screen.findByText('Showing Dogecoin only.')).toBeTruthy();
-        expect(counter.urls()).toEqual(homeReads('TDOGE').slice(1));
+        expect(counter.urls()).toEqual(homeReads('TDOGE'));
     });
 });

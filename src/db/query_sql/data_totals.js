@@ -33,12 +33,17 @@
 
 const crypto = require('crypto');
 const { pruneCountJoins } = require('./count_joins.js');
+const { recordCacheLookup } = require('../../observability/request_timing.js');
 
 // The list methods whose COUNT reads only indexer tables written inside a block
-// transaction: every action-list reader plus the raw action feed. Their COUNT is
-// also pruned of display-only joins (see count_joins.js).
+// transaction. Their COUNT is also pruned of display-only joins (see
+// count_joins.js).
 const TIP_TOTAL_METHODS = new Set([
     'getActions', 'getHistory',
+    'getAttestations', 'getAttestValidatorStats', 'getBalances',
+    'getCredits', 'getDebits', 'getDeposits', 'getEmissions', 'getEscrows',
+    'getExecutions', 'getFullNodeVerifications', 'getHolders', 'getPolls',
+    'getStakes', 'getValidators', 'getWithdrawals',
     'getAddresses', 'getAirdrops', 'getBatches', 'getBroadcasts', 'getCallbacks',
     'getCoinpays', 'getCoinpayExpires', 'getCoinpayObligations', 'getCollectibles',
     'getDestroys', 'getDispensers', 'getDispenserCancels', 'getDispenserCloses',
@@ -53,7 +58,13 @@ const TIP_TOTAL_METHODS = new Set([
 // Lists over hub-mirrored tables. The hub writes these on its own round clock
 // and restamps rows in place, so the coin tip does not bound their freshness;
 // the short TTL alone does.
-const MIRROR_TOTAL_METHODS = new Set(['getPriceSnapshots']);
+const MIRROR_TOTAL_METHODS = new Set([
+    'getAnchorRewardAttestations', 'getCapabilitySnapshots', 'getConfigs',
+    'getConsensusState', 'getControllers', 'getCrossChainMatches',
+    'getCrossChainSettlements', 'getGovernanceProposals', 'getGovernanceVotes',
+    'getOraclePrices', 'getPeers', 'getPriceSnapshots', 'getReorgs',
+    'getSlashProposals', 'getTelemetryPings', 'getValidatorCapabilities'
+]);
 
 const DEFAULT_TIP_TTL_MS    = 60000;
 const DEFAULT_MIRROR_TTL_MS = 15000;
@@ -124,6 +135,7 @@ async function countTotal(db, config, count, args){
     if(!db._listTotalsLoads) db._listTotalsLoads = new Map();
     const key = totalsKey(db, config, gen, sql, args);
     const hit = db._listTotalsCache.get(key);
+    recordCacheLookup(Boolean(hit && (Date.now() - hit.at) < totalsTtl(db, method)));
     if(hit && (Date.now() - hit.at) < totalsTtl(db, method))
         return hit.total;
     return loadTotal(db, config, key, sql, args);

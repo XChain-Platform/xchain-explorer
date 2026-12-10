@@ -36,7 +36,7 @@
  ********************************************************************/
 
 const { envelopeFor } = require('./broadcaster/coin_map.js');
-const { actionChannelKeys, lifecycleChannelKeys } = require('./broadcaster/action_routes.js');
+const { actionDeliveries, lifecycleChannelKeys } = require('./broadcaster/action_routes.js');
 
 // BigInt-safe JSON serializer (shared with WebSocketServer via serialize.js so the
 // two socket-send paths cannot drift). See serialize.js for the BigInt rationale.
@@ -244,12 +244,10 @@ class Broadcaster {
             }
         };
 
-        // The coin-wide actions channel first, then each distinct party's address channel
-        // (one frame for an address that is both source and destination). The catch-up
-        // replay routes by the same actionChannelKeys, so the two cannot drift apart.
+        // Shared with catch-up so party-only address copies have the same payload live and replayed.
         const actionRow = this._actionRows.get(coin);
-        for (const channelKey of actionChannelKeys(coin, action.source, event.data.destinations)) {
-            this.broadcastToChannelKey(channelKey, event, action, actionRow);
+        for (const delivery of actionDeliveries(coin, action, event.data)) {
+            this.broadcastToChannelKey(delivery.channelKey, { ...event, data: delivery.data }, action, actionRow);
         }
     }
 

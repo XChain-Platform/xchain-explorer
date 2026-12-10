@@ -91,6 +91,13 @@ function cleanParams(params){
     return cleaned;
 }
 
+// The hub takes reorg_height as a non-negative safe integer; a route string that
+// is not one is withheld so the hub never answers it with an error.
+function hubHeightParam(height){
+    const n = /^\d+$/.test(String(height)) ? Number(height) : NaN;
+    return Number.isSafeInteger(n) ? n : undefined;
+}
+
 // A refresh moves its key to the newest end, so a full map evicts the
 // least-recently-refreshed entry rather than the first key ever inserted.
 function rememberRows(cache, key, at, rows){
@@ -349,10 +356,9 @@ class HubOperationalCache {
     }
 
     getGovernanceProposals({ status, parameter, proposal_id } = {}){
-        // proposal_id has no server-side filter on getproposals; fetch the
-        // bounded list and let the caller's row filter narrow it. status and
-        // parameter filter hub-side.
-        return this.getRows('getproposals', { status, parameter, limit: 500 })
+        // Send every filter so the hub narrows before its 500-row cap, then keep
+        // the proposal_id match client-side for a hub that ignores the param.
+        return this.getRows('getproposals', { status, parameter, proposal_id, limit: 500 })
             .then(rows => {
                 if(!rows || proposal_id === undefined || proposal_id === null) return rows;
                 return rows.filter(r => String(r.proposal_id) === String(proposal_id));
@@ -363,17 +369,11 @@ class HubOperationalCache {
         return this.getRows('getvotes', { proposal_id, voter_pubkey, limit: 500 });
     }
 
-    // getreorghistory has NO server-side filter beyond limit: xchain-hub's
-    // findReorgAttestations (src/db/reorg_attestations.js) reads every column of
-    // the reorg_attestations table, newest-created row first, capped by a row-count
-    // bound, with no filtering clause of any kind, so chain scoping AND the
-    // optional status/reorg_height narrowing both happen here, client-side, after
-    // one cached fetch. This is deliberately the SAME cache entry for every
-    // coin/filter combination (the getRows cache key is built from {limit:500}
-    // only), so ten coins' pages share one hub round trip per TTL window rather
-    // than fragmenting the cache per chain.
+    // Send chain, status and reorg_height so the hub narrows before its 500-row
+    // cap and each filter combination gets its own cache key; keep the same
+    // filters client-side for a hub that ignores them.
     getReorgHistory({ chain, status, reorg_height } = {}){
-        return this.getRows('getreorghistory', { limit: 500 })
+        return this.getRows('getreorghistory', { chain, status, reorg_height: hubHeightParam(reorg_height), limit: 500 })
             .then(rows => {
                 if(!rows) return rows;
                 let out = rows;

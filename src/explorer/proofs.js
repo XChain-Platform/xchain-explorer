@@ -184,9 +184,15 @@ class CheckpointProofs {
         let supersedeBelowGate = hasSupersedeFields(cp)
             && !isCheckpointSupersedeActive(cp.snapshot_block, cp.network);
 
-        let verified = !commitmentMissing && !supersedeBelowGate && (isWeighted
+        let quorumVerified = !commitmentMissing && !supersedeBelowGate && (isWeighted
             ? (qualified.size > 0 && swq.meetsStakeThreshold(validatorSet, counted.validSigners))
             : (qualified.size > 0 && counted.validSigs >= quorum));
+
+        // Keep the public verdict false until an independent path binds both the
+        // checkpoint commitment and the validator root. The mirror supplies both
+        // inputs here, so quorum alone is useful evidence but never an anchor.
+        let anchored = false;
+        let verified = quorumVerified && anchored;
 
         return {
             checkpoint:    cp,
@@ -197,9 +203,10 @@ class CheckpointProofs {
             valid_sigs:    counted.validSigs,
             valid_signers: counted.validSigners,
             verified:      verified,
-            // Both inputs are hub-mirrored, so this verdict is not a trust anchor.
+            quorum_verified: quorumVerified,
             validator_source: 'hub-mirror',
-            anchored:         false,
+            anchored:         anchored,
+            verification_status: verified ? 'verified' : (quorumVerified ? 'unanchored' : 'unverified'),
             // Tells a client the verdict is STRUCTURAL, not a signature shortfall.
             commitment_missing:      commitmentMissing,
             // qualified.size === 0 → the oracle_publish snapshot isn't mirrored

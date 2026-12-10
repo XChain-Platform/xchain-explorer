@@ -1,0 +1,67 @@
+// Copyright © 2025–2026 Dankest, LLC
+// Based on XChain Platform by Dankest, LLC – https://dankest.llc
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of XChain Platform. Licensed under the GNU Affero
+// General Public License v3.0 or later; see LICENSE.md. A commercial
+// license (without AGPL source-disclosure terms) is available -
+// contact legal@dankest.llc.
+
+import { History, Vote } from 'lucide-react';
+
+import { countFromResponse } from '../../lists/useTabCounts.js';
+import { LandingCard } from '../../parts/landing/LandingCard.jsx';
+import { GovernanceTiles } from './GovernanceTiles.jsx';
+import { LatestResultCard } from './LatestResultCard.jsx';
+import { PollTimelineCard } from './PollTimelineCard.jsx';
+import { governanceSectionCounting } from './governanceStats.js';
+import styles from './governanceLanding.module.css';
+
+function CountingCard({ icon, title }) {
+    return (
+        <LandingCard icon={icon} title={title}>
+            <p className={styles.status}>Still counting</p>
+        </LandingCard>
+    );
+}
+
+export function GovernanceLanding({ data, error, loading, coin, network, sources }) {
+    if (error) return null;
+
+    const proposalSource = sources.governance_proposals;
+    const proposalResponse = proposalSource.response;
+    const proposals = {
+        total: proposalResponse === null ? null : countFromResponse(proposalResponse),
+        loading: proposalSource.loading,
+        error: proposalSource.error,
+    };
+    const stats = data?.stats;
+    const latestCounting = data !== null && governanceSectionCounting(stats, 'latest');
+
+    return (
+        <>
+            <GovernanceTiles
+                data={data}
+                loading={loading}
+                coin={coin}
+                network={network}
+                proposals={proposals}
+            />
+            {data !== null ? (
+                <div className={styles.story}>
+                    {latestCounting ? (
+                        <CountingCard icon={Vote} title="Latest result" />
+                    ) : (
+                        <LatestResultCard latest={stats.latest} coin={coin} />
+                    )}
+                    {latestCounting ? (
+                        <CountingCard icon={History} title="How the latest poll played out" />
+                    ) : (
+                        <PollTimelineCard latest={stats.latest} coin={coin} />
+                    )}
+                </div>
+            ) : null}
+        </>
+    );
+}

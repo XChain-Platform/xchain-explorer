@@ -40,18 +40,31 @@ const blockOrder = [
 const coins = ['TBTC', 'TDOGE', 'TLTC'];
 const actionListPaths = Object.freeze({ ISSUE: 'issues', MINT: 'mints', SEND: 'sends' });
 const expectedHomeUrls = [
-    ...coins.flatMap((coin) => [
-        `/${coin}/api/network`,
-        `/${coin}/api/blocks?limit=10`,
-        `/${coin}/api/history?limit=10`,
-        `/${coin}/api/actions?limit=10`,
-    ]),
+    ...coins.map((coin) => `/${coin}/api/home?limit=10`),
     '/TBTC/api/token/XCHAIN',
 ];
 
 function fixtureBody(url) {
     const direct = fixtures.get(url);
     if (direct) return direct;
+
+    const homeMatch = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/home\?limit=10$/);
+    if (homeMatch) {
+        const coin = homeMatch[1];
+        const network = fixtureBody(`/${coin}/api/network`);
+        const blocks = fixtureBody(`/${coin}/api/blocks?limit=10`);
+        const history = fixtureBody(`/${coin}/api/history?limit=10`);
+        const actions = fixtureBody(`/${coin}/api/actions?limit=10`);
+        return {
+            status: 200,
+            body: {
+                network: network.body,
+                blocks: blocks.body,
+                history: history.body,
+                actionsTotal: actions.body.total,
+            },
+        };
+    }
 
     const match = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/(blocks|history|actions)\?limit=10$/);
     if (!match) return null;

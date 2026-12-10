@@ -101,11 +101,26 @@
     min-width: 0;
 }
 
+.tokenTitle {
+    margin: 0;
+    font-size: inherit;
+}
+
 .tokenLink {
     display: block;
     overflow-wrap: anywhere;
     font-size: var(--xc-text-xl);
     font-weight: 700;
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
 }
 
 .perVend,

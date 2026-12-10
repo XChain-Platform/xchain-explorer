@@ -53,7 +53,7 @@ describe('page search results', () => {
         );
 
         const pageResults = await screen.findByRole('list', { name: 'Page results' });
-        const heading = screen.getByRole('heading', { name: 'Search results for “disp”' });
+        const heading = screen.getByRole('heading', { name: 'Results for “disp”' });
         expect(heading.closest('header')).not.toBeNull();
         const pageLinks = within(pageResults).getAllByRole('link');
         expect(pageLinks.map((link) => link.querySelector('strong').textContent)).toEqual([
@@ -75,8 +75,8 @@ describe('page search results', () => {
         expect(within(pageResults).getAllByText('Trade, Dispensers')).toHaveLength(6);
         expect(pageResults.querySelectorAll('svg')).toHaveLength(6);
 
-        const apiResults = await screen.findByRole('list', { name: 'Search results' });
-        expect(pageResults.compareDocumentPosition(apiResults) & Node.DOCUMENT_POSITION_FOLLOWING)
+        const bestMatch = await screen.findByRole('region', { name: 'Best match' });
+        expect(bestMatch.compareDocumentPosition(pageResults) & Node.DOCUMENT_POSITION_FOLLOWING)
             .toBeTruthy();
     });
 

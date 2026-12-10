@@ -151,4 +151,18 @@ describe('desktop task menu', () => {
         fireEvent.pointerDown(document.body);
         expect(trade.getAttribute('aria-expanded')).toBe('false');
     });
+
+    it('closes the open panel when one of its links is clicked', () => {
+        renderDesktopMenu();
+        const trade = screen.getByRole('button', { name: 'Trade' });
+        fireEvent.click(trade);
+        const panel = document.getElementById(trade.getAttribute('aria-controls'));
+        const link = within(panel).getAllByRole('link')[0];
+        document.addEventListener('click', (event) => event.preventDefault(), { once: true });
+
+        fireEvent.click(link);
+
+        expect(trade.getAttribute('aria-expanded')).toBe('false');
+        expect(document.querySelector('[class*="megaMenu"]')).toBeNull();
+    });
 });

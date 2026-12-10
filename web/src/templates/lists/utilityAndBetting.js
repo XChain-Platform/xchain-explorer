@@ -29,6 +29,9 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
+import { actionsLanding } from '../../pages/actions/ActionsLanding.jsx';
+import { addressesLanding } from '../../pages/addresses/addressesLanding.jsx';
+import { blocksLanding } from '../../pages/blocks/blocksLanding.jsx';
 import { Card } from '../../parts/Card.jsx';
 
 export const FEE_QUOTE_ENDPOINT = 'feequote';
@@ -184,6 +187,7 @@ export const configs = [
         icon: Blocks,
         title: 'Blocks',
         multiChain: true,
+        landing: blocksLanding,
         columns: [
             blockCell('Block'),
             timeCell('Time'),
@@ -196,6 +200,7 @@ export const configs = [
         icon: Activity,
         title: 'All Actions',
         multiChain: true,
+        landing: actionsLanding,
         columns: [
             blockCell('Block'),
             timeCell('Time'),
@@ -209,6 +214,7 @@ export const configs = [
         icon: MapPin,
         title: 'Addresses',
         multiChain: true,
+        landing: addressesLanding,
         columns: [
             blockCell('Block'),
             timeCell('Time'),

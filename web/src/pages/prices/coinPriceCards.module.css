@@ -1,0 +1,188 @@
+/* Copyright © 2025–2026 Dankest, LLC */
+/* Based on XChain Platform by Dankest, LLC – https://dankest.llc */
+/* */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* */
+/* This file is part of XChain Platform. Licensed under the GNU Affero */
+/* General Public License v3.0 or later; see LICENSE.md. A commercial */
+/* license (without AGPL source-disclosure terms) is available - */
+/* contact legal@dankest.llc. */
+
+.grid {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--xc-space-4);
+}
+
+.card {
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: var(--xc-space-3);
+    padding: var(--xc-space-4);
+    border: 1px solid var(--xc-border);
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-surface-raised);
+}
+
+.header,
+.priceRow,
+.changes,
+.changeGroup,
+.changePill,
+.range,
+.window {
+    display: flex;
+    min-width: 0;
+}
+
+.header {
+    align-items: center;
+    gap: var(--xc-space-2);
+}
+
+.icon,
+.tokenIcon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+}
+
+.icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tokenIcon {
+    display: block;
+    border-radius: var(--xc-radius-pill);
+    object-fit: cover;
+}
+
+.identity {
+    display: grid;
+    min-width: 0;
+    gap: var(--xc-space-1);
+}
+
+.pair,
+.name {
+    overflow-wrap: anywhere;
+}
+
+.pair {
+    color: var(--xc-text);
+    font-size: var(--xc-text-sm);
+    line-height: 1.1;
+}
+
+.name,
+.fiat,
+.changeLabel,
+.noData,
+.range,
+.missing,
+.error {
+    color: var(--xc-text-muted);
+}
+
+.name,
+.changeLabel,
+.noData {
+    font-size: var(--xc-text-xs);
+}
+
+.priceRow {
+    align-items: baseline;
+    gap: var(--xc-space-2);
+}
+
+.price {
+    color: var(--xc-text);
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.fiat {
+    font-size: var(--xc-text-xs);
+    font-weight: 600;
+}
+
+.changes {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--xc-space-2);
+}
+
+.changeGroup {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--xc-space-1);
+}
+
+.changePill {
+    height: 22px;
+    box-sizing: border-box;
+    align-items: center;
+    gap: var(--xc-space-1);
+    padding: 0 var(--xc-space-2);
+    border-radius: var(--xc-radius-pill);
+    font-size: var(--xc-text-xs);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.changePill > svg {
+    flex: 0 0 auto;
+}
+
+.up {
+    color: var(--xc-hero-pill-up-text);
+    background: var(--xc-hero-pill-up-bg);
+}
+
+.down {
+    color: var(--xc-hero-pill-down-text);
+    background: var(--xc-hero-pill-down-bg);
+}
+
+.flat {
+    color: var(--xc-text-muted);
+    background: var(--xc-bg-muted);
+}
+
+.range {
+    flex-wrap: wrap;
+    gap: var(--xc-space-5);
+    font-size: var(--xc-text-sm);
+}
+
+.range strong {
+    color: var(--xc-text);
+}
+
+.window {
+    justify-content: flex-start;
+}
+
+.missing,
+.error {
+    margin: 0;
+    font-size: var(--xc-text-sm);
+}
+
+@media (max-width: 1099px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 599px) {
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

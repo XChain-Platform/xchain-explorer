@@ -1,0 +1,50 @@
+/* Copyright © 2025–2026 Dankest, LLC */
+/* Based on XChain Platform by Dankest, LLC – https://dankest.llc */
+/* */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* */
+/* This file is part of XChain Platform. Licensed under the GNU Affero */
+/* General Public License v3.0 or later; see LICENSE.md. A commercial */
+/* license (without AGPL source-disclosure terms) is available - */
+/* contact legal@dankest.llc. */
+
+.body {
+    display: grid;
+    gap: var(--xc-space-4);
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--xc-space-3);
+}
+
+.statusTile {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--xc-space-2);
+}
+
+.tileLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--xc-space-2);
+}
+
+.tileSub {
+    display: block;
+}
+
+.breakdown {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--xc-space-3);
+}
+
+@media (max-width: 767px) {
+    .tiles,
+    .breakdown {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

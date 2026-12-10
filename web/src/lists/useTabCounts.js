@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { TAB_COUNT_CACHE_MS, apiClient } from '../api/client.js';
 
@@ -53,6 +53,37 @@ function readableTabs(tabs, initialResponses, initialCounts) {
         && !Object.hasOwn(initialCounts, tab.key));
 }
 
+function aggregateRow(response) {
+    if (Array.isArray(response)) return response[0];
+    if (Array.isArray(response?.data)) return response.data[0];
+    return response?.data ?? response;
+}
+
+function aggregateCounts(response, tabs) {
+    const row = aggregateRow(response);
+    const counts = {};
+    for (const { key } of tabs) {
+        const count = Number(row?.[key]);
+        if (!Number.isFinite(count) || count < 0) {
+            throw new TypeError(`Invalid aggregate count: ${key}`);
+        }
+        counts[key] = count;
+    }
+    return counts;
+}
+
+function startCountsRequest(client, endpoint, params) {
+    if (!endpoint || typeof client.readTabCounts !== 'function') return null;
+    let request;
+    try {
+        request = Promise.resolve(client.readTabCounts(endpoint, params));
+    } catch (error) {
+        request = Promise.reject(error);
+    }
+    request.catch(() => {});
+    return request;
+}
+
 export function useTabCounts({
     visible = EMPTY_TABS,
     more = EMPTY_TABS,
@@ -60,6 +91,7 @@ export function useTabCounts({
     subjectKey,
     initialResponses = EMPTY_OBJECT,
     initialCounts = EMPTY_OBJECT,
+    countsEndpoint,
     client = apiClient,
 } = {}) {
     const inferredKey = JSON.stringify(params);
@@ -72,6 +104,10 @@ export function useTabCounts({
     const moreLoaded = useRef(false);
     const options = useRef(null);
     options.current = { initialCounts, initialResponses, params };
+    const countsRequest = useMemo(
+        () => startCountsRequest(client, countsEndpoint, params),
+        [client, countsEndpoint, subject],
+    );
 
     const readTabs = useCallback(async (tabs) => {
         const currentOptions = options.current;
@@ -112,9 +148,30 @@ export function useTabCounts({
         setResponses({ ...initialResponses });
         setErrors({});
         setLoading(false);
-        readTabs(visible);
+        const planned = readableTabs(visible, initialResponses, initialCounts);
+        if (!countsRequest) {
+            readTabs(visible);
+        } else if (planned.length) {
+            const currentGeneration = generation.current;
+            setLoading(true);
+            Promise.resolve(countsRequest).then(
+                (response) => {
+                    if (generation.current !== currentGeneration) return;
+                    // Map before setCounts: a malformed reply must throw here, where the
+                    // catch below falls back to per-tab reads, not inside a render.
+                    const next = aggregateCounts(response, planned);
+                    setCounts((current) => ({ ...current, ...next }));
+                    setLoading(false);
+                },
+                () => {
+                    if (generation.current === currentGeneration) readTabs(visible);
+                },
+            ).catch(() => {
+                if (generation.current === currentGeneration) readTabs(visible);
+            });
+        }
         return () => { generation.current += 1; };
-    }, [subject, readTabs]);
+    }, [subject, countsRequest, readTabs]);
 
     const loadMore = useCallback(() => {
         if (moreLoaded.current) return;

@@ -44,6 +44,8 @@
  *                            served coin at once
  *   - entities/tokens.js     one token and the files linked to it
  *   - entities/rich_list.js  the per-token rich list and its supply helpers
+ *   - entities/token_stats.js
+ *                            the token summary and bounded leaderboards
  *   - entities/lookups.js    the FILE byte readers and the single-row snapshots
  *                            the WebSocket layer reads on subscribe
  *   - entities/balance_snapshot_pages.js
@@ -72,19 +74,25 @@
 
 const { composeReaderParts } = require('../reader_parts.js');
 
-// The eleven method parts. composeReaderParts throws at require time if two
+// The twelve method parts. composeReaderParts throws at require time if two
 // declare the same name, so a method moved between parts cannot shadow another.
 const actionMethods   = require('./entities/actions.js');
 const blockMethods    = require('./entities/blocks.js');
+const blockStatsMethods = require('./entities/block_stats.js');
+const homeMethods     = require('./entities/home.js');
 const addressMethods  = require('./entities/addresses.js');
+const addressStatsMethods = require('./entities/stats/address_stats.js');
 const resolverMethods = require('./entities/resolvers.js');
 const networkMethods  = require('./entities/network.js');
 const statusMethods   = require('./entities/status.js');
 const tokenMethods    = require('./entities/tokens.js');
 const richListMethods  = require('./entities/rich_list.js');
+const tokenStatsMethods = require('./entities/token_stats.js');
 const lookupMethods    = require('./entities/lookups.js');
 const balanceSnapshotMethods = require('./entities/balance_snapshot_pages.js');
 const multipartMethods = require('./entities/files_multipart.js');
+const activityStatsMethods = require('./entities/activity_stats.js');
 
-module.exports = composeReaderParts(actionMethods, blockMethods, addressMethods, resolverMethods, networkMethods,
-    statusMethods, tokenMethods, richListMethods, lookupMethods, balanceSnapshotMethods, multipartMethods);
+module.exports = composeReaderParts(actionMethods, blockMethods, blockStatsMethods, homeMethods, addressMethods, resolverMethods,
+    networkMethods, statusMethods, tokenMethods, richListMethods, tokenStatsMethods, lookupMethods,
+    balanceSnapshotMethods, multipartMethods, activityStatsMethods, addressStatsMethods);

@@ -12,7 +12,7 @@
  *
  *********************************************************************/
 
-import { Fragment, createElement, useMemo, useState } from 'react';
+import { Fragment, createElement, useMemo } from 'react';
 import {
     Activity, ArrowLeftRight, Cable, ChartCandlestick, ChartPie, CircleGauge,
     CirclePlus, DollarSign, Droplets, Files, Flame, FolderOpen, Gift, Hammer,
@@ -24,6 +24,8 @@ import { ListTab } from '../../lists/ListTab.jsx';
 import { columnsFor } from '../../lists/columns.js';
 import { useTabCounts } from '../../lists/useTabCounts.js';
 import { TabBar } from '../../parts/TabBar.jsx';
+import { useUrlTab } from '../../shell/urlState.js';
+import { tokenRouteReads } from './loadToken.js';
 
 export const TOKEN_TAB_GROUPS = Object.freeze([
     Object.freeze({
@@ -173,13 +175,15 @@ export function TokenDataTabs({
     overview = null,
     details = null,
 }) {
-    const [selected, setSelected] = useState('overview');
-    const params = useMemo(() => ({ COIN: coin, QUERY: tick, TICK: tick }), [coin, tick]);
+    const [selected, setSelected] = useUrlTab('overview', ALL_DATA_TABS.map(({ key }) => key));
+    const countRequest = useMemo(() => tokenRouteReads(coin, tick).counts, [coin, tick]);
+    const params = countRequest.params;
     const initialResponses = useMemo(() => ({ markets }), [markets]);
     const countState = useTabCounts({
         visible: TOKEN_DATA_TABS.visible,
         more: TOKEN_DATA_TABS.more,
         params,
+        countsEndpoint: countRequest.endpoint,
         subjectKey: `token:${coin}:${tick}`,
         initialResponses,
         client,

@@ -4,8 +4,8 @@
 # XChain Platform Explorer
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.0-blue" alt="Version">
-  <img src="https://img.shields.io/badge/tests-9%2C686%2B%20passing-brightgreen" alt="Tests">
+  <img src="https://img.shields.io/badge/version-1.0.2-blue" alt="Version">
+  <img src="https://img.shields.io/badge/tests-10%2C237%2B%20passing-brightgreen" alt="Tests">
   <img src="https://img.shields.io/badge/node-%3E%3D22-green" alt="Node">
   <img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blue" alt="License">
 </p>
@@ -192,6 +192,16 @@ Downloading has a `fetchDeadlineMs` wall-clock ceiling (default 30000) in additi
 
 Accepted source formats are PNG, JPEG, GIF and WebP, decided by sniffing the downloaded bytes rather than by trusting the URL. **SVG is refused:** the renderer behind it dereferences external references, and those fetches would leave ImageMagick without passing the downloader's private-address and web-port checks, so a token whose only icon is an SVG gets no icon: a description that is a bare `.svg` URL resolves to no icon source and is never fetched, and an SVG reached any other way (a JSON metadata link, an extensionless URL) is recorded failed (`unsupported mime 'image/svg+xml'`). A conversion writes to a temporary file beside the icon and replaces the served PNG only once it completes, so a failed or killed conversion leaves the previous icon in place. Egress is restricted to ports 80 and 443, on the first request and on every redirect hop, the same restriction `/relay` enforces.
 
+## API diagnostics (optional, off by default)
+
+Per-request database timing is disabled by default because it reveals cache
+state and relative route cost to clients. `DEBUG` also enables it for existing
+debug deployments.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `EXPLORER_SERVER_TIMING` | `0` | Set to `1` to emit `Server-Timing` and `X-Query-Count` response headers and enable request-scoped database accounting. |
+
 ## Metrics and log shipping (optional, off by default)
 
 A Prometheus `/metrics` endpoint and a structured log shim ship with this
@@ -226,7 +236,7 @@ neither source sets one, so these defaults hold on an unconfigured box:
 | Command | Description |
 |---|---|
 | `npm run api` | Start the explorer (HTTP + HTTPS servers) |
-| `npm test` | Run unit tests (~8,870 tests) |
+| `npm test` | Run unit tests (~9,421 tests) |
 | `npm run test:integration` | Integration tests (~154 tests, requires MariaDB) |
 | `npm run test:conformance` | Real-schema conformance canary against the indexer's live DDL (34 tests) |
 | `npm run test:e2e` | End-to-end tests (57 tests, requires full stack) |

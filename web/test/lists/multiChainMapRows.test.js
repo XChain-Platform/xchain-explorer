@@ -71,7 +71,7 @@ function summarized(rows) {
 }
 
 describe('loadMultiChainPage mapRows', () => {
-    it('maps each chain before merging and slicing the default path', async () => {
+    it('maps each position before merging and slicing the default path', async () => {
         const { client, reads } = sendsClient();
         const mapRows = groupingMap();
 
@@ -91,12 +91,13 @@ describe('loadMultiChainPage mapRows', () => {
             { actionIndex: 6, coin: 'TBTC', recipients: 1, timestamp: 10 },
         ]);
         expect(result).toMatchObject({ pages: 1, total: 3 });
-        expect(mapRows).toHaveBeenCalledTimes(2);
+        expect(mapRows).toHaveBeenCalledTimes(3);
         expect(mapRows.mock.calls.map(([rows]) => ({
             coins: [...new Set(rows.map(({ coin }) => coin))],
             rows: rows.length,
         }))).toEqual([
-            { coins: ['TBTC'], rows: 13 },
+            { coins: ['TBTC'], rows: 12 },
+            { coins: ['TBTC'], rows: 1 },
             { coins: ['TDOGE'], rows: 2 },
         ]);
         expect(reads).toEqual([
@@ -105,7 +106,7 @@ describe('loadMultiChainPage mapRows', () => {
         ]);
     });
 
-    it('maps each chain on the sortField path', async () => {
+    it('maps each position on the sortField path', async () => {
         const { client } = sendsClient();
         const mapRows = groupingMap();
 
@@ -124,10 +125,10 @@ describe('loadMultiChainPage mapRows', () => {
             { actionIndex: 7, coin: 'TDOGE', recipients: 2, timestamp: 20 },
             { actionIndex: 6, coin: 'TBTC', recipients: 1, timestamp: 10 },
         ]);
-        expect(mapRows).toHaveBeenCalledTimes(2);
+        expect(mapRows).toHaveBeenCalledTimes(3);
     });
 
-    it('keeps the ungrouped output when mapRows is omitted', async () => {
+    it('shows every leg of each position when mapRows is omitted', async () => {
         const { client } = sendsClient();
 
         const result = await loadMultiChainPage(
@@ -138,9 +139,10 @@ describe('loadMultiChainPage mapRows', () => {
             10,
         );
 
-        expect(result.rows).toEqual(fixtures.TBTC[0].rows.slice(0, 10).map((row) => ({
-            ...row,
-            coin: 'TBTC',
-        })));
+        expect(result.rows).toEqual([
+            ...fixtures.TBTC[0].rows.map((row) => ({ ...row, coin: 'TBTC' })),
+            ...fixtures.TDOGE[0].rows.map((row) => ({ ...row, coin: 'TDOGE' })),
+            ...fixtures.TBTC[1].rows.map((row) => ({ ...row, coin: 'TBTC' })),
+        ]);
     });
 });

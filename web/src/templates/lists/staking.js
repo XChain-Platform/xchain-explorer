@@ -19,6 +19,7 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
+import { stakesLanding } from '../../pages/stakes/stakesLanding.jsx';
 
 const columns = (...definitions) => Object.freeze(definitions.map(Object.freeze));
 
@@ -42,6 +43,7 @@ export const configs = Object.freeze([
         icon: LockKeyhole,
         title: 'Stakes',
         multiChain: true,
+        landing: stakesLanding,
         columns: columns(
             BLOCK(),
             TIME(),

@@ -10,12 +10,25 @@
 
 import { isDetailMiss, missFromError } from '../detailMiss.js';
 
+export const TOKEN_COUNTS_ENDPOINT = 'tokenCounts';
+
+export function tokenRouteReads(coin, tick) {
+    const route = { COIN: coin };
+    const subject = { ...route, QUERY: tick, TICK: tick };
+    return Object.freeze({
+        token: Object.freeze({ endpoint: 'token', params: { ...route, QUERY: tick } }),
+        network: Object.freeze({ endpoint: 'network', params: route }),
+        markets: Object.freeze({ endpoint: 'tokenMarkets', params: { ...route, TICK: tick } }),
+        counts: Object.freeze({ endpoint: TOKEN_COUNTS_ENDPOINT, params: subject }),
+    });
+}
+
 export async function loadToken(client, coin, tick) {
-    const route = Object.freeze({ COIN: coin });
+    const requests = tokenRouteReads(coin, tick);
     const [tokenResult, networkResult, marketsResult] = await Promise.allSettled([
-        client.read('token', { ...route, QUERY: tick }),
-        client.readNetwork(route.COIN),
-        client.read('tokenMarkets', { ...route, TICK: tick }),
+        client.read(requests.token.endpoint, requests.token.params),
+        client.readNetwork(requests.network.params.COIN),
+        client.read(requests.markets.endpoint, requests.markets.params),
     ]);
 
     if (tokenResult.status === 'rejected') {

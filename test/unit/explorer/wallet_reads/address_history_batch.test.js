@@ -220,6 +220,61 @@ describe('POST /{COIN}/api/history: base-unit effects', function () {
     });
 });
 
+describe('POST /{COIN}/api/history: optional action summaries', function () {
+    useSeededExplorer();
+
+    let summaryRead;
+    beforeEach(function () {
+        summaryRead = sinon.stub(explorer.db, 'getActionSummaryData').callsFake(async (config, rows, options) => {
+            expect(options).to.deep.equal({ bulkReads: true });
+            await explorer.db.doQuery(config, 'SELECT 1 as summary_batch', []);
+            for(const row of rows){
+                row.details = { action: row.action, action_index: Number(row.action_index) };
+                row.status = (row.action === 'SEND') ? 'valid' : 'invalid';
+            }
+            return rows;
+        });
+    });
+
+    it('keeps one summary statement at page sizes 5 and 50', async function () {
+        const counts = [];
+        for(const limit of [5, 50]){
+            const result = await post({ addresses: ADDRESSES, limit, include: ['details', 'status'] });
+            expect(result.code).to.equal(200);
+            expect(result.body.actions).to.have.length(limit);
+            expect(result.body.actions.every((row) => Object.hasOwn(row, 'details'))).to.equal(true);
+            expect(result.body.actions.every((row) => Object.hasOwn(row, 'status'))).to.equal(true);
+            counts.push(seen.length);
+        }
+        expect(counts).to.deep.equal([4, 4]);
+        expect(summaryRead.callCount).to.equal(2);
+    });
+
+    it('returns the summary reader details and status unchanged for every row', async function () {
+        const result = await post({ addresses: ADDRESSES, limit: 5, include: ['details', 'status'] });
+        for(const row of result.body.actions){
+            expect(row.details).to.deep.equal({ action: row.action, action_index: Number(row.action_index) });
+            expect(row.status).to.equal(row.action === 'SEND' ? 'valid' : 'invalid');
+        }
+    });
+
+    it('keeps the legacy row shape and three statements when include is absent', async function () {
+        const result = await post({ addresses: ADDRESSES, limit: 5 });
+        expect(result.code).to.equal(200);
+        expect(seen).to.have.length(3);
+        expect(summaryRead.called).to.equal(false);
+        for(const row of result.body.actions)
+            expect(Object.keys(row)).to.deep.equal(['action_index', 'action', 'block_index', 'timestamp', 'tx_hash', 'tx_index', 'parent_batch_action_index', 'addresses', 'effects']);
+    });
+
+    it('refuses an unknown include before any statement', async function () {
+        const result = await post({ addresses: ADDRESSES, include: ['details', 'fees'] });
+        expect(result.code).to.equal(400);
+        expect(result.body.code).to.equal('INVALID_INCLUDE');
+        expect(seen).to.have.length(0);
+    });
+});
+
 describe('POST /{COIN}/api/history: window and refusals', function () {
     useSeededExplorer();
 

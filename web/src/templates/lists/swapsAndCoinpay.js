@@ -13,6 +13,7 @@ import {
 import { createElement } from 'react';
 
 import { bridgeCoin } from '../../lists/bridgeSegments.js';
+import { swapsLanding } from '../../pages/swaps/SwapsLanding.jsx';
 import {
     actionCell,
     addressCell,
@@ -101,6 +102,7 @@ export const configs = Object.freeze([
         icon: Repeat2,
         title: 'Swaps',
         multiChain: true,
+        landing: swapsLanding,
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),

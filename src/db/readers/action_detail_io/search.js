@@ -49,7 +49,22 @@ const TOKEN_DESC_COLUMNS  = ['description'];
 // then COLLATE: a replica that has not run the memo migrations still holds memo as
 // utf8mb3, where a bare COLLATE utf8mb4_general_ci is a charset error that would
 // fail the whole search.
-const MEMO_FOLDED = 'CONVERT(m.memo USING utf8mb4) COLLATE utf8mb4_general_ci';
+const memoFolded = alias => `CONVERT(${alias}.memo USING utf8mb4) COLLATE utf8mb4_general_ci`;
+
+// Split the broadcast OR into independently bounded prefix branches. The message
+// branch can seek a message index, while the memo branch starts at index_memos and
+// resolves matching memo ids through broadcasts.memo_id. The fold remains on memo:
+// its byte-exact upstream index cannot serve this comparison, but removing it would
+// make memo matching case-sensitive and change existing results. UNION deduplicates
+// a broadcast whose message and memo both match. For a page, each branch first keeps
+// its newest possible rows; the caller joins those ids back to the display columns
+// and applies the final order and limit.
+function broadcastHitsQuery(limit, forPage){
+    const orderBy    = forPage ? ' ORDER BY b.action_index DESC' : '';
+    const messageHit = `SELECT b.action_index FROM broadcasts b WHERE b.message LIKE ?`;
+    const memoHit    = `SELECT b.action_index FROM index_memos m INNER JOIN broadcasts b ON (b.memo_id=m.id) WHERE ${memoFolded('m')} LIKE ?`;
+    return `(${messageHit}${orderBy} LIMIT ${limit}) UNION (${memoHit}${orderBy} LIMIT ${limit})`;
+}
 
 // The token hits, for the caller to bound with its own LIMIT. The tick branch is
 // driven from index_tickers by its prefix index and joins tokens on tick_id; it is
@@ -60,27 +75,59 @@ const MEMO_FOLDED = 'CONVERT(m.memo USING utf8mb4) COLLATE utf8mb4_general_ci';
 // once, as the single OR did. A count reads ids alone; a page also carries the sort
 // key (see searchTokenQuery). Never the TEXT tick itself: a TEXT column in a derived
 // table or a sorted join forces an on-disk temporary table.
-function tokenHitsQuery(descIndexed, limit, forPage){
+//
+// Ticks are stored upper-case in a case-sensitive column, so a term typed in
+// another case also needs its upper-cased prefix (tickFolded). That is a second tick
+// member of the same shape, not a COLLATE or UPPER() on the column, so each tick
+// member stays a prefix range scan on the tick index.
+function tokenHitsQuery(descIndexed, limit, forPage, tickFolded){
     const cols     = forPage ? 't1.id, LEFT(t2.tick, 250) AS tick_key' : 't1.id';
     const orderBy  = forPage ? ' ORDER BY tick_key ASC, t1.id ASC' : '';
     const tickHits = `SELECT ${cols} FROM index_tickers t2 INNER JOIN tokens t1 ON (t1.tick_id=t2.id) WHERE t2.tick LIKE ?`;
-    if(!descIndexed)
+    const members  = tickFolded ? [tickHits, tickHits] : [tickHits];
+    if(descIndexed)
+        members.push(`SELECT ${cols} FROM tokens t1 LEFT JOIN index_tickers t2 ON (t2.id=t1.tick_id) WHERE t1.description LIKE ?`);
+    if(members.length === 1)
         return tickHits + orderBy;
-    const descHits = `SELECT ${cols} FROM tokens t1 LEFT JOIN index_tickers t2 ON (t2.id=t1.tick_id) WHERE t1.description LIKE ?`;
-    return `(${tickHits}${orderBy} LIMIT ${limit}) UNION (${descHits}${orderBy} LIMIT ${limit})`;
+    return members.map(member => `(${member}${orderBy} LIMIT ${limit})`).join(' UNION ');
+}
+
+// The search terms every panel binds. `like` is the typed prefix pattern. Ticks are
+// stored upper-case, so `tickUpper` is the upper-cased pattern, or null when it is
+// the same as the typed one. Transaction hashes are lower-case hex, so a hex-only
+// term binds lower-cased as `hash`. Addresses keep the typed case: base58 and bech32
+// are not case-folded alike.
+function searchTerms(searchRaw, like){
+    const upper = like.toUpperCase();
+    return {
+        like,
+        tickUpper: upper === like ? null : upper,
+        hash:      /^[0-9a-f]+$/i.test(searchRaw) ? like.toLowerCase() : like
+    };
+}
+
+// The bind list for the token hits: the typed tick prefix, the upper-cased one when
+// it differs, then the description pattern when that branch exists.
+function tokenArgs(terms, descIndexed){
+    const args = [terms.like];
+    if(terms.tickUpper)
+        args.push(terms.tickUpper);
+    if(descIndexed)
+        args.push(terms.like);
+    return args;
 }
 
 // Build bounded panel counts. The contract panel joins the list only when its
 // sanitized FULLTEXT term survived and its index exists, so an operator-only term
 // or an unindexed replica counts zero contracts without running a match nobody can
 // serve.
-function searchCountQueries(search, ftTerm, indexes){
-    let tokenArgs = indexes.tokenDescription ? [search, search] : [search];
+function searchCountQueries(terms, ftTerm, indexes){
+    const search = terms.like;
     let byType = {
         address:     { query: `SELECT 1 FROM index_addresses WHERE address LIKE ?`, args: [search] },
-        transaction: { query: `SELECT 1 FROM transactions t1 LEFT JOIN index_transactions t2 ON (t2.id=t1.tx_hash_id) WHERE t2.hash LIKE ?`, args: [search] },
-        broadcast:   { query: `SELECT 1 FROM broadcasts b LEFT JOIN index_memos m ON (m.id=b.memo_id) WHERE b.message LIKE ? OR ${MEMO_FOLDED} LIKE ?`, args: [search, search] },
-        token:       { query: tokenHitsQuery(indexes.tokenDescription, 100, false), args: tokenArgs },
+        transaction: { query: `SELECT 1 FROM transactions t1 LEFT JOIN index_transactions t2 ON (t2.id=t1.tx_hash_id) WHERE t2.hash LIKE ?`, args: [terms.hash] },
+        broadcast:   { query: broadcastHitsQuery(100, false), args: [search, search] },
+        token:       { query: tokenHitsQuery(indexes.tokenDescription, 100, false, !!terms.tickUpper), args: tokenArgs(terms, indexes.tokenDescription) },
         contract:    { query: `SELECT 1 FROM contracts m WHERE MATCH (m.meta_name, m.meta_description) AGAINST (? IN BOOLEAN MODE)`, args: [ftTerm] }
     };
     if(ftTerm === '' || !indexes.contractFulltext) delete byType.contract;
@@ -147,10 +194,14 @@ function applySearchCounts(data, countQueries, countResults, dataType){
 
 // The bind list for the requested panel: the LIKE pattern once, twice where the
 // panel searches two columns, and the FULLTEXT term alone for contracts.
-function searchPageArgs(dataType, search, ftTerm, indexes){
-    let args  = [search];
-    if(dataType=='broadcast' || (dataType=='token' && indexes.tokenDescription))
-        args.push(search);
+function searchPageArgs(dataType, terms, ftTerm, indexes){
+    let args  = [terms.like];
+    if(dataType=='broadcast')
+        args.push(terms.like);
+    if(dataType=='token')
+        args = tokenArgs(terms, indexes.tokenDescription);
+    if(dataType=='transaction')
+        args = [terms.hash];
     // The contract panel binds the FULLTEXT term, not the LIKE pattern.
     if(dataType=='contract')
         args = [ftTerm];
@@ -186,12 +237,10 @@ function searchLikeQuery(dataType, searchLimit){
                             b.action_index,
                             s.status
                         FROM
-                            broadcasts b
+                            (${broadcastHitsQuery(searchLimit, true)}) hits
+                            INNER JOIN broadcasts      b ON (b.action_index=hits.action_index)
                             LEFT  JOIN index_memos    m ON (m.id=b.memo_id)
                             LEFT  JOIN index_statuses s ON (s.id=b.status_id)
-                        WHERE
-                            b.message LIKE ? OR
-                            ${MEMO_FOLDED} LIKE ?
                         ORDER BY b.action_index DESC
                         LIMIT ` + searchLimit;
     return query;
@@ -207,8 +256,8 @@ function searchLikeQuery(dataType, searchLimit){
 // follows the key in every hit sort, since a token with no ticker row shares the NULL
 // key and several tokens can share one tick_id, and a LIMIT must cut the same rows
 // on every request.
-function searchTokenQuery(searchLimit, descIndexed){
-    if(!descIndexed)
+function searchTokenQuery(searchLimit, descIndexed, tickFolded){
+    if(!descIndexed && !tickFolded)
         return `SELECT
                             t2.tick,
                             t1.description
@@ -223,7 +272,7 @@ function searchTokenQuery(searchLimit, descIndexed){
                             t2.tick,
                             t1.description
                         FROM
-                            (${tokenHitsQuery(true, searchLimit, true)}) hits
+                            (${tokenHitsQuery(descIndexed, searchLimit, true, tickFolded)}) hits
                             INNER JOIN tokens        t1 ON (t1.id=hits.id)
                             LEFT  JOIN index_tickers t2 ON (t2.id=t1.tick_id)
                         ORDER BY hits.tick_key ASC, hits.id ASC
@@ -232,9 +281,9 @@ function searchTokenQuery(searchLimit, descIndexed){
 
 // The two remaining panels, given whatever the LIKE panels resolved to: tokens,
 // and contracts through the FULLTEXT match.
-function searchNamedQuery(dataType, searchLimit, query, indexes){
+function searchNamedQuery(dataType, searchLimit, query, indexes, tickFolded){
     if(dataType=='token')
-        query = searchTokenQuery(searchLimit, indexes.tokenDescription);
+        query = searchTokenQuery(searchLimit, indexes.tokenDescription, tickFolded);
     if(dataType=='contract'){
         query = `SELECT
                             m.action_index,
@@ -268,9 +317,9 @@ function shapeContractHits(db, config, data){
 }
 
 async function runSearchPage(db, config, page, data, total){
-    let { dataType, searchLimit, search, ftTerm, indexes } = page;
-    let args  = searchPageArgs(dataType, search, ftTerm, indexes);
-    let query = searchNamedQuery(dataType, searchLimit, searchLikeQuery(dataType, searchLimit), indexes);
+    let { dataType, searchLimit, terms, ftTerm, indexes } = page;
+    let args  = searchPageArgs(dataType, terms, ftTerm, indexes);
+    let query = searchNamedQuery(dataType, searchLimit, searchLikeQuery(dataType, searchLimit), indexes, !!terms.tickUpper);
     if(!query)
         return total;
     try {
@@ -298,7 +347,7 @@ class SearchReaders {
             return [{ data: [], totals: { addresses: 0, broadcasts: 0, contracts: 0, tokens: 0, transactions: 0 } }, null, 0];
         }
         let dataType    = config.data.type;
-        let search      = this.util.escapeLike(searchRaw) + '%';
+        let terms       = searchTerms(searchRaw, this.util.escapeLike(searchRaw) + '%');
         let total       = 0;
         let sql  = config.data.sql;
         const searchLimit = Math.min(Number(sql.limit) || SEARCH_MAX_ROWS, SEARCH_MAX_ROWS);
@@ -320,11 +369,11 @@ class SearchReaders {
             },
         };
         let indexes      = await searchIndexes(this, config, ftTerm);
-        let countQueries = searchCountQueries(search, ftTerm, indexes);
+        let countQueries = searchCountQueries(terms, ftTerm, indexes);
         let countResults = await runSearchCounts(this, config, countQueries);
         total = applySearchCounts(data, countQueries, countResults, dataType);
         if(total)
-            total = await runSearchPage(this, config, { dataType, searchLimit, search, ftTerm, indexes }, data, total);
+            total = await runSearchPage(this, config, { dataType, searchLimit, terms, ftTerm, indexes }, data, total);
         return [data, null, total]
     }
 }

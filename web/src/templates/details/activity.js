@@ -161,7 +161,7 @@ export const configs = Object.freeze([
                 key: 'bets',
                 label: 'Bets',
                 icon: CircleDollarSign,
-                endpoint: 'bets',
+                endpoint: 'feedBets',
                 columns: columns(
                     numberCell('#', 'action_index'),
                     blockCell('Block'),
@@ -186,7 +186,7 @@ export const configs = Object.freeze([
                 key: 'ballots',
                 label: 'Ballots',
                 icon: Vote,
-                endpoint: 'votes',
+                endpoint: 'pollVotes',
                 columns: columns(
                     numberCell('#', 'action_index'),
                     blockCell('Block'),
@@ -204,24 +204,7 @@ export const configs = Object.freeze([
         endpoint: 'xcall',
         params: (query) => ({ QUERY: query }),
         header: xcallHeader,
-        tabs: Object.freeze([
-            Object.freeze({
-                key: 'calls',
-                label: 'Cross-Chain Calls',
-                icon: Cable,
-                endpoint: 'xcalls',
-                columns: columns(
-                    numberCell('#', 'action_index'),
-                    blockCell('Block'),
-                    timeCell('Time'),
-                    contractCell('Source Contract', 'contract_index'),
-                    textCell('Target Chain', 'target_chain'),
-                    contractCell('Target Contract', 'target_contract_index'),
-                    textCell('Method', 'method'),
-                    textCell('Status', 'request_status'),
-                ),
-            }),
-        ]),
+        tabs: Object.freeze([]),
     }),
     Object.freeze({
         type: 'execution',
@@ -233,7 +216,11 @@ export const configs = Object.freeze([
                 key: 'executions',
                 label: 'Contract Executions',
                 icon: Play,
-                endpoint: 'executions',
+                endpoint: 'contractExecutions',
+                params: ({ COIN }, execution) => ({
+                    COIN,
+                    QUERY: execution?.data?.[0]?.contract,
+                }),
                 columns: columns(
                     numberCell('#', 'action_index'),
                     blockCell('Block'),

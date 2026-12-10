@@ -43,6 +43,7 @@ function resolved(declared, cardStyle = '') {
     return { get: (p) => cs.getPropertyValue(p) };
   };
   vm.runInContext(PROBE_SRC, dom.getInternalVMContext(), { filename: PROBE_FILE });
+  dom.window.__XC.begin('before');
   const res = dom.window.__XC('coin_home', 'before');
   assert.ok(!res.invalid, `capture rejected: ${JSON.stringify(res.invalid)}`);
   return JSON.parse(dom.window.localStorage['__xc:before:coin_home|light|rule'])[KEY];

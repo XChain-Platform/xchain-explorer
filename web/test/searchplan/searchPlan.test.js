@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    bestMatchTokens,
     SEARCH_TYPES,
     searchMatches,
     singleMatch,
@@ -131,6 +132,18 @@ describe('search read plan', () => {
 
         expect(singleMatch([match])).toBe(match);
         expect(singleMatch([])).toBeNull();
+    });
+
+    it('selects one exact token match per chain regardless of typed row count', () => {
+        const matches = [
+            ...Array.from({ length: 20 }, () => ({
+                coin: 'TBTC', type: 'token', row: { tick: 'XCHAIN' },
+            })),
+            { coin: 'TDOGE', type: 'token', row: { tick: 'xchain' } },
+            { coin: 'TLTC', type: 'token', row: { tick: 'XCHAINER' } },
+        ];
+
+        expect(bestMatchTokens(matches, 'XCHAIN')).toEqual([matches[0], matches[20]]);
     });
 
     it('does not change either input array', () => {

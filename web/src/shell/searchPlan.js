@@ -85,6 +85,14 @@ export function searchMatches(reads) {
     return matches;
 }
 
+export function bestMatchTokens(matches, query) {
+    const needle = String(query ?? '').toLocaleLowerCase();
+    const exact = matches.filter(({ row, type }) => (
+        type === 'token' && String(row.tick).toLocaleLowerCase() === needle
+    ));
+    return [...new Map(exact.map((match) => [match.coin, match])).values()];
+}
+
 export function singleMatch(matches) {
     return matches.length === 1 ? matches[0] : null;
 }

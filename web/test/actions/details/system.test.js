@@ -39,7 +39,8 @@ const ACTION_MANIFEST = JSON.parse(readFileSync(
     'utf8',
 ));
 const SYSTEM_FIXTURE_SOURCE = readFileSync(
-    resolve(process.cwd(), 'test/unit/db/readers/actions/db_action_summary_batch_parity.test.js'),
+    // fixtureFor lives in the parity suite's support module since its split.
+    resolve(process.cwd(), 'test/unit/db/readers/actions/db_action_summary_batch_parity.test/support/fixture.js'),
     'utf8',
 );
 const MARKER_FIXTURE_SOURCE = readFileSync(

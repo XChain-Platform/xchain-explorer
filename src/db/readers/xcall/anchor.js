@@ -66,6 +66,7 @@ function anchorIdentityQuery(predicate){
                 m.match_batch_seq,
                 m.match_count,
                 m.batch_crc32,
+                LOWER(NULLIF(m.body_sha256, '')) as body_sha256,
                 m.total_chunks,
                 m.chunk_index,
                 CHAR_LENGTH(m.archive_b64) as archive_b64_length,
@@ -120,7 +121,8 @@ const SECTION_COLUMNS = `m.section_index, m.chain, m.network, m.block_index, m.b
     m.ledger_hash, m.actions_hash, m.contract_hash, m.checkpoint_seq, m.snapshot_block,
     m.state_root, m.state_root_version, m.block_merkle_root, m.block_merkle_version,
     m.validator_signatures, m.match_batch_seq, m.match_count, m.batch_crc32,
-    m.total_chunks, m.chunk_index, CHAR_LENGTH(m.archive_b64) as archive_b64_length, s1.status`;
+    LOWER(NULLIF(m.body_sha256, '')) as body_sha256, m.total_chunks, m.chunk_index,
+    CHAR_LENGTH(m.archive_b64) as archive_b64_length, s1.status`;
 
 // The bundle sections a v0 or v3 carries, and the bundle-level snapshot_block they fix.
 async function readAnchorSections(db, config, row, limit){
@@ -263,7 +265,8 @@ async function readRewardTrail(db, config, row, src, limit){
         .filter(v => !db.util.isNull(v)).map(v => Number(v));
     let rewardWhere = 'm.doge_anchor_txid=?';
     let rewardArgs  = [...src.filterParams, row.tx_hash];
-    if(rounds.length && !db.util.isNull(row.snapshot_block)){
+    if(String(row.status) !== 'invalid: VERSION (unknown)'
+       && rounds.length && !db.util.isNull(row.snapshot_block)){
         rewardWhere += ` OR (m.snapshot_block=? AND m.round_reference IN (${rounds.map(() => '?').join(',')}))`;
         rewardArgs.push(Number(row.snapshot_block), ...rounds);
     }

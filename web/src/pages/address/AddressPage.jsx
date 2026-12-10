@@ -25,12 +25,17 @@ import { fiat } from '../../money/fiat.js';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { Panel } from '../../parts/Panel.jsx';
 import { TabBar } from '../../parts/TabBar.jsx';
+import { useUrlPage, useUrlTab } from '../../shell/urlState.js';
 import { amt, int } from '../../parts/format.js';
 import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
 import { AddressHeader } from './AddressHeader.jsx';
 import { ADDRESS_TABS, addressEndpoint } from './addressTabs.js';
-import { loadAddress } from './loadAddress.js';
+import {
+    ADDRESS_COUNTS_ENDPOINT,
+    addressParams,
+    loadAddress,
+} from './loadAddress.js';
 import styles from './address.module.css';
 
 function dataTab(tab) {
@@ -114,7 +119,7 @@ function BalancePaging({ state, loaded, total, onPage }) {
 }
 
 export function BalancesPanel({ balances, coin, network, id, labelledBy }) {
-    const [page, setPage] = useState(1);
+    const [page, setPage] = useUrlPage();
     const panelTop = useRef(null);
     const rows = Array.isArray(balances?.data) ? balances.data : [];
     const total = Number.isFinite(Number(balances?.total)) ? Number(balances.total) : rows.length;
@@ -194,12 +199,13 @@ function SelectedPanel({ selected, data, counts, responses, coin, address, clien
 }
 
 export function AddressView({ coin, address, data, client = apiClient }) {
-    const [selected, setSelected] = useState('balances');
-    const params = useMemo(() => ({ COIN: coin, QUERY: address }), [address, coin]);
+    const [selected, setSelected] = useUrlTab('balances', ALL_TABS.map(({ key }) => key));
+    const params = useMemo(() => addressParams(coin, address), [address, coin]);
     const countState = useTabCounts({
         visible: DATA_TABS.visible,
         more: DATA_TABS.more,
         params,
+        countsEndpoint: ADDRESS_COUNTS_ENDPOINT,
         subjectKey: `address:${coin}:${address}`,
         initialResponses: { balances: data.balances },
         initialCounts: { history: data.historyTotal },

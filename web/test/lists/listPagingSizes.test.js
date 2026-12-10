@@ -47,12 +47,16 @@ describe('list paging sizes', () => {
             pages: 3,
             hasPrev: true,
             hasNext: false,
+            hasFirst: true,
+            hasLast: false,
         });
         expect(pagerState(120, 1)).toEqual({
             page: 1,
             pages: 12,
             hasPrev: false,
             hasNext: true,
+            hasFirst: false,
+            hasLast: true,
         });
     });
 });

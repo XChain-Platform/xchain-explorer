@@ -37,6 +37,21 @@ const EXPECTED_ROWS = [
             regtest: 0,
         },
     },
+    {
+        key: 'bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION',
+        unit: 'height',
+        value: {
+            mainnet: 981500,
+            'BTC:mainnet': 981500,
+            'LTC:mainnet': 3235500,
+            'DOGE:mainnet': 6512500,
+            'BTC:testnet': 166300,
+            'LTC:testnet': 5162100,
+            'DOGE:testnet': 68166900,
+            testnet: UNARMED,
+            regtest: 0,
+        },
+    },
 ];
 
 function createStubRegistry() {

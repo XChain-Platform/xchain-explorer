@@ -112,7 +112,7 @@ describe('preview Apache vhost', () => {
         }
 
         expect(secure).not.toMatch(/^\s*ProxyPass\s+\/(?:\s|$)/m);
-        expect(secure).not.toMatch(/websocket|ws:\/\/|RewriteCond/i);
+        expect(secure).not.toMatch(/websocket|ws:\/\//i);
     });
 
     it('sets the exact preview response headers', () => {
@@ -131,7 +131,58 @@ describe('preview Apache vhost', () => {
         const filePattern = new RegExp(files[1]);
         expect(filePattern.test('index.html')).toBe(true);
         expect(filePattern.test('config.json')).toBe(true);
+        expect(filePattern.test('openapi.json')).toBe(true);
+        expect(filePattern.test('build-info.json')).toBe(true);
+        expect(filePattern.test('dark.json')).toBe(false);
+        expect(filePattern.test('themes/dark.json')).toBe(false);
         expect(filePattern.test('index.htm')).toBe(false);
         expect(files[2]).toMatch(/^\s*Header set Cache-Control "no-cache"$/m);
+
+        const themeLocation = [...secure.matchAll(
+            /<LocationMatch "([^"]+)">([\s\S]*?)<\/LocationMatch>/g
+        )].find(([, , body]) => body.includes('Cache-Control "no-cache"'));
+        expect(themeLocation).toBeDefined();
+        const themePattern = new RegExp(themeLocation[1]);
+        expect(themePattern.test('/themes/dark.json')).toBe(true);
+        expect(themePattern.test('/themes/nested/dark.json')).toBe(false);
+        expect(themePattern.test('themes/dark.json')).toBe(false);
+        expect(themeLocation[2]).toMatch(/^\s*Header set Cache-Control "no-cache"$/m);
+    });
+
+    it('does not override cache headers for proxied or revalidated paths', () => {
+        const secure = virtualHosts[1].body;
+        const oneDayLocation = [...secure.matchAll(
+            /<LocationMatch "([^"]+)">([\s\S]*?)<\/LocationMatch>/g
+        )].find(([, , body]) => body.includes('max-age=86400'));
+        expect(oneDayLocation).toBeDefined();
+
+        const oneDayPattern = new RegExp(oneDayLocation[1]);
+        for (const path of [
+            '/icon/TBTC/testnet/XCHAIN.png',
+            '/relay',
+            '/relay/status.json',
+            '/themes/dark.json',
+            '/openapi.json',
+            '/build-info.json'
+        ]) {
+            expect(oneDayPattern.test(path)).toBe(false);
+        }
+        for (const coin of [
+            'BTC', 'LTC', 'DOGE', 'TBTC', 'TLTC', 'TDOGE', 'RBTC', 'RLTC', 'RDOGE'
+        ]) {
+            expect(oneDayPattern.test(`/${coin}/api/icon.png`)).toBe(false);
+        }
+        for (const path of ['/favicon.ico', '/docs/help.html', '/metadata/tokens.json']) {
+            expect(oneDayPattern.test(path)).toBe(true);
+        }
+    });
+
+    it('removes inherited compressed-suffix media types before adding encodings', () => {
+        const secure = virtualHosts[1].body;
+        const mime = secure.match(/<IfModule mod_mime\.c>([\s\S]*?)<\/IfModule>/);
+        expect(mime).not.toBeNull();
+        expect(mime[1]).toMatch(
+            /^\s*RemoveType \.br \.gz\s+AddEncoding br \.br\s+AddEncoding gzip \.gz$/m
+        );
     });
 });

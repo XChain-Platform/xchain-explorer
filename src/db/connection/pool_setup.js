@@ -33,6 +33,7 @@
 'use strict';
 
 const poolSizing = require('../../mirror/pool_sizing');
+const { instrumentPool, serverTimingEnabled } = require('../../observability/request_timing.js');
 const SESSION_INIT_SQL = "SET SESSION sql_mode='STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'";
 
 // The driver's timezone option only issues SET time_zone for the session; it
@@ -192,13 +193,18 @@ function existingIndexerPool(db, cfg){
     return pool;
 }
 
+function requestTimedPool(db, pool){
+    const env = db.configInfo && db.configInfo.env;
+    return serverTimingEnabled(env) ? instrumentPool(pool) : pool;
+}
+
 // The indexer pool for one key: reuse a pool another key already opened on the
 // same server, credentials and database, otherwise open a new one.
 function setIndexerPool(db, mariadb, cfg, key){
     db.pools[key] = { "config": indexerPoolConfig(cfg) };
     let pool = existingIndexerPool(db, cfg);
     if(!pool)
-        pool = mariadb.createPool(db.pools[key].config);
+        pool = requestTimedPool(db, mariadb.createPool(db.pools[key].config));
 
     db.pools[key].pool = pool;
 }
@@ -218,7 +224,7 @@ function setDecoderPool(db, mariadb, dcfg, cfg, key){
             db.decoderDb[key] = dcfg.name;
             if(!(dHost==cfg.db_host && dPort==cfg.db_port && dcfg.user==cfg.user && dcfg.pass==cfg.pass)){
                 let queryTimeout = poolSizing.resolveQueryTimeout('decoder');
-                db.decoderPools[key] = mariadb.createPool({
+                db.decoderPools[key] = requestTimedPool(db, mariadb.createPool({
                     host:             dHost,
                     port:             dPort,
                     user:             dcfg.user,
@@ -239,7 +245,7 @@ function setDecoderPool(db, mariadb, dcfg, cfg, key){
                     // Session at +00:00: mempool first_seen is a UTC-literal DATETIME
                     timezone:         'Z',
                     typeCast:         utcTypeCast
-                });
+                }));
             }
         }
     }

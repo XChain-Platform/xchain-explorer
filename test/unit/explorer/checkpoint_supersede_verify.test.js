@@ -92,7 +92,9 @@ async function verifiesSupersedingCheckpoint(){
     expect(res._body.canonical).to.equal(base + '|SUPERSEDE|400|' + DIGEST);
     expect(res._body.canonical).to.equal(canonicalCheckpointString(
         { ...cp, supersedes_from: 400, rules_digest: DIGEST }));
-    expect(res._body.verified).to.equal(true);
+    expect(res._body.quorum_verified).to.equal(true);
+    expect(res._body.verified).to.equal(false);
+    expect(res._body.verification_status).to.equal('unanchored');
     expect(res._body.checkpoint).to.include({ supersedes_from: 400, rules_digest: DIGEST });
     expect(res._body).to.include({ superseded_by_seq: null, supersedes_from: 400 });
 }
@@ -153,14 +155,18 @@ async function reportsUnknownFinalityWithoutRules(){
     const cp = { ...CP };
     const res = await verify(cp, [plainMetadata(cp)], null);
     expect(res._status).to.equal(200);
-    expect(res._body.verified).to.equal(true);
+    expect(res._body.quorum_verified).to.equal(true);
+    expect(res._body.verified).to.equal(false);
+    expect(res._body.verification_status).to.equal('unanchored');
     expect(res._body.final).to.equal(null);
 }
 
 async function keepsVerifyAvailableWhenRulesFail(){
     const res = await verifyWithRulesFailure({ ...CP });
     expect(res._status).to.equal(200);
-    expect(res._body.verified).to.equal(true);
+    expect(res._body.quorum_verified).to.equal(true);
+    expect(res._body.verified).to.equal(false);
+    expect(res._body.verification_status).to.equal('unanchored');
     expect(res._body.final).to.equal(null);
 }
 

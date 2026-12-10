@@ -1,0 +1,69 @@
+/* Copyright © 2025–2026 Dankest, LLC */
+/* Based on XChain Platform by Dankest, LLC – https://dankest.llc */
+/* */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* */
+/* This file is part of XChain Platform. Licensed under the GNU Affero */
+/* General Public License v3.0 or later; see LICENSE.md. A commercial */
+/* license (without AGPL source-disclosure terms) is available - */
+/* contact legal@dankest.llc. */
+
+.card {
+    display: grid;
+    min-width: 0;
+    gap: var(--xc-space-2);
+}
+
+.chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.grid line {
+    stroke: var(--xc-border);
+    stroke-width: 1;
+}
+
+.grid text,
+.axisLabel {
+    fill: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}
+
+.valueLabel {
+    fill: var(--xc-text);
+    font-size: var(--xc-text-xs);
+    font-weight: 700;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--xc-space-2) var(--xc-space-4);
+    margin: 0;
+    padding: 0;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    list-style: none;
+}
+
+.legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--xc-space-1);
+}
+
+.legendSquare {
+    width: var(--xc-space-2);
+    height: var(--xc-space-2);
+    flex: 0 0 var(--xc-space-2);
+    border-radius: 2px;
+}
+
+.empty {
+    margin: 0;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}

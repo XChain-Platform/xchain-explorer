@@ -39,6 +39,9 @@ const statusVariants = [
 ];
 
 const noop = () => {};
+const notFoundExampleDocument = Object.freeze({
+    location: Object.freeze({ pathname: '/testnet/no-such-page' }),
+});
 
 function measuredValue(id) {
     return explorerRules.rules.find((rule) => rule.id === id)?.value;
@@ -122,7 +125,12 @@ function SitePageNotFound() {
             />
             <Markup>{'<NotFound network="testnet" />'}</Markup>
             <LiveExample label="NotFound: unknown site route" minHeight={180}>
-                <Example id="site-page-not-found"><NotFound network="testnet" /></Example>
+                <Example id="site-page-not-found">
+                    <NotFound
+                        network="testnet"
+                        doc={notFoundExampleDocument}
+                    />
+                </Example>
             </LiveExample>
         </Section>
     );

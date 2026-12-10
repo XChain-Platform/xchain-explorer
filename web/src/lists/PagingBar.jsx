@@ -38,6 +38,10 @@ function PageButton({ label, disabled, icon, onClick }) {
 }
 
 export function PagingBar({ state, total, onPage, results = true }) {
+    // First and Last jump to an end, which stays reachable even when the next
+    // step into the unreachable middle of a very long list is not.
+    const firstDisabled = !(state?.hasFirst ?? state?.hasPrev);
+    const lastDisabled = !(state?.hasLast ?? state?.hasNext);
     return (
         <div className={styles.pagingBar}>
             <span className={styles.pagingEmpty} aria-hidden="true" />
@@ -46,7 +50,7 @@ export function PagingBar({ state, total, onPage, results = true }) {
                     <span className={styles.pagerButtons}>
                         <PageButton
                             label="First"
-                            disabled={!state.hasPrev}
+                            disabled={firstDisabled}
                             icon={<ChevronsLeft size={22} />}
                             onClick={() => onPage(1)}
                         />
@@ -69,7 +73,7 @@ export function PagingBar({ state, total, onPage, results = true }) {
                         />
                         <PageButton
                             label="Last"
-                            disabled={!state.hasNext}
+                            disabled={lastDisabled}
                             icon={<ChevronsRight size={22} />}
                             onClick={() => onPage(state.pages)}
                         />

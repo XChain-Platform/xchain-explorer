@@ -54,6 +54,7 @@ function capture({ links, sheets }) {
     return { get: (property) => cs.getPropertyValue(property) };
   };
   vm.runInContext(PROBE_SRC, dom.getInternalVMContext(), { filename: PROBE_FILE });
+  dom.window.__XC.begin('before');
   const result = dom.window.__XC('coin_home', 'before');
   return { result, keys: Object.keys(dom.window.localStorage).filter((key) => key.startsWith('__xc')) };
 }

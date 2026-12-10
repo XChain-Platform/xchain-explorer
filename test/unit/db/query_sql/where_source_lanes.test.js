@@ -48,6 +48,7 @@ const ACTION_BLOCK_ON = 'b1 ON (b1.block_index=a1.block_index)';
 function makeDb() {
     const configInfo = createConfigInfoStub();
     const db = new Database({ configInfo, util: new Utility(configInfo) });
+    db.getAddressId = async () => ADDRESS_ID;
     db.doQuery = async (config, sql) =>
         (String(sql).includes('FROM index_addresses WHERE address=?') ? [{ id: ADDRESS_ID }] : []);
     return db;
@@ -74,6 +75,7 @@ function routedPairs() {
 // Readers that serve only from a co-located hub DB refuse to build here. None
 // is in either lane, and a lane method that failed to build would fail loudly.
 const HUB_ONLY_READERS = new Set(['getCheckpoint']);
+const NON_LIST_READERS = new Set([...HUB_ONLY_READERS, 'getAddressCounts', 'getTokenCounts']);
 
 // Readers bound to one chain refuse every other, so they build on their own route code.
 const CHAIN_BOUND_READERS = { getRollcalls: 'DOGE' };
@@ -100,7 +102,7 @@ function readerSql(built) {
 const LANE_TYPES = new Set(['address', 'source', 'block']);
 const PAIRS = routedPairs().filter(([method, type]) =>
     LANE_TYPES.has(type) && typeof Database.prototype[method] === 'function'
-    && whereAnchor(method) === DEFAULT_ANCHOR && !HUB_ONLY_READERS.has(method));
+    && whereAnchor(method) === DEFAULT_ANCHOR && !NON_LIST_READERS.has(method));
 
 describe('indexed lanes: scope', function () {
     it('leaves out only hub-only readers, none of which is in a lane', function () {
@@ -313,7 +315,8 @@ describe('two-party address lane: the ordered-walk form for a dense address', fu
 
     it('skips the estimate for an address the index does not know', async function () {
         const db = makeDenseDb(lanes.DEFAULT_DENSE_ROWS);
-        db.doQuery = async (config, sql) => { db.ran = (db.ran || []).concat([[sql]]); return []; };
+        db.ran = [];
+        db.getAddressId = async () => null;
         const built = await build(db, 'getMints', 'address');
         await lanes.resolveActionSource(db, built.config);
         expect(db.ran.map(([sql]) => sql)).to.not.include(lanes.TWO_PARTY_DENSE_SQL.getMints);

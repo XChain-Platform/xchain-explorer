@@ -110,16 +110,43 @@ describe('Database#getActionTotals cache', () => {
         expect(state.counts).to.equal(2);
         expect(after.sends).to.equal(5);
     });
+});
 
-    it('still expires an entry on the TTL at an unmoved tip', async () => {
+describe('Database#getActionTotals cache', () => {
+    beforeEach(() => {
+        state = { tip: 100, sends: 7, counts: 0 };
+        db = makeDb(state);
+    });
+
+    afterEach(() => {
+        sinon.restore();
+        delete process.env.EXPLORER_TOTALS_CACHE_MS;
+    });
+
+    it('serves an expired entry while refreshing it in the background', async () => {
         await db.getActionTotals(cfg());
         // Expiry is a stored timestamp: rewind the entry rather than sleep it out.
         for (const key of Object.keys(db._totalsCache))
             db._totalsCache[key].at -= 60 * 60 * 1000;
         state.sends = 9;
+        const stale = await db.getActionTotals(cfg());
+        expect(stale.sends).to.equal(7);
+        await db._totalsLoads.BTC.promise;
         const after = await db.getActionTotals(cfg());
         expect(state.counts).to.equal(2);
         expect(after.sends).to.equal(9);
+    });
+
+    it('shares one refresh between simultaneous warm calls', async () => {
+        await db.getActionTotals(cfg());
+        db._totalsCache.BTC.at -= 60 * 60 * 1000;
+        state.sends = 12;
+        const [a, b] = await Promise.all([db.getActionTotals(cfg()), db.getActionTotals(cfg())]);
+        expect(a.sends).to.equal(7);
+        expect(b.sends).to.equal(7);
+        await db._totalsLoads.BTC.promise;
+        expect(state.counts).to.equal(2);
+        expect((await db.getActionTotals(cfg())).sends).to.equal(12);
     });
 });
 

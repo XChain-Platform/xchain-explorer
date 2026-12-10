@@ -66,7 +66,7 @@ function bootClient(url, markup){
 }
 
 // Run the shipped createdRow for a list page over one feed row.
-function renderListRow(action, data, columns){
+function renderedListRow(action, data, columns){
     const { win, captured } = bootClient('https://xchain.test/RDOGE/' + action + 's');
     const $ = win.jQuery;
     win.loadDatatablesData('RDOGE', action, null, null);
@@ -76,6 +76,12 @@ function renderListRow(action, data, columns){
     for(let i = 0; i < columns; i++)
         $(row).append($('<td>').text('PLACEHOLDER'));
     captured.config.createdRow.call(captured.config, row, data, 0);
+    return { win, row };
+}
+
+function renderListRow(action, data, columns){
+    const { win, row } = renderedListRow(action, data, columns);
+    const $ = win.jQuery;
     return $('td', row).map(function(){ return $(this).text(); }).get();
 }
 
@@ -248,6 +254,20 @@ describe('multi-leg actions: legs the page could not show', function(){
             expect(headers, 'the mints table columns').to.equal(8);
             expect(markup, 'the loading row must span every column')
                 .to.contain('colspan="' + headers + '"');
+        });
+    });
+
+    describe('capped SEND rows', function(){
+        it('keeps the destination cell to one linked line', function(){
+            const destination = 'moV6MFmHTNQF1cwoXiPjeEMbkSAKwBz9Li';
+            const { win, row } = renderedListRow('send',
+                [1, 2900, 1787859400, 'source', 'CAMPB', '2', destination, 1, 1180], 8);
+            const cell = win.jQuery('td', row).eq(6);
+
+            expect(cell.text()).to.equal(destination);
+            expect(cell.find('a')).to.have.lengthOf(1);
+            expect(cell.find('div')).to.have.lengthOf(0);
+            expect(cell.text()).to.not.match(/more legs/i);
         });
     });
 });

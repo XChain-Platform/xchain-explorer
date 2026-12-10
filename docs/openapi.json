@@ -2888,6 +2888,9 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/legs"
           }
         ],
         "responses": {
@@ -3850,6 +3853,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -3894,6 +3903,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -10738,6 +10753,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -10747,6 +10768,53 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/home": {
+      "get": {
+        "operationId": "home",
+        "tags": [
+          "Core"
+        ],
+        "summary": "Home-page network, block, and action summaries",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            },
+            "description": "Rows per block and history page; a larger value is clamped to 100. A value that is not a whole number of at least 1 answers 400 INVALID_LIMIT"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeResponse"
                 }
               }
             }
@@ -11135,6 +11203,94 @@
                     "total",
                     "data"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/counts/address/{QUERY}": {
+      "get": {
+        "operationId": "counts_address_query",
+        "tags": [
+          "Core"
+        ],
+        "summary": "Visible tab totals for one address",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "name": "QUERY",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The value to look up (interpreted per {TYPE}): address = an XChain address"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressTabCounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/counts/token/{QUERY}": {
+      "get": {
+        "operationId": "counts_token_query",
+        "tags": [
+          "Tokens"
+        ],
+        "summary": "Visible tab totals for one token",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "name": "QUERY",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The value to look up (interpreted per {TYPE}): token = a token tick"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenTabCounts"
                 }
               }
             }
@@ -11980,6 +12136,76 @@
         }
       }
     },
+    "/{COIN}/api/stats/governance": {
+      "get": {
+        "operationId": "stats_governance",
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Token poll stats for one coin: polls by state, ballots cast all time and in the last 7 days of block time, and the most recently closed poll with its per-option result, its active vote delegations and a timeline of up to 10 ballots and delegations between its opening and its close. Counts are null while the indexer builds its counters. Network parameter proposals are not included; they come from the hub",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernanceStats"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/tokens": {
+      "get": {
+        "operationId": "stats_tokens",
+        "tags": [
+          "Tokens"
+        ],
+        "summary": "Token leaderboards for one coin: top 10 by holder count, newest 10, top 10 by actions naming the token in the last 7 days with a per-day count, top 10 by valid dispenses, and top 10 by supply, plus the token count. Cached per coin for up to a minute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
     "/{COIN}/api/transaction/{QUERY}/{TYPE}": {
       "get": {
         "operationId": "transaction_query_type",
@@ -12012,6 +12238,18 @@
               ]
             },
             "description": "How to interpret {QUERY}"
+          },
+          {
+            "in": "query",
+            "name": "include",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "primary_action"
+              ]
+            },
+            "description": "Set to primary_action to embed the same full action detail available from /{COIN}/api/action/{QUERY}"
           }
         ],
         "responses": {
@@ -12603,6 +12841,426 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Orderbook"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/activity": {
+      "get": {
+        "operationId": "stats_activity",
+        "tags": [
+          "Network"
+        ],
+        "summary": "Action activity for one coin: actions and distinct senders in the last 24 hours, 7 days and 30 days, the 30-day count per action type, and 30 UTC daily counts. Cached per coin for up to a minute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/addresses": {
+      "get": {
+        "operationId": "stats_addresses",
+        "tags": [
+          "Network"
+        ],
+        "summary": "Address activity for one coin. Used addresses are the distinct addresses that sent at least one action; holders that never sent are not counted. Gives the used count, how many of them sent an action in the last 24 hours, 7, 30 and 90 days (measured back from the tip block time), the first and last action times, the count of ADDRESS registrations, and the 6 newest senders by first action. Cached per coin for up to a minute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/blocks": {
+      "get": {
+        "operationId": "stats_blocks",
+        "tags": [
+          "Core"
+        ],
+        "summary": "Average block time over the newest 100 blocks of one coin, with the tip and the block window it was measured over. Testnet block times can run ahead of the clock and out of order, so the average is null when the window has no positive time span",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/contracts": {
+      "get": {
+        "operationId": "stats_contracts",
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "Contract figures for one coin: deployments in total, valid and by status, distinct deployers and code hashes, deployments in the last 7 and 30 days (measured back from the tip block time), deployments with a cooldown or with owner withdraw, contract stake rows, the 5 newest deployments, the 5 most called contracts (every EXECUTE whatever its status, the deploy-time constructor run excluded), calls in the last 30 days, and the code hashes deployed more than once. Every deployment counts whatever its status, except the valid total. Cached per coin for up to a minute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/dispensers": {
+      "get": {
+        "operationId": "stats_dispensers",
+        "tags": [
+          "Dispensers"
+        ],
+        "summary": "Dispenser landing stats for one coin: status counts, dispense activity per week, the 30-day expiry runway, leaderboards (trending in three windows, new, expiring soon, nearly sold out) and four records. At most 10 statements whatever the row count; cached per coin for up to a minute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispenserStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/executions": {
+      "get": {
+        "operationId": "stats_executions",
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "Contract execution figures for one coin: all-time calls, calls in the last 24 hours and 30 days, counts by outcome, gas used and the largest call, distinct callers, and the 20 busiest methods with deploy-time constructor runs counted apart. Cached per coin for up to a minute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/markets": {
+      "get": {
+        "operationId": "stats_markets",
+        "tags": [
+          "Markets"
+        ],
+        "summary": "Market overview for one coin: pairs listed, with a last price and active in the last 24 hours, order fills, the 24 hour volume quoted in the chain coin, the top 5 pairs by 24 hour volume, the top 5 movers by 24 hour change, up to 10 priced pairs, the 5 newest pairs and the last valid trade. Cached per coin for up to a minute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/orders": {
+      "get": {
+        "operationId": "stats_orders",
+        "tags": [
+          "Markets"
+        ],
+        "summary": "Order landing stats for one coin: order counts by state with the reasons invalid orders were refused, new orders per week (up to 104 weeks) and per day (last 14 days), and order matches by how they settled. Two statements whatever the row count; cached per coin for up to a minute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/prices": {
+      "get": {
+        "operationId": "stats_prices",
+        "tags": [
+          "Prices"
+        ],
+        "summary": "Price oracle summary for one coin: the count of valid validator price batches anchored on this chain with the newest batch window, and the user token price feeds (one per publisher, token and fiat, newest first, up to 12) with their latest value and update count. Cached per coin for up to a minute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/rewards": {
+      "get": {
+        "operationId": "stats_rewards",
+        "tags": [
+          "Staking"
+        ],
+        "summary": "Validator reward stats for one coin: rewards in the last 24 hours, the last 7 days and all time, the split by reward type with the amount paid, and the reward count for each of the last 100 full UTC days, oldest first. Chains without validator rewards answer zeros; the all-time figures are null while the indexer is still counting",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewardStats"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/staking": {
+      "get": {
+        "operationId": "stats_staking",
+        "tags": [
+          "Staking"
+        ],
+        "summary": "Validator set and staking totals for one coin",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StakingSummaryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/stats/swaps": {
+      "get": {
+        "operationId": "stats_swaps",
+        "tags": [
+          "Markets"
+        ],
+        "summary": "Swap landing stats for one coin: swap counts by state, the open count and the soonest expiry, the match total and the newest valid match, and the 5 most swapped token pairs. Five statements whatever the row count; cached per coin for up to a minute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwapStatsResponse"
                 }
               }
             }
@@ -14662,6 +15320,9 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/legs"
           }
         ],
         "responses": {
@@ -15683,6 +16344,18 @@
                     "type": "integer",
                     "minimum": 0,
                     "description": "Window end, unix seconds"
+                  },
+                  "include": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "details",
+                        "status"
+                      ]
+                    },
+                    "description": "Optional row fields. Omitting this keeps the legacy response unchanged"
                   }
                 },
                 "required": [
@@ -15752,7 +16425,7 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "description": "One confirmed action, with the GET /history/{address}/address feed columns. Per-action details and status are served by GET /action/{ACTION_INDEX}",
+                        "description": "One confirmed action, with the GET /history/{address}/address feed columns. `details` and `status` are present when requested through include",
                         "properties": {
                           "action_index": {
                             "type": "string",
@@ -15866,6 +16539,20 @@
                                 "net_whole"
                               ]
                             }
+                          },
+                          "details": {
+                            "type": [
+                              "object",
+                              "boolean"
+                            ],
+                            "description": "The same compact detail object as GET /history/{address}/address; present only when requested"
+                          },
+                          "status": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The same action status as GET /history/{address}/address; present only when requested"
                           }
                         }
                       },
@@ -16841,7 +17528,7 @@
         "tags": [
           "Checkpoints"
         ],
-        "summary": "Verify a checkpoint: 2f+1 signatures, canonical string, validator set",
+        "summary": "Check checkpoint signatures, anchoring status, canonical string, and validator set",
         "parameters": [
           {
             "$ref": "#/components/parameters/coin"
@@ -16884,7 +17571,8 @@
           "503": {
             "$ref": "#/components/responses/CoinUnavailable"
           }
-        }
+        },
+        "description": "The checkpoint and validator set are read from the hub mirror. `quorum_verified` reports whether the served signatures meet quorum over the served set. `verified` is true only when both the checkpoint commitment and validator root are independently anchored; otherwise `verification_status` is `unanchored` or `unverified`. Keep using the returned checkpoint, canonical string, and validator set for explicit local verification, but never treat an unanchored answer as a trust root."
       },
       "x-registered": "express"
     },
@@ -17975,6 +18663,17 @@
         },
         "description": "Sort order, case-insensitive; descending by default (ascending on balances). Any other value answers 400 INVALID_SORTORDER"
       },
+      "legs": {
+        "name": "legs",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "all"
+          ]
+        },
+        "description": "Return every matching leg of each SEND action. Omit to cap each action at its first 10 legs; each row reports the uncapped legs_total"
+      },
       "before": {
         "name": "before",
         "in": "query",
@@ -18156,6 +18855,185 @@
           "coin",
           "xchain",
           "finality"
+        ]
+      },
+      "TokenStatsEntry": {
+        "type": "object",
+        "description": "A ranked token with its current supply and issuance location. Board-specific metrics are present on the boards that rank by them.",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tick": {
+            "type": "string"
+          },
+          "supply": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "max_supply": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "decimals": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "block_index": {
+            "type": "integer"
+          },
+          "block_time": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "holders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "actions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "daily": {
+            "type": "array",
+            "minItems": 7,
+            "maxItems": 7,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "dispenses": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "rank",
+          "tick",
+          "supply",
+          "max_supply",
+          "decimals",
+          "block_index",
+          "block_time"
+        ]
+      },
+      "TokenStatsResponse": {
+        "type": "object",
+        "description": "Token count and leaderboards for one coin at one indexer tip.",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "tip": {
+            "type": "object",
+            "properties": {
+              "block": {
+                "type": "integer"
+              },
+              "time": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "block",
+              "time"
+            ]
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "days": {
+                "type": "integer"
+              },
+              "from_time": {
+                "type": "integer"
+              },
+              "to_time": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "days",
+              "from_time",
+              "to_time"
+            ]
+          },
+          "tokens_total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Token count; null while the indexer is still counting"
+          },
+          "top_by_holders": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TokenStatsEntry"
+            },
+            "description": "Top tokens by holder count; null while the indexer is still counting"
+          },
+          "newest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TokenStatsEntry"
+            }
+          },
+          "top_by_activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TokenStatsEntry"
+            }
+          },
+          "top_by_dispenses": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TokenStatsEntry"
+            },
+            "description": "Top tokens by valid dispenses; null while the indexer is still counting"
+          },
+          "top_by_supply": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TokenStatsEntry"
+            },
+            "description": "Top tokens by current supply; null while the indexer is still counting"
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Server-side render time, present on every JSON response"
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Counter families still being built; their sections are null"
+          }
+        },
+        "required": [
+          "coin",
+          "tip",
+          "window",
+          "tokens_total",
+          "top_by_holders",
+          "newest",
+          "top_by_activity",
+          "top_by_dispenses",
+          "top_by_supply",
+          "counting"
         ]
       },
       "CheckpointListResponse": {
@@ -20960,11 +21838,27 @@
               "null"
             ]
           },
+          "leg_total": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Exact declared amount across every matching leg when all matching legs use one token; null for mixed-token actions"
+          },
+          "legs_total": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Number of matching legs carried by this action before the list response caps them at 10"
+          },
           "memo": {
             "type": [
               "string",
               "null"
             ]
+          },
+          "mixed_tokens": {
+            "type": "integer",
+            "description": "1 when matching legs use different token ticks, otherwise 0"
           },
           "source": {
             "type": [
@@ -23001,6 +23895,44 @@
           }
         }
       },
+      "AddressTabCounts": {
+        "type": "object",
+        "description": "Visible address-page tab totals",
+        "properties": {
+          "credits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "debits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "escrows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "executions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fees": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sends": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "credits",
+          "debits",
+          "escrows",
+          "executions",
+          "fees",
+          "sends"
+        ]
+      },
       "ExecutionDetail": {
         "type": "object",
         "description": "One contract execution with its input and error detail",
@@ -23097,6 +24029,309 @@
             "pattern": "^[0-9]+$"
           }
         }
+      },
+      "GovernanceStats": {
+        "type": "object",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "counts_ready": {
+            "type": "boolean"
+          },
+          "polls": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "open": {
+                "type": "integer"
+              },
+              "finalized": {
+                "type": "integer"
+              },
+              "failed_quorum": {
+                "type": "integer"
+              },
+              "refused": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total",
+              "open",
+              "finalized",
+              "failed_quorum",
+              "refused"
+            ]
+          },
+          "ballots": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "last_7d": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "total",
+              "last_7d"
+            ]
+          },
+          "latest": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "poll_index": {
+                "type": "integer"
+              },
+              "tick": {
+                "type": "string"
+              },
+              "question": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "poll_status": {
+                "type": "string"
+              },
+              "winning_option": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "fail_reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "decided_early": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              "weight_mode": {
+                "type": "string"
+              },
+              "tally_mode": {
+                "type": "string"
+              },
+              "total_weight": {
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$"
+              },
+              "total_voters": {
+                "type": "integer"
+              },
+              "min_voters": {
+                "type": "integer"
+              },
+              "min_voters_met": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              "quorum": {
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$"
+              },
+              "quorum_met": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              "block_index": {
+                "type": "integer"
+              },
+              "timestamp": {
+                "type": "integer"
+              },
+              "end_block": {
+                "type": "integer"
+              },
+              "close_block": {
+                "type": "integer"
+              },
+              "resolved_block": {
+                "type": "integer"
+              },
+              "resolved_time": {
+                "type": "integer"
+              },
+              "delegations_active": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "option_index": {
+                      "type": "integer"
+                    },
+                    "total_weight": {
+                      "type": "string",
+                      "pattern": "^[0-9]+(\\.[0-9]+)?$"
+                    },
+                    "voter_count": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "option_index",
+                    "total_weight",
+                    "voter_count"
+                  ]
+                }
+              },
+              "timeline": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GovernanceTimelineItem"
+                }
+              },
+              "timeline_truncated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "poll_index",
+              "tick",
+              "question",
+              "source",
+              "options",
+              "poll_status",
+              "winning_option",
+              "fail_reason",
+              "decided_early",
+              "weight_mode",
+              "tally_mode",
+              "total_weight",
+              "total_voters",
+              "min_voters",
+              "min_voters_met",
+              "quorum",
+              "quorum_met",
+              "block_index",
+              "timestamp",
+              "end_block",
+              "close_block",
+              "resolved_block",
+              "resolved_time",
+              "delegations_active",
+              "results",
+              "timeline",
+              "timeline_truncated"
+            ]
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Amount of time to execute and return the data"
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "counter families still being built; their sections are null"
+          }
+        },
+        "required": [
+          "coin",
+          "counts_ready",
+          "polls",
+          "ballots",
+          "latest",
+          "counting"
+        ]
+      },
+      "GovernanceTimelineItem": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opened",
+              "ballot",
+              "delegation",
+              "finalized",
+              "failed"
+            ]
+          },
+          "action_index": {
+            "type": "integer"
+          },
+          "block_index": {
+            "type": "integer"
+          },
+          "timestamp": {
+            "type": "integer"
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delegate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "replaced": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "action_index",
+          "block_index",
+          "timestamp",
+          "address",
+          "delegate",
+          "choices",
+          "replaced"
+        ]
       },
       "History": {
         "type": "object",
@@ -23218,6 +24453,98 @@
             ]
           }
         }
+      },
+      "HomeResponse": {
+        "type": "object",
+        "properties": {
+          "network": {
+            "$ref": "#/components/schemas/NetworkResponse"
+          },
+          "blocks": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "description": "Total number of records available"
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Block"
+                }
+              },
+              "runtime": {
+                "type": "string",
+                "description": "Amount of time to execute and return the data"
+              }
+            },
+            "required": [
+              "total",
+              "data"
+            ]
+          },
+          "history": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "description": "Total number of records available"
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/History"
+                }
+              },
+              "runtime": {
+                "type": "string",
+                "description": "Amount of time to execute and return the data"
+              }
+            },
+            "required": [
+              "total",
+              "data"
+            ]
+          },
+          "actions": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "description": "Total number of records available"
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Action"
+                }
+              },
+              "runtime": {
+                "type": "string",
+                "description": "Amount of time to execute and return the data"
+              }
+            },
+            "required": [
+              "total",
+              "data"
+            ]
+          },
+          "actionsTotal": {
+            "type": "integer",
+            "description": "Total number of actions available"
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Amount of time to execute and return the data"
+          }
+        },
+        "required": [
+          "network",
+          "blocks",
+          "history",
+          "actions",
+          "actionsTotal"
+        ]
       },
       "Market": {
         "type": "object",
@@ -23734,6 +25061,39 @@
           "supply"
         ]
       },
+      "TokenTabCounts": {
+        "type": "object",
+        "description": "Visible token-page tab totals",
+        "properties": {
+          "history": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "holders": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "issues": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mints": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sends": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "history",
+          "holders",
+          "issues",
+          "mints",
+          "sends"
+        ]
+      },
       "Transaction": {
         "type": "object",
         "description": "Transaction data. An unknown transaction answers only an empty actions list and a null tx_data.",
@@ -23790,6 +25150,10 @@
             ],
             "description": "Miner fee paid by the transaction, in satoshis"
           },
+          "primary_action": {
+            "$ref": "#/components/schemas/ActionDetail",
+            "description": "Full detail for the primary action when include=primary_action; absent otherwise"
+          },
           "runtime": {
             "type": "string",
             "description": "Amount of time to execute and return the data"
@@ -23825,6 +25189,3068 @@
         "required": [
           "actions",
           "tx_data"
+        ]
+      },
+      "ActivityStatsResponse": {
+        "type": "object",
+        "description": "Action activity for one coin over the 30 UTC days ending at the indexer tip.",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "tip": {
+            "type": "object",
+            "properties": {
+              "block": {
+                "type": "integer"
+              },
+              "time": {
+                "type": "integer",
+                "description": "Unix time of the tip block"
+              }
+            },
+            "required": [
+              "block",
+              "time"
+            ]
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "days": {
+                "type": "integer"
+              },
+              "from_time": {
+                "type": "integer",
+                "description": "First UTC day, unix seconds"
+              },
+              "to_time": {
+                "type": "integer",
+                "description": "Tip block time, unix seconds"
+              }
+            },
+            "required": [
+              "days",
+              "from_time",
+              "to_time"
+            ]
+          },
+          "recent": {
+            "type": "object",
+            "properties": {
+              "h24": {
+                "type": "object",
+                "properties": {
+                  "actions": {
+                    "type": "integer"
+                  },
+                  "senders": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Distinct senders; null while the indexer is still counting"
+                  }
+                },
+                "required": [
+                  "actions",
+                  "senders"
+                ]
+              },
+              "d7": {
+                "type": "object",
+                "properties": {
+                  "actions": {
+                    "type": "integer"
+                  },
+                  "senders": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Distinct senders; null while the indexer is still counting"
+                  }
+                },
+                "required": [
+                  "actions",
+                  "senders"
+                ]
+              },
+              "d30": {
+                "type": "object",
+                "properties": {
+                  "actions": {
+                    "type": "integer"
+                  },
+                  "senders": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Distinct senders; null while the indexer is still counting"
+                  }
+                },
+                "required": [
+                  "actions",
+                  "senders"
+                ]
+              }
+            },
+            "required": [
+              "h24",
+              "d7",
+              "d30"
+            ]
+          },
+          "by_type": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "action",
+                "count"
+              ]
+            }
+          },
+          "days": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "properties": {
+                "t": {
+                  "type": "integer",
+                  "description": "UTC midnight, unix seconds"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "t",
+                "count"
+              ]
+            }
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Counter families still being built; their sections are null"
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Server-side render time, present on every JSON response"
+          }
+        },
+        "required": [
+          "coin",
+          "tip",
+          "window",
+          "recent",
+          "by_type",
+          "days",
+          "counting"
+        ]
+      },
+      "AddressStatsNewest": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "address": {
+            "type": "string"
+          },
+          "first_action": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "first_block": {
+            "type": "integer"
+          },
+          "first_time": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "actions": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "rank",
+          "address",
+          "first_action",
+          "first_block",
+          "first_time",
+          "actions"
+        ]
+      },
+      "AddressStatsResponse": {
+        "type": "object",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "tip": {
+            "type": "object",
+            "properties": {
+              "block": {
+                "type": "integer"
+              },
+              "time": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "block",
+              "time"
+            ]
+          },
+          "used_total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "null while the indexer is still counting"
+          },
+          "registered_total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "null while the indexer is still counting"
+          },
+          "first_action_time": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "last_action_time": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "active": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "null while the indexer is still counting",
+            "properties": {
+              "h24": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "d7": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "d30": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "d90": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "h24",
+              "d7",
+              "d30",
+              "d90"
+            ]
+          },
+          "newest": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 6,
+            "items": {
+              "$ref": "#/components/schemas/AddressStatsNewest"
+            },
+            "description": "null while the indexer is still counting"
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Server-side render time, present on every JSON response"
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "counter families still being built; their sections are null"
+          }
+        },
+        "required": [
+          "coin",
+          "tip",
+          "used_total",
+          "registered_total",
+          "first_action_time",
+          "last_action_time",
+          "active",
+          "newest",
+          "counting"
+        ]
+      },
+      "BlockStatsResponse": {
+        "type": "object",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "tip": {
+            "type": "object",
+            "properties": {
+              "block": {
+                "type": "integer"
+              },
+              "time": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "block",
+              "time"
+            ]
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "blocks": {
+                "type": "integer"
+              },
+              "from_block": {
+                "type": "integer"
+              },
+              "to_block": {
+                "type": "integer"
+              },
+              "from_time": {
+                "type": "integer"
+              },
+              "to_time": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "blocks",
+              "from_block",
+              "to_block",
+              "from_time",
+              "to_time"
+            ]
+          },
+          "avg_block_seconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Server-side render time, present on every JSON response"
+          }
+        },
+        "required": [
+          "coin",
+          "tip",
+          "window",
+          "avg_block_seconds"
+        ]
+      },
+      "ContractStatsNewest": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer"
+          },
+          "contract_index": {
+            "type": "integer"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "block_index": {
+            "type": "integer"
+          },
+          "block_time": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "rank",
+          "contract_index",
+          "name",
+          "version",
+          "source",
+          "block_index",
+          "block_time",
+          "status"
+        ]
+      },
+      "ContractStatsUsed": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer"
+          },
+          "contract_index": {
+            "type": "integer"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "calls": {
+            "type": "integer"
+          },
+          "callers": {
+            "type": "integer"
+          },
+          "last_block": {
+            "type": "integer"
+          },
+          "last_time": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "rank",
+          "contract_index",
+          "name",
+          "calls",
+          "callers",
+          "last_block",
+          "last_time"
+        ]
+      },
+      "ContractStatsTemplate": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer"
+          },
+          "code_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deploys": {
+            "type": "integer"
+          },
+          "cooldown_blocks": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "rank",
+          "code_hash",
+          "name",
+          "deploys",
+          "cooldown_blocks"
+        ]
+      },
+      "ContractStatsResponse": {
+        "type": "object",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "tip": {
+            "type": "object",
+            "properties": {
+              "block": {
+                "type": "integer"
+              },
+              "time": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "block",
+              "time"
+            ]
+          },
+          "window": {
+            "type": "object",
+            "properties": {
+              "days": {
+                "type": "integer"
+              },
+              "from_time": {
+                "type": "integer"
+              },
+              "to_time": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "days",
+              "from_time",
+              "to_time"
+            ]
+          },
+          "contracts_total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "valid_total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "by_status": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "status",
+                "count"
+              ]
+            },
+            "description": "null while the indexer is still counting"
+          },
+          "deployers": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "code_hashes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "deploys": {
+            "type": "object",
+            "properties": {
+              "d7": {
+                "type": "integer"
+              },
+              "d30": {
+                "type": "integer"
+              },
+              "newest_time": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "d7",
+              "d30",
+              "newest_time"
+            ]
+          },
+          "features": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "cooldown": {
+                "type": "integer"
+              },
+              "owner_withdraw": {
+                "type": "integer"
+              },
+              "stake_rows": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cooldown",
+              "owner_withdraw",
+              "stake_rows"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "newest": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/ContractStatsNewest"
+            }
+          },
+          "most_used": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/ContractStatsUsed"
+            },
+            "description": "null while the indexer is still counting"
+          },
+          "recent_calls": {
+            "type": "object",
+            "properties": {
+              "calls": {
+                "type": "integer"
+              },
+              "contracts": {
+                "type": "integer"
+              },
+              "top": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "contract_index": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "calls": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "contract_index",
+                  "name",
+                  "calls"
+                ]
+              }
+            },
+            "required": [
+              "calls",
+              "contracts",
+              "top"
+            ]
+          },
+          "templates": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/ContractStatsTemplate"
+            },
+            "description": "null while the indexer is still counting"
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Server-side render time, present on every JSON response"
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "counter families still being built; their sections are null"
+          }
+        },
+        "required": [
+          "coin",
+          "tip",
+          "window",
+          "contracts_total",
+          "valid_total",
+          "by_status",
+          "deployers",
+          "code_hashes",
+          "deploys",
+          "features",
+          "newest",
+          "most_used",
+          "recent_calls",
+          "templates",
+          "counting"
+        ]
+      },
+      "DispenserStatsRow": {
+        "type": "object",
+        "description": "One dispenser used by a leaderboard or record.",
+        "properties": {
+          "action_index": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "give_tick": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "give_coin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "give_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "give_ownership": {
+            "type": "boolean"
+          },
+          "give_escrow": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "escrow_remaining": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "get_tick": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "get_coin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "get_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "fiat": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fiat_amount": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "status": {
+            "type": "string"
+          },
+          "expiration": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Expiration time in unix seconds, or null when none is set"
+          },
+          "created_time": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Creation block time in unix seconds"
+          },
+          "valid": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "valid_24h": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "valid_7d": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_dispense_time": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Last valid dispense time in unix seconds"
+          }
+        },
+        "required": [
+          "action_index",
+          "address",
+          "give_tick",
+          "give_coin",
+          "give_amount",
+          "give_ownership",
+          "give_escrow",
+          "escrow_remaining",
+          "get_tick",
+          "get_coin",
+          "get_amount",
+          "fiat",
+          "fiat_amount",
+          "status",
+          "expiration",
+          "created_time",
+          "valid",
+          "tries",
+          "valid_24h",
+          "valid_7d",
+          "last_dispense_time"
+        ]
+      },
+      "DispenserStatsResponse": {
+        "type": "object",
+        "description": "Dispenser counts, activity, expiry runway, leaderboards and records for one coin.",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "now": {
+            "type": "integer",
+            "description": "Server time in unix seconds used for rolling windows"
+          },
+          "dispensers": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Total dispensers; null while the indexer is still counting"
+              },
+              "new_24h": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "new_7d": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "by_status": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Counts by current status; null while the indexer is still counting",
+                "properties": {
+                  "open": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "cancelling": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "empty": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "max_dispenses_reached": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "expired": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "cancelled": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "invalid": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "unknown": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "open",
+                  "cancelling",
+                  "empty",
+                  "max_dispenses_reached",
+                  "expired",
+                  "cancelled",
+                  "invalid",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "total",
+              "new_24h",
+              "new_7d",
+              "by_status"
+            ]
+          },
+          "dispenses": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "All dispense attempts; null while the indexer is still counting"
+              },
+              "valid": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Valid dispenses; null while the indexer is still counting"
+              },
+              "failed": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Failed dispense attempts; null while the indexer is still counting"
+              },
+              "total_24h": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "valid_24h": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total_7d": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "valid_7d": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "last_time": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Last dispense block time in unix seconds"
+              },
+              "weeks_from": {
+                "type": "integer",
+                "description": "Start of the weekly history in unix seconds"
+              },
+              "weekly": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "description": "Weekly dispense totals; null while the indexer is still counting",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "t": {
+                      "type": "integer",
+                      "description": "UTC week start in unix seconds"
+                    },
+                    "valid": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "failed": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "t",
+                    "valid",
+                    "failed"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "total",
+              "valid",
+              "failed",
+              "total_24h",
+              "valid_24h",
+              "total_7d",
+              "valid_7d",
+              "last_time",
+              "weeks_from",
+              "weekly"
+            ]
+          },
+          "runway": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Upcoming dispenser expirations; null while the indexer is still counting",
+            "properties": {
+              "within_7d": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "next_30d": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "days": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "t": {
+                      "type": "integer",
+                      "description": "UTC day start in unix seconds"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "t",
+                    "count"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "within_7d",
+              "next_30d",
+              "days"
+            ]
+          },
+          "leaderboard": {
+            "type": "object",
+            "properties": {
+              "trending": {
+                "type": "object",
+                "properties": {
+                  "24h": {
+                    "type": "array",
+                    "maxItems": 5,
+                    "items": {
+                      "$ref": "#/components/schemas/DispenserStatsRow"
+                    }
+                  },
+                  "7d": {
+                    "type": "array",
+                    "maxItems": 5,
+                    "items": {
+                      "$ref": "#/components/schemas/DispenserStatsRow"
+                    }
+                  },
+                  "all": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "maxItems": 5,
+                    "description": "All-time leaders; null while the indexer is still counting",
+                    "items": {
+                      "$ref": "#/components/schemas/DispenserStatsRow"
+                    }
+                  }
+                },
+                "required": [
+                  "24h",
+                  "7d",
+                  "all"
+                ]
+              },
+              "new": {
+                "type": "object",
+                "properties": {
+                  "24h": {
+                    "type": "array",
+                    "maxItems": 5,
+                    "items": {
+                      "$ref": "#/components/schemas/DispenserStatsRow"
+                    }
+                  },
+                  "7d": {
+                    "type": "array",
+                    "maxItems": 5,
+                    "items": {
+                      "$ref": "#/components/schemas/DispenserStatsRow"
+                    }
+                  },
+                  "all": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "maxItems": 5,
+                    "description": "Newest dispensers; null while the indexer is still counting",
+                    "items": {
+                      "$ref": "#/components/schemas/DispenserStatsRow"
+                    }
+                  }
+                },
+                "required": [
+                  "24h",
+                  "7d",
+                  "all"
+                ]
+              },
+              "expiring_soon": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "maxItems": 5,
+                "description": "Next dispensers to expire; null while the indexer is still counting",
+                "items": {
+                  "$ref": "#/components/schemas/DispenserStatsRow"
+                }
+              },
+              "nearly_sold_out": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "maxItems": 5,
+                "description": "Open dispensers with the least proportional escrow; null while the indexer is still counting",
+                "items": {
+                  "$ref": "#/components/schemas/DispenserStatsRow"
+                }
+              }
+            },
+            "required": [
+              "trending",
+              "new",
+              "expiring_soon",
+              "nearly_sold_out"
+            ]
+          },
+          "records": {
+            "type": "object",
+            "properties": {
+              "biggest_stock": {
+                "description": "Largest stock record; null while the indexer is still counting or when no row qualifies",
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DispenserStatsRow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cheapest_lot": {
+                "description": "Cheapest native-coin lot; null while the indexer is still counting or when no row qualifies",
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DispenserStatsRow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "most_attempted": {
+                "description": "Most attempted dispenser; null while the indexer is still counting or when no row qualifies",
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DispenserStatsRow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "top_buyer": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "Buyer with the most valid dispenses; null while the indexer is still counting or when no row qualifies",
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  },
+                  "valid_dispenses": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "address",
+                  "valid_dispenses"
+                ]
+              }
+            },
+            "required": [
+              "biggest_stock",
+              "cheapest_lot",
+              "most_attempted",
+              "top_buyer"
+            ]
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Server-side render time, present on every JSON response"
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Counter families still being built; their sections are null"
+          }
+        },
+        "required": [
+          "coin",
+          "now",
+          "dispensers",
+          "dispenses",
+          "runway",
+          "leaderboard",
+          "records",
+          "counting"
+        ]
+      },
+      "ExecutionStatsResponse": {
+        "type": "object",
+        "description": "Contract execution figures for one coin.",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "tip": {
+            "type": "object",
+            "properties": {
+              "block": {
+                "type": "integer"
+              },
+              "time": {
+                "type": "integer",
+                "description": "Unix time of the tip block"
+              }
+            },
+            "required": [
+              "block",
+              "time"
+            ]
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "recent": {
+            "type": "object",
+            "properties": {
+              "h24": {
+                "type": "integer"
+              },
+              "d30": {
+                "type": "integer"
+              },
+              "newest_time": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Unix time of the newest non-constructor call"
+              }
+            },
+            "required": [
+              "h24",
+              "d30",
+              "newest_time"
+            ]
+          },
+          "by_status": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "null while the indexer is still counting",
+            "properties": {
+              "valid": {
+                "type": "integer"
+              },
+              "reverted": {
+                "type": "integer"
+              },
+              "invalid": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              },
+              "out_of_resource": {
+                "type": "integer"
+              },
+              "other": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "valid",
+              "reverted",
+              "invalid",
+              "failed",
+              "out_of_resource",
+              "other"
+            ]
+          },
+          "gas": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]+$",
+                "description": "null while the indexer is still counting"
+              },
+              "largest": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "gas_used": {
+                    "type": "string",
+                    "pattern": "^[0-9]+$"
+                  },
+                  "method": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "contract_index": {
+                    "type": "integer"
+                  },
+                  "contract_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "action_index": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "gas_used",
+                  "method",
+                  "contract_index",
+                  "contract_name",
+                  "action_index"
+                ]
+              }
+            },
+            "required": [
+              "total",
+              "largest"
+            ]
+          },
+          "callers": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "constructor_calls": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "methods": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "null while the indexer is still counting",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "last_index": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "method",
+                "count",
+                "last_index"
+              ]
+            }
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "counter families still being built; their sections are null"
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Server-side render time, present on every JSON response"
+          }
+        },
+        "required": [
+          "coin",
+          "tip",
+          "total",
+          "recent",
+          "by_status",
+          "gas",
+          "callers",
+          "constructor_calls",
+          "methods",
+          "counting"
+        ]
+      },
+      "MarketStatsResponse": {
+        "type": "object",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "tip": {
+            "type": "object",
+            "properties": {
+              "block": {
+                "type": "integer"
+              },
+              "time": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "block",
+              "time"
+            ]
+          },
+          "markets_total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "priced_total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "active_24h_total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "fills_total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null while the indexer is still counting"
+          },
+          "native_volume_24h": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+(\\.[0-9]+)?$",
+            "description": "null while the indexer is still counting"
+          },
+          "top_volume": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MarketStatsEntry"
+            },
+            "description": "null while the indexer is still counting"
+          },
+          "movers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MarketStatsEntry"
+            },
+            "description": "null while the indexer is still counting"
+          },
+          "priced": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MarketStatsEntry"
+            },
+            "description": "null while the indexer is still counting"
+          },
+          "newest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketStatsEntry"
+            }
+          },
+          "last_trade": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MarketStatsTrade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Server-side render time, present on every JSON response"
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "counter families still being built; their sections are null"
+          }
+        },
+        "required": [
+          "coin",
+          "tip",
+          "markets_total",
+          "priced_total",
+          "active_24h_total",
+          "fills_total",
+          "native_volume_24h",
+          "top_volume",
+          "movers",
+          "priced",
+          "newest",
+          "last_trade",
+          "counting"
+        ]
+      },
+      "MarketStatsEntry": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "id": {
+            "type": "integer"
+          },
+          "tick1": {
+            "type": "string"
+          },
+          "tick2": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "bid": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "ask": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "change_24h": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "volume_24h": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "required": [
+          "rank",
+          "id",
+          "tick1",
+          "tick2",
+          "price",
+          "bid",
+          "ask",
+          "change_24h",
+          "volume_24h"
+        ]
+      },
+      "MarketStatsTrade": {
+        "type": "object",
+        "properties": {
+          "market_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tick1": {
+            "type": "string"
+          },
+          "tick2": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "price": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "action_index": {
+            "type": "integer"
+          },
+          "block_index": {
+            "type": "integer"
+          },
+          "block_time": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "market_id",
+          "tick1",
+          "tick2",
+          "type",
+          "price",
+          "amount",
+          "action_index",
+          "block_index",
+          "block_time"
+        ]
+      },
+      "OrderStatsResponse": {
+        "type": "object",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "now": {
+            "type": "integer"
+          },
+          "orders": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "null while the indexer is still counting"
+              },
+              "first_time": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "last_time": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "by_state": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "null while the indexer is still counting",
+                "properties": {
+                  "open": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "cancelling": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "expiring": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "complete": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "expired": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "cancelled": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "invalid": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "unknown": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "open",
+                  "cancelling",
+                  "expiring",
+                  "complete",
+                  "expired",
+                  "cancelled",
+                  "invalid",
+                  "unknown"
+                ]
+              },
+              "invalid_reasons": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "count"
+                  ]
+                },
+                "description": "null while the indexer is still counting"
+              },
+              "invalid_other": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "null while the indexer is still counting"
+              },
+              "weeks_from": {
+                "type": "integer"
+              },
+              "weekly": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "t": {
+                      "type": "integer"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "t",
+                    "count"
+                  ]
+                },
+                "description": "null while the indexer is still counting"
+              },
+              "days_from": {
+                "type": "integer"
+              },
+              "daily": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "t": {
+                      "type": "integer"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "t",
+                    "count"
+                  ]
+                },
+                "description": "null while the indexer is still counting"
+              }
+            },
+            "required": [
+              "total",
+              "first_time",
+              "last_time",
+              "by_state",
+              "invalid_reasons",
+              "invalid_other",
+              "weeks_from",
+              "weekly",
+              "days_from",
+              "daily"
+            ]
+          },
+          "matches": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "null while the indexer is still counting",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "instant_settled": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "coinpay_settled": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "coinpay_waiting": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "coinpay_expired": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "other": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "total",
+              "instant_settled",
+              "coinpay_settled",
+              "coinpay_waiting",
+              "coinpay_expired",
+              "other"
+            ]
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Server-side render time, present on every JSON response"
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "counter families still being built; their sections are null"
+          }
+        },
+        "required": [
+          "coin",
+          "now",
+          "orders",
+          "matches",
+          "counting"
+        ]
+      },
+      "PriceStatsResponse": {
+        "type": "object",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "batches": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "newest": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "first_round": {
+                    "type": "integer"
+                  },
+                  "last_round": {
+                    "type": "integer"
+                  },
+                  "block": {
+                    "type": "integer"
+                  },
+                  "time": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "first_round",
+                  "last_round",
+                  "block",
+                  "time"
+                ]
+              }
+            },
+            "required": [
+              "total",
+              "newest"
+            ]
+          },
+          "oracle_available": {
+            "type": "boolean"
+          },
+          "feeds_total": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "publishers": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "updates": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "feeds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 12,
+            "items": {
+              "$ref": "#/components/schemas/PriceFeedEntry"
+            }
+          },
+          "runtime": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "coin",
+          "batches",
+          "oracle_available",
+          "feeds_total",
+          "publishers",
+          "updates",
+          "feeds"
+        ]
+      },
+      "PriceFeedEntry": {
+        "type": "object",
+        "properties": {
+          "tick": {
+            "type": "string"
+          },
+          "fiat": {
+            "type": "string"
+          },
+          "coin": {
+            "type": "string"
+          },
+          "source_chain": {
+            "type": "string"
+          },
+          "source_address": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "updates": {
+            "type": "integer"
+          },
+          "block_time": {
+            "type": "integer"
+          },
+          "effective_at": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tick",
+          "fiat",
+          "coin",
+          "source_chain",
+          "source_address",
+          "value",
+          "updates",
+          "block_time",
+          "effective_at"
+        ]
+      },
+      "RewardStats": {
+        "type": "object",
+        "properties": {
+          "rewards": {
+            "type": "integer",
+            "nullable": true,
+            "description": "All-time validator reward count; null while the indexer is still counting"
+          },
+          "rewards_24h": {
+            "type": "integer",
+            "description": "Validator rewards in the last 24 hours"
+          },
+          "rewards_7d": {
+            "type": "integer",
+            "description": "Validator rewards in the last 7 days"
+          },
+          "days": {
+            "type": "integer",
+            "description": "Number of full UTC days in daily"
+          },
+          "by_type": {
+            "type": "array",
+            "nullable": true,
+            "description": "All-time rewards and amount paid by reward type; null while the indexer is still counting",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reward_type": {
+                  "type": "string"
+                },
+                "rewards": {
+                  "type": "integer"
+                },
+                "amount": {
+                  "type": "string",
+                  "description": "Amount paid as an exact decimal string"
+                }
+              },
+              "required": [
+                "reward_type",
+                "rewards",
+                "amount"
+              ]
+            }
+          },
+          "daily": {
+            "type": "array",
+            "nullable": true,
+            "description": "Always holds `days` full UTC day entries, oldest first; null while the indexer is still counting",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "description": "UTC day in YYYY-MM-DD form"
+                },
+                "rewards": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "day",
+                "rewards"
+              ]
+            }
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Server-side render time"
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Counter families still being built; their sections are null"
+          }
+        },
+        "required": [
+          "rewards",
+          "rewards_24h",
+          "rewards_7d",
+          "days",
+          "by_type",
+          "daily",
+          "counting"
+        ]
+      },
+      "StakingWindow": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{8}$",
+            "description": "Exact staking amount with 8 decimal places"
+          }
+        },
+        "required": [
+          "rows",
+          "amount"
+        ]
+      },
+      "StakingEvent": {
+        "type": "object",
+        "properties": {
+          "block_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "timestamp": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Block time in unix seconds"
+          }
+        },
+        "required": [
+          "block_index",
+          "timestamp"
+        ]
+      },
+      "StakingStakeRows": {
+        "type": "object",
+        "description": "Every stakes row, including valid and invalid rows",
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "valid_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "invalid_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "invalid_by_status": {
+            "type": "array",
+            "description": "Invalid statuses ordered by row count, largest first",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "rows": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "status",
+                "rows"
+              ]
+            }
+          }
+        },
+        "required": [
+          "rows",
+          "valid_rows",
+          "invalid_rows",
+          "invalid_by_status"
+        ]
+      },
+      "StakingValid": {
+        "type": "object",
+        "description": "Valid stakes, the same population served by the validators list",
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deactivated_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "signing_keys": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active_signing_keys": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stakers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "active_stake": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{8}$",
+            "description": "Exact staking amount with 8 decimal places"
+          },
+          "valid_stake": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{8}$",
+            "description": "Exact staking amount with 8 decimal places"
+          },
+          "new_stake_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "top_up_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "latest_deactivation_block": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "newest_stake": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StakingEvent"
+              }
+            ]
+          },
+          "newest_join": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StakingEvent"
+              }
+            ]
+          },
+          "last_24h": {
+            "$ref": "#/components/schemas/StakingWindow"
+          },
+          "last_7d": {
+            "$ref": "#/components/schemas/StakingWindow"
+          }
+        },
+        "required": [
+          "rows",
+          "active_rows",
+          "pending_rows",
+          "deactivated_rows",
+          "signing_keys",
+          "active_signing_keys",
+          "stakers",
+          "active_stake",
+          "valid_stake",
+          "new_stake_rows",
+          "top_up_rows",
+          "latest_deactivation_block",
+          "newest_stake",
+          "newest_join",
+          "last_24h",
+          "last_7d"
+        ]
+      },
+      "StakingAttestations": {
+        "type": "object",
+        "description": "ATTEST validator and outcome counters",
+        "properties": {
+          "validators": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fulfilled": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "slashed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_updated_block": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "quality_min": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^-?[0-9]+\\.[0-9]{4}$",
+            "description": "Attestation quality with 4 decimal places; null when no quality bucket exists"
+          },
+          "quality_max": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^-?[0-9]+\\.[0-9]{4}$",
+            "description": "Attestation quality with 4 decimal places; null when no quality bucket exists"
+          }
+        },
+        "required": [
+          "validators",
+          "fulfilled",
+          "missed",
+          "slashed",
+          "last_updated_block",
+          "quality_min",
+          "quality_max"
+        ]
+      },
+      "StakingUnstakes": {
+        "type": "object",
+        "description": "capability UNSTAKE rows by outcome: completed, still cooling down, invalid, other",
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cooling_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "invalid_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "other_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed_amount": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{8}$",
+            "description": "Exact staking amount with 8 decimal places"
+          },
+          "cooling_amount": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{8}$",
+            "description": "Exact staking amount with 8 decimal places"
+          },
+          "next_release_block": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "latest_release_block": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "rows",
+          "completed_rows",
+          "cooling_rows",
+          "invalid_rows",
+          "other_rows",
+          "completed_amount",
+          "cooling_amount",
+          "next_release_block",
+          "latest_release_block"
+        ]
+      },
+      "StakingSeries": {
+        "type": "object",
+        "description": "stake and unstake rows of any status per UTC month, the 12 months ending with the current one",
+        "properties": {
+          "months": {
+            "type": "array",
+            "minItems": 12,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}$"
+                },
+                "start_time": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "stakes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "unstakes": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "month",
+                "start_time",
+                "stakes",
+                "unstakes"
+              ]
+            }
+          }
+        },
+        "required": [
+          "months"
+        ]
+      },
+      "HubStatusCounts": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "peered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unregistered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "other": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "active",
+          "peered",
+          "unregistered",
+          "other"
+        ]
+      },
+      "StakingHubStatus": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "$ref": "#/components/schemas/HubStatusCounts"
+          },
+          "active_rows": {
+            "$ref": "#/components/schemas/HubStatusCounts"
+          }
+        },
+        "required": [
+          "rows",
+          "active_rows"
+        ]
+      },
+      "StakingCapabilities": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "qualified_rows": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "keys_all_qualified": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "keys_none_qualified": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "by_capability": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "capability": {
+                  "type": "string"
+                },
+                "keys": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "qualified_keys": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "capability",
+                "keys",
+                "qualified_keys"
+              ]
+            }
+          }
+        },
+        "required": [
+          "keys",
+          "rows",
+          "qualified_rows",
+          "keys_all_qualified",
+          "keys_none_qualified",
+          "by_capability"
+        ]
+      },
+      "StakingSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "tip": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Indexer tip block"
+          },
+          "stake_rows": {
+            "description": "Every stakes row by validity; null while the indexer is still counting",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StakingStakeRows"
+              }
+            ]
+          },
+          "valid": {
+            "description": "The valid validator set; null while the indexer is still counting",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StakingValid"
+              }
+            ]
+          },
+          "attestations": {
+            "description": "ATTEST counters; null while the indexer is still counting",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StakingAttestations"
+              }
+            ]
+          },
+          "unstakes": {
+            "description": "capability UNSTAKE rows by outcome: completed, still cooling down, invalid, other; null while the indexer is still counting",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StakingUnstakes"
+              }
+            ]
+          },
+          "series": {
+            "description": "stake and unstake rows of any status per UTC month, the 12 months ending with the current one; null while the indexer is still counting",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StakingSeries"
+              }
+            ]
+          },
+          "hub_status": {
+            "description": "Valid stake rows by the hub status of their signing key",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StakingHubStatus"
+              }
+            ]
+          },
+          "capabilities": {
+            "description": "The hub's capability rows, one per key and capability",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StakingCapabilities"
+              }
+            ]
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Server-side render time, present on every JSON response"
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Counter families still being built; their sections are null"
+          }
+        },
+        "required": [
+          "tip",
+          "stake_rows",
+          "valid",
+          "attestations",
+          "unstakes",
+          "series",
+          "hub_status",
+          "capabilities",
+          "runtime",
+          "counting"
+        ]
+      },
+      "SwapStatsMatch": {
+        "type": "object",
+        "properties": {
+          "action_index": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "block_index": {
+            "type": "integer"
+          },
+          "block_time": {
+            "type": "integer"
+          },
+          "give_action_index": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "get_action_index": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "give_coin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "give_tick": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "give_amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "get_coin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "get_tick": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "get_amount": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?$"
+          },
+          "give_ownership": {
+            "type": "boolean"
+          },
+          "get_ownership": {
+            "type": "boolean"
+          },
+          "memo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "action_index",
+          "block_index",
+          "block_time",
+          "give_action_index",
+          "get_action_index",
+          "give_coin",
+          "give_tick",
+          "give_amount",
+          "get_coin",
+          "get_tick",
+          "get_amount",
+          "give_ownership",
+          "get_ownership",
+          "memo"
+        ]
+      },
+      "SwapStatsPair": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "a_coin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "a_tick": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "b_coin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "b_tick": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "swaps": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_time": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "a_coin",
+          "a_tick",
+          "b_coin",
+          "b_tick",
+          "swaps",
+          "last_time"
+        ]
+      },
+      "SwapStatsResponse": {
+        "type": "object",
+        "properties": {
+          "coin": {
+            "type": "string"
+          },
+          "now": {
+            "type": "integer"
+          },
+          "swaps": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "null while the indexer is still counting",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "live": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "by_state": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "cancelling": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "expiring": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "complete": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "cancelled": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "expired": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "invalid": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "unknown": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "open",
+                  "cancelling",
+                  "expiring",
+                  "complete",
+                  "cancelled",
+                  "expired",
+                  "invalid",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "total",
+              "live",
+              "by_state"
+            ]
+          },
+          "next_expiry": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "null while the indexer is still counting",
+            "properties": {
+              "action_index": {
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$"
+              },
+              "expiration": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "action_index",
+              "expiration"
+            ]
+          },
+          "matches": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "null while the indexer is still counting"
+              },
+              "latest": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SwapStatsMatch"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "total",
+              "latest"
+            ]
+          },
+          "top_pairs": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/SwapStatsPair"
+            },
+            "description": "null while the indexer is still counting"
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Server-side render time, present on every JSON response"
+          },
+          "counting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "counter families still being built; their sections are null"
+          }
+        },
+        "required": [
+          "coin",
+          "now",
+          "swaps",
+          "next_expiry",
+          "matches",
+          "top_pairs",
+          "counting"
         ]
       }
     },

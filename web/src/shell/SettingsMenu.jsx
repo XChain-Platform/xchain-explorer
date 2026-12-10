@@ -12,9 +12,10 @@ import { Settings as SettingsIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { Select } from '@xchain-wallet/core/ui/Select.jsx';
-import { NETWORK_LABELS } from '../api/networks.js';
+import {
+    baseOf, NETWORK_LABELS, networkOf,
+} from '../api/networks.js';
 import { applyColorPreference } from '../theme/loadTheme.js';
-import { chainDescriptor } from './SearchResults.jsx';
 import {
     getPreference,
     PREFERENCES,
@@ -24,6 +25,23 @@ import {
 import styles from './settingsMenu.module.css';
 
 export const OPEN_SETTINGS_EVENT = 'xchain-explorer:open-settings';
+
+const CHAIN = Object.freeze({
+    BTC: ['bitcoin', '#F7931A'],
+    DOGE: ['dogecoin', '#C2A633'],
+    LTC: ['litecoin', '#345D9D'],
+});
+
+function chainDescriptor(coin) {
+    const base = baseOf(coin) ?? coin.replace(/^[TR]/, '');
+    const [name, color] = CHAIN[base] || ['chain', 'var(--xc-text-muted)'];
+    return {
+        id: `${name}-${networkOf(coin) || 'mainnet'}`,
+        coin: base,
+        color,
+        displayName: coin,
+    };
+}
 
 function browserStorage() {
     try {

@@ -1,0 +1,61 @@
+/*
+ * Copyright © 2025–2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC – https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ */
+
+.emptyState {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--xc-space-2);
+    padding: var(--xc-space-3);
+    border: 1px dashed var(--xc-border);
+    border-radius: var(--xc-radius-md);
+    color: var(--xc-text-muted);
+}
+
+.emptyState > svg {
+    margin-top: var(--xc-space-1);
+}
+
+.emptyState strong,
+.emptyState p,
+.label {
+    margin: 0;
+}
+
+.emptyState strong {
+    color: var(--xc-text);
+    font-size: var(--xc-text-sm);
+}
+
+.emptyState p {
+    margin-top: var(--xc-space-1);
+    font-size: var(--xc-text-xs);
+}
+
+.movers,
+.chainVolume {
+    display: grid;
+    gap: var(--xc-space-2);
+}
+
+.chainVolume {
+    padding-top: var(--xc-space-3);
+    border-top: 1px solid var(--xc-border);
+}
+
+.label {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}

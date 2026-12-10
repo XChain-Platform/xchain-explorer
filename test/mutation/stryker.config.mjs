@@ -13,6 +13,11 @@
  **********************************************************************
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
 import { siblingSpecs } from "./sibling_specs.mjs";
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+process.env.XCHAIN_SIBLING_ROOT ||= path.dirname(PROJECT_ROOT);
 
 export default {
   mutate: [
@@ -63,6 +68,7 @@ export default {
       'test/unit/icons/fontawesome_icons.test.js',
       'test/unit/http/jsonrpc_body_guard.test.js',
       'test/unit/http/openapi_coverage.test.js',
+      'test/unit/http/openapi_specs/decoder_health_values.test.js',
       // Same source-text-reads-the-sandbox-copy failure as the six above, newly
       // reached now that the mutate globs cover every src/db/** file: both walk
       // every module under src/db/ off disk and parse class bodies with a

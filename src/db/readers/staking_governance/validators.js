@@ -105,7 +105,7 @@ class ValidatorListReaders {
     // NULL when neither source is reachable at all (no hub endpoint configured, hub
     // down past the stale ceiling, and no co-located hub schema). Null is the
     // "unknown" signal: the caller must not render it as "not registered".
-    async getFederationRegistry(config){
+    async getFederationRegistry(config, caps){
         let rows = null;
         let ops  = this.explorer ? this.explorer.hubOperational : null;
         if(ops && ops.enabled()){
@@ -122,7 +122,8 @@ class ValidatorListReaders {
                 rows = null;
             }
         }
-        let caps = await this.federationCapabilityRows(config, ops);
+        if(!Array.isArray(caps) && caps !== null)
+            caps = await this.federationCapabilityRows(config, ops);
         if(!Array.isArray(rows) && !Array.isArray(caps)) return null;
         let registry = {};
         for(let row of (Array.isArray(rows) ? rows : [])){
@@ -169,7 +170,7 @@ class ValidatorListReaders {
         try {
             let src  = this.hubSource(config, 'validator_capabilities');
             let rows = await this.doQuery(config,
-                'SELECT signing_pubkey, qualified, self_test_ok, enabled FROM ' + src.table, []);
+                'SELECT signing_pubkey, capability, qualified, self_test_ok, enabled FROM ' + src.table, []);
             return Array.isArray(rows) ? rows : null;
         } catch(e){
             if(this.configInfo.env.DEBUG) log.debug('FEDERATION_CAPABILITY_SCHEMA_FAILED', { err: e && e.message ? e.message : e });

@@ -4,10 +4,12 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import endpoints from '../../src/api/endpoints.json';
 import { ListPage } from '../../src/templates/ListPage.jsx';
 import { configs } from '../../src/templates/lists/orders.js';
 
 const markets = configs.find(({ path }) => path === 'markets');
+const marketsEndpoint = endpoints[markets.endpoint];
 const fixtures = {
     TBTC: [{
         id: 'btc-market',
@@ -36,6 +38,14 @@ function fixtureClient() {
             total: fixtures[COIN].length,
         })),
     };
+}
+
+function listCalls(client) {
+    return client.read.mock.calls.filter(([resource]) => endpoints[resource] === marketsEndpoint);
+}
+
+function statsCalls(client) {
+    return client.read.mock.calls.filter(([resource]) => resource === 'marketStats');
 }
 
 beforeEach(() => {
@@ -82,10 +92,14 @@ describe('multi-chain Markets list', () => {
             expect(viewCell.className).toContain('numeric');
         });
 
-        await waitFor(() => expect(client.read).toHaveBeenCalledTimes(3));
-        expect(client.read.mock.calls.map(([, { COIN }]) => COIN)).toEqual([
+        await waitFor(() => expect(listCalls(client)).toHaveLength(3));
+        expect(listCalls(client).map(([, { COIN }]) => COIN)).toEqual([
             'TBTC', 'TDOGE', 'TLTC',
         ]);
+        expect(statsCalls(client)).toHaveLength(3);
+        for (const coin of ['TBTC', 'TDOGE', 'TLTC']) {
+            expect(statsCalls(client).filter(([, { COIN }]) => COIN === coin)).toHaveLength(1);
+        }
     });
 
     it('keeps a coin Markets route single-chain', async () => {
@@ -102,11 +116,11 @@ describe('multi-chain Markets list', () => {
         );
 
         await screen.findByRole('table');
-        expect(client.read).toHaveBeenCalledTimes(1);
-        expect(client.read).toHaveBeenCalledWith(
+        expect(listCalls(client)).toHaveLength(1);
+        expect(listCalls(client)[0]).toEqual([
             'markets',
             { COIN: 'TDOGE' },
             { query: { limit: 10 } },
-        );
+        ]);
     });
 });

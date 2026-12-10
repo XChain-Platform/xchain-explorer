@@ -14,7 +14,7 @@
  *
  * XChain Explorer - market readers
  *
- * markets, one market, market history, market orders and the orderbook.
+ * markets, one market, market history, market orders, the orderbook and market stats.
  * One of the reader families extracted out of db/index.js.
  *
  * WHY EVERY TICKER JOIN HERE IS A LEFT JOIN
@@ -43,5 +43,12 @@
 'use strict';
 
 const { composeReaderParts } = require('../reader_parts.js');
+const overviewReaders = require('./markets/overview.js');
+const orderReaders = require('./markets/orders.js');
+const marketStatsReaders = require('./markets/market_stats.js');
 
-module.exports = composeReaderParts(require('./markets/overview.js'), require('./markets/orders.js'));
+module.exports = composeReaderParts(
+    overviewReaders,
+    orderReaders,
+    marketStatsReaders
+);

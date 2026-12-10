@@ -30,6 +30,8 @@
 
 'use strict';
 
+const { columnsPresent } = require('../../schema_probe.js');
+
 // The token row a rich list is a ranking of, or null when the tick was never
 // issued. A module function rather than a method: Database.prototype carries the
 // family's public readers and nothing else, so a cut made for length adds no name
@@ -68,17 +70,18 @@ async function richListToken(db, config, tickId){
 
 // The holder census the shares are measured against: how many addresses hold any
 // of the token, and how much they hold between them.
-async function richListCensus(db, config, tickId){
+async function richListCensus(db, config, tickId, indexedAmount){
     // Holder census. Zero balances are excluded from BOTH the count and the ranking:
     // an address that once held the token and sent it all away is not a holder, and
     // counting it inflates the denominator of every "share of holders" figure a
-    // reader might compute. amount is a VARCHAR, so the comparison is on the CAST.
+    // reader might compute. Legacy amount is a VARCHAR, so its path uses the CAST.
+    let amount = indexedAmount ? 'm.amount_num' : 'CAST(m.amount AS DECIMAL(65,18))';
     let census = await db.doQuery(config,
         `SELECT
                 count(*) as holder_count,
-                COALESCE(SUM(CAST(m.amount AS DECIMAL(65,18))),0) as held_total
+                COALESCE(SUM(${amount}),0) as held_total
             FROM balances m
-            WHERE m.tick_id=? AND CAST(m.amount AS DECIMAL(65,18)) > 0`, [tickId]);
+            WHERE m.tick_id=? AND ${amount} > 0`, [tickId]);
     let holderCount = (census && census.length) ? Number(census[0].holder_count) : 0;
     // The DECIMAL sum carries an 18-place tail; serve it in the form supply uses.
     let heldTotal   = (census && census.length) ? db.trimAmountTail(census[0].held_total) : '0';
@@ -87,13 +90,14 @@ async function richListCensus(db, config, tickId){
 
 // One page of holders, largest first, with the offset it was read at: the ranks the
 // caller stamps have to start from the same offset the query skipped.
-async function richListHolders(db, config, tickId, limit){
+async function richListHolders(db, config, tickId, limit, indexedAmount){
     // The page offset is applied to the QUERY as well as to the rank numbers
     // below. Seeding the ranks alone made page 2 return the same top-N addresses
     // relabelled 101..200, which is worse than restarting at 1: it names the
     // largest holder as the 101st. Same OFFSET idiom getData uses for API paging.
     let offset = Number(config.type == 'api' && config.data.sql && db.util.isNumeric(config.data.sql.apiOffset)
         ? Number(config.data.sql.apiOffset) : 0);
+    let amount = indexedAmount ? 'm.amount_num' : 'CAST(m.amount AS DECIMAL(65,18))';
     let holders = await db.doQuery(config,
         `SELECT
                 a2.address,
@@ -101,8 +105,8 @@ async function richListHolders(db, config, tickId, limit){
             FROM
                 balances m
                 LEFT JOIN index_addresses a2 ON (a2.id=m.address_id)
-            WHERE m.tick_id=? AND CAST(m.amount AS DECIMAL(65,18)) > 0
-            ORDER BY CAST(m.amount AS DECIMAL(65,18)) DESC, m.address_id DESC
+            WHERE m.tick_id=? AND ${amount} > 0
+            ORDER BY ${amount} DESC, m.address_id DESC
             LIMIT ` + limit + (offset > 0 ? ' OFFSET ?' : ''),
         offset > 0 ? [tickId, offset] : [tickId]) || [];
     return { holders, offset };
@@ -173,8 +177,9 @@ class EntityRichListReaders {
         let token = await richListToken(this, config, tickId);
         if(!token) return [null];
 
-        let { holderCount, heldTotal } = await richListCensus(this, config, tickId);
-        let { holders, offset } = await richListHolders(this, config, tickId, limit);
+        let indexedAmount = await columnsPresent(this, config, 'balances', ['amount_num']);
+        let { holderCount, heldTotal } = await richListCensus(this, config, tickId, indexedAmount);
+        let { holders, offset } = await richListHolders(this, config, tickId, limit, indexedAmount);
 
         // The denominator. Circulating supply is the token's own `supply` column; the
         // summed balances are carried alongside rather than substituted for it, because

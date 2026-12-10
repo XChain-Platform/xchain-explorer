@@ -28,10 +28,12 @@ pasted, not loaded from a string.
 2. Open a page under test, e.g. `http://localhost:18080/RDOGE`.
 3. Paste all of `parity-probe.js` into the devtools console of a browser with
    CSS Typed OM (`Element.prototype.computedStyleMap`); Chrome has it.
-4. Capture:
+4. Begin each phase once, before its first page: `__XC.begin('before')` or
+   `__XC.begin('after')`.
+5. Capture:
    - before any CSS change: `__XC('coin_home', 'before')`
    - after: `__XC('coin_home', 'after')`
-5. Repeat per page, using the tags and URLs recorded in the baseline JSON.
+6. Repeat per page, using the tags and URLs recorded in the baseline JSON.
 
 Each call snapshots BOTH light and dark, writes the full snapshots to
 localStorage, and returns per-mode fingerprints, a `rendered` reading of

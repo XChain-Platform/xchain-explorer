@@ -40,5 +40,6 @@ export default {
     test: {
         environment: 'jsdom',
         exclude: [...configDefaults.exclude, 'test/e2e/**'],
+        setupFiles: ['test/setup/urlState.js'],
     },
 };

@@ -94,7 +94,9 @@
  * this whole file into the devtools console on the page under test (or append
  * it as a <script> element). Then:
  *
+ *     __XC.begin('before')
  *     __XC('<page-tag>', 'before')   // pre-change baseline
+ *     __XC.begin('after')
  *     __XC('<page-tag>', 'after')    // post-change, same tag
  *
  * Each call snapshots BOTH modes, stores the full snapshots in localStorage
@@ -164,9 +166,13 @@ const probe = (function () {
   const LAYOUT = new Set(['width','height','margin-top','margin-right','margin-bottom','margin-left',
     'top','right','bottom','left','grid-template-columns','grid-template-rows']);
   const DECLARED_JOIN = ' || ';
-  const fp = o => { const s = Object.keys(o).sort().map(k => k+'='+o[k]).join('\n');
+  const RUN_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+  const RUN_PREFIX = 'xcParityRun:';
+  const textHash = s => {
     let h = 5381; for (let i=0;i<s.length;i++) h = ((h*33)^s.charCodeAt(i))>>>0;
-    return { hash: h.toString(16).padStart(8,'0'), keys: Object.keys(o).length }; };
+    return h.toString(16).padStart(8,'0'); };
+  const fp = o => { const s = Object.keys(o).sort().map(k => k+'='+o[k]).join('\n');
+    return { hash: textHash(s), keys: Object.keys(o).length }; };
   const censusHash = values => fp(values.reduce((o, value) => { o[value] = '1'; return o; }, {})).hash;
   const schema = Object.freeze({ version: 2,
     anchors: Object.freeze({ count: A.length, hash: censusHash(A) }),
@@ -217,6 +223,14 @@ const probe = (function () {
     return '@supports '+text;
   };
   const sheetId = href => { try { return new URL(href, location.href).pathname; } catch(e) { return href; } };
+  const ruleText = r => { if (typeof r.cssText === 'string') return r.cssText;
+    const out = [typeof r.selectorText === 'string' ? r.selectorText : ''];
+    if (r.style) for (const p of Array.from(r.style)) out.push(p+'='+r.style.getPropertyValue(p));
+    return out.join('\n'); };
+  const sheetHash = rules => textHash(Array.from(rules).map(ruleText).join('\n'));
+  const sortedHashes = hashes => { const out = {};
+    for (const id of Object.keys(hashes).sort()) out[id] = hashes[id];
+    return out; };
   const sortedCoverage = coverage => { const covered = {};
     for (const id of Object.keys(coverage).sort()) covered[id] = {
       selectors: Array.from(coverage[id].selectors).sort(), matched: Array.from(coverage[id].matched).sort() };
@@ -229,7 +243,8 @@ const probe = (function () {
       out[prefix+p] = (LAYOUT.has(p) && cm) ? String(cm.get(p)).trim() : cs.getPropertyValue(p).trim(); }
     return untyped; };
   const ruleSnap = () => {
-    const snap = {}, coverage = {}, un = [], emptyDeclared = [], seen = new Map(); let rules = 0, sheets = 0, untyped = 0;
+    const snap = {}, coverage = {}, sheetHashes = {}, un = [], emptyDeclared = [], seen = new Map();
+    let rules = 0, sheets = 0, untyped = 0;
     const cover = (href, sel, matched) => { const id = sheetId(href);
       const row = coverage[id] || (coverage[id] = { selectors: new Set(), matched: new Set() });
       row.selectors.add(sel); if (matched) row.matched.add(sel); };
@@ -241,6 +256,7 @@ const probe = (function () {
       if (!seen.has(sh)) { seen.set(sh, conditions); sheets++; }
       conditions.add(cond);
       let rs; try { rs = sh.cssRules; } catch(e) { snap['__UNREADABLE__ '+sh.href] = String(e); return; }
+      sheetHashes[sheetId(sh.href)] = sheetHash(rs);
       for (const r of rs) walk(r, sh.href, cond); };
     const walk = (r, baseHref, cond = '') => {
       // An @import rule carries its sheet in .styleSheet, the only way to reach it.
@@ -294,7 +310,8 @@ const probe = (function () {
       else { let n = -1; try { n = sh.cssRules.length; } catch(e) {}
         if (n === 0 && !EMPTY_BY_DESIGN.has(sheetId(link.href))) snap['__UNREADABLE__ '+link.href] = 'linked stylesheet loaded no rules'; }
     }
-    return { rules, snap, un: un.sort(), sheets, coverage: sortedCoverage(coverage), emptyDeclared, untyped };
+    return { rules, snap, un: un.sort(), sheets, sheetHashes: sortedHashes(sheetHashes),
+      coverage: sortedCoverage(coverage), emptyDeclared, untyped };
   };
   // Credit content only from the first match the census reads. Count layout keys read
   // as used values without Typed OM; both counts stay out of `o` so hashes do not move.
@@ -332,8 +349,25 @@ const probe = (function () {
       .map(p => cs.getPropertyValue(p).trim()).join(' | '); };
   const modeWitness = () => getComputedStyle(document.body)
     .getPropertyValue('--bs-primary-text-emphasis').trim();
+  const runError = (phase, run) => {
+    if (!run || typeof run.id !== 'string' || !run.id || !Number.isFinite(run.startedAt))
+      return 'phase '+phase+' has no run; call __XC.begin(\''+phase+'\') before capture or export';
+    if (Date.now() - run.startedAt > RUN_MAX_AGE_MS)
+      return 'phase '+phase+' run expired after '+RUN_MAX_AGE_MS+'ms; call __XC.begin(\''+phase+'\') again';
+    return '';
+  };
+  const readRun = phase => { let run = null;
+    try { run = JSON.parse(localStorage[RUN_PREFIX+phase] || 'null'); } catch(e) {}
+    return { run, error: runError(phase, run) }; };
+  const reject = (tag, phase, invalid) => {
+    localStorage.removeItem('__xcResult:'+phase+':'+tag);
+    console.error('[theme-parity] capture rejected:\n  '+invalid.join('\n  '));
+    return { invalid };
+  };
   const capture = function (tag, phase) {
-    if (!document.body) return { invalid: ['the page has no body element to capture'] };
+    const status = readRun(phase);
+    if (status.error) return reject(tag, phase, [status.error]);
+    if (!document.body) return reject(tag, phase, ['the page has no body element to capture']);
     // The application marks the mode on BODY (updateTheme() in
     // src/content/js/xchain.js), and themes/*/tokens.css declares the --xc-*
     // surface tokens on whichever element carries the attribute. Marking
@@ -364,10 +398,11 @@ const probe = (function () {
     }
     if (modeSaw.light === modeSaw.dark)
       invalid.push('the theme switch did not take: body mode witness stayed '+modeSaw.light);
-    // Persist nothing from a rejected capture: a degenerate "after" must not be
-    // able to overwrite a good stored "before".
-    if (invalid.length) { console.error('[theme-parity] capture rejected:\n  '+invalid.join('\n  '));
-      return { invalid }; }
+    if (JSON.stringify(held.light.sheetHashes) !== JSON.stringify(held.dark.sheetHashes))
+      invalid.push('light and dark passes saw different stylesheet hashes');
+    // A rejected capture deletes that phase and tag's __xcResult entry, so export
+    // cannot carry an older good one forward, and leaves the __xc: snapshot keys alone.
+    if (invalid.length) return reject(tag, phase, invalid);
     for (const mode of ['light','dark']) {
       localStorage['__xc:'+phase+':'+tag+'|'+mode+'|rule'] = JSON.stringify(held[mode].snap);
       localStorage['__xc:'+phase+':'+tag+'|'+mode+'|rend'] = JSON.stringify(held[mode+'|rend']);
@@ -380,19 +415,33 @@ const probe = (function () {
       coverage.sheets[id] = { selectors: Array.from(new Set(light.selectors.concat(dark.selectors))).sort(),
         matched: Array.from(new Set(light.matched.concat(dark.matched))).sort() };
     }
+    res.sheets = held.light.sheetHashes;
     res.coverage = coverage;
     res.probe = schema;
     localStorage['__xcResult:'+phase+':'+tag] = JSON.stringify({
-      url: location.pathname+location.search, probe: schema, light: res.light, dark: res.dark, coverage,
+      runId: status.run.id, capturedAt: Date.now(), url: location.pathname+location.search,
+      probe: schema, light: res.light, dark: res.dark, sheets: res.sheets, coverage,
     });
     return res;
   };
   capture.schema = schema;
+  capture.begin = phase => { const startedAt = Date.now();
+    const random = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+    const run = { id: startedAt.toString(36)+'-'+random, startedAt };
+    localStorage[RUN_PREFIX+phase] = JSON.stringify(run);
+    return run;
+  };
   capture.export = phase => {
+    const status = readRun(phase);
+    if (status.error) throw new Error(status.error);
     const prefix = '__xcResult:'+phase+':', pages = {};
-    for (const key of Object.keys(localStorage).sort())
-      if (key.indexOf(prefix) === 0) pages[key.slice(prefix.length)] = JSON.parse(localStorage[key]);
-    return { phase, probe: schema, pages };
+    for (const key of Object.keys(localStorage).sort()) if (key.indexOf(prefix) === 0) {
+      const page = JSON.parse(localStorage[key]);
+      if (page.runId === status.run.id) pages[key.slice(prefix.length)] = page;
+    }
+    return { phase, run: { id: status.run.id, startedAt: status.run.startedAt, exportedAt: Date.now() },
+      probe: schema, pages };
   };
   return capture;
 })();

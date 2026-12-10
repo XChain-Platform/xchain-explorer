@@ -21,6 +21,12 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
+import {
+    DispensersActions,
+    DispensersBody,
+    dispensersSub,
+    loadDispensersLanding,
+} from '../../pages/dispensers/DispensersLanding.jsx';
 
 function column(definition, metadata = {}) {
     return Object.freeze({
@@ -121,7 +127,16 @@ export const configs = Object.freeze([
         address('Source', 'source'),
         amountToken('Dispensing', 'give_amount', 'give_tick', 'give_coin'),
         amountToken('Cost', 'get_amount', 'get_tick', 'get_coin'),
-    ], { multiChain: true }),
+    ], {
+        multiChain: true,
+        landing: {
+            load: loadDispensersLanding,
+            Actions: DispensersActions,
+            Body: DispensersBody,
+            listTitle: 'All dispensers',
+            listSub: dispensersSub,
+        },
+    }),
     config('dispenses', 'dispenses', Droplets, 'Dispenses', [
         block(),
         time(),

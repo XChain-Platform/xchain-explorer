@@ -328,7 +328,7 @@ function renderAnchorElection(d){
 // absence, never as an error, so a page with no rewards does not read as broken.
 function renderAnchorRewards(d){
     let row  = d || {};
-    let rows = Array.isArray(row.reward_attestations) ? row.reward_attestations : [];
+    let rows = anchorRewardRows(row);
     if(!rows.length)
         return anchorEmpty('No reward attestation is recorded for this anchor. Rewards are attested after the anchor is mined, and anchors published before the reward era never receive one.');
 

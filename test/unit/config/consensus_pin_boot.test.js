@@ -26,6 +26,7 @@ const assert       = require('assert');
 const fs           = require('fs');
 const path         = require('path');
 const { spawnSync } = require('child_process');
+const proxyquire   = require('proxyquire').noCallThru();
 const { srcText }  = require('../../helpers/source_text');
 
 const coins    = require('../../../src/coins');
@@ -37,6 +38,15 @@ function startApiBody(){
     const at  = src.indexOf('async function startApi()');
     assert.ok(at > -1, 'src/api.js no longer declares startApi()');
     return src.slice(at);
+}
+
+// Spawn an API child whose consensus-pin verifier fails before boot completes.
+function spawnApiWithRejectedPin(){
+    return spawnSync(process.execPath, ['-e', [
+        "const coins = require('./src/coins');",
+        "coins.verifyConsensusPin = () => { throw new Error('CONSENSUS CONFIG PIN MISMATCH (boot test)'); };",
+        "require('./src/api.js');"
+    ].join('\n')], { cwd: REPO, encoding: 'utf8', timeout: 30000 });
 }
 
 describe('explorer boot consensus-pin verification', function(){
@@ -60,9 +70,24 @@ describe('explorer boot consensus-pin verification', function(){
         for(const net of coins.NETWORKS) coins.verifyConsensusPin(net);
     });
 
-    it('skips on the (currently null) mainnet pin', function(){
-        assert.deepStrictEqual(coins.verifyConsensusPin('mainnet'), { ok: true, skipped: true });
+    it('accepts the shipped mainnet coin files without skipping verification', function(){
+        assert.deepStrictEqual(coins.verifyConsensusPin('mainnet'), { ok: true, skipped: false });
     });
+
+    for(const tick of coins.ALLOWED_COINS){
+        it(`refuses a tampered ${tick} mainnet consensus subset`, function(){
+            const bundled = require(`../../../src/coins/${tick}.js`);
+            const tampered = JSON.parse(JSON.stringify(bundled));
+            tampered.networks.mainnet.firstBlock += 1;
+            const bootCoins = proxyquire('../../../src/coins', {
+                [`./${tick}.js`]: tampered,
+            });
+            assert.throws(
+                () => bootCoins.verifyConsensusPin('mainnet'),
+                new RegExp(`CONSENSUS CONFIG PIN MISMATCH for ${tick}/mainnet`)
+            );
+        });
+    }
 
     it('halts the process fail-closed when the pin does not verify', function(){
         this.timeout(45000);
@@ -73,11 +98,7 @@ describe('explorer boot consensus-pin verification', function(){
 
         // The child replaces the verifier with a thrower before requiring api.js,
         // so nothing on disk changes and no port is ever reached.
-        const child = spawnSync(process.execPath, ['-e', [
-            "const coins = require('./src/coins');",
-            "coins.verifyConsensusPin = () => { throw new Error('CONSENSUS CONFIG PIN MISMATCH (boot test)'); };",
-            "require('./src/api.js');"
-        ].join('\n')], { cwd: REPO, encoding: 'utf8', timeout: 30000 });
+        const child = spawnApiWithRejectedPin();
 
         assert.strictEqual(child.status, 1, 'a pin mismatch must exit the process non-zero');
         assert.match(child.stderr || '', /CONSENSUS CONFIG PIN MISMATCH \(boot test\)/);

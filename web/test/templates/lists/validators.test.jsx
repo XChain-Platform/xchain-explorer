@@ -38,6 +38,9 @@ describe('validator and consensus list configs', () => {
     it('covers every Data menu path with the existing API endpoint key', () => {
         expect(configs.map(({ path, endpoint, title }) => [path, endpoint, title])).toEqual(expected);
         for (const config of configs) expect(listConfig(config.path)).toBe(config);
+        expect(listConfig('validators').landing).toMatchObject({
+            listTitle: 'All validators',
+        });
     });
 
     it.each(configs)('renders $path through ListPage against its schema fixture', async (config) => {

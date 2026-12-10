@@ -82,24 +82,23 @@ describe('loadMultiChainPage', () => {
             ],
         });
 
+        const coins = ['TBTC', 'TDOGE', 'TLTC'];
+        const first = await loadMultiChainPage(client, coins, 'tokens', 1, 3);
         const result = await loadMultiChainPage(
-            client,
-            ['TBTC', 'TDOGE', 'TLTC'],
-            'tokens',
-            2,
-            3,
+            client, coins, 'tokens', 2, 3, undefined, undefined, client.read, first.cursor,
         );
 
-        expect(result).toMatchObject({ total: 7, pages: 3 });
+        expect(result).toMatchObject({ page: 2, total: 7, pages: 3 });
+        expect(result.cursor).toMatchObject({ starts: [1, 1, 1], counts: [1, 1, 1] });
         expect(result.rows.map(({ id, coin }) => ({ id, coin }))).toEqual([
             { id: 'b5', coin: 'TBTC' },
             { id: 'd4', coin: 'TDOGE' },
             { id: 'l3', coin: 'TLTC' },
         ]);
-        expect(reads).toEqual([
-            { coin: 'TBTC', query: { limit: 6 }, resource: 'tokens' },
-            { coin: 'TDOGE', query: { limit: 6 }, resource: 'tokens' },
-            { coin: 'TLTC', query: { limit: 6 }, resource: 'tokens' },
+        expect(reads.slice(3)).toEqual([
+            { coin: 'TBTC', query: { limit: 3 }, resource: 'tokens' },
+            { coin: 'TDOGE', query: { limit: 3 }, resource: 'tokens' },
+            { coin: 'TLTC', query: { limit: 3 }, resource: 'tokens' },
         ]);
     });
 
@@ -151,8 +150,12 @@ describe('multiChainSort', () => {
         const page1 = await loadMultiChainPage(
             first.client, ['TBTC', 'TDOGE', 'TLTC'], 'markets', 1, 8, 'last_updated',
         );
+        const page1At3 = await loadMultiChainPage(
+            second.client, ['TBTC', 'TDOGE', 'TLTC'], 'markets', 1, 3, 'last_updated',
+        );
         const page2 = await loadMultiChainPage(
             second.client, ['TBTC', 'TDOGE', 'TLTC'], 'markets', 2, 3, 'last_updated',
+            undefined, second.client.read, page1At3.cursor,
         );
 
         expect(page1.rows.map(({ id, coin }) => [id, coin])).toEqual([
@@ -163,9 +166,14 @@ describe('multiChainSort', () => {
         expect(page2.rows.map(({ id, coin }) => [id, coin])).toEqual([
             ['ltc-mid', 'TLTC'], ['doge-mid', 'TDOGE'], ['btc-tie', 'TBTC'],
         ]);
-        expect([first.reads.length, second.reads.length]).toEqual([3, 3]);
+        expect([first.reads.length, second.reads.length]).toEqual([3, 6]);
         expect(first.reads.map(({ query }) => query)).toEqual(Array(3).fill({ limit: 8 }));
-        expect(second.reads.map(({ query }) => query)).toEqual(Array(3).fill({ limit: 6 }));
+        // Markets merge on last_updated, which the API does not sort by, so a
+        // later page reads each chain whole (one read each) while it fits.
+        expect(second.reads.map(({ query }) => query)).toEqual([
+            ...Array(3).fill({ limit: 3 }),
+            ...Array(3).fill({ limit: 100 }),
+        ]);
     });
 
     it('keeps the existing merge when no sort field is passed', async () => {

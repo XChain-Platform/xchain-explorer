@@ -108,6 +108,30 @@ that caller forge `X-Forwarded-For` and choose its own rate-limit bucket.
   `EXPLORER_BIND_HOST=0.0.0.0` (or `::`) and put no untrusted network between
   the explorer and its proxy.
 
+## Decoder API endpoint (config.json)
+
+`/{COIN}/api/status` reads each coin's `chain_tip`, `chain_lag_blocks` and
+`decoder_health` from that chain's decoder JSON-RPC API. In a `config.json`
+decoder entry, `host` and `port` name the decoder DATABASE, so they are never
+used as the API endpoint. Name the API on the same entry instead, in one of
+two forms (both are left empty in `src/config.json.example`):
+
+- `api_url`: the full URL, for example `"api_url": "http://decoder-host:3002"`;
+- `api_host` plus `api_port`: for example `"api_host": "decoder-host"` and
+  `"api_port": "3002"`, joined as `http://decoder-host:3002` (a host that
+  already carries `http://` or `https://` keeps its scheme).
+
+`api_url` wins over `api_host` plus `api_port`. The environment variable
+`DECODER_API_URL_<COIN>_<NETWORK>` (uppercase, for example
+`DECODER_API_URL_BTC_MAINNET=http://decoder-host:3002`) overrides both for its
+chain, and `DECODER_API_URL` is the last fallback for any chain that names no
+endpoint at all. Because the generic variable names one decoder for every
+chain, set a per-chain value on a multi-chain explorer. A chain with no
+endpoint reports `decoder_health: "unconfigured"` and a null `chain_tip`; one
+whose endpoint does not answer reports `"unreachable"`. A standalone
+`config.json` (no hub) is read once at start, so restart the explorer after
+changing it or the environment.
+
 ## Data freshness
 
 The explorer always serves what its database holds. When a coin's indexer

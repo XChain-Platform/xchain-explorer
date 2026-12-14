@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-14
+
+### Changed
+
+- The example config documents the decoder API endpoint keys.
+
 ## [1.0.2] - 2026-12-10
 
 ### Changed

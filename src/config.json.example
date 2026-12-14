@@ -15,7 +15,10 @@
                 "port": "3306",
                 "name": "XChain_BTC_Mainnet_Decoder",
                 "user": "xchain-node",
-                "pass": "xchain-node-password"
+                "pass": "xchain-node-password",
+                "api_url":  "",
+                "api_host": "",
+                "api_port": ""
             }
         },{
             "coin": "BTC",
@@ -32,7 +35,10 @@
                 "port": "3306",
                 "name": "XChain_BTC_Testnet_Decoder",
                 "user": "xchain-node",
-                "pass": "xchain-node-password"
+                "pass": "xchain-node-password",
+                "api_url":  "",
+                "api_host": "",
+                "api_port": ""
             }
         },{
             "coin": "BTC",
@@ -49,7 +55,10 @@
                 "port": "3306",
                 "name": "XChain_BTC_Regtest_Decoder",
                 "user": "xchain-node",
-                "pass": "xchain-node-password"
+                "pass": "xchain-node-password",
+                "api_url":  "",
+                "api_host": "",
+                "api_port": ""
             }
         },{
             "coin": "LTC",
@@ -66,7 +75,10 @@
                 "port": "3306",
                 "name": "XChain_LTC_Mainnet_Decoder",
                 "user": "xchain-node",
-                "pass": "xchain-node-password"
+                "pass": "xchain-node-password",
+                "api_url":  "",
+                "api_host": "",
+                "api_port": ""
             }
         },{
             "coin": "LTC",
@@ -83,7 +95,10 @@
                 "port": "3306",
                 "name": "XChain_LTC_Testnet_Decoder",
                 "user": "xchain-node",
-                "pass": "xchain-node-password"
+                "pass": "xchain-node-password",
+                "api_url":  "",
+                "api_host": "",
+                "api_port": ""
             }
         },{
             "coin": "LTC",
@@ -100,7 +115,10 @@
                 "port": "3306",
                 "name": "XChain_LTC_Regtest_Decoder",
                 "user": "xchain-node",
-                "pass": "xchain-node-password"
+                "pass": "xchain-node-password",
+                "api_url":  "",
+                "api_host": "",
+                "api_port": ""
             }
         },{
             "coin": "DOGE",
@@ -117,7 +135,10 @@
                 "port": "3306",
                 "name": "XChain_DOGE_Mainnet_Decoder",
                 "user": "xchain-node",
-                "pass": "xchain-node-password"
+                "pass": "xchain-node-password",
+                "api_url":  "",
+                "api_host": "",
+                "api_port": ""
             }
         },{
             "coin": "DOGE",
@@ -134,7 +155,10 @@
                 "port": "3306",
                 "name": "XChain_DOGE_Testnet_Decoder",
                 "user": "xchain-node",
-                "pass": "xchain-node-password"
+                "pass": "xchain-node-password",
+                "api_url":  "",
+                "api_host": "",
+                "api_port": ""
             }
         },{
             "coin": "DOGE",
@@ -151,7 +175,10 @@
                 "port": "3306",
                 "name": "XChain_DOGE_Regtest_Decoder",
                 "user": "xchain-node",
-                "pass": "xchain-node-password"
+                "pass": "xchain-node-password",
+                "api_url":  "",
+                "api_host": "",
+                "api_port": ""
             }
         }
     ],

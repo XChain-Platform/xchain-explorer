@@ -80,6 +80,7 @@ describe('shared gate row exports', function () {
             [PART_PATHS[4], 'list_share_producer_activation.LIST_SHARE_PRODUCER_ACTIVATION', 0],
             [PART_PATHS[4], 'list_share_consumer_activation.LIST_SHARE_CONSUMER_ACTIVATION', 1],
             [PART_PATHS[4], 'list_meta_activation.LIST_META_ACTIVATION', 1],
+            [PART_PATHS[4], 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION', 3],
         ];
         for (const [partPath, key, expected] of rows) {
             const source = fs.readFileSync(partPath, 'utf8');
@@ -91,6 +92,20 @@ describe('shared gate row exports', function () {
             assert.strictEqual((declaration.match(/\bUNARMED\b/g) || []).length, expected, key);
             assert.doesNotMatch(declaration, /\b9999999999\b/, key);
         }
+
+        const { registerRows } = loadSharedRows();
+        const registry = core.createRegistry();
+        registerRows(registry, {});
+        assert.deepStrictEqual(
+            registry.get('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION'),
+            {
+                'BTC:mainnet': core.UNARMED,
+                mainnet: core.UNARMED,
+                'BTC:testnet': 166300,
+                testnet: core.UNARMED,
+                regtest: 0,
+            }
+        );
     });
 });
 

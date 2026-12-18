@@ -87,7 +87,8 @@ class DecoderFeedReaders {
     // a failed read: it answers stale:true with its last window, so a stale reply or a
     // transport failure is served only within two TTLs of the last good read, then null.
     async getDecoderMempoolSnapshot(config, feedPath){
-        const code = config.coin, ttl = feedPath ? mempoolFeedTtl(this) : mempoolTtl(this), now = Date.now();
+        // Refresh the feed on its short TTL, but judge staleness on the count TTL (the decoder caches its own reply).
+        const code = config.coin, ttl = feedPath ? mempoolFeedTtl(this) : mempoolTtl(this), staleLimit = 2 * mempoolTtl(this), now = Date.now();
         const cacheName = feedPath ? '_mempoolFeedApiCache' : '_mempoolApiCache';
         this[cacheName] = this[cacheName] || {};
         const cache = this[cacheName], hit = cache[code];
@@ -99,13 +100,13 @@ class DecoderFeedReaders {
             if(!reply || !Array.isArray(reply.rows)) return (cache[code] = { t: now, v: null, okAt: null, malformed: true }).v;
             const { okAt, value } = snapshotValue(reply, now);
             // A stale reply, or one with no good read behind it, never refreshes the cache clock, so the decoder is asked again.
-            if(reply.stale === true || okAt === null){ const usable = okAt && (now - okAt) < 2 * ttl ? value : null;
+            if(reply.stale === true || okAt === null){ const usable = okAt && (now - okAt) < staleLimit ? value : null;
                 return (cache[code] = { t: now - ttl, v: usable, okAt, stale: true, unavailable: usable === null }).v; }
             return (cache[code] = { t: now, v: value, okAt }).v;
         } catch(e){
             log.warn('DECODER_MEMPOOL_UNAVAILABLE', { method: 'getDecoderMempoolSnapshot', code, err: e && e.message ? e.message : e });
             const okAt = hit ? hit.okAt : undefined, stale = Boolean(hit && hit.stale);
-            const value = hit && hit.v && Number.isFinite(Number(okAt)) && now - Number(okAt) < 2 * ttl ? ageNodeMempoolCount(hit.v, now) : null;
+            const value = hit && hit.v && Number.isFinite(Number(okAt)) && now - Number(okAt) < staleLimit ? ageNodeMempoolCount(hit.v, now) : null;
             return (cache[code] = { t: stale ? now - ttl : now, v: value, okAt, stale, unavailable: value === null }).v;
         }
     }
@@ -116,10 +117,10 @@ class DecoderFeedReaders {
     async getDecoderMempoolFeed(config, limit){
         const code = config.coin, parsed = await this.parseCoinCode(code), max = mempoolWindow(limit);
         if(!decoderMempoolUrl(this, code, parsed)) return readMempoolFeedFromDb(this, config, limit);
-        const ttl = mempoolFeedTtl(this), snap = await this.getDecoderMempoolSnapshot(config, true);
+        const staleLimit = 2 * mempoolTtl(this), snap = await this.getDecoderMempoolSnapshot(config, true);
         const hit = (this._mempoolFeedApiCache || {})[code], okAt = snap && snap.read_ok_at ? snap.read_ok_at : hit && hit.okAt;
         if(hit && hit.malformed) return readMempoolFeedFromDb(this, config, limit);
-        if(!snap || !okAt || (Date.now() - okAt) >= 2 * ttl) return null;
+        if(!snap || !okAt || (Date.now() - okAt) >= staleLimit) return null;
         return { rows: snap.rows.slice(0, max), read_ok_at: okAt };
     }
 

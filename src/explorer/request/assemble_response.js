@@ -103,8 +103,10 @@ function applyMethodTouchups(explorer, st, json, data){
     // same query always comes back in the same order.
     if(cfg.type=='api' && !explorer.util.isNull(json)){
         json = explorer.util.ksort(json);
-        for(let idx in json.data)
-            json.data[idx] = explorer.util.ksort(json.data[idx]);
+        // Sort row properties only when data is an array or map.
+        if(json.data !== null && typeof json.data == 'object')
+            for(let idx in json.data)
+                json.data[idx] = explorer.util.ksort(json.data[idx]);
     }
     return json;
 }

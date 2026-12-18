@@ -25,6 +25,7 @@
  * Broadcaster.prototype through mixinParts below:
  *
  *   mempool.js   the MEMPOOL_ACTION / MEMPOOL_REMOVED queue, frames and matching
+ *   confirmed.js the TX_CONFIRMED / TX_INDEXED handlers and frames
  *   channels.js  broadcastToChannel(Key), the filter pipeline, the fields
  *                projection and extractAddresses
  *   coin_map.js  COIN_MAP, the envelope table both this file and mempool.js read
@@ -47,6 +48,7 @@ const { WS_SCHEMA_VERSION } = require('./schema_version.js');
 // body and exports that class's prototype, so the methods arrive with `this` still
 // bound to the Broadcaster instance and no call site moved.
 const mempoolFrames = require('./broadcaster/mempool.js');
+const confirmedFrames = require('./broadcaster/confirmed.js');
 const channelFanout = require('./broadcaster/channels.js');
 const reorgNotice   = require('./broadcaster/reorg.js');
 
@@ -68,12 +70,10 @@ class Broadcaster {
         this._statsTails  = new Map(); // coin -> promise tail
         this._queuedBlock = new Map(); // coin -> block most recently queued for a stats frame
 
-        // MEMPOOL_ACTION / MEMPOOL_REMOVED ordering state, same problem and same
-        // shape as _statsTails above: both mempool handlers now await a DB-backed
-        // address-id resolution, while ChangeDetector's emit is synchronous and
-        // awaits nothing, so a poll that emits an action and (for another tx) a
-        // removal could otherwise deliver the removal first. One tail per coin
-        // keeps the frames in the order the detector produced them.
+        // Transaction-state frame ordering, same problem and same shape as
+        // _statsTails above: destination fan-out awaits a DB-backed address-id
+        // resolution while ChangeDetector's emit is synchronous. One tail per coin
+        // keeps mempool, confirmed and indexed frames in detector order.
         this._mempoolTails = new Map(); // coin -> promise tail
 
         // Per-coin address -> index-id memo for the mempool fan-out.
@@ -104,6 +104,8 @@ class Broadcaster {
         this.changeDetector.on('entity_update',    (coin, event)  => this.onEntityUpdate(coin, event));
         this.changeDetector.on('mempool_action',   (coin, row)    => this.onMempoolAction(coin, row));
         this.changeDetector.on('mempool_removed',  (coin, row)    => this.onMempoolRemoved(coin, row));
+        this.changeDetector.on('confirmed_pending', (coin, row)   => this.onConfirmedPending(coin, row));
+        this.changeDetector.on('confirmed_indexed', (coin, row)   => this.onConfirmedIndexed(coin, row));
         this.changeDetector.on('reorg',            (coin, info)   => this.onReorg(coin, info));
     }
 
@@ -393,6 +395,6 @@ function mixinParts(target, ...sources) {
     }
 }
 
-mixinParts(Broadcaster.prototype, mempoolFrames, channelFanout, reorgNotice);
+mixinParts(Broadcaster.prototype, mempoolFrames, confirmedFrames, channelFanout, reorgNotice);
 
 module.exports = Broadcaster;

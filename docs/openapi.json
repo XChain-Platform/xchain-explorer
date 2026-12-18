@@ -3,7 +3,7 @@
   "info": {
     "title": "XChain Explorer API",
     "version": "1.0.0",
-    "description": "Read-only REST API for the XChain Platform: tokens, balances, actions, markets, smart contracts, staking, attestations, and state checkpoints on Bitcoin, Litecoin, and Dogecoin.\n\nConventions: `coin` is the host chain, `tick` is a token symbol (there is no \"asset\" field). Amounts are arbitrary-precision decimal strings, and so are chain indices (`block_index`, `action_index`, `checkpoint_seq`, `snapshot_block`) on both the REST and WebSocket surfaces: they compare byte-for-byte across endpoints and stay exact above 2^53. List responses are `{total, data: [...]}` with `page`/`limit`/`sortorder` query parameters (limit defaults to and is clamped at 100; 500 on balances/holders). A malformed paging parameter answers 400 rather than a default. Lists that document `before`/`after` also page by cursor: `before` reads the page just below a cursor and `after` the page just above it, shown in `sortorder`; pass the response's `next_before` or `next_after` to continue the same walk at the same cost at any depth, where a deep `page` slows with depth. Errors are `{error: \"message\", code: \"STABLE_CODE\"}`. See the error-code registry at https://docs.xchain.io/protocol/error-codes.md. A WebSocket API lives at /{COIN}/api/websocket. See https://docs.xchain.io/components/explorer/websocket.md.\n\nLLM-friendly docs: https://docs.xchain.io/llms.txt",
+    "description": "Read-only REST API for the XChain Platform: tokens, balances, actions, markets, smart contracts, staking, attestations, and state checkpoints on Bitcoin, Litecoin, and Dogecoin.\n\nConventions: `coin` is the host chain, `tick` is a token symbol (there is no \"asset\" field). Amounts are arbitrary-precision decimal strings, and so are chain indices (`block_index`, `action_index`, `checkpoint_seq`, `snapshot_block`) on both the REST and WebSocket surfaces: they compare byte-for-byte across endpoints and stay exact above 2^53. List responses are `{total, data: [...]}` with `page`/`limit`/`sortorder` query parameters (limit defaults to and is clamped at 100; 500 on balances/holders). A malformed paging parameter answers 400 rather than a default. Lists that document `before`/`after` also page by cursor: `before` reads the page just below a cursor and `after` the page just above it, shown in `sortorder`; pass the response's `next_before` or `next_after` to continue the same walk at the same cost at any depth, where a deep `page` slows with depth. Errors are `{error: \"message\", code: \"STABLE_CODE\"}`. See the error-code registry at https://docs.xchain.io/protocol/error-codes.md. A WebSocket API lives at /{COIN}/api/websocket. Its transaction-state frames are MEMPOOL_ACTION, MEMPOOL_REMOVED, TX_CONFIRMED, and TX_INDEXED. See https://docs.xchain.io/components/explorer/websocket.md.\n\nLLM-friendly docs: https://docs.xchain.io/llms.txt",
     "license": {
       "name": "AGPL-3.0-or-later",
       "url": "https://docs.xchain.io/legal/licensing.md"
@@ -10768,6 +10768,129 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/tx_state/{QUERY}": {
+      "get": {
+        "operationId": "tx_state_query",
+        "tags": [
+          "Core"
+        ],
+        "summary": "Transaction state across indexed, confirmed-awaiting-indexing, and mempool sources",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "name": "QUERY",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The value to look up (interpreted per {TYPE}): tx_hash = transaction hash"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TxState"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/pending": {
+      "get": {
+        "operationId": "pending",
+        "tags": [
+          "Core"
+        ],
+        "summary": "Confirmed transactions awaiting XChain indexing",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
+    "/{COIN}/api/pending/{QUERY}/address": {
+      "get": {
+        "operationId": "pending_query_address",
+        "tags": [
+          "Core"
+        ],
+        "summary": "Confirmed transactions awaiting XChain indexing for one address",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "name": "QUERY",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The value to look up (interpreted per {TYPE}): address = an XChain address"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingResponse"
                 }
               }
             }
@@ -25190,6 +25313,353 @@
           "actions",
           "tx_data"
         ]
+      },
+      "TxState": {
+        "type": "object",
+        "required": [
+          "tx_hash",
+          "state",
+          "block_index",
+          "block_time",
+          "source",
+          "action",
+          "data",
+          "first_seen",
+          "pending",
+          "indexer"
+        ],
+        "properties": {
+          "tx_hash": {
+            "type": "string"
+          },
+          "block_index": {
+            "type": "integer"
+          },
+          "block_time": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pending": {
+            "type": "object",
+            "required": [
+              "credits",
+              "debits"
+            ],
+            "properties": {
+              "credits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "address",
+                    "tick",
+                    "amount"
+                  ],
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "tick": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^\\d+(?:\\.\\d+)?$"
+                    }
+                  }
+                }
+              },
+              "debits": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "address",
+                    "tick",
+                    "amount"
+                  ],
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "tick": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^\\d+(?:\\.\\d+)?$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "indexed",
+              "confirmed_indexing",
+              "unconfirmed",
+              "unknown"
+            ]
+          },
+          "first_seen": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "indexer": {
+            "type": "object",
+            "required": [
+              "last_block",
+              "decoder_tip",
+              "state",
+              "wait_clears_at"
+            ],
+            "properties": {
+              "last_block": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "decoder_tip": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "state": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "live",
+                  "behind",
+                  "future_block_wait",
+                  null
+                ]
+              },
+              "wait_clears_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Amount of time to execute and return the data"
+          }
+        }
+      },
+      "PendingResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "total",
+          "indexer"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "required": [
+                "tx_hash",
+                "block_index",
+                "block_time",
+                "source",
+                "action",
+                "data",
+                "pending"
+              ],
+              "properties": {
+                "tx_hash": {
+                  "type": "string"
+                },
+                "block_index": {
+                  "type": "integer"
+                },
+                "block_time": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "action": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "data": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "pending": {
+                  "type": "object",
+                  "required": [
+                    "credits",
+                    "debits"
+                  ],
+                  "properties": {
+                    "credits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "address",
+                          "tick",
+                          "amount"
+                        ],
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "tick": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "string",
+                            "pattern": "^\\d+(?:\\.\\d+)?$"
+                          }
+                        }
+                      }
+                    },
+                    "debits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "address",
+                          "tick",
+                          "amount"
+                        ],
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "tick": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "string",
+                            "pattern": "^\\d+(?:\\.\\d+)?$"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "indexer": {
+            "type": "object",
+            "required": [
+              "last_block",
+              "decoder_tip",
+              "state",
+              "wait_clears_at"
+            ],
+            "properties": {
+              "last_block": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "decoder_tip": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "state": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "live",
+                  "behind",
+                  "future_block_wait",
+                  null
+                ]
+              },
+              "wait_clears_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "tick",
+                "credit",
+                "debit"
+              ],
+              "properties": {
+                "tick": {
+                  "type": "string"
+                },
+                "credit": {
+                  "type": "string"
+                },
+                "debit": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Amount of time to execute and return the data"
+          }
+        }
       },
       "ActivityStatsResponse": {
         "type": "object",

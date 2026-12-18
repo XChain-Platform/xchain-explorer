@@ -55,4 +55,44 @@ async function readIndexerBarrierDeadline(db, url){
     return new Date(clearsAt).toISOString();
 }
 
-module.exports = { readIndexerHealth, readIndexerBarrierDeadline, INDEXER_HEALTH_CACHE_MS };
+// Derive the public indexer state from one already-read indexer/decoder position.
+// Both /api/status and the pending transaction surfaces use this function so the
+// future-block and barrier-hold verdicts cannot drift.
+async function deriveIndexerStatus(db, config, lastBlock, decoderTip, coinConfigs, knownNextTime, knownNowSec){
+    const out = {
+        state: null, wait_clears_at: null,
+        next_block_time: null, next_block_future_seconds: null
+    };
+    const lag = decoderTip === null ? null : Math.max(0, Number(decoderTip) - Number(lastBlock));
+    if(lag === 0){ out.state = 'live'; return out; }
+    if(lag === null || !Number.isFinite(Number(lastBlock))) return out;
+    const nextTime = knownNextTime === undefined
+        ? await db.getDecoderBlockTime(config, Number(lastBlock) + 1) : knownNextTime;
+    if(nextTime === null) return out;
+    const nowSec = knownNowSec === undefined ? Math.floor(Date.now() / 1000) : knownNowSec;
+    out.next_block_time = nextTime;
+    out.next_block_future_seconds = Math.max(0, Number(nextTime) - nowSec);
+    if(Number(nextTime) > nowSec){
+        out.state = 'future_block_wait';
+        out.wait_clears_at = new Date(Number(nextTime) * 1000).toISOString();
+        return out;
+    }
+    out.state = 'behind';
+    const networks = coinConfigs && coinConfigs.COIN_NETWORKS || {};
+    const prefixes = coinConfigs && coinConfigs.COIN_PREFIXES || { mainnet: '', testnet: 'T', regtest: 'R' };
+    const code = String(config.coin || '').toUpperCase();
+    let parsed = null;
+    for(const network in prefixes){
+        const prefix = prefixes[network];
+        if(prefix && code.startsWith(prefix) && networks[code.slice(prefix.length)]){
+            parsed = { coin: code.slice(prefix.length), network };
+            break;
+        }
+    }
+    if(!parsed && networks[code]) parsed = { coin: code, network: 'mainnet' };
+    const url = IndexerConnector.resolveIndexerUrl(parsed && parsed.coin, parsed && parsed.network);
+    out.wait_clears_at = await readIndexerBarrierDeadline(db, url);
+    return out;
+}
+
+module.exports = { readIndexerHealth, readIndexerBarrierDeadline, deriveIndexerStatus, INDEXER_HEALTH_CACHE_MS };

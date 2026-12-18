@@ -511,6 +511,53 @@ const ORDERBOOK = {
     required: ['asks', 'bids'],
 };
 
+const PENDING_LEG = {
+    type: 'object', required: ['address', 'tick', 'amount'],
+    properties: {
+        address: { type: 'string' }, tick: { type: 'string' },
+        amount: { type: 'string', pattern: '^\\d+(?:\\.\\d+)?$' },
+    },
+};
+const PENDING_EFFECTS = {
+    type: 'object', required: ['credits', 'debits'], properties: {
+        credits: { type: 'array', items: PENDING_LEG },
+        debits: { type: 'array', items: PENDING_LEG },
+    },
+};
+const PENDING_INDEXER = {
+    type: 'object', required: ['last_block', 'decoder_tip', 'state', 'wait_clears_at'], properties: {
+        last_block: { type: ['integer', 'null'] }, decoder_tip: { type: ['integer', 'null'] },
+        state: { type: ['string', 'null'], enum: ['live', 'behind', 'future_block_wait', null] },
+        wait_clears_at: { type: ['string', 'null'], format: 'date-time' },
+    },
+};
+const PENDING_ROW = {
+    type: 'object', required: ['tx_hash', 'block_index', 'block_time', 'source', 'action', 'data', 'pending'],
+    properties: {
+        tx_hash: { type: 'string' }, block_index: { type: 'integer' }, block_time: { type: ['integer', 'null'] },
+        source: { type: ['string', 'null'] }, action: { type: ['string', 'null'] }, data: { type: ['string', 'null'] },
+        pending: PENDING_EFFECTS,
+    },
+};
+const TX_STATE = {
+    type: 'object',
+    required: ['tx_hash', 'state', 'block_index', 'block_time', 'source', 'action', 'data', 'first_seen', 'pending', 'indexer'],
+    properties: Object.assign({}, PENDING_ROW.properties, {
+        state: { type: 'string', enum: ['indexed', 'confirmed_indexing', 'unconfirmed', 'unknown'] },
+        first_seen: { type: ['integer', 'null'] }, indexer: PENDING_INDEXER, runtime: RUNTIME,
+    }),
+};
+const PENDING_RESPONSE = {
+    type: 'object', required: ['data', 'total', 'indexer'], properties: {
+        data: { type: 'array', maxItems: 500, items: PENDING_ROW }, total: { type: 'integer' },
+        indexer: PENDING_INDEXER, totals: { type: 'array', items: {
+            type: 'object', required: ['tick', 'credit', 'debit'], properties: {
+                tick: { type: 'string' }, credit: { type: 'string' }, debit: { type: 'string' },
+            },
+        } }, runtime: RUNTIME,
+    },
+};
+
 // /status body, kept field-for-field with getStatus by the tip-freshness suite.
 const EXPLORER_STATUS = {
     "type": "object",
@@ -771,7 +818,7 @@ const COMPONENT_SCHEMAS = Object.assign(
         Token: TOKEN,
         TokenTabCounts: countBody('Visible token-page tab totals',
             ['history', 'holders', 'issues', 'mints', 'sends']),
-        Transaction: TRANSACTION,
+        Transaction: TRANSACTION, TxState: TX_STATE, PendingResponse: PENDING_RESPONSE,
     });
 
 // db method -> row schema of its paged list body.
@@ -790,7 +837,7 @@ const BODY_SCHEMAS = {
     getAction: 'ActionDetail', getAddress: 'AddressInfo', getAddressCounts: 'AddressTabCounts',
     getBlock: 'Block', getContract: 'Contract', getHolders: 'Holder',
     getExecution: 'ExecutionDetail', getGovernanceStats: 'GovernanceStats', getOrderbook: 'Orderbook',
-    getStatus: 'ExplorerStatus', getToken: 'Token',
+    getStatus: 'ExplorerStatus', getToken: 'Token', getTxState: 'TxState', getPending: 'PendingResponse',
     getTokenCounts: 'TokenTabCounts', getTransaction: 'Transaction',
 };
 

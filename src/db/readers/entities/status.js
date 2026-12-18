@@ -34,11 +34,10 @@
 'use strict';
 
 const DecoderConnector = require('../../../connectors/decoder.js');
-const IndexerConnector = require('../../../connectors/indexer.js');
 const { staleFailClosed } = require('../../shared.js');
 const { listAnyCoinItemsAtTip } = require('./list_item_gates.js');
 const { statusMeasurementFields } = require('./status_fields.js');
-const { readIndexerBarrierDeadline } = require('./status_indexer_health.js');
+const { deriveIndexerStatus } = require('./status_indexer_health.js');
 
 // The /status report before any coin has been measured. A module function rather
 // than a method: Database.prototype carries the family's public readers and
@@ -122,31 +121,12 @@ async function measureIndexerState(db, data, coin, nowSec, coinConfigs){
     data.next_block_future_seconds[coin]  = null;
     data.indexer_wait_clears_at[coin]     = null;
     data.indexer_state[coin]              = null;
-    let lag = data.decoder_lag_blocks[coin];
-    if (lag === 0) {
-        data.indexer_state[coin] = 'live';
-    } else if (lag !== null && Number.isFinite(Number(data.last_block[coin]))) {
-        let nextTime = await db.getDecoderBlockTime({ coin, data: {} }, Number(data.last_block[coin]) + 1);
-        data.next_block_time[coin] = nextTime;
-        if (nextTime !== null) {
-            let ahead = nextTime - nowSec;
-            data.next_block_future_seconds[coin] = Math.max(0, ahead);
-            if (ahead > 0) {
-                // Waiting by consensus, and we can say exactly when it ends.
-                data.indexer_state[coin]          = 'future_block_wait';
-                data.indexer_wait_clears_at[coin] = new Date(nextTime * 1000).toISOString();
-            } else {
-                // The next block is admissible NOW and still uncommitted. A
-                // slow indexer and one holding this block on an oracle-sync
-                // barrier intentionally share the same public state.
-                data.indexer_state[coin] = 'behind';
-                let parsed = coinCodeParser(coinConfigs)(coin);
-                let url = IndexerConnector.resolveIndexerUrl(parsed ? parsed.coin : null,
-                                                              parsed ? parsed.network : null);
-                data.indexer_wait_clears_at[coin] = await readIndexerBarrierDeadline(db, url);
-            }
-        }
-    }
+    const status = await deriveIndexerStatus(db, { coin, data: {} }, data.last_block[coin],
+        data.decoder_tip[coin], coinConfigs, undefined, nowSec);
+    data.next_block_time[coin] = status.next_block_time;
+    data.next_block_future_seconds[coin] = status.next_block_future_seconds;
+    data.indexer_state[coin] = status.state;
+    data.indexer_wait_clears_at[coin] = status.wait_clears_at;
 }
 
 // Everything /status measures for one coin this instance actually holds a pool for.

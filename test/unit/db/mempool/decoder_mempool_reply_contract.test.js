@@ -185,4 +185,23 @@ describe('decoder mempool reply contract', () => {
         expect(stub.callCount).to.equal(2);
         expect(snap.rows).to.deep.equal([ROW]);
     });
+
+    it('refreshes the feed at MEMPOOL_FEED_CACHE_MS without expiring the count cache', async () => {
+        const clock = sinon.useFakeTimers({ now: 100000 });
+        const db = dbWithEndpoint();
+        db.configInfo.env.MEMPOOL_COUNT_CACHE_MS = '15000';
+        db.configInfo.env.MEMPOOL_FEED_CACHE_MS = '2000';
+        const stub = sinon.stub(DecoderConnector.prototype, 'getmempool').callsFake(async () => ({
+            rows: [ROW], total: 1, read_ok_at: Date.now()
+        }));
+
+        expect(await db.getDecoderMempoolCount(CONFIG)).to.equal(1);
+        expect((await db.getDecoderMempoolFeed(CONFIG, 500)).rows).to.deep.equal([ROW]);
+        expect(stub.callCount).to.equal(2);
+        await clock.tickAsync(2100);
+        expect((await db.getDecoderMempoolFeed(CONFIG, 500)).rows).to.deep.equal([ROW]);
+        expect(stub.callCount).to.equal(3);
+        expect(await db.getDecoderMempoolCount(CONFIG)).to.equal(1);
+        expect(stub.callCount).to.equal(3);
+    });
 });

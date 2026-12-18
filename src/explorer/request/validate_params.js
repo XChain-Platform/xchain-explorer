@@ -110,7 +110,7 @@ function lookupPathRefusal(explorer, st){
     let type   = cfg.data.type;
     let search = cfg.data.search;
     // Require the exact persisted shape before a transaction hash lookup.
-    if(method === 'getTransaction' && type === 'tx_hash'){
+    if(['getTransaction', 'getTxState'].includes(method) && type === 'tx_hash'){
         const canonical = canonicalTransactionHash(search);
         if(canonical === false)
             return { error: 'Invalid transaction hash', code: 'INVALID_TX_HASH' };

@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- A transaction's state reads as unconfirmed, confirmed and indexing, or indexed at `/{COIN}/api/tx_state/{HASH}`.
+- Mined transactions waiting for the indexer are listed at `/{COIN}/api/pending`, with an address form.
+- The websocket sends `TX_CONFIRMED` and `TX_INDEXED` frames on the mempool and address channels.
+- The web app has a shared live websocket client and pending-state loaders.
+
+### Changed
+- The mempool feed refreshes every 2 seconds instead of every 15.
+
 ## [1.0.5] - 2026-12-17
 
 ### Changed

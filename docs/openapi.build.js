@@ -237,6 +237,9 @@ const ROUTES = [
     // methods and QUERY/{TYPE} shapes as the /explorer datatable routes, so a
     // third-party caller reproduces what the web UI's list/search pages show.
     ['/{COIN}/api/blocks', 'getBlocks', null, 'Core', 'Recent blocks, each with its per-action-type counts'],
+    ['/{COIN}/api/tx_state/{QUERY}', 'getTxState', 'tx_hash', 'Core', 'Transaction state across indexed, confirmed-awaiting-indexing, and mempool sources'],
+    ['/{COIN}/api/pending', 'getPending', null, 'Core', 'Confirmed transactions awaiting XChain indexing'],
+    ['/{COIN}/api/pending/{QUERY}/address', 'getPending', 'address', 'Core', 'Confirmed transactions awaiting XChain indexing for one address'],
     ['/{COIN}/api/home', 'getHome', null, 'Core', 'Home-page network, block, and action summaries',
         { schema: { $ref: '#/components/schemas/HomeResponse' },
           query: [{ name: 'limit', required: false,
@@ -759,7 +762,7 @@ function pathParams(p, types) {
 const LIST_METHODS_SINGLE = new Set(['getAction', 'getAddress', 'getBlock', 'getToken', 'getProject',
     'getAddressCounts', 'getTokenCounts',
     'getContract', 'getContractState', 'getContractBalance', 'getExecution', 'getPublicKey',
-    'getStatus', 'getNetwork', 'getMarket', 'getOrderbook', 'getTransaction', 'getSearch', 'getXcall', 'getPoll',
+    'getStatus', 'getNetwork', 'getMarket', 'getOrderbook', 'getTransaction', 'getTxState', 'getPending', 'getSearch', 'getXcall', 'getPoll',
     'getGovernanceStats',
     // BET single-object reads: getBetFeed resolves one market (terms + pools +
     // timeline) and getOracleStats one aggregate record, so neither paginates.
@@ -876,7 +879,9 @@ const spec = {
             + 'continue the same walk at the same cost at any depth, where a deep `page` slows with depth. Errors are '
             + '`{error: "message", code: "STABLE_CODE"}`. See the error-code registry at '
             + 'https://docs.xchain.io/protocol/error-codes.md. A WebSocket API lives at '
-            + '/{COIN}/api/websocket. See https://docs.xchain.io/components/explorer/websocket.md.\n\n'
+            + '/{COIN}/api/websocket. Its transaction-state frames are MEMPOOL_ACTION, '
+            + 'MEMPOOL_REMOVED, TX_CONFIRMED, and TX_INDEXED. See '
+            + 'https://docs.xchain.io/components/explorer/websocket.md.\n\n'
             + 'LLM-friendly docs: https://docs.xchain.io/llms.txt',
         license: { name: 'AGPL-3.0-or-later', url: 'https://docs.xchain.io/legal/licensing.md' },
     },

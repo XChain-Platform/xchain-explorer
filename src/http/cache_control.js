@@ -134,7 +134,7 @@ const FAMILY_CLASSES = {
     config: ['api/configs', 'explorer/configs'],
     // The address record carries the tracker's live UTXO and mempool figures,
     // which a wallet re-reads right after broadcasting.
-    noStore: ['api/address', 'api/mempool']
+    noStore: ['api/address', 'api/mempool', 'api/pending', 'api/tx_state']
 };
 
 // Reverse index the per-request lookup reads. Built once at load.

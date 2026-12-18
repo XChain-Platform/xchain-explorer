@@ -29,6 +29,7 @@
  * arrive on ChangeDetector.prototype through mixinParts below:
  *
  *   mempool.js       checkMempoolForCoin, the decoder mempool diff
+ *   confirmed.js     checkConfirmedForCoin, the decoder confirmed-pending diff
  *   coin.js          checkCoin, one coin's tip, block and action pass
  *   xcall_phases.js  checkXcallPhases, the XCALL_COMPLETED / XCALL_EXPIRED cursor
  *   bet_latches.js   checkBetLatches, the BET_CLOSED cursor, and nextCursor
@@ -59,6 +60,7 @@ const log = getLogger();
 // body and exports that class's prototype, so the methods arrive with `this` still
 // bound to the ChangeDetector instance and no call site moved.
 const mempoolDiff      = require('./change_detector/mempool.js');
+const confirmedDiff    = require('./change_detector/confirmed.js');
 const coinPass         = require('./change_detector/coin.js');
 const xcallPhaseCursor = require('./change_detector/xcall_phases.js');
 const betLatchCursor   = require('./change_detector/bet_latches.js');
@@ -136,6 +138,10 @@ class ChangeDetector extends EventEmitter {
         // the emit in checkMempoolForCoin.
         this.mempoolState = {};
 
+        // Track the decoder transactions waiting above the indexer's tip. The
+        // remembered row supplies TX_INDEXED after the reader stops returning it.
+        this.confirmedState = {};
+
         // Polling timer reference, and the pass in flight (null when idle)
         this.timer    = null;
         this.running  = false;
@@ -165,6 +171,9 @@ class ChangeDetector extends EventEmitter {
         }
         if (!this.mempoolState[coin]) {
             this.mempoolState[coin] = { seenHashes: new Map(), initialized: false };
+        }
+        if (!this.confirmedState[coin]) {
+            this.confirmedState[coin] = { seenHashes: new Map(), initialized: false };
         }
     }
 
@@ -221,7 +230,7 @@ class ChangeDetector extends EventEmitter {
     }
 
     // One poll cycle over every tracked coin: staleness verdict first, then the
-    // block and action cursors, then the mempool diff. Each coin's two passes are
+    // block/action cursors, mempool diff and confirmed-pending diff. Each pass is
     // caught separately so one chain's failure cannot stop the others.
     async pollPass() {
         this.adoptPooledCoins();
@@ -254,6 +263,11 @@ class ChangeDetector extends EventEmitter {
                 await this.checkMempoolForCoin(coin);
             } catch (e) {
                 log.error('CHANGE_DETECTOR_MEMPOOL_POLL_FAILED', { coin, err: e.message, stack: e.stack });
+            }
+            try {
+                await this.checkConfirmedForCoin(coin);
+            } catch (e) {
+                log.error('CHANGE_DETECTOR_CONFIRMED_POLL_FAILED', { coin, err: e.message, stack: e.stack });
             }
         }
     }
@@ -297,7 +311,7 @@ function mixinParts(target, ...sources) {
 }
 
 mixinParts(ChangeDetector.prototype,
-    mempoolDiff, coinPass, xcallPhaseCursor, betLatchCursor, lifecycleEvents, entityUpdates);
+    mempoolDiff, confirmedDiff, coinPass, xcallPhaseCursor, betLatchCursor, lifecycleEvents, entityUpdates);
 
 // Exposed for the ChannelManager VALID_TYPES conformance test: every lifecycle
 // name the types filter accepts must be one this producer actually emits, across

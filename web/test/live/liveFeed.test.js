@@ -138,10 +138,14 @@ describe('live feed connections', () => {
         });
 
         expect(mempool.mock.calls.map(([frame]) => frame.type)).toEqual([
+            'NEW_BLOCK',
             'MEMPOOL_ACTION',
             'TX_CONFIRMED',
         ]);
-        expect(address.mock.calls.map(([frame]) => frame.type)).toEqual(['TX_CONFIRMED']);
+        expect(address.mock.calls.map(([frame]) => frame.type)).toEqual([
+            'NEW_BLOCK',
+            'TX_CONFIRMED',
+        ]);
     });
 
     it('reconnects with backoff and restores every unique subscription', () => {

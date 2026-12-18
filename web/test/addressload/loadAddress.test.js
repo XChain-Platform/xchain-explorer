@@ -22,6 +22,7 @@ const URLS = [
     '/TBTC/api/network',
     `/TBTC/api/balances/${ADDRESS}?limit=500`,
     `/TBTC/api/history/${ADDRESS}/address?limit=1`,
+    `/TBTC/api/pending/${ADDRESS}/address`,
 ];
 
 function addressLoad({ coin = 'TBTC', balanceRows = 10, historyData = [{ tx_hash: 'first' }], respond } = {}) {
@@ -37,7 +38,7 @@ function addressLoad({ coin = 'TBTC', balanceRows = 10, historyData = [{ tx_hash
 }
 
 describe('loadAddress', () => {
-    it('keeps the four-request budget when balances grow from 10 to 50 rows', async () => {
+    it('keeps the five-request budget when balances grow from 10 to 50 rows', async () => {
         const small = addressLoad({ balanceRows: 10 });
         const large = addressLoad({ balanceRows: 50 });
 
@@ -46,7 +47,7 @@ describe('loadAddress', () => {
         expect(small.counter.urls()).toEqual(URLS);
         expect(large.counter.urls()).toEqual(URLS);
         expect(checkPageLoad({
-            page: 'address', expected: 4, small: small.counter.urls(), large: large.counter.urls(),
+            page: 'address', expected: 5, small: small.counter.urls(), large: large.counter.urls(),
         })).toEqual([]);
     });
 

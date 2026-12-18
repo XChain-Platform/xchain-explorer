@@ -15,6 +15,7 @@ const ADDRESS_TYPES = new Set([
     'MEMPOOL_ACTION',
     'MEMPOOL_REMOVED',
     'NEW_ACTION',
+    'NEW_BLOCK',
     'TX_CONFIRMED',
     'TX_INDEXED',
 ]);
@@ -23,6 +24,7 @@ const MEMPOOL_TYPES = new Set([
     'MEMPOOL_REMOVED',
     'TX_CONFIRMED',
     'TX_INDEXED',
+    'NEW_BLOCK',
 ]);
 const BLOCK_TYPES = new Set(['NEW_BLOCK']);
 const CONTROL_TYPES = new Set(['WELCOME', 'SUBSCRIBED', 'UNSUBSCRIBED', 'SUBSCRIPTION_LIST']);
@@ -68,6 +70,7 @@ function frameMatches(entry, frame) {
     if (entry.channel === 'blocks') return BLOCK_TYPES.has(frame.type);
     if (entry.channel === 'mempool') return MEMPOOL_TYPES.has(frame.type);
     if (!ADDRESS_TYPES.has(frame.type)) return false;
+    if (frame.type === 'NEW_BLOCK') return true;
 
     const data = frame.data ?? {};
     return data.source === entry.entityId

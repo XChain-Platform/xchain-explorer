@@ -182,6 +182,25 @@ describe('BalancesPanel', () => {
 
         expect(view.getAllByText('6 of 700 tokens')).toHaveLength(2);
     });
+
+    it('shows the full pending amount in one inline amount-cell element', () => {
+        const view = render(
+            <BalancesPanel
+                balances={{
+                    data: [{ tick: 'XCHAIN', amount: '50000000', coin_price: '0', decimals: 8 }],
+                    total: 1,
+                }}
+                coin="TBTC"
+                network={testnet}
+                pending={{ totals: [{ tick: 'XCHAIN', credit: '50000000', debit: '0' }] }}
+            />,
+        );
+        const amountCell = within(view.getAllByRole('row')[1]).getAllByRole('cell')[1];
+
+        expect(amountCell.textContent).toBe('50,000,000 (+50,000,000 pending)');
+        expect(amountCell.children).toHaveLength(1);
+        expect(amountCell.firstElementChild.tagName).toBe('SPAN');
+    });
 });
 
 describe('AddressPage', () => {
@@ -198,6 +217,7 @@ describe('AddressPage', () => {
                 { COIN: 'TBTC', QUERY: ADDRESS },
                 { query: { limit: 500 } },
             ],
+            ['addressPending', { COIN: 'TBTC', ADDRESS }],
         ]);
         expect(client.readNetwork.mock.calls).toEqual([['TBTC']]);
         expect(client.readCount).toHaveBeenNthCalledWith(

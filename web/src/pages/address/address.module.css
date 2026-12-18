@@ -66,6 +66,19 @@
     text-overflow: ellipsis;
 }
 
+.balanceAmount {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--xc-space-2);
+    white-space: nowrap;
+}
+
+.balanceAmount small {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-weight: 400;
+}
+
 .fixedLayout {
     min-width: 0;
     table-layout: fixed;
@@ -82,7 +95,10 @@
 }
 
 .balanceTable th:nth-child(2),
-.balanceTable td:nth-child(2),
+.balanceTable td:nth-child(2) {
+    width: 18rem;
+}
+
 .balanceTable th:nth-child(3),
 .balanceTable td:nth-child(3),
 .balanceTable th:nth-child(4),
@@ -158,9 +174,13 @@
         padding-left: var(--xc-space-1);
     }
 
+    .balanceTable {
+        min-width: 42rem;
+    }
+
     .balanceTable th:first-child,
     .balanceTable td:first-child {
-        width: 34%;
+        width: 10rem;
     }
 
     .balanceTable th:nth-child(3),
@@ -174,17 +194,17 @@
 
     .balanceTable th:nth-child(2),
     .balanceTable td:nth-child(2) {
-        width: 22%;
+        width: 18rem;
     }
 
     .balanceTable th:nth-child(6),
     .balanceTable td:nth-child(6) {
-        width: 29%;
+        width: 8.5rem;
     }
 
     .balanceTable th:last-child,
     .balanceTable td:last-child {
-        width: 15%;
+        width: 5.5rem;
     }
 
     .balanceResults {

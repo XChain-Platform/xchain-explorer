@@ -1,7 +1,7 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { createElement, useEffect, useState } from 'react';
+import { createElement, useCallback, useEffect, useState } from 'react';
 
 import { apiClient, createClient } from '../api/client.js';
 import endpoints from '../api/endpoints.json';
@@ -18,7 +18,10 @@ import { DataTable } from '../parts/DataTable.jsx';
 import { HeaderLine } from '../parts/HeaderLine.jsx';
 import { StatCard } from '../parts/StatCard.jsx';
 import { int } from '../parts/format.js';
+import { useCoalescedRefresh } from '../live/useCoalescedRefresh.js';
+import { useLiveChannel } from '../live/useLiveChannel.js';
 import homeStyles from '../pages/home/home.module.css';
+import { loadPending } from '../pages/mempool/loadPending.js';
 import { GovernanceLanding } from '../pages/governance/GovernanceLanding.jsx';
 import { chainName } from '../pages/governance/governanceStats.js';
 import { loadGovernanceStats } from '../pages/governance/loadGovernanceStats.js';
@@ -38,19 +41,53 @@ const governanceSources = GOVERNANCE_LISTS.map((config) => Object.freeze({
     columns: Object.freeze(tableColumns(config.columns)),
 }));
 
+function mempoolStatusCell() {
+    return {
+        label: 'Status',
+        key: 'state',
+        width: '10rem',
+        render(row, index, { coin } = {}) {
+            if (row.state !== 'confirmed_indexing') return 'Unconfirmed';
+            return createElement(
+                'a',
+                {
+                    href: `/${coin}/block/${encodeURIComponent(row.block_index)}`,
+                },
+                `Block ${int(row.block_index)}`,
+            );
+        },
+    };
+}
+
+function mergeMempoolResponses(mempool, pending) {
+    const confirmed = rowsFromResponse(pending).map((row) => ({
+        ...row,
+        state: 'confirmed_indexing',
+        first_seen: row.block_time,
+    }));
+    const unconfirmed = rowsFromResponse(mempool).map((row) => ({
+        ...row,
+        state: 'unconfirmed',
+    }));
+    return {
+        data: [...confirmed, ...unconfirmed],
+        total: countFromResponse(pending) + countFromResponse(mempool),
+    };
+}
+
 const mempoolSources = [Object.freeze({
     key: 'mempool',
     endpoint: 'mempool',
+    pending: true,
     title: 'Unconfirmed Actions',
     columns: Object.freeze([
-        textCell('Status', 'status'),
+        mempoolStatusCell(),
         timeCell('Time', 'first_seen'),
         actionCell('Action'),
         addressCell('Source', 'source'),
         textCell('Payload', 'data'),
         textCell('Transaction', 'tx_hash'),
     ]),
-    mapRows: (rows) => rows.map((row) => ({ ...row, status: 'Pending' })),
 })];
 
 export const configs = Object.freeze([
@@ -105,19 +142,31 @@ function initialSources(pageConfig) {
     }]));
 }
 
-function useSourceResponses(pageConfig, client, coin) {
+function sourceRequest(source, client, coin) {
+    const current = client.read(
+        source.endpoint,
+        { COIN: coin },
+        { query: { limit: PAGE_SIZE } },
+    );
+    if (!source.pending) return current;
+    return Promise.all([current, loadPending(client, coin)]).then(
+        ([mempool, pending]) => mergeMempoolResponses(mempool, pending),
+    );
+}
+
+function useSourceResponses(pageConfig, client, coin, attempt) {
     const [state, setState] = useState(() => initialSources(pageConfig));
 
     useEffect(() => {
         let active = true;
-        setState(initialSources(pageConfig));
+        setState((current) => Object.fromEntries(pageConfig.sources.map(({ key }) => [key, {
+            response: current[key]?.response ?? null,
+            error: null,
+            loading: true,
+        }])));
 
         pageConfig.sources.forEach((source) => {
-            client.read(
-                source.endpoint,
-                { COIN: coin },
-                { query: { limit: PAGE_SIZE } },
-            ).then(
+            sourceRequest(source, client, coin).then(
                 (response) => {
                     if (!active) return;
                     setState((current) => ({
@@ -136,7 +185,7 @@ function useSourceResponses(pageConfig, client, coin) {
         });
 
         return () => { active = false; };
-    }, [client, coin, pageConfig]);
+    }, [attempt, client, coin, pageConfig]);
 
     return state;
 }
@@ -189,9 +238,15 @@ export function ComposedPage({
     network,
     path,
     config,
+    liveFeed,
     pageConfig = config?.path ? config : composedConfig(path),
 }) {
-    const results = useSourceResponses(pageConfig ?? EMPTY_CONFIG, client, coin);
+    const [attempt, setAttempt] = useState(0);
+    const refresh = useCallback(() => setAttempt((value) => value + 1), []);
+    const scheduleRefresh = useCoalescedRefresh(refresh);
+    const liveChannel = pageConfig?.path === 'mempool' ? 'mempool' : null;
+    useLiveChannel(coin, liveChannel, null, scheduleRefresh, liveFeed);
+    const results = useSourceResponses(pageConfig ?? EMPTY_CONFIG, client, coin, attempt);
     const landing = pageConfig?.landing;
     const landingLoad = landing?.load;
     const [landingState, setLandingState] = useState({

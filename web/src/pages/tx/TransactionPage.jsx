@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRightLeft, Cpu, List } from 'lucide-react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
@@ -34,11 +34,16 @@ import { ago, amt, date, int } from '../../parts/format.js';
 import entityStyles from '../../parts/entityHeader.module.css';
 import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
+import { reduceTxLifecycle } from '../../live/txLifecycle.js';
+import { useCoalescedRefresh } from '../../live/useCoalescedRefresh.js';
+import { useLiveChannel } from '../../live/useLiveChannel.js';
 import { getPreference } from '../../shell/preferences.js';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import addressStyles from '../address/address.module.css';
 import { loadTransaction } from './loadTransaction.js';
-import { actionRows, overviewRows, technicalRows } from './txCards.js';
+import { PendingTransaction } from './PendingTransaction.jsx';
+import { actionRows, technicalRows } from './txCards.js';
+import { txHeaderRows } from './txHeaderRows.js';
 import styles from './tx.module.css';
 
 const TABS = Object.freeze([
@@ -106,10 +111,7 @@ function renderedRows(rows, coin, network, now) {
 }
 
 function TransactionHeader({ coin, network, now, primary, tx, confirmations }) {
-    const rows = overviewRows(tx, primary);
-    const leftLabels = new Set(['Status', 'Block', 'Time', 'Source']);
-    const left = rows.filter((row) => leftLabels.has(row.label));
-    const right = rows.filter((row) => !leftLabels.has(row.label));
+    const { left, right } = txHeaderRows(tx, primary, coin);
     const tags = [
         <ChainChip descriptor={chainDescriptor(coin)} key="chain" />,
         <StatusTag value={primary.status} key="status" />,
@@ -136,6 +138,34 @@ function TransactionHeader({ coin, network, now, primary, tx, confirmations }) {
             </div>
         </Card>
     );
+}
+
+function lifecycleName(data) {
+    if (data?.state) return data.state;
+    if (data?.tx) return 'indexed';
+    return 'unknown';
+}
+
+function frameLifecycle(current, transition, frame, hash) {
+    if (transition.state === 'indexed' || frame.type === 'MEMPOOL_REMOVED') return current;
+    const previous = current.data?.lifecycle ?? {};
+    const lifecycle = {
+        ...previous,
+        ...(frame.data ?? {}),
+        tx_hash: frame.data?.tx_hash ?? previous.tx_hash ?? hash,
+        state: transition.state,
+    };
+    return {
+        ...current,
+        data: {
+            miss: false,
+            state: transition.state,
+            lifecycle,
+            network: current.data?.network ?? null,
+        },
+        error: null,
+        loading: false,
+    };
 }
 
 function actionDetailSegments(row, coin) {
@@ -262,10 +292,39 @@ export function TransactionPage({
     data = null,
     hash = null,
     id = null,
+    liveFeed,
     now = Math.floor(Date.now() / 1000),
 }) {
-    const transactionHash = hash ?? id;
+    const transactionHash = hash ?? id ?? data?.tx?.tx_hash ?? data?.lifecycle?.tx_hash;
     const [state, setState] = useState(() => ({ data, error: null, loading: data === null }));
+    const stateRef = useRef(state);
+    stateRef.current = state;
+
+    const refresh = useCallback(() => {
+        loadTransaction(client, coin, transactionHash).then(
+            (result) => setState((current) => {
+                if (result.miss && current.data && !current.data.miss) {
+                    return { ...current, error: null, loading: false };
+                }
+                return { data: result, error: null, loading: false };
+            }),
+            (error) => setState((current) => (
+                current.data && !current.data.miss
+                    ? { ...current, loading: false }
+                    : { data: null, error, loading: false }
+            )),
+        );
+    }, [client, coin, transactionHash]);
+    const scheduleRefresh = useCoalescedRefresh(refresh);
+    const onLiveFrame = useCallback((frame) => {
+        const current = stateRef.current;
+        const transition = reduceTxLifecycle(lifecycleName(current.data), frame, transactionHash);
+        if (transition.state !== lifecycleName(current.data)) {
+            setState(frameLifecycle(current, transition, frame, transactionHash));
+        }
+        if (transition.reread) scheduleRefresh();
+    }, [scheduleRefresh, transactionHash]);
+    useLiveChannel(coin, 'mempool', null, onLiveFrame, liveFeed);
 
     useEffect(() => {
         if (data !== null) {
@@ -289,7 +348,15 @@ export function TransactionPage({
                 error={state.error}
             >
                 {state.data && !state.data.miss
-                    ? <TransactionContent coin={coin} data={state.data} now={now} />
+                    ? state.data.tx
+                        ? <TransactionContent coin={coin} data={state.data} now={now} />
+                        : (
+                            <PendingTransaction
+                                coin={coin}
+                                now={now}
+                                state={state.data.lifecycle}
+                            />
+                        )
                     : null}
             </PageState>
         </main>

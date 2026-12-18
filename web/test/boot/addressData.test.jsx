@@ -21,6 +21,7 @@ const URLS = [
     '/TBTC/api/network',
     `/TBTC/api/balances/${ADDRESS}?limit=500`,
     `/TBTC/api/history/${ADDRESS}/address?limit=1`,
+    `/TBTC/api/pending/${ADDRESS}/address`,
     `/TBTC/api/counts/address/${ADDRESS}`,
 ];
 

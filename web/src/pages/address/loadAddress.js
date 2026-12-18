@@ -10,6 +10,7 @@
 
 import { missFromError } from '../detailMiss.js';
 import { NETWORK_CACHE_MS, TAB_COUNT_CACHE_MS } from '../../api/client.js';
+import { loadAddressPending } from './loadAddressPending.js';
 
 const INITIAL_BALANCES_LIMIT = 500;
 export const ADDRESS_COUNTS_ENDPOINT = 'addressCounts';
@@ -50,6 +51,7 @@ export function startAddressReads(client, coin, address, read = client.read) {
             query: { limit: INITIAL_BALANCES_LIMIT },
         }),
         readHistoryCount(client, routeParams, read),
+        loadAddressPending(client, coin, address, read),
     ];
 }
 
@@ -62,12 +64,13 @@ export async function loadAddress(client, coin, address, read = client.read) {
         throw error;
     }
 
-    const [info, network, balances, history] = loaded;
+    const [info, network, balances, history, pending] = loaded;
     return {
         miss: false,
         info,
         network,
         balances,
+        pending,
         historyTotal: history.total,
         historyFirst: history.data?.[0] ?? null,
     };

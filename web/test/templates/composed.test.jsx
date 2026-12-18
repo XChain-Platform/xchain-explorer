@@ -71,7 +71,8 @@ describe('composed page configs', () => {
         pageConfig.sources.forEach((source, index) => {
             expect(within(tables[index]).getAllByRole('columnheader').map((cell) => cell.textContent))
                 .toEqual(source.columns.map(({ label }) => label));
-            expect(within(tables[index]).getAllByRole('row')).toHaveLength(2);
+            const expectedRows = pageConfig.path === 'mempool' ? 3 : 2;
+            expect(within(tables[index]).getAllByRole('row')).toHaveLength(expectedRows);
             expect(client.read).toHaveBeenCalledWith(
                 source.endpoint,
                 { COIN: 'TBTC' },

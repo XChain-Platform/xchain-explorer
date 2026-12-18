@@ -11,9 +11,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Mined transactions waiting for the indexer are listed at `/{COIN}/api/pending`, with an address form.
 - The websocket sends `TX_CONFIRMED` and `TX_INDEXED` frames on the mempool and address channels.
 - The web app has a shared live websocket client and pending-state loaders.
+- The mempool, transaction and address pages show mined transactions while XChain indexes them.
 
 ### Changed
 - The mempool feed refreshes every 2 seconds instead of every 15.
+
+### Fixed
+- The mempool feed keeps a decoder reply that is a few seconds old instead of failing the request.
+- A state request for an indexed transaction no longer fails.
 
 ## [1.0.5] - 2026-12-17
 

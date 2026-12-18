@@ -3078,6 +3078,12 @@
         "SM-08: Database connection failure is bounded getConnection() does not hang on unreachable pool",
         "SM-08: Database connection failure is bounded getConnection() returns null for a non-configured coin"
       ],
+      "0e15b9361cfa9ac1": [
+        "getStakingSummary capability counting counts 20 of 25 rows and no full node across five validators",
+        "getStakingSummary capability counting does not count a row whose enabled flag alone is off",
+        "getStakingSummary capability counting does not count a row whose qualified flag alone is off",
+        "getStakingSummary capability counting does not count a row whose self_test_ok flag alone is off"
+      ],
       "0e5834c6c5a78468": [
         "expire-feed COUNT queries count the same set as their list queries getDispenserCloses serves the close reason, joined on the CLOSE's own action index",
         "expire-feed COUNT queries count the same set as their list queries getDispenserExpires count and list agree on every lifecycle table they join",
@@ -12675,6 +12681,16 @@
         "ATTEST relay legs render by action format renders a refused format-3 action as not materialized",
         "ATTEST relay legs render by action format renders format 4 without a zero-signature claim"
       ],
+      "e7f074d8cee64f60": [
+        "checkpoint.validators_name on every other hub read keeps every mirror source on checkpoint.name",
+        "checkpoint.validators_name on every other hub read keeps the other hub tables on checkpoint.name",
+        "checkpoint.validators_name on the validator reads keeps the validator reads on checkpoint.name when the field is absent",
+        "checkpoint.validators_name on the validator reads keeps the validator reads on checkpoint.name when the field is empty",
+        "checkpoint.validators_name on the validator reads keeps the validator reads on checkpoint.name when the field is null",
+        "checkpoint.validators_name on the validator reads leaves a coin without the field on checkpoint.name while a sibling sets it",
+        "checkpoint.validators_name on the validator reads reads validators and validator_capabilities from the named schema when set",
+        "checkpoint.validators_name on the validator reads refuses an unsafe name instead of falling back to checkpoint.name"
+      ],
       "e816b968524840f6": [
         "Tier-4 expire/close list pages declares as many columns as the render branch fills",
         "Tier-4 expire/close list pages derives a REGISTERED /explorer endpoint for every one of the five actions",
@@ -14330,8 +14346,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 656,
-        "titleCount": 9452,
+        "fileCount": 658,
+        "titleCount": 9464,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14704,7 +14720,9 @@
           "test/unit/db/readers/staking/reward_stats.test.js": "cc9de0bd7b80d2b6",
           "test/unit/db/readers/staking_governance/staking_detail_parallel_reads.test.js": "298e59bdba7bbe35",
           "test/unit/db/readers/staking_governance/staking_summary.test.js": "ff3c2fd248f1605a",
+          "test/unit/db/readers/staking_governance/staking_summary_capabilities.test.js": "0e15b9361cfa9ac1",
           "test/unit/db/readers/staking_governance/validator_detail_pubkey_id.test.js": "48ded6e9f89ccbe0",
+          "test/unit/db/readers/staking_governance/validator_schema.test.js": "e7f074d8cee64f60",
           "test/unit/db/readers/status_barrier_hold/health_tip_replay_window.test.js": "aeb3ed801c47f3bf",
           "test/unit/db/readers/status_barrier_hold/status_barrier_hold.test.js": "21ec38c475d648f9",
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",

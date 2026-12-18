@@ -132,6 +132,16 @@ whose endpoint does not answer reports `"unreachable"`. A standalone
 `config.json` (no hub) is read once at start, so restart the explorer after
 changing it or the environment.
 
+## Validator hub schema (config.json)
+
+With no hub endpoint configured, the validators page reads the `validators` and
+`validator_capabilities` tables from the schema in `checkpoint.name`. When that
+hub has no validator peers, set the optional `validators_name` in the same
+`checkpoint` block to a validator hub's schema on the same server, for example
+`"validators_name": "my_validator_hub"`. Only those two tables move; every other
+hub read stays on `checkpoint.name`. Grant the `checkpoint` user `SELECT` on that
+schema first. Leave the field out to read both tables from `checkpoint.name`.
+
 ## Data freshness
 
 The explorer always serves what its database holds. When a coin's indexer

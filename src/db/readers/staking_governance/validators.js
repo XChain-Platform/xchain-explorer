@@ -35,6 +35,19 @@
 // installObservability and falls through to bare console.* before that.
 const { getLogger } = require('../../../observability');
 const log = getLogger();
+const { capabilityOn } = require('./capability_on.js');
+
+// Read the validator tables from checkpoint.validators_name when it is set, else
+// from the coin's hub schema. An unsafe name throws, never falls back.
+function validatorSource(db, config, table){
+    const src  = db.checkpointDb ? db.checkpointDb[config.coin] : null;
+    const name = src ? src.validatorsName : null;
+    if(!name) return db.hubSource(config, table);
+    if(!/^[A-Za-z0-9_$]+$/.test(name))
+        throw new Error('Unsafe validator hub schema name for coin ' + config.coin +
+            ': fix database.checkpoint.validators_name to serve ' + table + '.');
+    return { table: '`' + name + '`.' + table };
+}
 
 class ValidatorListReaders {
     async getValidators(config){
@@ -114,7 +127,7 @@ class ValidatorListReaders {
         }
         if(!rows){
             try {
-                let src = this.hubSource(config, 'validators');
+                let src = validatorSource(this, config, 'validators');
                 rows = await this.doQuery(config,
                     'SELECT signing_pubkey, addr, chains, status FROM ' + src.table, []);
             } catch(e){
@@ -142,10 +155,8 @@ class ValidatorListReaders {
         let peered = {};
         for(let row of (Array.isArray(caps) ? caps : [])){
             if(!row || this.util.isNull(row.signing_pubkey)) continue;
-            let key    = String(row.signing_pubkey).toLowerCase();
-            let active = Number(row.qualified) === 1 && Number(row.self_test_ok) === 1 &&
-                         Number(row.enabled) === 1;
-            peered[key] = Boolean(peered[key]) || active;
+            let key = String(row.signing_pubkey).toLowerCase();
+            peered[key] = Boolean(peered[key]) || capabilityOn(row);
         }
         for(let key of Object.keys(peered)){
             if(registry[key]) continue;
@@ -168,7 +179,7 @@ class ValidatorListReaders {
             }
         }
         try {
-            let src  = this.hubSource(config, 'validator_capabilities');
+            let src  = validatorSource(this, config, 'validator_capabilities');
             let rows = await this.doQuery(config,
                 'SELECT signing_pubkey, capability, qualified, self_test_ok, enabled FROM ' + src.table, []);
             return Array.isArray(rows) ? rows : null;
@@ -194,7 +205,7 @@ class ValidatorListReaders {
             this.hubOperationalOutage('validator_capabilities');
         }
         let sql = config.data.sql;
-        let src = this.hubSource(config, 'validator_capabilities');
+        let src = validatorSource(this, config, 'validator_capabilities');
         let count = `SELECT count(*) as total FROM ${src.table} m WHERE ` + sql.where.data;
         let query = `SELECT
                         m.id,
@@ -314,7 +325,7 @@ class ValidatorListReaders {
             if(rows) return this.normalizeHubOperationalRows(rows.slice(0, limit));
             this.hubOperationalOutage('validator_capabilities');
         }
-        let src  = this.hubSource(config, 'validator_capabilities');
+        let src  = validatorSource(this, config, 'validator_capabilities');
         let rows = await this.doQuery(config,
             `SELECT
                 m.id,

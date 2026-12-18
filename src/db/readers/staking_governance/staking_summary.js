@@ -26,6 +26,7 @@
 
 const { statsReadiness } = require('../../stats_read_model.js');
 const { readStatsCounts } = require('../../stats_counts.js');
+const { capabilityOn } = require('./capability_on.js');
 
 const DAY_SECONDS = 86400;
 const WEEK_SECONDS = 7 * DAY_SECONDS;
@@ -326,7 +327,7 @@ function capabilitySection(caps){
     for(const row of caps){
         const key = row && row.signing_pubkey != null ? String(row.signing_pubkey).toLowerCase() : null;
         const capability = row && row.capability != null ? String(row.capability) : null;
-        const qualified = Boolean(row && Number(row.qualified) === 1);
+        const qualified = capabilityOn(row);
         if(qualified) qualifiedRows += 1;
         if(key) keys.add(key);
         if(!capability) continue;

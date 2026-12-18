@@ -19,11 +19,11 @@
 const EventEmitter = require('events');
 const sinon = require('sinon');
 const { expect } = require('chai');
-const ChangeDetector = require('../../../src/ws/change_detector.js');
-const Broadcaster = require('../../../src/ws/broadcaster.js');
-const ChannelManager = require('../../../src/ws/channel_manager.js');
-const Database = require('../../../src/db/index.js');
-const Utility = require('../../../src/lib/utility.js');
+const ChangeDetector = require('../../../../src/ws/change_detector.js');
+const Broadcaster = require('../../../../src/ws/broadcaster.js');
+const ChannelManager = require('../../../../src/ws/channel_manager.js');
+const Database = require('../../../../src/db/index.js');
+const Utility = require('../../../../src/lib/utility.js');
 
 const ROW = {
     tx_hash: 'aa11', block_index: 11, block_time: 1756200011,
@@ -44,7 +44,7 @@ function detectorWith(results) {
     return { detector, db };
 }
 
-describe('ChangeDetector confirmed-pending diff', function () {
+describe('ChangeDetector confirmed-pending initialization', function () {
     it('seeds the first poll without emitting', async function () {
         const { detector } = detectorWith([{ rows: [ROW], last_block: 10, decoder_tip: 11 }]);
         const pending = sinon.spy();
@@ -80,7 +80,9 @@ describe('ChangeDetector confirmed-pending diff', function () {
             wait_clears_at: '2026-12-17T12:00:00.000Z'
         });
     });
+});
 
+describe('ChangeDetector confirmed-pending indexing', function () {
     it('emits indexed once when the tip reaches the remembered block', async function () {
         const { detector } = detectorWith([
             { rows: [], last_block: 10, decoder_tip: 11 },
@@ -114,7 +116,9 @@ describe('ChangeDetector confirmed-pending diff', function () {
         expect(pending.callCount).to.equal(1);
         expect(indexed.callCount).to.equal(1);
     });
+});
 
+describe('ChangeDetector confirmed-pending resilience', function () {
     it('treats a null read as a no-op', async function () {
         const { detector } = detectorWith([
             { rows: [], last_block: 10, decoder_tip: 11 },

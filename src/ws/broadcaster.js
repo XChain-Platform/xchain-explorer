@@ -70,9 +70,8 @@ class Broadcaster {
         this._statsTails  = new Map(); // coin -> promise tail
         this._queuedBlock = new Map(); // coin -> block most recently queued for a stats frame
 
-        // Transaction-state frame ordering, same problem and same shape as
-        // _statsTails above: destination fan-out awaits a DB-backed address-id
-        // resolution while ChangeDetector's emit is synchronous. One tail per coin
+        // Serialize transaction-state frames because destination fan-out awaits DB-backed
+        // address resolution while the detector emits synchronously. One tail per coin
         // keeps mempool, confirmed and indexed frames in detector order.
         this._mempoolTails = new Map(); // coin -> promise tail
 

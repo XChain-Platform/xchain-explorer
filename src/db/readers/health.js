@@ -33,9 +33,9 @@
  *   - health/tip.js      the indexed-tip probes, the staleness and future-skew
  *                        thresholds, the per-coin freshness snapshot and the
  *                        replica-halt check
- *   - health/decoder.js  everything read from the decoder rather than from this
- *                        instance's own tables: its tip, its block times and the
- *                        mempool snapshot with the row decoding that filters it
+ *   - health/decoder.js  the decoder tip, block times, mempool rows and decoding
+ *   - health/decoder_feeds.js
+ *                        the cached mempool and confirmed-pending feeds
  *   - health/prices.js   the fee estimate and the USD coin price
  *
  * The threshold constants sit with the tip part because the methods that read a
@@ -58,11 +58,12 @@
 
 const { composeReaderParts } = require('../reader_parts.js');
 
-// The three method parts. composeReaderParts throws at require time if two of them
+// The method parts. composeReaderParts throws at require time if two of them
 // declare the same name, so a method moved between parts cannot shadow another.
 const tipMethods     = require('./health/tip.js');
 const decoderMethods = require('./health/decoder.js');
+const decoderFeedMethods = require('./health/decoder_feeds.js');
 const priceMethods   = require('./health/prices.js');
 const protocolTimeMethods = require('./health/protocol_time.js');
 
-module.exports = composeReaderParts(tipMethods, decoderMethods, priceMethods, protocolTimeMethods);
+module.exports = composeReaderParts(tipMethods, decoderMethods, decoderFeedMethods, priceMethods, protocolTimeMethods);

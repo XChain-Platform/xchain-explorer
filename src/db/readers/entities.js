@@ -92,7 +92,7 @@ const lookupMethods    = require('./entities/lookups.js');
 const balanceSnapshotMethods = require('./entities/balance_snapshot_pages.js');
 const multipartMethods = require('./entities/files_multipart.js');
 const activityStatsMethods = require('./entities/activity_stats.js');
-const confirmedPendingMethods = require('./entities/confirmed_pending.js');
+const confirmedPendingMethods = require('./entities/transactions/confirmed_pending.js');
 
 module.exports = composeReaderParts(actionMethods, blockMethods, blockStatsMethods, homeMethods, addressMethods, resolverMethods,
     networkMethods, statusMethods, tokenMethods, richListMethods, tokenStatsMethods, lookupMethods,

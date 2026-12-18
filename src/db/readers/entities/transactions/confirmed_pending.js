@@ -18,7 +18,7 @@
 
 'use strict';
 
-const { deriveIndexerStatus } = require('./status_indexer_health.js');
+const { deriveIndexerStatus } = require('../status_indexer_health.js');
 
 async function readIndexedTransaction(db, config, hash){
     const query = `SELECT it.hash AS tx_hash, t.block_index, b.block_time,

@@ -134,7 +134,7 @@ const OUTCOMES = [
     }
 ];
 
-describe('decoder mempool reply contract', () => {
+describe('decoder mempool reply outcomes', () => {
     afterEach(() => sinon.restore());
 
     OUTCOMES.forEach(outcome => {
@@ -173,6 +173,10 @@ describe('decoder mempool reply contract', () => {
             });
         });
     });
+});
+
+describe('decoder mempool reply caching', () => {
+    afterEach(() => sinon.restore());
 
     it('serves the last good window when the decoder becomes unreachable within two TTLs', async () => {
         const db = dbWithEndpoint();

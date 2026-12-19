@@ -15,7 +15,7 @@ import { apiClient } from '../api/client.js';
 import { DataTable } from '../parts/DataTable.jsx';
 import { Panel } from '../parts/Panel.jsx';
 import { columnsFor } from './columns.js';
-import { keysetKey } from './keysetLists.js';
+import { keysetCursor, keysetKey } from './keysetLists.js';
 import { listPageSize, pageCount, pageStep, pagerState } from './listPaging.js';
 import { usePreference } from '../shell/preferences.js';
 import { pageParams, readUrlParam, urlPage, useUrlState, writeUrlParams } from '../shell/urlState.js';
@@ -32,9 +32,20 @@ import styles from './listTab.module.css';
 // keyset list, as the shown page a read of it is bounded by.
 function pageFromUrl(keyField, size) {
     const page = urlPage(window, size);
-    const key = Number(readUrlParam('at') ?? NaN);
-    const anchor = keyField && page > 1 && Number.isSafeInteger(key) && key >= 0
-        ? { page, rows: [{ [keyField]: key }] }
+    const raw = readUrlParam('at');
+    const numeric = Number(raw);
+    let key = Number.isSafeInteger(numeric) && numeric >= 0 ? numeric : null;
+    if (Array.isArray(keyField) && typeof raw === 'string') {
+        try {
+            const values = JSON.parse(raw);
+            if (Array.isArray(values) && values.length === keyField.length) key = raw;
+        } catch {
+            key = null;
+        }
+    }
+    const valid = typeof key === 'string' || (Number.isSafeInteger(key) && key >= 0);
+    const anchor = keyField && page > 1 && valid
+        ? { page, keys: [key] }
         : null;
     return { page, anchor };
 }
@@ -134,7 +145,8 @@ export function ListTab({
         }
         const anchor = shownPage.current;
         const keyAt = keyField && anchor
-            ? (position) => anchor.rows[position - (anchor.page - 1) * size]?.[keyField]
+            ? (position) => anchor.keys?.[position - (anchor.page - 1) * size]
+                ?? keysetCursor(endpoint, anchor.rows?.[position - (anchor.page - 1) * size])
             : undefined;
         let active = true;
         const prefetched = page === 1
@@ -170,9 +182,10 @@ export function ListTab({
                 }
                 const loaded = pageResponse(body, count, tab.mapResponse);
                 shownTotal.current = loaded.total;
-                shownPage.current = { page, rows: loaded.rows };
+                shownPage.current = { page, rows: loaded.rows,
+                    keys: loaded.rows.map((row) => keysetCursor(endpoint, row)) };
                 if (paged) {
-                    const top = page > 1 && keyField ? loaded.rows[0]?.[keyField] : null;
+                    const top = page > 1 && keyField ? keysetCursor(endpoint, loaded.rows[0]) : null;
                     writeUrlParams({ ...pageParams(page, size), at: top }, { push: turned.current });
                     turned.current = false;
                 }

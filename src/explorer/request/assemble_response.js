@@ -34,10 +34,13 @@ function nextCursor(cfg, data){
     let column = sql.keysetColumn;
     let rows   = (column && Array.isArray(data)) ? data : [];
     let last   = rows.length ? rows[sql.keysetReversed ? 0 : rows.length - 1] : null;
-    if(!last || last[column] === null || last[column] === undefined)
+    let columns = Array.isArray(column) ? column : [column];
+    if(!last || columns.some(name => last[name] === null || last[name] === undefined))
         return {};
     let name = (String(sql.order).toUpperCase() == 'ASC') ? 'next_after' : 'next_before';
-    return { [name]: String(last[column]) };
+    let values = columns.map(field => String(last[field]));
+    let cursor = values.length == 1 ? values[0] : JSON.stringify(values);
+    return { [name]: cursor };
 }
 
 /**

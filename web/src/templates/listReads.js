@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { readChainWindow } from '../lists/chainWindow.js';
-import { keysetKey, positionKey } from '../lists/keysetLists.js';
+import { keysetCursor, keysetKey, positionKey } from '../lists/keysetLists.js';
 import { listPageSize, pageCount } from '../lists/listPaging.js';
 import { loadMultiChainPage } from '../lists/multiChain.js';
 
@@ -10,7 +10,7 @@ import { loadMultiChainPage } from '../lists/multiChain.js';
 export function pageAnchor(endpoint, start, units) {
     const field = keysetKey(endpoint);
     if (!field) return undefined;
-    return { start, keys: units.map((unit) => unit[0]?.[field]) };
+    return { start, keys: units.map((unit) => keysetCursor(endpoint, unit[0])) };
 }
 
 export function anchorReader(anchor) {

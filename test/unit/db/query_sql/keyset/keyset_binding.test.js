@@ -26,7 +26,7 @@ const { expect } = require('chai');
 const Utility = require('../../../../../src/lib/utility.js');
 const { createConfigInfoStub } = require('../../../../fixtures/mock-config.js');
 const { makeConfig }           = require('../../../../fixtures/mock-query-args.js');
-const { KEYSET_METHODS }       = require('../../../../../src/db/query_sql/keyset.js');
+const { KEYSET_METHODS, keysetParts } = require('../../../../../src/db/query_sql/keyset.js');
 const { cursorField }          = require('../../../../../src/db/query_sql/offset_cursors.js');
 const { api }                  = require('../../../../../src/explorer/routes/api_methods.js');
 
@@ -38,11 +38,19 @@ const SEARCH = {
     block: '950000', address: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT', source: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
     destination: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT', token: 'TEST', tick: 'TEST', contract: '7', poll: '7',
     feed: '7', status: 'valid', name: 'word', gate: 'TEST', oracle: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
-    dispenser: '7', pair: 'BTC-USD', round: '42', pubkey: 'ab'.repeat(33)
+    dispenser: '7', pair: 'BTC-USD', round: '42', pubkey: 'ab'.repeat(33),
+    anchor: '7', broadcast: '7', capability: 'attest', chain: 'BTC', coin: 'BTC',
+    country: 'US', delegate: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
+    delegator: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT', epoch: '7', event: 'heartbeat',
+    execution: '7', install: 'test-install', key: 'test.key', match: '7', module: 'core',
+    network: 'mainnet', parameter: 'test.parameter', proposal: '7', provider: '7',
+    recent: '7', subtoken: 'TEST.SUB', validator: 'ab'.repeat(33),
+    voter: 'ab'.repeat(33)
 };
 
 // One row that satisfies every lookup a reader makes before its list query.
-const ROW = { id: 7, total: 3, count: 3, action_index: 499, block_index: 499, tick: 'TEST' };
+const ROW = { id: 7, total: 3, count: 3, action_index: 499, block_index: 499, tick: 'TEST',
+    give_amount: '1', get_amount: '1', give_tick: 'TEST', get_tick: 'XCHAIN' };
 
 function makeDb(calls) {
     const configInfo = createConfigInfoStub();
@@ -52,6 +60,8 @@ function makeDb(calls) {
         // A failing index probe reads as present, which opens the contracts name lane.
         if (sql.includes('information_schema.STATISTICS'))
             throw new Error('index probe unavailable');
+        if (sql.includes('information_schema.COLUMNS') && (args || []).includes('amount_num'))
+            return [{ COLUMN_NAME: 'amount_num' }];
         calls.push({ sql, args: args || [] });
         return [Object.assign({}, ROW)];
     };
@@ -97,22 +107,24 @@ function routeCases() {
     return cases;
 }
 
-describe('API keyset paging: every listed method binds before= as one cursor placeholder', function () {
+describe('API keyset paging: every listed method binds its complete before= cursor', function () {
     for (const [method, type] of routeCases()) {
         it(method + ' ' + (type || 'list-all'), async function () {
-            const { calls, config } = await run(method, type, { before: '500', page: '101' });
-            const pred = ' AND ' + cursorField(method) + ' < ?';
-            for (const hit of boundAt(calls, pred)) {
-                expect(hit.value).to.equal(500);
+            const parts = keysetParts(method);
+            const values = parts.map((part, index) => part.type == 'string' ? 'value' + index : '500');
+            const before = parts.length == 1 ? values[0] : JSON.stringify(values);
+            const { calls, config } = await run(method, type, { before, page: '101' });
+            const pred = parts[0].sql + ' < ?';
+            const hits = calls.filter((call) => call.sql.includes(pred));
+            expect(hits, 'statements carrying ' + pred).to.have.length.greaterThan(0);
+            for (const hit of hits) {
+                expect(placeholders(hit.sql), 'placeholders match args').to.equal(hit.args.length);
                 expect(hit.sql).to.not.match(/\bOFFSET\b/);
-                // The issues ids leg drives from actions and orders on a1, the same value.
-                // getBlocks orders by its bare block_index column, the same b1.block_index the cursor names.
-                const column = (method == 'getBlocks') ? '(b1\\.)?block_index' : cursorField(method).replace(/^m\./, '(m|a1)\\.');
-                expect(hit.sql).to.match(new RegExp('ORDER BY\\s+' + column + '\\s+DESC'));
+                for (const part of parts) expect(hit.sql).to.include(part.sql);
             }
             expect(config.data.sql.apiOffset).to.equal(0);
-            for (const c of calls.filter((x) => /count\(/i.test(x.sql)))
-                expect(c.sql, 'the count is not bounded by the cursor').to.not.include(pred);
+            for (const c of calls.filter((x) => /^\s*SELECT\s+count\(/i.test(x.sql)))
+                expect(c.sql, 'the count is not bounded by the cursor').to.not.include(parts[0].sql + ' < ?');
         });
     }
 });

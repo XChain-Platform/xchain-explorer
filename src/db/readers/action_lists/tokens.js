@@ -245,7 +245,7 @@ class TokenReaders {
                     SELECT DISTINCT action_index
                     FROM filtered_destroys
                     ORDER BY action_index ` + sql.order + `
-                    LIMIT ` + sql.limit + ` OFFSET ` + pageOffset + `
+                    LIMIT ` + sql.limit + (pageOffset > 0 ? ` OFFSET ` + pageOffset : '') + `
                 )
                 SELECT m.action, m.action_index, m.action_format, m.source, m.tick, m.amount,
                     m.block_index, m.timestamp, m.tx_hash, m.tx_index, m.memo, m.status,

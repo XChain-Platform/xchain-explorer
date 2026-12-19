@@ -13,7 +13,13 @@ export function urlSize(multiChain, rowsPerPage) {
 function keyParam(browser) {
     const text = readUrlParam('at', browser);
     const key = text === null ? NaN : Number(text);
-    return Number.isSafeInteger(key) && key >= 0 ? key : null;
+    if (Number.isSafeInteger(key) && key >= 0) return key;
+    if (typeof text !== 'string') return null;
+    try {
+        return Array.isArray(JSON.parse(text)) ? text : null;
+    } catch {
+        return null;
+    }
 }
 
 // The list page the URL names, with what reading it needs: the all-chains

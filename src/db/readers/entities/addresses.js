@@ -315,6 +315,8 @@ class EntityAddressReaders {
         let amountOrder = indexedAmount
             ? 'm.amount_num'
             : 'ABS(CAST(m.amount AS DECIMAL(65,18)))';
+        if(sql.keyset && !indexedAmount)
+            throw new Error('balances.amount_num is required for keyset holder paging');
         let count = `SELECT
                         count(*) as total
                     FROM
@@ -325,6 +327,8 @@ class EntityAddressReaders {
                     WHERE ` + sql.where.data;
         let query = `SELECT
                         a2.address,
+                        m.address_id AS cursor_address_id,
+                        m.id AS cursor_balance_id,
                         m.amount,
                         t3.tick,
                         t4.supply,
@@ -335,8 +339,8 @@ class EntityAddressReaders {
                         LEFT  JOIN index_tickers   t3 ON (t3.id=m.tick_id)
                         LEFT  JOIN index_addresses a2 ON (a2.id=m.address_id)
                         INNER JOIN tokens          t4 ON (t4.tick_id=m.tick_id)
-                    WHERE ` + sql.where.data + `
-                    ORDER BY ` + amountOrder + ` ` + sql.order + `, m.address_id ` + sql.order + `
+                    WHERE ` + sql.where.data + sql.where.offset + `
+                    ORDER BY ` + amountOrder + ` ` + sql.order + `, m.address_id ` + sql.order + `, m.id ` + sql.order + `
                     LIMIT ` + sql.limit;
         if(!holdersPagePrepared(config))
             return [query, null, count];

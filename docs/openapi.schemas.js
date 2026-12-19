@@ -813,7 +813,8 @@ const COMPONENT_SCHEMAS = Object.assign(
             ['credits', 'debits', 'escrows', 'executions', 'fees', 'sends']),
         ExecutionDetail: EXECUTION_DETAIL,
         GovernanceStats: GOVERNANCE_STATS, GovernanceTimelineItem: GOVERNANCE_TIMELINE_ITEM,
-        History: HISTORY, Holder: HOLDER, HolderRow: rowSchema('One holder of a token', 'address:s amount:s'), HomeResponse: HOME,
+        History: HISTORY, Holder: HOLDER, HolderRow: rowSchema('One holder of a token',
+            'address:s cursor_address_id:D cursor_balance_id:D amount:s'), HomeResponse: HOME,
         Market: MARKET, MarketHistory: MARKET_HISTORY, MarketOrder: MARKET_ORDER, Orderbook: ORDERBOOK,
         Token: TOKEN,
         TokenTabCounts: countBody('Visible token-page tab totals',
@@ -842,9 +843,10 @@ const BODY_SCHEMAS = {
 };
 
 // The next-page cursor a keyset-paged list carries beside total and data.
+const KEYSET_CURSOR_PATTERN = '^(?:[0-9]+|\\[(?:[0-9]+|"[^"]*")(?:,(?:[0-9]+|"[^"]*"))+\\])$';
 const KEYSET_FIELDS = {
-    next_after: { type: 'string', pattern: '^[0-9]+$', description: 'On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page' },
-    next_before: { type: 'string', pattern: '^[0-9]+$', description: 'On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page' },
+    next_after: { type: 'string', pattern: KEYSET_CURSOR_PATTERN, description: 'On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page' },
+    next_before: { type: 'string', pattern: KEYSET_CURSOR_PATTERN, description: 'On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page' },
 };
 
 // The typed 200 schema for a route calling `method`, or null for the generic one;

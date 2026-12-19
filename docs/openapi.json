@@ -140,13 +140,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -211,6 +211,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -234,6 +240,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -329,13 +345,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -431,13 +447,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -534,13 +550,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -605,6 +621,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -628,6 +650,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -724,13 +756,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -830,13 +862,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -900,6 +932,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -923,6 +961,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -986,6 +1034,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -1009,6 +1063,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -1072,6 +1136,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -1095,6 +1165,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -1158,6 +1238,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -1181,6 +1267,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -1280,13 +1376,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -1353,6 +1449,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -1376,6 +1478,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -1474,13 +1586,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -1577,13 +1689,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -1680,13 +1792,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -1782,13 +1894,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -1950,13 +2062,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -2055,13 +2167,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -2158,13 +2270,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -2228,6 +2340,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -2251,6 +2369,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -2346,13 +2474,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -2448,13 +2576,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -2519,6 +2647,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -2542,6 +2676,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -2583,6 +2727,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -2606,6 +2756,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -2891,6 +3051,12 @@
           },
           {
             "$ref": "#/components/parameters/legs"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -2914,6 +3080,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -3010,13 +3186,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -3113,13 +3289,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -3215,13 +3391,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -3285,6 +3461,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -3308,6 +3490,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -3403,13 +3595,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -3474,6 +3666,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -3497,6 +3695,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -3538,6 +3746,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -3561,6 +3775,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -3658,13 +3882,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -3953,6 +4177,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -4053,13 +4283,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -4133,13 +4363,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -4514,13 +4744,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -4594,13 +4824,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -4709,6 +4939,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -4753,6 +4989,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -4797,6 +5039,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5134,6 +5382,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5178,6 +5432,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5424,6 +5684,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5492,6 +5758,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5536,6 +5808,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5603,6 +5881,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5647,6 +5931,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5714,6 +6004,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5758,6 +6054,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5825,6 +6127,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5869,6 +6177,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5936,6 +6250,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -5980,6 +6300,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6170,6 +6496,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6214,6 +6546,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6281,6 +6619,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6325,6 +6669,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6393,6 +6743,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6437,6 +6793,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6503,6 +6865,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6547,6 +6915,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6613,6 +6987,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6657,6 +7037,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6724,6 +7110,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6768,6 +7160,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6834,6 +7232,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6878,6 +7282,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6943,6 +7353,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -6987,6 +7403,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -7052,6 +7474,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -7096,6 +7524,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -7162,6 +7596,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -7206,6 +7646,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -7273,6 +7719,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -7317,6 +7769,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -7717,6 +8175,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -7761,6 +8225,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -8606,6 +9076,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -8650,6 +9126,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -8716,6 +9198,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -8760,6 +9248,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -8827,6 +9321,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -8871,6 +9371,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -9421,6 +9927,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -9465,6 +9977,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -9531,6 +10049,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -9575,6 +10099,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -9687,6 +10217,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -9731,6 +10267,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -10007,6 +10549,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -10051,6 +10599,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -10118,6 +10672,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -10162,6 +10722,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -10228,6 +10794,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -10272,6 +10844,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -10338,6 +10916,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -10382,6 +10966,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -10493,13 +11083,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -11505,13 +12095,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -11562,6 +12152,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -11627,6 +12223,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -12037,6 +12639,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -12060,6 +12668,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -12101,6 +12719,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -12167,6 +12791,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -12417,6 +13047,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -12441,6 +13077,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -12491,6 +13137,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -12515,6 +13167,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -12624,6 +13286,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -12648,6 +13316,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -12713,6 +13391,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -12737,6 +13421,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -12794,6 +13488,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -12818,6 +13518,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -12883,6 +13593,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -12907,6 +13623,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -13451,13 +14177,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -13499,6 +14225,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -13522,6 +14254,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -13595,13 +14337,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -13675,13 +14417,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -13755,13 +14497,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -13803,6 +14545,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -13826,6 +14574,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -13899,13 +14657,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -13979,13 +14737,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14027,6 +14785,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -14050,6 +14814,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14091,6 +14865,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -14114,6 +14894,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14155,6 +14945,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -14178,6 +14974,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14219,6 +15025,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -14242,6 +15054,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14315,13 +15137,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14363,6 +15185,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -14386,6 +15214,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14459,13 +15297,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14539,13 +15377,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14619,13 +15457,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14699,13 +15537,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14779,13 +15617,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14859,13 +15697,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14939,13 +15777,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -14987,6 +15825,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -15010,6 +15854,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -15083,13 +15937,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -15163,13 +16017,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -15446,6 +16300,12 @@
           },
           {
             "$ref": "#/components/parameters/legs"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -15469,6 +16329,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -15542,13 +16412,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -15622,13 +16492,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -15702,13 +16572,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -15750,6 +16620,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -15773,6 +16649,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -15846,13 +16732,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -15926,13 +16812,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -16124,6 +17010,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -16392,13 +17284,13 @@
                     },
                     "next_after": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
                     },
                     "next_before": {
                       "type": "string",
-                      "pattern": "^[0-9]+$",
-                      "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -16735,6 +17627,12 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/before"
+          },
+          {
+            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -16758,6 +17656,16 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
+                    },
+                    "next_after": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+                    },
+                    "next_before": {
+                      "type": "string",
+                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -18802,16 +19710,16 @@
         "in": "query",
         "schema": {
           "type": "string",
-          "pattern": "^[0-9]+$"
+          "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$"
         },
-        "description": "Keyset paging: the page of rows whose cursor lies just below this value, shown in `sortorder`. The cursor is `action_index` (`block_index` on commitments). Pass the response's `next_before` to read the next page down at index cost whatever its depth; `page` is ignored. Not combinable with `after`; a non-numeric value answers 400."
+        "description": "Keyset paging: the page of rows whose cursor lies just below this value, shown in `sortorder`. A cursor is an integer for scalar lists and a JSON array for composite lists. Pass the response's `next_before` to read the next page down at index cost whatever its depth; `page` is ignored. Not combinable with `after`; an invalid scalar or array answers 400."
       },
       "after": {
         "name": "after",
         "in": "query",
         "schema": {
           "type": "string",
-          "pattern": "^[0-9]+$"
+          "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$"
         },
         "description": "Keyset paging: the page of rows whose cursor lies just above this value, shown in `sortorder`. Pass the response's `next_after` to read the next page up; every continuation stays above this bound. `page` is ignored. Not combinable with `before`; a non-numeric value answers 400."
       }
@@ -18837,13 +19745,13 @@
           },
           "next_after": {
             "type": "string",
-            "pattern": "^[0-9]+$",
-            "description": "On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
+            "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+            "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
           },
           "next_before": {
             "type": "string",
-            "pattern": "^[0-9]+$",
-            "description": "On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
+            "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
+            "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
           }
         },
         "required": [
@@ -24574,6 +25482,14 @@
               "string",
               "null"
             ]
+          },
+          "cursor_address_id": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "cursor_balance_id": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
           }
         }
       },

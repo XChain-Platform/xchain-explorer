@@ -915,14 +915,14 @@ const spec = {
             legs: { name: 'legs', in: 'query', schema: { type: 'string', enum: ['all'] },
                 description: 'Return every matching leg of each SEND action. Omit to cap each action at its first 10 legs; each row reports the uncapped legs_total' },
             before: {
-                name: 'before', in: 'query', schema: { type: 'string', pattern: '^[0-9]+$' },
+                name: 'before', in: 'query', schema: { type: 'string', pattern: KEYSET_FIELDS.next_before.pattern },
                 description: 'Keyset paging: the page of rows whose cursor lies just below this value, '
-                    + 'shown in `sortorder`. The cursor is `action_index` (`block_index` on commitments). '
+                    + 'shown in `sortorder`. A cursor is an integer for scalar lists and a JSON array for composite lists. '
                     + 'Pass the response\'s `next_before` to read the next page down at index cost whatever its '
-                    + 'depth; `page` is ignored. Not combinable with `after`; a non-numeric value answers 400.',
+                    + 'depth; `page` is ignored. Not combinable with `after`; an invalid scalar or array answers 400.',
             },
             after: {
-                name: 'after', in: 'query', schema: { type: 'string', pattern: '^[0-9]+$' },
+                name: 'after', in: 'query', schema: { type: 'string', pattern: KEYSET_FIELDS.next_after.pattern },
                 description: 'Keyset paging: the page of rows whose cursor lies just above this value, '
                     + 'shown in `sortorder`. Pass the response\'s `next_after` to read the next page up; '
                     + 'every continuation stays above this bound. `page` is ignored. Not combinable with '

@@ -44,7 +44,7 @@ const ADDRESS = 'address-A';
 const TICK = 'TOK';
 const SCHEMA = `
     CREATE TABLE actions (action_index INTEGER, block_index INTEGER, tx_index INTEGER, action_id INTEGER, source_id INTEGER);
-    CREATE TABLE balances (address_id INTEGER, tick_id INTEGER, amount TEXT);
+    CREATE TABLE balances (id INTEGER PRIMARY KEY, address_id INTEGER, tick_id INTEGER, amount TEXT);
     CREATE TABLE blocks (block_index INTEGER, block_time INTEGER);
     CREATE TABLE contract_executions (action_index INTEGER, contract_index INTEGER, caller_id INTEGER, gas_used INTEGER, gas_limit INTEGER, status_id INTEGER, block_index INTEGER);
     CREATE TABLE credits (action_index INTEGER, address_id INTEGER, tick_id INTEGER, amount TEXT);

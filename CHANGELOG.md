@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The mempool feed refreshes every 2 seconds instead of every 15.
 
 ### Fixed
+- Index-backed paged API lists can cross the 100,000-row positional boundary with scalar or composite keyset cursors.
 - The mempool feed keeps a decoder reply that is a few seconds old instead of failing the request.
 - A state request for an indexed transaction no longer fails.
 - The transaction, mempool and address pages reach the indexed view when the live websocket is refused.

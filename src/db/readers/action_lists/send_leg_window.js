@@ -48,12 +48,13 @@ const OUTPUT_COLUMNS = `m.action, m.action_index, m.action_format, m.source, m.d
 
 function buildSendQueries(options){
     let { config, sql, pageOffset, joins, legOrdinal, filterCte, filterJoin, pageWhere, order } = options;
+    let pageOffsetSql = pageOffset > 0 ? ` OFFSET ${pageOffset}` : '';
     let pageLegs = `FROM ${joins} INNER JOIN page_actions p ON (p.action_index=m.action_index)${filterJoin}
             WHERE ${pageWhere}`;
     let pageQuery = `WITH ${filterCte}page_actions AS (
                 SELECT DISTINCT m.action_index FROM ${joins}${filterJoin}
                 WHERE ${pageWhere}${sql.where.offset} ORDER BY m.action_index ${sql.order}
-                LIMIT ${sql.limit} OFFSET ${pageOffset}),
+                LIMIT ${sql.limit}${pageOffsetSql}),
             leg_totals AS (
             SELECT m.action_index, ${legTotalsSelect('t3.tick', 'm.amount')}
             ${pageLegs}
@@ -74,7 +75,7 @@ function buildSendQueries(options){
                     t3.tick, m.amount, b1.block_index, b1.block_time as timestamp, t2.hash as tx_hash, t1.tx_index, m1.memo, s1.status, ${legOrdinal} AS leg_ordinal
                 FROM ${joins} WHERE ${sql.where.data}${sql.where.offset}),
             page_actions AS (SELECT DISTINCT action_index FROM filtered_sends
-                ORDER BY action_index ${sql.order} LIMIT ${sql.limit} OFFSET ${pageOffset}),
+                ORDER BY action_index ${sql.order} LIMIT ${sql.limit}${pageOffsetSql}),
             page_legs AS (SELECT m.* FROM filtered_sends m INNER JOIN page_actions p ON (p.action_index=m.action_index)),
             leg_totals AS (SELECT m.action_index, ${legTotalsSelect('m.tick', 'm.amount')}
                 FROM page_legs m GROUP BY m.action_index),

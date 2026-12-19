@@ -50,6 +50,15 @@ function displayedCount(cfg, info, idx, state, win){
     return count;
 }
 
+function apiHolderRow(info){
+    return {
+        address:           info.address,
+        amount:            info.amount,
+        cursor_address_id: info.cursor_address_id,
+        cursor_balance_id: info.cursor_balance_id
+    };
+}
+
 /**
  * Walk the result set and collect the rows this page shows.
  *
@@ -103,13 +112,9 @@ function collectPage(util, cfg, data, total, win){
         if((cnt > start && cnt <= limit) || offset || cursorLast){
             // API requests return each row's fields under their own names.
             if(type=='api'){
-                // Holders: hoist token-level fields to top; pass only address+amount per row
-                if(method=='getHolders'){
-                    info = {
-                        'address': info.address,
-                        'amount':  info.amount
-                    };
-                }
+                // Hoist holder token fields while retaining the composite paging keys.
+                if(method=='getHolders')
+                    info = apiHolderRow(info);
             }
             info = explorerRow(util, info, { cfg, type, method, count, count_reverse });
 

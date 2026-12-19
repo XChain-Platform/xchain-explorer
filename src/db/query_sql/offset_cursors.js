@@ -63,6 +63,8 @@ const ID_KEYED_METHODS = ['getSlashEvents','getCapabilitySlashEvents','getOracle
     'getEmissions','getAttestValidatorStats','getCapabilitySnapshots',
     'getAnchorRewardAttestations','getReorgs','getSlashProposals','getValidatorRewards'];
 
+ID_KEYED_METHODS.push('getMarkets');
+
 for(const method of ID_KEYED_METHODS)
     CURSOR_BY_METHOD[method] = 'm.id';
 

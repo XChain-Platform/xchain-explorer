@@ -28,7 +28,28 @@ function knownTotal(total) {
 
 function rowKey(value) {
     const number = Number(value);
-    return Number.isSafeInteger(number) && number >= 0 ? number : null;
+    if (Number.isSafeInteger(number) && number >= 0) return number;
+    if (typeof value !== 'string') return null;
+    try {
+        const parts = JSON.parse(value);
+        return Array.isArray(parts) && parts.length > 1 ? value : null;
+    } catch {
+        return null;
+    }
+}
+
+function adjacentKey(value, step) {
+    if (typeof value === 'number') return value + step;
+    try {
+        const parts = JSON.parse(value);
+        const last = parts.length - 1;
+        if (Number.isSafeInteger(Number(parts[last]))) parts[last] = Number(parts[last]) + step;
+        else if (typeof parts[last] === 'string' && step > 0) parts[last] += '\uffff';
+        else return null;
+        return JSON.stringify(parts);
+    } catch {
+        return null;
+    }
 }
 
 function pagePlan(offset, count, limit) {
@@ -58,19 +79,21 @@ export function windowPages(offset, count, size = count) {
     return aligned;
 }
 
-// Bound a window by a neighbouring row's key: keys are unique integers falling
-// with position, so `before` the row above it or `after` the row below it is
-// exact, and the window's own edge rows serve with the bound moved by one.
+// Bound a window by a neighbouring row's scalar or composite key. `before` the
+// row above it or `after` the row below it is exact; scalar edge keys can also
+// serve with their bound moved by one.
 function keysetBound(begin, wanted, keyAt) {
     if (typeof keyAt !== 'function') return null;
     const above = begin > 0 ? rowKey(keyAt(begin - 1)) : null;
     if (above !== null) return { before: above };
     const first = rowKey(keyAt(begin));
-    if (first !== null) return { before: first + 1 };
+    const aboveFirst = adjacentKey(first, 1);
+    if (aboveFirst !== null) return { before: aboveFirst };
     const below = rowKey(keyAt(begin + wanted));
     if (below !== null) return { after: below };
     const last = rowKey(keyAt(begin + wanted - 1));
-    return last !== null && last > 0 ? { after: last - 1 } : null;
+    const belowLast = adjacentKey(last, -1);
+    return belowLast !== null ? { after: belowLast } : null;
 }
 
 // Plan which end of the list, or which key bound, serves the window; null when

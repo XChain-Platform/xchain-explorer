@@ -9,7 +9,7 @@
 // contact legal@dankest.llc.
 
 import { API_LIMIT_MAX, readChainWindow } from './chainWindow.js';
-import { keysetKey, positionKey } from './keysetLists.js';
+import { keysetCursor, keysetKey, positionKey } from './keysetLists.js';
 import {
     chainPageCount,
     cursorReach,
@@ -68,7 +68,9 @@ function windowKeys({ resource, plan, windows, cursor, starts, counts }) {
     if (!field) return undefined;
     return windows.map(({ units }, index) => {
         const known = { ...cursor?.keys?.[index] };
-        units.forEach((unit, offset) => { known[plan.starts[index] + offset] = unit[0][field]; });
+        units.forEach((unit, offset) => {
+            known[plan.starts[index] + offset] = keysetCursor(resource, unit[0]);
+        });
         return edgeKeys(known, starts[index], counts[index]);
     });
 }

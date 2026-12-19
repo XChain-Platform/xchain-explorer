@@ -345,6 +345,7 @@ function HomeContent({ client, network, result }) {
     const actionTotal = homeTotal(actionTotals);
     const [blocks, setBlocks] = useState(() => ({
         error: null,
+        keys: null,
         loading: false,
         page: 1,
         pages: homePageCount(blockTotals, size),
@@ -355,6 +356,7 @@ function HomeContent({ client, network, result }) {
     }));
     const [actions, setActions] = useState(() => ({
         error: null,
+        keys: null,
         loading: false,
         offsets: successful.map(() => 0),
         page: 1,
@@ -369,10 +371,11 @@ function HomeContent({ client, network, result }) {
         if (blocks.loading || page === blocks.page) return;
         setBlocks((current) => ({ ...current, error: null, loading: true }));
         try {
-            const next = await loadHomeBlocksPage(client, successful, page, size);
+            const next = await loadHomeBlocksPage(client, successful, page, size, blocks);
             setBlocks((current) => ({
                 ...current,
                 error: null,
+                keys: next.keys,
                 loading: false,
                 page: next.page,
                 pages: next.pages,
@@ -396,10 +399,12 @@ function HomeContent({ client, network, result }) {
                 actions.offsets,
                 actions.rows,
                 size,
+                actions,
             );
             setActions((current) => ({
                 ...current,
                 error: null,
+                keys: next.keys,
                 loading: false,
                 offsets: next.offsets,
                 page,

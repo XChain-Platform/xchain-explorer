@@ -386,7 +386,7 @@ describe('request budgets for home paging', () => {
         await loadHomeBlocksPage(fortieth.client, blockChains, 41, 25);
 
         expect(first.reads).toHaveLength(fortieth.reads.length);
-        expect(first.reads).toHaveLength(18);
+        expect(first.reads).toHaveLength(9);
         for (const coin of coins) {
             for (const resource of ['blocks', 'history', 'actions']) {
                 const count = (reads) => reads.filter((read) => (

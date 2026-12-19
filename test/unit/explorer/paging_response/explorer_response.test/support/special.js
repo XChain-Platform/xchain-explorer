@@ -54,7 +54,7 @@ describe('XChainExplorer.processRequest – special method responses', function 
         expect(body).to.have.property('coin_price', rows[0].coin_price);
     });
 
-    it('getHolders: data items contain only address and amount', async function () {
+    it('getHolders: data items contain only address, amount and paging cursor keys', async function () {
         const rows     = mockResults.holderRows();
         state.getDataResult  = [rows, rows.length];
         const explorer = makeExplorer();
@@ -62,11 +62,12 @@ describe('XChainExplorer.processRequest – special method responses', function 
         const body     = parseBody(res);
 
         expect(body.data).to.have.length.greaterThan(0);
-        for (const item of body.data) {
-            expect(item).to.have.property('address');
-            expect(item).to.have.property('amount');
-            expect(item).to.not.have.property('tick');
-        }
+        expect(body.data).to.deep.equal(rows.map((row) => ({
+            address:           row.address,
+            amount:            row.amount,
+            cursor_address_id: row.cursor_address_id,
+            cursor_balance_id: row.cursor_balance_id
+        })));
     });
 });
 

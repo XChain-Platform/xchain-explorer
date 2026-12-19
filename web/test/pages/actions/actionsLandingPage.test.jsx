@@ -192,6 +192,34 @@ describe('actions landing page', () => {
         expect(screen.queryByText(/unavailable right now/i)).toBeNull();
     });
 
+    it.each([
+        ['MESSAGE', 'lucide-message-square'],
+        ['SEND', 'lucide-send'],
+    ])('shows the own %s icon in the partial-data latest tile', (action, iconClass) => {
+        render(
+            <ActionsLandingBody
+                error={null}
+                data={{
+                    unavailable: [],
+                    counting: ['total', 'recent', 'mempool', 'by_type', 'days', 'records'],
+                    series: [],
+                    total: null,
+                    recent: null,
+                    latest: { action, block: 42, label: 'Bitcoin' },
+                    mempool: null,
+                    mix: null,
+                    days: null,
+                    records: null,
+                    caption: null,
+                }}
+            />,
+        );
+
+        const tile = screen.getByText('Latest action').closest('section');
+        expect(tile.querySelector(`.${iconClass}`)).toBeTruthy();
+        expect(tile.querySelector('.lucide-circle-dot')).toBeNull();
+    });
+
     it('keeps null stat sections and the counting list through the loader merge', () => {
         const result = mergeActionsLanding(['TBTC'], [{
             coin: 'TBTC',

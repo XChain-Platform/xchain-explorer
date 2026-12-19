@@ -165,6 +165,7 @@ import {
     Waypoints,
     Wrench,
 } from 'lucide-react';
+import { ActionIcon } from '../../actions/ActionIcon.jsx';
 import {
     Guidance, LiveExample, Markup, Section,
 } from '../kit.jsx';
@@ -384,6 +385,12 @@ export default function IconsSection() {
                 dontRule="Do not use color or the glyph alone as the only meaning."
             />
             <Markup>{'<List aria-hidden="true" width={16} height={16} />'}</Markup>
+            <LiveExample label="Resolved action icons" minHeight={80}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                    <ActionIcon action="MESSAGE" aria-label="Message action" />
+                    <ActionIcon action="SEND" aria-label="Send action" />
+                </div>
+            </LiveExample>
             <LiveExample label="Explorer Lucide icons" minHeight={360}>
                 <IconCatalog />
             </LiveExample>

@@ -83,9 +83,27 @@ describe('ActivityTiles', () => {
 
     it('shows the latest chain and formatted block text', () => {
         const view = renderTiles();
+        const card = view.getByText('Latest action').closest('section');
 
         expect(view.getByText('PRICE')).toBeTruthy();
         expect(view.getByText('Dogecoin block 68,139,589')).toBeTruthy();
+        expect(card.querySelector('.lucide-dollar-sign')).toBeTruthy();
+        expect(card.querySelector('.lucide-circle-dot')).toBeNull();
+    });
+
+    it.each([
+        ['MESSAGE', 'lucide-message-square'],
+        ['SEND', 'lucide-send'],
+    ])('shows the own %s icon for the latest action', (action, iconClass) => {
+        const view = renderTiles({
+            latest: {
+                coin: 'TBTC', label: 'Bitcoin', action, timestamp: 1796425200, block: 42,
+            },
+        });
+        const card = view.getByText('Latest action').closest('section');
+
+        expect(card.querySelector(`.${iconClass}`)).toBeTruthy();
+        expect(card.querySelector('.lucide-circle-dot')).toBeNull();
     });
 
     it('describes mempool coverage for three, one, and two chains', () => {

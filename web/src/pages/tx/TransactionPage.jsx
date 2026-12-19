@@ -9,8 +9,9 @@
 // contact legal@dankest.llc.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRightLeft, Cpu, List } from 'lucide-react';
+import { Cpu, List } from 'lucide-react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
+import { ActionIcon } from '../../actions/ActionIcon.jsx';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
 import { actionDetails } from '../../actions/details/index.js';
 import { apiClient } from '../../api/client.js';
@@ -122,7 +123,7 @@ function TransactionHeader({ coin, network, now, primary, tx, confirmations }) {
         <Card className={entityStyles.card}>
             <div className={entityStyles.shell}>
                 <div className={`${entityStyles.art} ${styles.art}`} role="img" aria-label="Transaction">
-                    <ArrowRightLeft aria-hidden="true" />
+                    <ActionIcon action={primary} aria-hidden="true" />
                 </div>
                 <div className={entityStyles.main}>
                     <HeaderLine

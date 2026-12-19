@@ -88,6 +88,18 @@ afterEach(() => {
 });
 
 describe('pending transaction states', () => {
+    it.each(['MESSAGE', 'SEND'])('renders the decoded %s icon while pending', (action) => {
+        render(<TransactionPage coin={COIN} data={{
+            miss: false,
+            lifecycle: lifecycle('unconfirmed', { action }),
+            network: {},
+        }} />);
+
+        const art = screen.getByRole('img', { name: 'Transaction' });
+        expect(art.querySelector(`[data-action-icon="${action}"]`)).toBeTruthy();
+        expect(art.querySelector('.lucide-circle-dot')).toBeNull();
+    });
+
     it('renders unconfirmed source, action, decoded action, and first seen time', () => {
         render(<TransactionPage coin={COIN} data={{
             miss: false,
@@ -100,6 +112,8 @@ describe('pending transaction states', () => {
         expect(screen.getAllByText(SOURCE).length).toBeGreaterThan(0);
         expect(screen.getByText('SEND')).toBeTruthy();
         expect(screen.getByText(/SEND\|0\|XCHAIN\|50000000/)).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'Transaction' })
+            .querySelector('[data-action-icon="SEND"]')).toBeTruthy();
     });
 
     it('renders confirmed indexing status, block link, reason, and pending legs', () => {

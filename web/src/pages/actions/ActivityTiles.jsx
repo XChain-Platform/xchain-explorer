@@ -10,6 +10,7 @@
 
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import * as Lucide from 'lucide-react';
+import { actionIcon } from '../../actions/ActionIcon.jsx';
 import { SegmentBar } from '../../parts/landing/SegmentBar.jsx';
 import { ago, int } from '../../parts/format.js';
 import { StatCard } from '../../parts/StatCard.jsx';
@@ -18,7 +19,7 @@ import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import styles from './activityTiles.module.css';
 
 const {
-    Activity, Clock, Hourglass, Radio,
+    Activity, Clock, Hourglass,
 } = Lucide;
 const DASH = '–';
 
@@ -124,10 +125,11 @@ function RecentTile({ recent }) {
 }
 
 function LatestTile({ latest }) {
+    const Icon = actionIcon(latest);
     return (
         <StatCard
             className={styles.tile}
-            label={<TileLabel Icon={Radio}>Latest action</TileLabel>}
+            label={<TileLabel Icon={Icon}>Latest action</TileLabel>}
             value={latest === null ? 'None yet' : (
                 <span className={styles.valueLine}>
                     <Tag>{latest.action}</Tag>

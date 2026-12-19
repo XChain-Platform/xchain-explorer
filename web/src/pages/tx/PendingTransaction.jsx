@@ -8,8 +8,8 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { ArrowRightLeft } from 'lucide-react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
+import { ActionIcon } from '../../actions/ActionIcon.jsx';
 import { addressHref } from '../../lists/addressHref.js';
 import cellStyles from '../../lists/cells.module.css';
 import { Card } from '../../parts/Card.jsx';
@@ -118,7 +118,7 @@ export function PendingTransaction({ coin, now, state }) {
             <Card className={entityStyles.card}>
                 <div className={entityStyles.shell}>
                     <div className={`${entityStyles.art} ${styles.art}`} role="img" aria-label="Transaction">
-                        <ArrowRightLeft aria-hidden="true" />
+                        <ActionIcon action={state} aria-hidden="true" />
                     </div>
                     <div className={entityStyles.main}>
                         <HeaderLine

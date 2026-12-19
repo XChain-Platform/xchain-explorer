@@ -12,23 +12,16 @@ import { useEffect, useState } from 'react';
 import {
     ArrowDownToLine,
     ArrowUpFromLine,
-    CircleDot,
-    CirclePlus,
-    Code2,
-    Flame,
-    Hammer,
     List,
     LockKeyhole,
-    Play,
     ReceiptText,
-    Send,
     ShieldCheck,
-    Store,
 } from 'lucide-react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 import { StatusMessage } from '@xchain-wallet/core/ui/StatusMessage.jsx';
 import { apiClient } from '../../api/client.js';
+import { ActionIcon } from '../../actions/ActionIcon.jsx';
 import { addressHref } from '../../lists/addressHref.js';
 import { tokenCell } from '../../lists/cells.jsx';
 import cellStyles from '../../lists/cells.module.css';
@@ -52,16 +45,6 @@ import {
 } from './actionSheet.js';
 import { loadAction, loadActionProof } from './loadAction.js';
 import styles from './action.module.css';
-
-const ACTION_ICONS = Object.freeze({
-    CONTRACT: Code2,
-    DESTROY: Flame,
-    DISPENSER: Store,
-    EXECUTE: Play,
-    ISSUE: CirclePlus,
-    MINT: Hammer,
-    SEND: Send,
-});
 
 const TABS = Object.freeze([
     { key: 'details', label: 'Details', icon: List },
@@ -131,13 +114,12 @@ function renderedRows(rows, coin, now) {
 }
 
 function ActionHeader({ action, coin, now }) {
-    const Icon = ACTION_ICONS[String(action.action).toUpperCase()] ?? CircleDot;
     const sheet = actionHeader(action);
     return (
         <Card className={entityStyles.card}>
             <div className={entityStyles.shell}>
                 <div className={`${entityStyles.art} ${styles.art}`} role="img" aria-label={`${action.action} action`}>
-                    <Icon aria-hidden="true" />
+                    <ActionIcon action={action} aria-hidden="true" />
                 </div>
                 <div className={entityStyles.main}>
                     <HeaderLine

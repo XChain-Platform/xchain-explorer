@@ -70,12 +70,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('ActionPage', () => {
+    it.each(['MESSAGE', 'SEND'])('renders the own %s icon in the action header', (action) => {
+        const data = fixtureData();
+        data.action.action = action;
+        renderPage({ data });
+
+        const art = screen.getByRole('img', { name: `${action} action` });
+        expect(art.querySelector(`[data-action-icon="${action}"]`)).toBeTruthy();
+        expect(art.querySelector('.lucide-circle-dot')).toBeNull();
+    });
+
     it('renders the shared header with the action identity and both columns', () => {
         renderPage();
 
         expect(screen.getByRole('heading', { name: 'SEND 567' })).toBeTruthy();
         expect(screen.getByText('Action', { selector: 'div' })).toBeTruthy();
-        expect(screen.getByRole('img', { name: 'SEND action' }).querySelector('svg')).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'SEND action' })
+            .querySelector('[data-action-icon="SEND"]')).toBeTruthy();
         for (const label of [
             'Action index', 'Status', 'Block', 'Time',
             'Transaction', 'Source', 'Emitted by',

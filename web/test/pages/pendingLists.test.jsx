@@ -48,7 +48,8 @@ afterEach(() => {
 });
 
 describe('pending lists', () => {
-    it.each([1, 50])('uses two fixed reads for %i pending rows', async (rowCount) => {
+    it.each([1, 50])('uses two fixed reads per poll for %i pending rows', async (rowCount) => {
+        vi.useFakeTimers();
         const pending = {
             ...pendingResponse(),
             data: Array.from({ length: rowCount }, (_, index) => ({
@@ -69,12 +70,23 @@ describe('pending lists', () => {
                 pageConfig={composedConfig('mempool')}
             />,
         );
-
-        await screen.findByRole('table');
-        expect(client.read.mock.calls).toEqual([
+        await act(async () => {
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+        expect(screen.getByRole('table')).toBeTruthy();
+        const expectedReads = [
             ['mempool', { COIN: 'TBTC' }, { query: { limit: 25 } }],
             ['pending', { COIN: 'TBTC' }],
-        ]);
+        ];
+        expect(client.read.mock.calls).toEqual(expectedReads);
+
+        await act(async () => vi.advanceTimersByTimeAsync(5_000));
+        await act(async () => {
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+        expect(client.read.mock.calls).toEqual([...expectedReads, ...expectedReads]);
     });
 
     it('keeps the live columns and puts a full confirmed block link above unconfirmed rows', async () => {
@@ -154,6 +166,44 @@ describe('pending lists', () => {
         await waitFor(() => {
             expect(screen.queryByText('(-50,000,000 pending)')).toBeNull();
         });
+        expect(client.read.mock.calls.filter(([endpoint]) => endpoint === 'addressPending'))
+            .toHaveLength(2);
+    });
+
+    it('clears an address pending amount on a disconnected poll', async () => {
+        vi.useFakeTimers();
+        let pending = pendingResponse();
+        const client = {
+            read: vi.fn((endpoint) => {
+                if (endpoint === 'address') return Promise.resolve({ balances: {} });
+                if (endpoint === 'addressBalances') {
+                    return Promise.resolve({
+                        data: [{ tick: 'XCHAIN', amount: '100000000', coin_price: '0', decimals: 8 }],
+                        total: 1,
+                    });
+                }
+                if (endpoint === 'addressPending') return Promise.resolve(pending);
+                if (endpoint === 'addressHistory') return Promise.resolve({ data: [], total: 0 });
+                throw new Error(`Unexpected read: ${endpoint}`);
+            }),
+            readNetwork: vi.fn(() => Promise.resolve({ coin: { name: 'Bitcoin' } })),
+            readCount: vi.fn(() => Promise.resolve({ data: [], total: 0 })),
+        };
+        render(<AddressPage coin="TBTC" id={ADDRESS} client={client} />);
+        await act(async () => {
+            await Promise.resolve();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+        expect(screen.getByText('(-50,000,000 pending)')).toBeTruthy();
+
+        pending = { data: [], total: 0, totals: [] };
+        await act(async () => vi.advanceTimersByTimeAsync(5_000));
+        await act(async () => {
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+        expect(screen.queryByText('(-50,000,000 pending)')).toBeNull();
         expect(client.read.mock.calls.filter(([endpoint]) => endpoint === 'addressPending'))
             .toHaveLength(2);
     });

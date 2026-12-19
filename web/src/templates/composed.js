@@ -20,6 +20,7 @@ import { StatCard } from '../parts/StatCard.jsx';
 import { int } from '../parts/format.js';
 import { useCoalescedRefresh } from '../live/useCoalescedRefresh.js';
 import { useLiveChannel } from '../live/useLiveChannel.js';
+import { useLiveRefreshPolling } from '../live/useLiveRefreshPolling.js';
 import homeStyles from '../pages/home/home.module.css';
 import { loadPending } from '../pages/mempool/loadPending.js';
 import { GovernanceLanding } from '../pages/governance/GovernanceLanding.jsx';
@@ -247,6 +248,15 @@ export function ComposedPage({
     const liveChannel = pageConfig?.path === 'mempool' ? 'mempool' : null;
     useLiveChannel(coin, liveChannel, null, scheduleRefresh, liveFeed);
     const results = useSourceResponses(pageConfig ?? EMPTY_CONFIG, client, coin, attempt);
+    const hasConfirmedRows = pageConfig?.path === 'mempool'
+        && rowsFromResponse(results.mempool?.response)
+            .some((row) => row.state === 'confirmed_indexing');
+    useLiveRefreshPolling({
+        active: hasConfirmedRows,
+        coin,
+        feed: liveFeed,
+        refresh: scheduleRefresh,
+    });
     const landing = pageConfig?.landing;
     const landingLoad = landing?.load;
     const [landingState, setLandingState] = useState({

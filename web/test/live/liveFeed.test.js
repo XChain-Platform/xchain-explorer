@@ -176,6 +176,17 @@ describe('live feed connections', () => {
         expect(feed.connectionState.forCoin('TBTC')).toBe('connected');
     });
 
+    it('waits 30 seconds before retrying a failed handshake', () => {
+        const feed = createFeed();
+        feed.subscribe('TBTC', 'mempool', null, vi.fn());
+        FakeWebSocket.instances[0].disconnect();
+
+        vi.advanceTimersByTime(29_999);
+        expect(FakeWebSocket.instances).toHaveLength(1);
+        vi.advanceTimersByTime(1);
+        expect(FakeWebSocket.instances).toHaveLength(2);
+    });
+
     it('publishes immutable connection-state snapshots', () => {
         const feed = createFeed();
         const listener = vi.fn();

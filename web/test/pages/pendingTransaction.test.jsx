@@ -30,21 +30,60 @@ function lifecycle(state, overrides = {}) {
     };
 }
 
-function feedHarness() {
+function feedHarness(initialState = 'disconnected') {
     let handler = null;
+    let snapshot = Object.freeze({ [COIN]: initialState });
+    const listeners = new Set();
     return {
-        feed: { subscribe: vi.fn((coin, channel, entityId, next) => {
-            handler = next;
-            return () => {};
-        }) },
+        feed: {
+            subscribe: vi.fn((coin, channel, entityId, next) => {
+                handler = next;
+                return () => {};
+            }),
+            connectionState: {
+                subscribe(next) {
+                    listeners.add(next);
+                    return () => listeners.delete(next);
+                },
+                getSnapshot: () => snapshot,
+                getServerSnapshot: () => snapshot,
+            },
+        },
         emit(frame) {
             act(() => handler(frame));
+        },
+        setConnection(state) {
+            act(() => {
+                snapshot = Object.freeze({ [COIN]: state });
+                for (const listener of listeners) listener();
+            });
         },
     };
 }
 
+function indexedTx() {
+    return {
+        tx_hash: HASH,
+        block_index: 123,
+        timestamp: 1_700_000_100,
+        source: SOURCE,
+        actions: [{ action: 'SEND', action_index: 7, status: 'valid' }],
+        primary_action: { action: 'SEND', action_index: 7, status: 'valid' },
+    };
+}
+
+async function flushReads() {
+    await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+    });
+}
+
 afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
     vi.useRealTimers();
 });
 
@@ -125,14 +164,7 @@ describe('pending transaction states', () => {
         const live = feedHarness();
         let current = lifecycle('unconfirmed');
         let indexed = false;
-        const tx = {
-            tx_hash: HASH,
-            block_index: 123,
-            timestamp: 1_700_000_100,
-            source: SOURCE,
-            actions: [{ action: 'SEND', action_index: 7, status: 'valid' }],
-            primary_action: { action: 'SEND', action_index: 7, status: 'valid' },
-        };
+        const tx = indexedTx();
         const client = {
             read: vi.fn((endpoint) => {
                 if (endpoint === 'transactionWithPrimaryAction') {
@@ -167,5 +199,156 @@ describe('pending transaction states', () => {
         });
         expect(screen.getByText('1 confirmations')).toBeTruthy();
         expect(screen.queryByText(/XChain indexing/)).toBeNull();
+    });
+
+    it('reaches the indexed view by polling a refused socket and then stops polling', async () => {
+        vi.useFakeTimers();
+        const live = feedHarness();
+        let indexed = false;
+        const client = {
+            read: vi.fn((endpoint) => {
+                if (endpoint === 'transactionWithPrimaryAction') {
+                    return indexed
+                        ? Promise.resolve(indexedTx())
+                        : Promise.reject(Object.assign(new Error('miss'), { status: 404 }));
+                }
+                if (endpoint === 'txState') {
+                    return Promise.resolve(lifecycle('confirmed_indexing', { block_index: 123 }));
+                }
+                throw new Error(`Unexpected read: ${endpoint}`);
+            }),
+            readNetwork: vi.fn(() => Promise.resolve({ network: { block: 123 } })),
+        };
+        render(<TransactionPage coin={COIN} id={HASH} client={client} liveFeed={live.feed} />);
+        await flushReads();
+        expect(screen.getByText(/XChain indexing/)).toBeTruthy();
+
+        indexed = true;
+        await act(async () => vi.advanceTimersByTimeAsync(5_000));
+        await flushReads();
+        expect(screen.getByText('1 confirmations')).toBeTruthy();
+        const readsAtFinalState = client.read.mock.calls.length;
+
+        await act(async () => vi.advanceTimersByTimeAsync(15_000));
+        expect(client.read).toHaveBeenCalledTimes(readsAtFinalState);
+    });
+
+    it('cancels disconnected polling as soon as the socket opens', async () => {
+        vi.useFakeTimers();
+        const live = feedHarness();
+        const client = { read: vi.fn() };
+        render(<TransactionPage coin={COIN} data={{
+            miss: false,
+            lifecycle: lifecycle('unconfirmed'),
+            network: {},
+        }} client={client} liveFeed={live.feed} />);
+
+        await act(async () => vi.advanceTimersByTimeAsync(4_999));
+        live.setConnection('connected');
+        await act(async () => vi.advanceTimersByTimeAsync(10_000));
+        expect(client.read).not.toHaveBeenCalled();
+    });
+
+    it('pauses disconnected polling while hidden and reads once when visible', async () => {
+        vi.useFakeTimers();
+        let hidden = true;
+        vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+        const live = feedHarness();
+        const client = {
+            read: vi.fn((endpoint) => {
+                if (endpoint === 'transactionWithPrimaryAction') {
+                    return Promise.reject(Object.assign(new Error('miss'), { status: 404 }));
+                }
+                if (endpoint === 'txState') return Promise.resolve(lifecycle('unconfirmed'));
+                throw new Error(`Unexpected read: ${endpoint}`);
+            }),
+            readNetwork: vi.fn(() => Promise.resolve({ network: { block: 123 } })),
+        };
+        render(<TransactionPage coin={COIN} data={{
+            miss: false,
+            lifecycle: lifecycle('unconfirmed'),
+            network: {},
+        }} client={client} liveFeed={live.feed} />);
+
+        await act(async () => vi.advanceTimersByTimeAsync(10_000));
+        expect(client.read).not.toHaveBeenCalled();
+        hidden = false;
+        act(() => document.dispatchEvent(new Event('visibilitychange')));
+        await flushReads();
+        expect(client.read).toHaveBeenCalledWith(
+            'transactionWithPrimaryAction',
+            { COIN, HASH },
+            { query: { include: 'primary_action' } },
+        );
+    });
+
+    it('uses the 30 second indexing backstop while the socket is open', async () => {
+        vi.useFakeTimers();
+        const live = feedHarness('connected');
+        const client = {
+            read: vi.fn((endpoint) => {
+                if (endpoint === 'transactionWithPrimaryAction') {
+                    return Promise.reject(Object.assign(new Error('miss'), { status: 404 }));
+                }
+                if (endpoint === 'txState') {
+                    return Promise.resolve(lifecycle('confirmed_indexing', { block_index: 123 }));
+                }
+                throw new Error(`Unexpected read: ${endpoint}`);
+            }),
+            readNetwork: vi.fn(() => Promise.resolve({ network: { block: 123 } })),
+        };
+        render(<TransactionPage coin={COIN} data={{
+            miss: false,
+            lifecycle: lifecycle('confirmed_indexing', { block_index: 123 }),
+            network: {},
+        }} client={client} liveFeed={live.feed} />);
+
+        await act(async () => vi.advanceTimersByTimeAsync(29_999));
+        expect(client.read).not.toHaveBeenCalled();
+        await act(async () => vi.advanceTimersByTimeAsync(1));
+        await flushReads();
+        expect(client.read.mock.calls.filter(([endpoint]) => (
+            endpoint === 'transactionWithPrimaryAction'
+        ))).toHaveLength(1);
+    });
+
+    it('reads once when the indexer wait deadline passes on an open socket', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-12-18T00:00:00Z'));
+        const live = feedHarness('connected');
+        const pending = lifecycle('confirmed_indexing', {
+            block_index: 123,
+            indexer: { wait_clears_at: '2026-12-18T00:00:10Z' },
+        });
+        const client = {
+            read: vi.fn((endpoint) => {
+                if (endpoint === 'transactionWithPrimaryAction') {
+                    return Promise.reject(Object.assign(new Error('miss'), { status: 404 }));
+                }
+                if (endpoint === 'txState') {
+                    return Promise.resolve(pending);
+                }
+                throw new Error(`Unexpected read: ${endpoint}`);
+            }),
+            readNetwork: vi.fn(() => Promise.resolve({ network: { block: 123 } })),
+        };
+        render(<TransactionPage coin={COIN} data={{
+            miss: false,
+            lifecycle: pending,
+            network: {},
+        }} client={client} liveFeed={live.feed} />);
+
+        await act(async () => vi.advanceTimersByTimeAsync(9_999));
+        expect(client.read).not.toHaveBeenCalled();
+        await act(async () => vi.advanceTimersByTimeAsync(1));
+        await flushReads();
+        expect(client.read.mock.calls.filter(([endpoint]) => (
+            endpoint === 'transactionWithPrimaryAction'
+        ))).toHaveLength(1);
+
+        await act(async () => vi.advanceTimersByTimeAsync(30_000));
+        expect(client.read.mock.calls.filter(([endpoint]) => (
+            endpoint === 'transactionWithPrimaryAction'
+        ))).toHaveLength(1);
     });
 });

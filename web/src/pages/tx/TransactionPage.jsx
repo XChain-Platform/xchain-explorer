@@ -37,6 +37,7 @@ import { PageState } from '../../shell/PageState.jsx';
 import { reduceTxLifecycle } from '../../live/txLifecycle.js';
 import { useCoalescedRefresh } from '../../live/useCoalescedRefresh.js';
 import { useLiveChannel } from '../../live/useLiveChannel.js';
+import { useLiveRefreshPolling } from '../../live/useLiveRefreshPolling.js';
 import { getPreference } from '../../shell/preferences.js';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import addressStyles from '../address/address.module.css';
@@ -141,7 +142,7 @@ function TransactionHeader({ coin, network, now, primary, tx, confirmations }) {
 }
 
 function lifecycleName(data) {
-    if (data?.state) return data.state;
+    if (data?.state ?? data?.lifecycle?.state) return data.state ?? data.lifecycle.state;
     if (data?.tx) return 'indexed';
     return 'unknown';
 }
@@ -325,6 +326,20 @@ export function TransactionPage({
         if (transition.reread) scheduleRefresh();
     }, [scheduleRefresh, transactionHash]);
     useLiveChannel(coin, 'mempool', null, onLiveFrame, liveFeed);
+    const lifecycle = state.data?.lifecycle;
+    const lifecycleState = lifecycleName(state.data);
+    const waitClearsAt = lifecycle?.indexer?.wait_clears_at;
+    const waitDeadline = waitClearsAt ? new Date(waitClearsAt).getTime() : null;
+    const confirmedIndexing = lifecycleState === 'confirmed_indexing';
+    useLiveRefreshPolling({
+        active: lifecycleState === 'unconfirmed' || confirmedIndexing,
+        coin,
+        feed: liveFeed,
+        refresh: scheduleRefresh,
+        openAtMs: confirmedIndexing && Number.isFinite(waitDeadline) ? waitDeadline : null,
+        openDelayMs: confirmedIndexing && !Number.isFinite(waitDeadline) ? 30_000 : null,
+        repeatWhenOpen: confirmedIndexing && !Number.isFinite(waitDeadline),
+    });
 
     useEffect(() => {
         if (data !== null) {

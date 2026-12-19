@@ -130,11 +130,11 @@ export function createLiveFeed({
         }
     }
 
-    function scheduleReconnect(connection) {
+    function scheduleReconnect(connection, minimumDelayMs = 0) {
         if (connection.retired || connection.entries.size === 0 || connection.reconnectTimer !== null) return;
         const exponential = backoffBaseMs * (2 ** connection.reconnectAttempt);
         const jittered = exponential * (0.75 + random() * 0.5);
-        const delay = Math.min(backoffCapMs, Math.max(0, jittered));
+        const delay = Math.max(minimumDelayMs, Math.min(backoffCapMs, Math.max(0, jittered)));
         connection.reconnectAttempt += 1;
         setConnectionState(connection.coin, 'reconnecting');
         connection.reconnectTimer = setTimer(() => {
@@ -185,7 +185,7 @@ export function createLiveFeed({
         try {
             socket = new WebSocketCtor(socketUrl(location, connection.coin));
         } catch {
-            scheduleReconnect(connection);
+            scheduleReconnect(connection, 30_000);
             return;
         }
         connection.socket = socket;
@@ -193,9 +193,10 @@ export function createLiveFeed({
         socket.addEventListener('message', (event) => handleMessage(connection, socket, event));
         socket.addEventListener('close', () => {
             if (connection.socket !== socket) return;
+            const handshakeFailed = !connection.welcomed;
             connection.socket = null;
             connection.welcomed = false;
-            scheduleReconnect(connection);
+            scheduleReconnect(connection, handshakeFailed ? 30_000 : 0);
         });
         socket.addEventListener('error', () => {
             if (connection.socket === socket && socket.readyState === 1) socket.close();

@@ -31,6 +31,7 @@ import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
 import { useCoalescedRefresh } from '../../live/useCoalescedRefresh.js';
 import { useLiveChannel } from '../../live/useLiveChannel.js';
+import { useLiveRefreshPolling } from '../../live/useLiveRefreshPolling.js';
 import { AddressHeader } from './AddressHeader.jsx';
 import { ADDRESS_PENDING_COLUMNS } from './addressPendingColumns.jsx';
 import {
@@ -297,6 +298,13 @@ export function AddressPage({ coin, id, address = id, client = apiClient, liveFe
     }, [address, client, coin]);
     const scheduleRefresh = useCoalescedRefresh(refreshPending);
     useLiveChannel(coin, 'address', address, scheduleRefresh, liveFeed);
+    const hasPendingRows = (state.data?.pending?.data?.length ?? 0) > 0;
+    useLiveRefreshPolling({
+        active: hasPendingRows,
+        coin,
+        feed: liveFeed,
+        refresh: scheduleRefresh,
+    });
 
     useEffect(() => {
         let active = true;

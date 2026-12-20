@@ -11875,6 +11875,22 @@
         "rate limit line span reports the window on the first line",
         "rate limit line span suppresses inside the window and counts the suppressed refusals"
       ],
+      "cc1993c3f75e1cd8": [
+        "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 admits an honest anchored batch and writes it",
+        "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 admits every honest leaf under its held batch with one batch read",
+        "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 covers a body whose row count is not a power of two and carries a 4-byte character",
+        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses a batch whose body is not an archive body, without throwing",
+        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose body does not reproduce its row_root",
+        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose body was swapped under an honest root",
+        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose match_count or network differs from its body",
+        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose row_count differs from its body",
+        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf carrying a NUL byte, without throwing",
+        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf whose kind was relabelled",
+        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf whose row_json was tampered under its honest leaf_hash",
+        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a self-consistent leaf that is not in the anchored body",
+        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses an honest leaf served under the wrong or an out-of-range leaf_index",
+        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses every leaf of a held batch whose stored body does not reproduce its root"
+      ],
       "cc51e1570a0be666": [
         "applyConfigResult() hostile delta keys gives an inherited name such as toString its own plain level",
         "applyConfigResult() hostile delta keys ignores __proto__ and constructor keys and keeps the legitimate rows"
@@ -14573,8 +14589,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 666,
-        "titleCount": 9669,
+        "fileCount": 667,
+        "titleCount": 9683,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -15102,6 +15118,7 @@
           "test/unit/http/swagger_docs_spec_url.test.js": "8af53b280dda66a4",
           "test/unit/hub/hub_client/hub_list.test.js": "808199788faa2378",
           "test/unit/hub/hub_client/request_http_failure.test.js": "f4226ac271a3338d",
+          "test/unit/hub/hub_db_sync/anchored_root_trust.test.js": "cc1993c3f75e1cd8",
           "test/unit/hub/hub_db_sync/barriers/price_barrier_every_block.test.js": "202e42a904372b1d",
           "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "a704886b9c49ca19",
           "test/unit/hub/hub_db_sync/capability_retry_summary.test.js": "4192509dfa73aeca",

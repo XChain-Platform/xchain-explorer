@@ -20,8 +20,8 @@
     },
     {
       "path": "src/consensus/merkle.js",
-      "bytes": 17021,
-      "sha256": "c25699119c01be4ea3a94c7193372fd3ba61b279e0c406a792df48cf1206f977"
+      "bytes": 19239,
+      "sha256": "1a2fd463a17f105c8c16d3aa429213219d4bac73a01eaf322f8a61644492cd73"
     },
     {
       "path": "src/consensus/stake_weighted_quorum.js",
@@ -8823,6 +8823,10 @@
         "formatters module, token hrefs no client file joins a raw tick into a /token/ href any more",
         "formatters module, token hrefs tokenUrl percent-encodes the tick and returns no destination for absence"
       ],
+      "882976b1b48dde24": [
+        "archive row Merkle root vectors matches leaves, padded roots and proofs at the frozen row counts",
+        "archive row Merkle root vectors rejects a forged row, an out-of-range index and the wrong proof depth"
+      ],
       "88587be102882ad9": [
         "versionAssetUrls gives changed content a different URL and identical content the same one",
         "versionAssetUrls leaves alone what it cannot or should not version",
@@ -14522,8 +14526,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 660,
-        "titleCount": 9636,
+        "fileCount": 661,
+        "titleCount": 9638,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14600,6 +14604,7 @@
           "test/unit/connectors/hub_consensus_hash_mismatch.test.js": "5aa8107999ed6d0b",
           "test/unit/connectors/x_chain_decoder_connector.test.js": "2709cccf5e791788",
           "test/unit/connectors/x_chain_indexer_connector.test.js": "85f3383fd8696d9b",
+          "test/unit/consensus/archive_row_root.test.js": "882976b1b48dde24",
           "test/unit/consensus/consensus_bound_rows.test.js": "692c8a94cc34ec57",
           "test/unit/consensus/gate_registry/local_rows.test.js": "a76ec0bdf3924d67",
           "test/unit/consensus/gate_registry/local_rows_indexer_parity.test.js": "a0fae56c7144f803",

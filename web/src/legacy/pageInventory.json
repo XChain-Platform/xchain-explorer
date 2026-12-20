@@ -349,6 +349,12 @@
     "status": "new"
   },
   {
+    "path": "/{COIN}/anchor_rows/{NETWORK}/{ROW_ROOT}",
+    "type": "special",
+    "apiEndpoint": null,
+    "status": "old"
+  },
+  {
     "path": "/{COIN}/checkpoints",
     "type": "list",
     "apiEndpoint": "checkpoints",

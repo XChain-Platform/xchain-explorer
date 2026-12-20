@@ -6992,6 +6992,26 @@
         "Broadcaster mempool frames under a types filter still gives an unfiltered subscriber both frames",
         "Broadcaster mempool frames under a types filter withholds a nameless removal from a types-filtered subscriber, not from an unfiltered one"
       ],
+      "5bb6d8b378714ec0": [
+        "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 admits an honest anchored batch and writes it",
+        "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 admits every honest leaf under its held batch with one batch read",
+        "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 covers a body whose row count is not a power of two and carries a 4-byte character",
+        "HubDbSync anchored root mirror refuses a leaf filed under a key its row does not derive @regression @tier1 admits honest leaves of every archive kind under the key the row store derives",
+        "HubDbSync anchored root mirror refuses a leaf filed under a key its row does not derive @regression @tier1 refuses a leaf with no row_key or a row_key that is not a string, without throwing",
+        "HubDbSync anchored root mirror refuses a leaf filed under a key its row does not derive @regression @tier1 refuses a row_key that differs from the derived key only in spelling",
+        "HubDbSync anchored root mirror refuses a leaf filed under a key its row does not derive @regression @tier1 refuses two valid leaves whose row_key values were swapped, and writes neither",
+        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses a batch whose body is not an archive body, without throwing",
+        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose body does not reproduce its row_root",
+        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose body was swapped under an honest root",
+        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose match_count or network differs from its body",
+        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose row_count differs from its body",
+        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf carrying a NUL byte, without throwing",
+        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf whose kind was relabelled",
+        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf whose row_json was tampered under its honest leaf_hash",
+        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a self-consistent leaf that is not in the anchored body",
+        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses an honest leaf served under the wrong or an out-of-range leaf_index",
+        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses every leaf of a held batch whose stored body does not reproduce its root"
+      ],
       "5bfb868c9f855443": [
         "order action-detail SQL defines SELECT statements with the expected bindings",
         "order action-detail SQL exports exactly the documented statements",
@@ -11921,22 +11941,6 @@
         "rate limit line span reports the window on the first line",
         "rate limit line span suppresses inside the window and counts the suppressed refusals"
       ],
-      "cc1993c3f75e1cd8": [
-        "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 admits an honest anchored batch and writes it",
-        "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 admits every honest leaf under its held batch with one batch read",
-        "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 covers a body whose row count is not a power of two and carries a 4-byte character",
-        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses a batch whose body is not an archive body, without throwing",
-        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose body does not reproduce its row_root",
-        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose body was swapped under an honest root",
-        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose match_count or network differs from its body",
-        "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose row_count differs from its body",
-        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf carrying a NUL byte, without throwing",
-        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf whose kind was relabelled",
-        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf whose row_json was tampered under its honest leaf_hash",
-        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a self-consistent leaf that is not in the anchored body",
-        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses an honest leaf served under the wrong or an out-of-range leaf_index",
-        "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses every leaf of a held batch whose stored body does not reproduce its root"
-      ],
       "cc51e1570a0be666": [
         "applyConfigResult() hostile delta keys gives an inherited name such as toString its own plain level",
         "applyConfigResult() hostile delta keys ignores __proto__ and constructor keys and keeps the legitimate rows"
@@ -12336,6 +12340,13 @@
         "cross-chain action-detail SQL defines each statement as one unstacked SELECT",
         "cross-chain action-detail SQL exports the documented statements as non-empty strings",
         "cross-chain action-detail SQL reads the documented table with the expected bindings"
+      ],
+      "d869e03fbf532d2e": [
+        "src/consensus/archive_row/row_key.js is the byte twin of the hub row store mapping derives the keys the row store files each kind under",
+        "src/consensus/archive_row/row_key.js is the byte twin of the hub row store mapping is byte-identical to xchain-hub/src/consensus/archive_row/row_key.js",
+        "src/consensus/archive_row/row_key.js is the byte twin of the hub row store mapping reads absent and null key fields as empty and stringifies every other value",
+        "src/consensus/archive_row/row_key.js is the byte twin of the hub row store mapping refuses an unknown kind and a key over 512 characters",
+        "src/consensus/archive_row/row_key.js is the byte twin of the hub row store mapping this repo carries the module"
       ],
       "d8d1e52267ea606f": [
         "cross-repo sibling coverage (what this run could NOT verify) declares every sibling it lists in .ci-siblings, so the venue ships them",
@@ -14635,8 +14646,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 669,
-        "titleCount": 9725,
+        "fileCount": 670,
+        "titleCount": 9734,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14713,6 +14724,7 @@
           "test/unit/connectors/hub_consensus_hash_mismatch.test.js": "5aa8107999ed6d0b",
           "test/unit/connectors/x_chain_decoder_connector.test.js": "2709cccf5e791788",
           "test/unit/connectors/x_chain_indexer_connector.test.js": "85f3383fd8696d9b",
+          "test/unit/consensus/archive_row_key/archive_row_key_twin_parity.test.js": "d869e03fbf532d2e",
           "test/unit/consensus/archive_row_root.test.js": "882976b1b48dde24",
           "test/unit/consensus/consensus_bound_rows.test.js": "692c8a94cc34ec57",
           "test/unit/consensus/gate_registry/local_rows.test.js": "a76ec0bdf3924d67",
@@ -15164,7 +15176,7 @@
           "test/unit/http/swagger_docs_spec_url.test.js": "8af53b280dda66a4",
           "test/unit/hub/hub_client/hub_list.test.js": "808199788faa2378",
           "test/unit/hub/hub_client/request_http_failure.test.js": "f4226ac271a3338d",
-          "test/unit/hub/hub_db_sync/anchored_root_trust.test.js": "cc1993c3f75e1cd8",
+          "test/unit/hub/hub_db_sync/anchored_root_trust.test.js": "5bb6d8b378714ec0",
           "test/unit/hub/hub_db_sync/barriers/price_barrier_every_block.test.js": "202e42a904372b1d",
           "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "a704886b9c49ca19",
           "test/unit/hub/hub_db_sync/capability_retry_summary.test.js": "4192509dfa73aeca",

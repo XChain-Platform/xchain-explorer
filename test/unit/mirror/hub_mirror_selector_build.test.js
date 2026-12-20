@@ -51,11 +51,11 @@ describe('hub mirror selector network defaults', function () {
     it('expands the default mainnet seeds', function () {
         let selector = buildHubSelector({ network: 'mainnet', hubSeedUrls: 'default' });
         expect(selector.status().candidates).to.have.members([
-            'http://validator01.xchain.io:10001',
-            'http://validator02.xchain.io:10001',
-            'http://validator03.xchain.io:10001',
-            'http://validator04.xchain.io:10001',
-            'http://validator05.xchain.io:10001'
+            'http://validator01.xchain.io:10021',
+            'http://validator02.xchain.io:10022',
+            'http://validator03.xchain.io:10023',
+            'http://validator04.xchain.io:10024',
+            'http://validator05.xchain.io:10025'
         ]);
     });
 

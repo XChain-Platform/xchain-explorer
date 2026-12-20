@@ -33,6 +33,7 @@ const log = getLogger();
 
 // A batch CRC as the publisher formats it and the indexer stores it: 8 lowercase hex digits.
 const ARCHIVE_CRC_RE = /^[0-9a-f]{8}$/;
+const ARCHIVE_ROOT_RE = /^[0-9a-f]{64}$/;
 
 // Dedupe a chunk-set result to one row per chunk_index, lowest action_index first
 // (the statement's ORDER BY guarantees that arrival order).
@@ -165,6 +166,57 @@ async function getarchiveanchor({ db, dbConfig, chain }, {chain: cpChain, networ
     }
 }
 
+function validateArchiveRootParams({ chain, network, block_index, checkpoint_seq, row_root, row_count, author }) {
+    if(typeof chain !== 'string' || !chain || typeof network !== 'string' || !network)
+        return { ok: false, error: 'chain and network are required strings' };
+    const blockIndex = Number(block_index), checkpointSeq = Number(checkpoint_seq);
+    const rowCount = Number(row_count);
+    if(!Number.isInteger(blockIndex) || blockIndex < 0 || !Number.isInteger(checkpointSeq) || checkpointSeq < 0)
+        return { ok: false, error: 'block_index and checkpoint_seq must be non-negative integers' };
+    if(typeof row_root !== 'string' || !ARCHIVE_ROOT_RE.test(row_root.toLowerCase()))
+        return { ok: false, error: 'row_root must be a 64-character hex string' };
+    if(!Number.isInteger(rowCount) || rowCount < 1)
+        return { ok: false, error: 'row_count must be a positive integer' };
+    if(author != null && author !== '' && typeof author !== 'string')
+        return { ok: false, error: 'author must be a string address' };
+    return { ok: true, block_index: blockIndex, checkpoint_seq: checkpointSeq,
+        row_root: row_root.toLowerCase(), row_count: rowCount, author: author || null };
+}
+
+function buildArchiveRootResponse(chain, latest, head){
+    if(!head) return { coin: chain.COIN, network: chain.NETWORK, exists: false,
+        latest_block_index: latest, confirmations: 0 };
+    const latestNum = Number(latest);
+    const dogeBlock = head.block_index_doge == null ? null : Number(head.block_index_doge);
+    const confirmations = Number.isFinite(latestNum) && Number.isFinite(dogeBlock) && latestNum >= dogeBlock
+        ? latestNum - dogeBlock + 1 : 0;
+    return { coin: chain.COIN, network: chain.NETWORK, exists: true, status: head.status,
+        version: Number(head.version), txid: head.txid ? String(head.txid).toLowerCase() : null,
+        author: head.source == null ? null : String(head.source), checkpoint_chain: head.chain,
+        checkpoint_network: head.network, block_index: Number(head.block_index),
+        checkpoint_seq: Number(head.checkpoint_seq),
+        snapshot_block: head.snapshot_block == null ? null : Number(head.snapshot_block),
+        match_batch_seq: Number(head.match_batch_seq), match_count: Number(head.match_count),
+        row_root: String(head.row_root).toLowerCase(), row_count: Number(head.row_count),
+        block_index_doge: dogeBlock, latest_block_index: latest, confirmations };
+}
+
+async function getarchiveanchorbyroot({ db, dbConfig, chain }, params) {
+    const v = validateArchiveRootParams(params || {});
+    if(!v.ok) return { error: v.error };
+    try {
+        const latest = await db.getMaxBlockIndex(dbConfig);
+        let rows = await db.getArchiveRootAnchors(dbConfig, params.chain, params.network,
+            v.block_index, v.checkpoint_seq, v.row_root, v.row_count);
+        if(v.author) rows = (rows || []).filter(row => row.source != null && String(row.source) === v.author);
+        return buildArchiveRootResponse(chain, latest, rows && rows[0]);
+    } catch(err){
+        log.error('FEDERATION_READ_FAILED', { method: 'getarchiveanchorbyroot', coin: dbConfig.coin, err: err && err.message });
+        return { error: 'failed to look up archive root' };
+    }
+}
+
 module.exports = {
-    getarchiveanchor
+    getarchiveanchor,
+    getarchiveanchorbyroot
 };

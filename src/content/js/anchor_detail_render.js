@@ -11,25 +11,21 @@
  * contact legal@dankest.llc.
  *
  **********************************************************************/
-
 // ANCHOR_ACTIVATION and ANCHOR_FOLD_ACTIVATION are installed as browser globals by
 // anchor.html before this file loads. The server serializes the explorer-owned registry
 // rows into that inline script because static browser code cannot require the Node registry.
-
 function anchorRenderTraits(d){
     let traits = anchorTraits(d);
     if(traits.known && traits.version === 3)
         traits.archive = (anchorArchiveRow(d) !== null);
     return traits;
 }
-
 function anchorCheckpointRows(d){
     let row = d || {};
     let rows = anchorSectionRows(row).filter(function(s){ return !isNull(s.chain); });
     if(!rows.length && !isNull(row.chain)) rows.push(row);
     return rows;
 }
-
 function anchorArchiveRow(d){
     let row = d || {};
     let found = anchorSectionRows(row).concat([row]).filter(function(r){
@@ -37,7 +33,6 @@ function anchorArchiveRow(d){
     });
     return found.length ? found[0] : null;
 }
-
 function anchorFoldedVerdicts(d){
     let checkpoints = anchorCheckpointRows(d);
     let archive = anchorArchiveRow(d);
@@ -194,6 +189,11 @@ function renderAnchorArchivePayload(d){
     let html = '<table class="table table-sm table-borderless mb-0"><tbody>';
     html += anchorFieldRow('Batch Seq',    isNull(archive.match_batch_seq) ? '-' : anchorEsc(archive.match_batch_seq), 'anchor-batch-seq');
     html += anchorFieldRow('Match Count',  isNull(archive.match_count) ? '-' : anchorNum(archive.match_count));
+    if(anchorArchiveForm2(archive)) return html
+        + anchorFieldRow('Row Root', anchorHash(archive.row_root), 'anchor-row-root')
+        + anchorFieldRow('Row Count', anchorNum(archive.row_count), 'anchor-row-count')
+        + anchorFieldRow('Rows', formatLink(anchorRowsHref(archive), 'View proven archive rows'), 'anchor-rows-link')
+        + '</tbody></table>';
     html += anchorFieldRow('Batch CRC32',  isNull(archive.batch_crc32) ? '-' : '<span class="font-monospace small">' + anchorEsc(archive.batch_crc32) + '</span>');
     html += anchorFieldRow('Chunk',        anchorChunkLabel(archive));
     html += anchorFieldRow('Archive Size',

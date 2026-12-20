@@ -118,12 +118,34 @@ const ARCHIVE_ANCHOR_BY_CONTENT_SQL =
      ORDER BY a.action_index ASC
      LIMIT ${ARCHIVE_ANCHOR_ROW_LIMIT}`;
 
+// Form-2 archive roots for one wrapper checkpoint identity, earliest first.
+// Params: [chain, network, block_index, checkpoint_seq, row_root, row_count].
+const ARCHIVE_ANCHOR_BY_ROOT_SQL =
+    `SELECT a.action_index, a.version, k.chain, k.network, k.block_index,
+            k.checkpoint_seq, k.snapshot_block, a.match_batch_seq, a.match_count,
+            a.row_root, a.row_count, a.block_index_doge, s.status,
+            adr.address AS source, it.hash AS txid
+     FROM anchor_actions k
+     JOIN anchor_actions a ON a.action_index = k.action_index
+      AND k.version = 3 AND a.version = 3 AND a.chain IS NULL
+     JOIN index_statuses s ON s.id = a.status_id
+     LEFT JOIN actions            act ON act.action_index = a.action_index
+     LEFT JOIN index_addresses    adr ON adr.id           = act.source_id
+     LEFT JOIN transactions       t   ON t.tx_index       = act.tx_index
+     LEFT JOIN index_transactions it  ON it.id            = t.tx_hash_id
+     WHERE a.match_batch_seq IS NOT NULL
+       AND k.chain = ? AND k.network = ? AND k.block_index = ? AND k.checkpoint_seq = ?
+       AND a.row_root = ? AND a.row_count = ?
+     ORDER BY a.action_index ASC
+     LIMIT ${ARCHIVE_ANCHOR_ROW_LIMIT}`;
+
 // The columns and joins the txid-keyed anchor read shares with its page-resumed twin.
 // section_index is selected and ordered so rows inside one action come back in a
 // fixed order and two anchors riding one transaction stay distinguishable.
 const ANCHOR_BY_TXID_COLUMNS =
     `SELECT a.action_index, a.section_index, a.version, a.chain, a.network, a.block_index,
             a.checkpoint_seq, a.snapshot_block, a.publisher, a.match_batch_seq,
+            a.match_count, a.row_count, a.row_root,
             a.block_index_doge, s.status, it.hash AS txid
      FROM index_transactions it
      JOIN transactions t   ON t.tx_hash_id  = it.id
@@ -151,6 +173,6 @@ module.exports = {
     CHECKPOINT_VERSIONS, CHECKPOINT_SECTION_VERSIONS, CHECKPOINT_SECTION_VERSIONS_SQL,
     ANCHOR_ROW_LIMIT, ANCHOR_ACTIONS_SQL,
     ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL,
-    ARCHIVE_ANCHOR_ROW_LIMIT, ARCHIVE_ANCHOR_BY_CONTENT_SQL,
+    ARCHIVE_ANCHOR_ROW_LIMIT, ARCHIVE_ANCHOR_BY_CONTENT_SQL, ARCHIVE_ANCHOR_BY_ROOT_SQL,
     ANCHOR_BY_TXID_COLUMNS, ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL
 };

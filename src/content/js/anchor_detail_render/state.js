@@ -89,6 +89,16 @@ function anchorCoin(){
     return (typeof XC !== 'undefined' && XC && XC.coin) ? XC.coin : '';
 }
 
+function anchorArchiveForm2(row){
+    return !!row && !isNull(row.row_root) && !isNull(row.row_count);
+}
+
+function anchorRowsHref(row){
+    if(!anchorArchiveForm2(row)) return null;
+    return '/' + encodeURIComponent(anchorCoin()) + '/anchor_rows/'
+        + encodeURIComponent(String(row.network)) + '/' + encodeURIComponent(String(row.row_root));
+}
+
 function anchorNum(v){
     return (typeof numeral === 'function') ? numeral(v).format('0,0') : anchorEsc(v);
 }

@@ -232,6 +232,7 @@ const AS_DECLARED_IN = {
                 // election and reward-attestation trail. A composition rather than a
                 // routing change: the trail spans the mirror schema, not anchor_actions.
                 '/{COIN}/api/anchor/{QUERY}'                   : ['getAnchor',            'anchor'],
+                '/{COIN}/api/anchor_rows/{NETWORK}/{ROW_ROOT}' : ['getAnchorRows'],
                 // Single checkpoint by block height, WITHOUT re-verification: the
                 // detail page's cheap load path. The signature check lives on the
                 // dedicated /api/checkpoint/{BLOCK}/verify express route (registered

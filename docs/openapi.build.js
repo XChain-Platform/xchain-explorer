@@ -45,6 +45,32 @@ const { listLimitMax } = require('../src/db/method_tables.js');
 
 const COINS = ['BTC', 'TBTC', 'RBTC', 'LTC', 'TLTC', 'RLTC', 'DOGE', 'TDOGE', 'RDOGE'];
 
+const ANCHOR_ROW_SCHEMA = {
+    type: 'object',
+    required: ['kind', 'leaf_index', 'leaf_hash', 'row_json'],
+    properties: {
+        kind: { type: 'string' }, row_key: { type: ['string', 'null'] },
+        leaf_index: { type: 'integer', minimum: 0 },
+        leaf_hash: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+        row_json: { type: 'string', description: 'The exact JSON string committed by this leaf' },
+    },
+};
+const ANCHOR_ROWS_SCHEMA = {
+    type: 'object', required: ['batch', 'rows'],
+    properties: {
+        batch: { type: 'object', required: ['network', 'row_root', 'row_count', 'match_count'],
+            properties: {
+                network: { type: 'string', enum: ['mainnet', 'testnet', 'regtest'] },
+                row_root: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+                row_count: { type: 'integer', minimum: 1 }, match_count: { type: 'integer', minimum: 0 },
+                batch_seq: { type: 'integer', minimum: 0 }, author: { type: ['string', 'null'] },
+                status: { type: 'string' }, anchor_txid: { type: ['string', 'null'] },
+                doge_block: { type: ['integer', 'null'], minimum: 0 },
+            } },
+        rows: { type: 'array', items: ANCHOR_ROW_SCHEMA },
+    },
+};
+
 // path, db method, {TYPE} enum (array) / fixed QUERY kind (string) / none, tag, summary
 const ROUTES = [
     // ── Action history ────────────────────────────────────────────────────
@@ -213,6 +239,12 @@ const ROUTES = [
     ['/{COIN}/api/anchors/{QUERY}/{TYPE}', 'getAnchors', ['block', 'chain', 'network', 'status'], 'Checkpoints', 'ANCHOR state checkpoints, filtered by block/chain/network/status'],
     ['/{COIN}/api/anchors', 'getAnchors', null, 'Checkpoints', 'ANCHOR state checkpoints (cross-chain quorum-signed)'],
     ['/{COIN}/api/anchor/{QUERY}', 'getAnchor', 'anchor', 'Checkpoints', 'One ANCHOR by action index or DOGE tx hash, composed with its continuation chunks, covering checkpoint, publisher election and reward-attestation trail'],
+    ['/{COIN}/api/anchor_rows/{NETWORK}/{ROW_ROOT}', 'getAnchorRows', null, 'Checkpoints',
+        'Rows committed by one form-2 archive root', { schema: ANCHOR_ROWS_SCHEMA,
+            query: [
+                { name: 'after', required: false, schema: { type: 'integer', minimum: 0 }, description: 'Exclusive leaf-index cursor' },
+                { name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 100, default: 100 } },
+            ] }],
     // The cheap read of one quorum-signed checkpoint. Its /verify sibling below is a
     // separate hand-pinned route because it re-runs the signature check per call.
     ['/{COIN}/api/checkpoint/{QUERY}', 'getCheckpoint', 'block', 'Checkpoints', 'One quorum-signed state checkpoint by block height (no signature re-verification)'],
@@ -346,6 +378,20 @@ const PREFLIGHT_PARAMS_MAX_LENGTH = 390000;
 
 // Pre-wildcard routes registered directly on the Express app in setupUrls().
 const SPECIAL = [
+    ['/{COIN}/api/anchor_rows/{NETWORK}/{ROW_ROOT}', 'Checkpoints',
+        'Rows committed by one form-2 archive root', null,
+        { schema: ANCHOR_ROWS_SCHEMA, query: [
+            { name: 'after', required: false, schema: { type: 'integer', minimum: 0 }, description: 'Exclusive leaf-index cursor' },
+            { name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 100, default: 100 } },
+        ] }],
+    ['/{COIN}/api/proof/anchor-row/{NETWORK}/{ROW_ROOT}/{LEAF_INDEX}', 'Checkpoints',
+        'Merkle inclusion proof for one exact anchored archive row', null,
+        { schema: { allOf: [ANCHOR_ROW_SCHEMA, { type: 'object', required: ['network', 'row_root', 'row_count', 'siblings'],
+            properties: {
+                network: { type: 'string' }, row_root: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+                row_count: { type: 'integer', minimum: 1 },
+                siblings: { type: 'array', items: { type: 'string', pattern: '^[0-9a-f]{64}$' } },
+            } }] } }],
     // The 200 is declared by hand because this route returns BYTES, not JSON, and the
     // generic default would publish a paginated ListResponse over an octet stream.
     ['/{COIN}/api/file/{ACTION_INDEX}/raw', 'Files',
@@ -754,7 +800,8 @@ function pathParams(p, types) {
             schema: { type: 'string' },
             description: 'Any value is accepted; this route does not filter its result by it',
         });
-    for (const extra of ['TICK1', 'TICK2', 'TICK', 'ADDRESS', 'ACTION_INDEX', 'BLOCK_INDEX', 'CONTRACT_INDEX', 'KEY'])
+    for (const extra of ['TICK1', 'TICK2', 'TICK', 'ADDRESS', 'ACTION_INDEX', 'BLOCK_INDEX', 'CONTRACT_INDEX', 'KEY',
+        'NETWORK', 'ROW_ROOT', 'LEAF_INDEX'])
         if (p.includes(`{${extra}}`))
             params.push({ name: extra, in: 'path', required: true, schema: { type: 'string' } });
     return params;

@@ -98,6 +98,7 @@
             "/js/math.min.js"
         ],
         "anchor.html": [],
+        "anchor_rows.html": [],
         "api.html": [
             "/css/swagger-ui.css"
         ],

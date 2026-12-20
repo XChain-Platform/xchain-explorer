@@ -10342,6 +10342,177 @@
         }
       }
     },
+    "/{COIN}/api/anchor_rows/{NETWORK}/{ROW_ROOT}": {
+      "get": {
+        "operationId": "anchor_rows_network_row_root",
+        "tags": [
+          "Checkpoints"
+        ],
+        "summary": "Rows committed by one form-2 archive root",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "name": "NETWORK",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ROW_ROOT",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Exclusive leaf-index cursor"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "batch",
+                    "rows"
+                  ],
+                  "properties": {
+                    "batch": {
+                      "type": "object",
+                      "required": [
+                        "network",
+                        "row_root",
+                        "row_count",
+                        "match_count"
+                      ],
+                      "properties": {
+                        "network": {
+                          "type": "string",
+                          "enum": [
+                            "mainnet",
+                            "testnet",
+                            "regtest"
+                          ]
+                        },
+                        "row_root": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "row_count": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "match_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "batch_seq": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "author": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "anchor_txid": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "doge_block": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "leaf_index",
+                          "leaf_hash",
+                          "row_json"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "row_key": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "leaf_index": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "leaf_hash": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          "row_json": {
+                            "type": "string",
+                            "description": "The exact JSON string committed by this leaf"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      },
+      "x-registered": "table+express"
+    },
     "/{COIN}/api/checkpoint/{QUERY}": {
       "get": {
         "operationId": "checkpoint_query",
@@ -12639,12 +12810,6 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
-          },
-          {
-            "$ref": "#/components/parameters/before"
-          },
-          {
-            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -12668,16 +12833,6 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
-                    },
-                    "next_after": {
-                      "type": "string",
-                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
-                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
-                    },
-                    "next_before": {
-                      "type": "string",
-                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
-                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -17627,12 +17782,6 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
-          },
-          {
-            "$ref": "#/components/parameters/before"
-          },
-          {
-            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -17656,16 +17805,6 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
-                    },
-                    "next_after": {
-                      "type": "string",
-                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
-                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
-                    },
-                    "next_before": {
-                      "type": "string",
-                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
-                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -17687,6 +17826,128 @@
           }
         }
       }
+    },
+    "/{COIN}/api/proof/anchor-row/{NETWORK}/{ROW_ROOT}/{LEAF_INDEX}": {
+      "get": {
+        "operationId": "proof_anchor-row_network_row_root_leaf_index",
+        "tags": [
+          "Checkpoints"
+        ],
+        "summary": "Merkle inclusion proof for one exact anchored archive row",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "name": "NETWORK",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ROW_ROOT",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "LEAF_INDEX",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "leaf_index",
+                        "leaf_hash",
+                        "row_json"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "row_key": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "leaf_index": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "leaf_hash": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "row_json": {
+                          "type": "string",
+                          "description": "The exact JSON string committed by this leaf"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "network",
+                        "row_root",
+                        "row_count",
+                        "siblings"
+                      ],
+                      "properties": {
+                        "network": {
+                          "type": "string"
+                        },
+                        "row_root": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "row_count": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "siblings": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      },
+      "x-registered": "express"
     },
     "/{COIN}/api/file/{ACTION_INDEX}/raw": {
       "get": {

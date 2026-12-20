@@ -37,13 +37,14 @@ const { getLogger } = require('../observability');
 const { getrollcallsigners }     = require('./rollcall_signers.js');
 const { getanchoraction }        = require('./anchor_action.js');
 const { getanchorconfirmations } = require('./anchor_confirmations.js');
-const { getarchiveanchor }       = require('./archive_anchor.js');
+const { getarchiveanchor, getarchiveanchorbyroot } = require('./archive_anchor.js');
 const { getpricebatches }        = require('./price_batches.js');
 
 const log = getLogger();
 
 // The method bodies, by the name the dispatcher routes on.
-const HANDLERS = { getrollcallsigners, getanchoraction, getanchorconfirmations, getarchiveanchor, getpricebatches };
+const HANDLERS = { getrollcallsigners, getanchoraction, getanchorconfirmations,
+    getarchiveanchor, getarchiveanchorbyroot, getpricebatches };
 
 // The federation method set, lowercase, exactly the handler names; the tests pin it.
 const FEDERATION_READ_METHODS = new Set(Object.keys(HANDLERS));

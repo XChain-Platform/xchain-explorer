@@ -28,8 +28,8 @@ const SQL_DIR = path.join(__dirname, '..', '..', '..', '..', 'src', 'sql', 'hub-
 // sha256 of xchain-indexer src/sql/anchor_root_batches.sql and anchor_root_rows.sql, the
 // canonical mirror definitions these copies are vendored from.
 const MIRROR_SQL_SHA256 = {
-    'anchor_root_batches.sql': '5a2e5ee867539b4348183ad1342e54bc244292ac71d4fbc31ffc2d40b743775b',
-    'anchor_root_rows.sql':    'b29c8f3a29940e94e7da49a0906226b85687df817ccc48930bade9aea08937bc'
+    'anchor_root_batches.sql': '49c99f7db1ffb3e97d4c50c21e57f48816e9109d04b8888e0621cd73117b2a7a',
+    'anchor_root_rows.sql':    '461785ff9b17aa04983a3f17bdcdbb307fed5fb7fcf39f141137de3f80355a69'
 };
 
 // The hub row store's columns in order, as its mirror feed serves them.

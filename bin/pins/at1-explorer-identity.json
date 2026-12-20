@@ -5882,6 +5882,16 @@
         "mixinReaders installs every extracted method non-enumerably leaves Object.keys and for-in over the prototype empty",
         "mixinReaders installs every extracted method non-enumerably yields no method name from a for-in over a constructed instance"
       ],
+      "4954bf5c685819e8": [
+        "anchor root mirror tables match the hub row store anchor_root_batches declares the hub columns in the hub order",
+        "anchor root mirror tables match the hub row store anchor_root_batches.sql is byte-identical to the canonical mirror definition",
+        "anchor root mirror tables match the hub row store anchor_root_rows declares the hub columns in the hub order",
+        "anchor root mirror tables match the hub row store anchor_root_rows.sql is byte-identical to the canonical mirror definition",
+        "anchor root mirror tables match the hub row store every AUTO_INCREMENT id table declares that id in its mirror DDL",
+        "anchor root mirror tables match the hub row store rows are addressed by (network, row_root, leaf_index) and keep exact leaf text",
+        "anchor root mirror tables match the hub row store startup id assertion probes both root tables",
+        "anchor root mirror tables match the hub row store the client pages both root tables by their id and asks for batch pages of ten"
+      ],
       "49ffb797a253373a": [
         "attestation.html detail page @regression an absent request id never becomes a path segment [has-id] a real request id still reaches the composed route unchanged",
         "attestation.html detail page @regression an absent request id never becomes a path segment [hostile-id] a path-bearing id is escaped into ONE segment rather than steering the route",
@@ -11167,14 +11177,6 @@
         "server timing response headers reports database, application and cache cost before headers flush",
         "server timing response headers stamps a response that performs no database or cache work"
       ],
-      "c45524329db371de": [
-        "anchor root mirror tables match the hub row store anchor_root_batches.sql is byte-identical to the hub table definition",
-        "anchor root mirror tables match the hub row store anchor_root_rows.sql is byte-identical to the hub table definition",
-        "anchor root mirror tables match the hub row store every AUTO_INCREMENT id table declares that id in its mirror DDL",
-        "anchor root mirror tables match the hub row store rows are addressed by (network, row_root, leaf_index) and carry the exact row_json",
-        "anchor root mirror tables match the hub row store startup id assertion never probes the id-less root tables",
-        "anchor root mirror tables match the hub row store the client does not demand an AUTO_INCREMENT id on id-less tables"
-      ],
       "c4be9953af5078b6": [
         "Security: batch endpoints: the knob is pinnable and pinned (row 51, D69) explains in the drop-in what the pin bounds",
         "Security: batch endpoints: the knob is pinnable and pinned (row 51, D69) pins the knob in deploy/rate-limits.conf at the source default",
@@ -14572,7 +14574,7 @@
       },
       "test": {
         "fileCount": 666,
-        "titleCount": 9667,
+        "titleCount": 9669,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -15121,7 +15123,7 @@
           "test/unit/icons/icon_resolver_action.test.js": "77ef5286ea7ff66a",
           "test/unit/lib/observability.test.js": "ca8fa416b5e8a763",
           "test/unit/lib/utility.test.js": "94450e692a534bf7",
-          "test/unit/mirror/anchor_root/mirror_shape.test.js": "c45524329db371de",
+          "test/unit/mirror/anchor_root/mirror_shape.test.js": "4954bf5c685819e8",
           "test/unit/mirror/ddl_limit/mirror_ddl_statement_limit.test.js": "2d343e5d7b1f9e24",
           "test/unit/mirror/hub_db_sync.test.js": "634a78dff95f2041",
           "test/unit/mirror/hub_mirror_bridge_tables.test.js": "f22c4e1330eebd92",

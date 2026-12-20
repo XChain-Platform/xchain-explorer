@@ -160,8 +160,9 @@ class ChannelFanout {
         // Keep the stale-tip marker, so a filtered replay frame never reads as live.
         if (event.stale)            projected.stale = true;
 
+        // Copy own keys only, so a requested name like `constructor` never pulls in an inherited member.
         for (const key of fields) {
-            if (event.data[key] !== undefined) {
+            if (Object.hasOwn(event.data, key) && event.data[key] !== undefined) {
                 projected.data[key] = event.data[key];
             }
         }

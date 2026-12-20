@@ -12,7 +12,7 @@ const { JSDOM } = require('jsdom');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..', '..', '..');
 const HTML = fs.readFileSync(path.join(ROOT, 'src/content/html/anchor_rows.html'), 'utf8');
-const JS = fs.readFileSync(path.join(ROOT, 'src/content/js/anchor_rows_render.js'), 'utf8');
+const JS = fs.readFileSync(path.join(ROOT, 'src/content/js/anchor_rows/render.js'), 'utf8');
 const JQUERY = fs.readFileSync(path.join(ROOT, 'src/content/js/jquery.min.js'), 'utf8');
 
 function render(){

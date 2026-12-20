@@ -8,6 +8,7 @@
 const assert = require('assert');
 const merkle = require('../../../../src/consensus/merkle.js');
 const { api } = require('../../../../src/explorer/routes/api_methods.js');
+const { ROUTE_CLASSES } = require('../../../../src/http/cache_control.js');
 const { pageOptions, buildProof, processRowsRequest, processProofRequest } = require('../../../../src/explorer/mount/anchor_rows.js');
 
 function proofFixture(){
@@ -20,8 +21,10 @@ function proofFixture(){
 }
 
 describe('anchor row routes', function(){
-    it('registers the content-addressed API route', function(){
-        assert.deepStrictEqual(api['/{COIN}/api/anchor_rows/{NETWORK}/{ROW_ROOT}'], ['getAnchorRows']);
+    it('serves the content-addressed API routes from express listeners with their cache class', function(){
+        assert.strictEqual(api['/{COIN}/api/anchor_rows/{NETWORK}/{ROW_ROOT}'], undefined);
+        assert.strictEqual(ROUTE_CLASSES['/:coin/api/anchor_rows/:network/:rowRoot'], 'tip');
+        assert.strictEqual(ROUTE_CLASSES['/:coin/api/proof/anchor-row/:network/:rowRoot/:leafIndex'], 'noStore');
     });
 
     it('builds a proof that recomputes the committed root', function(){

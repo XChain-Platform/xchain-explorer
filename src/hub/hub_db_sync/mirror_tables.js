@@ -119,8 +119,7 @@ function canonicalMirrorTable(value) {
 // hand-built schema would fail every insert after startup.
 const AUTO_INCREMENT_ID_TABLES = ['price_snapshots', 'oracle_prices', 'cross_chain_matches', 'cross_chain_calls',
                                   'bridge_transfers', 'policy_snapshots', 'list_snapshots',
-                                  'remote_token_snapshots', 'state_checkpoints', 'anchor_reward_attestations',
-                                  'anchor_root_batches', 'anchor_root_rows'];
+                                  'remote_token_snapshots', 'state_checkpoints', 'anchor_reward_attestations'];
 
 // Tables whose validity barrier is certified by the hub's per-chain height watermark.
 // They still participate in every complete bootstrap drain, but mirrorStatus reports
@@ -169,7 +168,10 @@ const HEIGHT_MIRROR_TABLES = ['remote_token_snapshots'];
 const HUB_STATE_TABLES = ['state_checkpoints', 'anchor_reward_attestations', 'attestation_responses'];
 
 // Content-addressed form-2 archive bodies. Only anchored batches and their rows
-// enter a mirror; proposed and signed bodies are hub-local coordination state.
+// enter a mirror; proposed and signed bodies are hub-local coordination state. The
+// hub's row store has no integer id column and no snapshot route, so these tables
+// are not id-paged and take no part in the bootstrap drain: a drain of a table the
+// hub does not serve would hold the stream gate closed for every other table.
 const ROOT_ARCHIVE_TABLES = ['anchor_root_batches', 'anchor_root_rows'];
 
 // The tables whose hub rows change under an id the mirror has already paged past, or
@@ -182,8 +184,7 @@ const ROOT_ARCHIVE_TABLES = ['anchor_root_batches', 'anchor_root_rows'];
 // also what arms the reconciliation passes that clear what the hub no longer holds. Cost:
 // the whole of each table is served once per reconnect; price_snapshots dominates.
 const REPAGE_PER_CONNECTION_TABLES = ['price_snapshots', 'oracle_prices', 'cross_chain_matches',
-                                      'cross_chain_calls', 'bridge_transfers',
-                                      'anchor_root_batches'];
+                                      'cross_chain_calls', 'bridge_transfers'];
 
 // The column that names a mirrored row to an operator when a mirror fence refuses or purges
 // it, and the settlement family tag its refusal carries. A fence runs BEFORE the settlement

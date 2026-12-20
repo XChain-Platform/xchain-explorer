@@ -84,6 +84,8 @@ const ROUTE_CLASSES = {
     '/:coin/api/proof/validator-set'                      : 'noStore',
     '/:coin/api/proof/contract-state/:contractIndex/:key' : 'noStore',
     '/:coin/api/proof/locked-balance/:address/:tick'      : 'noStore',
+    '/:coin/api/proof/anchor-row/:network/:rowRoot/:leafIndex' : 'noStore',
+    '/:coin/api/anchor_rows/:network/:rowRoot'           : 'tip',
     '/:coin/api/bridge-invariant/:tick'                   : 'tip',
     '/:coin/api/bridge-transfers/:tick'                   : 'tip',
     '/:coin/api/applied-policy/:tick'                     : 'tip'

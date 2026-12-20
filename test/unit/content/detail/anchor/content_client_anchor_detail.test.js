@@ -307,6 +307,7 @@ require('./content_client_anchor_detail.test/support/reward_trail.js');
 require('./content_client_anchor_detail.test/support/covering_checkpoint.js');
 require('./content_client_anchor_detail.test/support/page_wiring.js');
 require('./content_client_anchor_detail.test/support/row_root.js');
+require('./content_client_anchor_detail.test/support/legacy_html_golden.js');
 
 describe('anchor.html activation injection', function () {
     it('renders the registry activation heights into the browser global', function () {

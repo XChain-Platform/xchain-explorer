@@ -239,12 +239,6 @@ const ROUTES = [
     ['/{COIN}/api/anchors/{QUERY}/{TYPE}', 'getAnchors', ['block', 'chain', 'network', 'status'], 'Checkpoints', 'ANCHOR state checkpoints, filtered by block/chain/network/status'],
     ['/{COIN}/api/anchors', 'getAnchors', null, 'Checkpoints', 'ANCHOR state checkpoints (cross-chain quorum-signed)'],
     ['/{COIN}/api/anchor/{QUERY}', 'getAnchor', 'anchor', 'Checkpoints', 'One ANCHOR by action index or DOGE tx hash, composed with its continuation chunks, covering checkpoint, publisher election and reward-attestation trail'],
-    ['/{COIN}/api/anchor_rows/{NETWORK}/{ROW_ROOT}', 'getAnchorRows', null, 'Checkpoints',
-        'Rows committed by one form-2 archive root', { schema: ANCHOR_ROWS_SCHEMA,
-            query: [
-                { name: 'after', required: false, schema: { type: 'integer', minimum: 0 }, description: 'Exclusive leaf-index cursor' },
-                { name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 100, default: 100 } },
-            ] }],
     // The cheap read of one quorum-signed checkpoint. Its /verify sibling below is a
     // separate hand-pinned route because it re-runs the signature check per call.
     ['/{COIN}/api/checkpoint/{QUERY}', 'getCheckpoint', 'block', 'Checkpoints', 'One quorum-signed state checkpoint by block height (no signature re-verification)'],

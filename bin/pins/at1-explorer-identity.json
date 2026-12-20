@@ -2858,6 +2858,20 @@
         "the 404 page answers 404 at its own /404 route",
         "the 404 page answers 404 for a path no route claims"
       ],
+      "07a3ef8959e3e965": [
+        "HubDbSync capped root archive snapshot pages capped pages a capped catch-up page leaves the drain uncertified",
+        "HubDbSync capped root archive snapshot pages capped pages a capped page of rows the cursor already passed ends the drain uncertified",
+        "HubDbSync capped root archive snapshot pages capped pages a drain that runs out of pages on a capped page stays uncertified",
+        "HubDbSync capped root archive snapshot pages capped pages anchor_root_batches: a capped page that moves no cursor ends the drain uncertified",
+        "HubDbSync capped root archive snapshot pages capped pages anchor_root_batches: keeps paging past a capped short page",
+        "HubDbSync capped root archive snapshot pages capped pages anchor_root_rows: a capped page that moves no cursor ends the drain uncertified",
+        "HubDbSync capped root archive snapshot pages capped pages anchor_root_rows: keeps paging past a capped short page",
+        "HubDbSync capped root archive snapshot pages uncapped pages anchor_root_batches: a short page with capped false is drained",
+        "HubDbSync capped root archive snapshot pages uncapped pages anchor_root_batches: a short page with no capped key is drained",
+        "HubDbSync capped root archive snapshot pages uncapped pages anchor_root_rows: a short page with capped false is drained",
+        "HubDbSync capped root archive snapshot pages uncapped pages anchor_root_rows: a short page with no capped key is drained",
+        "HubDbSync capped root archive snapshot pages uncapped pages only a literal true counts as capped"
+      ],
       "07a917f51b103437": [
         "governance stats OpenAPI contract publishes the Governance tag and exact body keys",
         "governance stats result cache keeps the statement count fixed for three and 600 ballots",
@@ -14589,8 +14603,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 667,
-        "titleCount": 9683,
+        "fileCount": 668,
+        "titleCount": 9695,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -15131,6 +15145,7 @@
           "test/unit/hub/hub_db_sync/live_events.test.js": "e35204f18d2f2219",
           "test/unit/hub/hub_db_sync/mirror_scope.test.js": "6fe4fb7059b13c2d",
           "test/unit/hub/hub_db_sync/mirror_write.test.js": "4dc758af703cc0b5",
+          "test/unit/hub/hub_db_sync/root_archive/capped_snapshot_pages.test.js": "07a3ef8959e3e965",
           "test/unit/hub/hub_db_sync/row_upserts.test.js": "2e37a415a4011e31",
           "test/unit/hub/hub_db_sync/security_pattern/wire_table_sinks.test.js": "f5d34dc046d3e8e8",
           "test/unit/icons/fontawesome_icons.test.js": "1b777a38219b5e9a",

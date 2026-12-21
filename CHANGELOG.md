@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Action and transaction header icons match the action type.
 
 ### Fixed
+- State checkpoint lists return every checkpoint through the standard paged response.
 - Telemetry reads can stay on the box hub schema when checkpoints use a validator hub.
 - MESSAGE action pages label the payload coin as the recipient network.
 - Index-backed paged API lists can cross the 100,000-row positional boundary with scalar or composite keyset cursors.

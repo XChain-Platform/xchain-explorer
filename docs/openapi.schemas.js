@@ -826,10 +826,24 @@ const HOME = {
     required: ['network', 'blocks', 'history', 'actions', 'actionsTotal'],
 };
 
+const CHECKPOINT = rowSchema('One quorum-signed state checkpoint',
+    'chain:S network:S block_index:D block_hash:S ledger_hash:S actions_hash:S contract_hash:S'
+        + ' created_at:S checkpoint_seq:D snapshot_block:D state_root:s state_root_version:i'
+        + ' block_merkle_root:s block_merkle_version:i validator_signatures:s signer_count:I',
+    null,
+    {
+        validator_signatures: {
+            type: 'array',
+            items: { type: 'object' },
+            description: 'Validator signatures over the canonical checkpoint commitment',
+        },
+    });
+
 const COMPONENT_SCHEMAS = Object.assign(
     Object.fromEntries(ROWS.map(([name, , description, spec, notes, extra]) => [name, rowSchema(description, spec, notes, extra)])),
     {
-        ActionDetail: ACTION_DETAIL, AddressInfo: ADDRESS_INFO, Block: BLOCK, Contract: CONTRACT, ExplorerStatus: EXPLORER_STATUS,
+        ActionDetail: ACTION_DETAIL, AddressInfo: ADDRESS_INFO, Block: BLOCK, Checkpoint: CHECKPOINT,
+        Contract: CONTRACT, ExplorerStatus: EXPLORER_STATUS,
         AddressTabCounts: countBody('Visible address-page tab totals',
             ['credits', 'debits', 'escrows', 'executions', 'fees', 'sends']),
         ExecutionDetail: EXECUTION_DETAIL,

@@ -50,6 +50,7 @@ const { supersessionBody } = require('./checkpoint_supersession.js');
 const { finalityFromRules } = require('./replay_finality.js');
 const { canonicalCoinAddress } = require('./request/address_shape.js');
 const { isInvalidProofTick } = require('./request/tick_shape.js');
+const { checkpointListConfig } = require('./paging/checkpoint_list.js');
 // Module-scope logger, not a method on the class these parts install onto: every
 // log line below reaches the shipper api.js installs, exactly as it did inline.
 const { getLogger } = require('../observability');
@@ -88,9 +89,19 @@ class CheckpointProofs {
                     return res.status(400).json({ error: 'Invalid limit', code: 'INVALID_LIMIT' });
                 limit = Math.min(parseInt(req.query.limit, 10), 100);
             }
-            let rows = await this.db.getCheckpointRows({ coin, data: {} }, null, limit);
-            return res.json({ checkpoints: rows || [], count: (rows || []).length, ...(gate.annotate || {}) });
+            let query = { ...(req.query || {}), limit };
+            let [rows, total] = await this.db.getData(checkpointListConfig(coin, query));
+            rows = this.db.normalizeCheckpointRows(rows);
+            return res.json({
+                checkpoints: rows,
+                count: rows.length,
+                data: rows,
+                total,
+                ...(gate.annotate || {})
+            });
         } catch (e) {
+            if(e && e.name === 'DbInputError')
+                return res.status(400).json({ error: e.message, code: e.code || 'INVALID_PARAMETER' });
             log.error('CHECKPOINTS_REQUEST_FAILED', { err: e && e.message ? e.message : e, stack: e && e.stack });
             return res.status(500).json({ error: 'Server error', code: 'SERVER_ERROR' });
         }

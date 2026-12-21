@@ -235,12 +235,15 @@ function gatedFileProducerSuite() {
 describe('openapi.json route coverage', () => {
 
     it('declares the checkpoint routes with their real body and params', () => {
-        // Both answer {checkpoints, count}, not the {total, data} list envelope, and
-        // /checkpoints/range hard-requires from/to (400 INVALID_RANGE).
+        // Both retain {checkpoints, count}; /checkpoints also has the standard
+        // paged envelope, while /checkpoints/range hard-requires from/to.
         for (const p of ['/{COIN}/api/checkpoints', '/{COIN}/api/checkpoints/range'])
             expect(SPEC.paths[p].get.responses['200'].content['application/json'].schema.$ref,
                 `${p} 200 schema`).to.equal('#/components/schemas/CheckpointListResponse');
 
+        const list = SPEC.paths['/{COIN}/api/checkpoints'].get.parameters;
+        expect(list.map((q) => q.name || q.$ref.split('/').pop())).to.include.members(
+            ['page', 'limit', 'sortorder', 'before', 'after']);
         const req = SPEC.paths['/{COIN}/api/checkpoints/range'].get.parameters;
         for (const name of ['from', 'to'])
             expect(req.find((q) => q.name === name), `${name} param`).to.include({ in: 'query', required: true });

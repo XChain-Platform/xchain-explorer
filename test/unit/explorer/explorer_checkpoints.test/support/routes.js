@@ -42,25 +42,27 @@ describe('XChainExplorer.processCheckpointsRequest', function () {
         expect(res._body).to.include({ code: 'UNKNOWN_COIN' });
     });
 
-    it('returns { checkpoints, count } from the mirrored rows', async function () {
+    it('returns the paged shape and preserves { checkpoints, count }', async function () {
         const explorer = makeExplorer();
         const rows = [{ checkpoint_seq: 7 }, { checkpoint_seq: 6 }];
-        explorer.db.getCheckpointRows.resolves(rows);
+        explorer.db.getData.resolves([rows, 75]);
         const res = mockRes();
         await explorer.processCheckpointsRequest(req({ coin: 'btc' }), res);   // case-insensitive
         expect(res._status).to.equal(200);
         expect(res._body.checkpoints).to.deep.equal(rows);
         expect(res._body.count).to.equal(2);
+        expect(res._body.data).to.deep.equal(rows);
+        expect(res._body.total).to.equal(75);
     });
 
     it('defaults the limit to 10 and clamps it at 100', async function () {
         const explorer = makeExplorer();
         const res = mockRes();
         await explorer.processCheckpointsRequest(req({ coin: 'BTC' }), res);
-        expect(explorer.db.getCheckpointRows.firstCall.args[2]).to.equal(10);   // default
+        expect(explorer.db.getData.firstCall.args[0].data.query.limit).to.equal(10);   // default
 
         await explorer.processCheckpointsRequest(req({ coin: 'BTC' }, { limit: '9999' }), mockRes());
-        expect(explorer.db.getCheckpointRows.secondCall.args[2]).to.equal(100); // clamped
+        expect(explorer.db.getData.secondCall.args[0].data.query.limit).to.equal(100); // clamped
     });
 
     // A malformed ?limit now 400s rather than being coerced by parseInt's
@@ -76,7 +78,7 @@ describe('XChainExplorer.processCheckpointsRequest', function () {
             await explorer.processCheckpointsRequest(req({ coin: 'BTC' }, { limit: bad }), res);
             expect(res._status).to.equal(400);
             expect(res._body).to.include({ code: 'INVALID_LIMIT' });
-            expect(explorer.db.getCheckpointRows.called, 'no DB call on a rejected limit').to.be.false;
+            expect(explorer.db.getData.called, 'no DB call on a rejected limit').to.be.false;
         });
     });
 
@@ -85,7 +87,7 @@ describe('XChainExplorer.processCheckpointsRequest', function () {
         const res = mockRes();
         await explorer.processCheckpointsRequest(req({ coin: 'BTC' }, { limit: '' }), res);
         expect(res._status).to.equal(200);
-        expect(explorer.db.getCheckpointRows.firstCall.args[2]).to.equal(10);
+        expect(explorer.db.getData.firstCall.args[0].data.query.limit).to.equal(10);
     });
 });
 
@@ -93,24 +95,38 @@ describe('XChainExplorer.processCheckpointsRequest', function () {
     it('accepts a well-formed ?limit, passes 1 through and clamps above 100', async function () {
         const explorer = makeExplorer();
         await explorer.processCheckpointsRequest(req({ coin: 'BTC' }, { limit: '25' }), mockRes());
-        expect(explorer.db.getCheckpointRows.firstCall.args[2]).to.equal(25);
+        expect(explorer.db.getData.firstCall.args[0].data.query.limit).to.equal(25);
         await explorer.processCheckpointsRequest(req({ coin: 'BTC' }, { limit: '1' }), mockRes());
-        expect(explorer.db.getCheckpointRows.secondCall.args[2]).to.equal(1);
+        expect(explorer.db.getData.secondCall.args[0].data.query.limit).to.equal(1);
         await explorer.processCheckpointsRequest(req({ coin: 'BTC' }, { limit: '9999' }), mockRes());
-        expect(explorer.db.getCheckpointRows.thirdCall.args[2]).to.equal(100);
+        expect(explorer.db.getData.thirdCall.args[0].data.query.limit).to.equal(100);
     });
 
-    it('returns null-safe { checkpoints: [], count: 0 } when the query yields nothing', async function () {
+    it('returns null-safe empty legacy and paged fields when the query yields nothing', async function () {
         const explorer = makeExplorer();
-        explorer.db.getCheckpointRows.resolves(null);
+        explorer.db.getData.resolves([null, 0]);
         const res = mockRes();
         await explorer.processCheckpointsRequest(req({ coin: 'BTC' }), res);
-        expect(res._body).to.deep.equal({ checkpoints: [], count: 0 });
+        expect(res._body).to.deep.equal({ checkpoints: [], count: 0, data: [], total: 0 });
+    });
+
+    it('passes page 2 through and returns its next rows newest first', async function () {
+        const explorer = makeExplorer();
+        const first = Array.from({ length: 10 }, (_, index) => ({ block_index: 100 - index }));
+        const second = Array.from({ length: 10 }, (_, index) => ({ block_index: 90 - index }));
+        explorer.db.getData.callsFake(async (config) => [config.data.query.page === '2' ? second : first, 25]);
+        const res = mockRes();
+        await explorer.processCheckpointsRequest(req({ coin: 'BTC' }, { limit: '10', page: '2' }), res);
+        expect(res._body.data).to.deep.equal(second);
+        expect(res._body.checkpoints).to.deep.equal(second);
+        expect(res._body.count).to.equal(10);
+        expect(res._body.total).to.equal(25);
+        expect(explorer.db.getData.firstCall.args[0].data.query).to.include({ limit: 10, page: '2' });
     });
 
     it('500s (not throws) when the DB query fails', async function () {
         const explorer = makeExplorer();
-        explorer.db.getCheckpointRows.rejects(new Error('db down'));
+        explorer.db.getData.rejects(new Error('db down'));
         const res = mockRes();
         await explorer.processCheckpointsRequest(req({ coin: 'BTC' }), res);
         expect(res._status).to.equal(500);

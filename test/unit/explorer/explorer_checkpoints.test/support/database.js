@@ -24,7 +24,10 @@
 
 'use strict';
 
-const { proxyquire, sinon, expect, Utility, createConfigInfoStub, makeConfig } = require('./helpers.js');
+const {
+    proxyquire, sinon, expect, Utility, createConfigInfoStub, makeConfig,
+    makeExplorer, req, mockRes
+} = require('./helpers.js');
 
 // ─────────────────────────────────────────────────────────────────────────
 // M2.1 data leg: Database#getCheckpoints / Database#getCheckpoint (src/db/index.js)
@@ -85,7 +88,7 @@ describe('Database#getCheckpoints (M2.1 data leg)', () => {
         expect(count).to.include('`XChain_Hub`.state_checkpoints m');
     });
 
-    it('emits exactly the seam-contract column list, in order, under the exact names', async () => {
+    it('emits the page column list in order under the exact names', async () => {
         const db = makeRealDb();
         db.checkpointDb = { ...HUB };
         const [query] = await db.getCheckpoints(checkpointsConfig());
@@ -97,11 +100,8 @@ describe('Database#getCheckpoints (M2.1 data leg)', () => {
             expect(idx, `missing or out of order: ${col}`).to.be.greaterThan(cursor);
             cursor = idx;
         }
-        // The list carries only the derived signer count, never the raw
-        // validator_signatures column, so the detail family's wire-format
-        // normalization (see normalizeCheckpointRows) has nothing to act on here.
-        const selectClause = query.slice(0, query.indexOf('FROM'));
-        expect(selectClause).to.not.include('m.validator_signatures,');
+        expect(query.indexOf('m.validator_signatures')).to.be.lessThan(
+            query.indexOf('JSON_LENGTH(m.validator_signatures) AS signer_count'));
     });
 
     it('the list query carries a LIMIT sourced from config.data.sql.limit', async () => {
@@ -109,6 +109,18 @@ describe('Database#getCheckpoints (M2.1 data leg)', () => {
         db.checkpointDb = { ...HUB };
         const [query] = await db.getCheckpoints(checkpointsConfig({ sql: { limit: 37 } }));
         expect(query.trim().endsWith('LIMIT 37')).to.equal(true);
+    });
+
+    it('selects every checkpoint page column plus the legacy checkpoint fields', async () => {
+        const db = makeRealDb();
+        db.checkpointDb = { ...HUB };
+        const [query] = await db.getCheckpoints(checkpointsConfig());
+        for (const field of [
+            'chain', 'network', 'block_index', 'block_hash', 'ledger_hash', 'actions_hash',
+            'contract_hash', 'created_at', 'checkpoint_seq', 'snapshot_block', 'state_root',
+            'state_root_version', 'block_merkle_root', 'block_merkle_version',
+            'validator_signatures', 'signer_count'
+        ]) expect(query).to.match(new RegExp('(?:m\\.' + field + '|AS ' + field + ')'));
     });
 
     it('honours the offset cursor fragment from config.data.sql.where.offset', async () => {
@@ -126,6 +138,37 @@ describe('Database#getCheckpoints (M2.1 data leg)', () => {
         expect(offsetIdx).to.be.greaterThan(-1);
         expect(orderIdx).to.be.greaterThan(-1);
         expect(offsetIdx).to.be.lessThan(orderIdx);
+    });
+
+    it('keeps page reads fixed at one bulk SELECT plus one COUNT as row count grows', async () => {
+        const counts = [];
+        for (const rowCount of [2, 50]) {
+            const explorer = makeExplorer();
+            const db = makeRealDb();
+            db.checkpointDb = { ...HUB };
+            db.pools = { BTC: {} };
+            const rows = Array.from({ length: rowCount }, (_, index) => ({
+                block_index: rowCount - index,
+                checkpoint_seq: rowCount - index,
+                snapshot_block: rowCount - index,
+                state_root: 'a'.repeat(64),
+                block_merkle_root: 'b'.repeat(64),
+                validator_signatures: '[]',
+                signer_count: 0
+            }));
+            const doQuery = sinon.stub(db, 'doQuery').callsFake(async (config, sql) => (
+                /count\(\*\)/i.test(sql) ? [{ total: 75 }] : rows
+            ));
+            explorer.db = db;
+            const res = mockRes();
+            await explorer.processCheckpointsRequest(
+                req({ coin: 'BTC' }, { limit: String(rowCount) }), res);
+            expect(res._body.data).to.have.lengthOf(rowCount);
+            expect(res._body.total).to.equal(75);
+            expect(doQuery.getCalls().filter((call) => /count\(\*\)/i.test(call.args[1]))).to.have.lengthOf(1);
+            counts.push(doQuery.callCount);
+        }
+        expect(counts).to.deep.equal([2, 2]);
     });
 });
 

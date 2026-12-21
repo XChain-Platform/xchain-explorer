@@ -591,11 +591,23 @@ const SPECIAL = [
     ['/{COIN}/api/checkpoints', 'Checkpoints', 'Latest quorum-signed state checkpoints for this chain',
         null,
         { schema: { $ref: '#/components/schemas/CheckpointListResponse' },
-          // `limit` is the one query param the handler reads; page/sortorder are inherited
-          // pagination the route has never honored.
-          query: [{ name: 'limit', required: false,
-                    schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
-                    description: 'Rows to return; clamped server-side to 1..100' }] }],
+          query: [
+              { name: 'page', required: false,
+                schema: { type: 'integer', minimum: 1, default: 1 },
+                description: 'Page number, 1 or more' },
+              { name: 'limit', required: false,
+                schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
+                description: 'Rows to return; clamped server-side to 1..100' },
+              { name: 'sortorder', required: false,
+                schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' },
+                description: 'Checkpoint block order' },
+              { name: 'before', required: false,
+                schema: { type: 'string', pattern: KEYSET_FIELDS.next_before.pattern },
+                description: 'Block-index cursor for the next page downward' },
+              { name: 'after', required: false,
+                schema: { type: 'string', pattern: KEYSET_FIELDS.next_after.pattern },
+                description: 'Block-index cursor for the next page upward' },
+          ] }],
     ['/{COIN}/api/checkpoint/{BLOCK_INDEX}/verify', 'Checkpoints', 'Check checkpoint signatures, anchoring status, canonical string, and validator set',
         'The checkpoint and validator set are read from the hub mirror. `quorum_verified` reports whether the served signatures meet quorum over the served set. `verified` is true only when both the checkpoint commitment and validator root are independently anchored; otherwise `verification_status` is `unanchored` or `unverified`. Keep using the returned checkpoint, canonical string, and validator set for explicit local verification, but never treat an unanchored answer as a trust root.'],
     // from/to are `required` because the handler 400s (INVALID_RANGE) without them, so a
@@ -1109,15 +1121,17 @@ const spec = {
                 },
                 required: ['coin', 'tip', 'window', 'tokens_total', 'top_by_holders', 'newest', 'top_by_activity', 'top_by_dispenses', 'top_by_supply', 'counting'],
             },
-            // The checkpoint routes answer {checkpoints, count}, never the generic
-            // {total, data} list envelope. /checkpoints additionally spreads the
-            // mirror-gate annotation, so those two fields are optional, not required.
+            // Both checkpoint routes retain {checkpoints, count}. The paged
+            // /checkpoints route also answers {data, total}; the range route does not.
             CheckpointListResponse: {
                 type: 'object',
                 properties: {
-                    checkpoints: { type: 'array', items: { type: 'object' },
-                        description: 'Quorum-signed state checkpoints (fields vary per row; chain indices are decimal strings)' },
+                    checkpoints: { type: 'array', items: { $ref: '#/components/schemas/Checkpoint' },
+                        description: 'Quorum-signed state checkpoints; chain indices are decimal strings' },
                     count: { type: 'integer', description: 'Number of checkpoints returned' },
+                    data: { type: 'array', items: { $ref: '#/components/schemas/Checkpoint' },
+                        description: 'The current page of checkpoints (present on /checkpoints)' },
+                    total: { type: 'integer', description: 'Total checkpoints across every page (present on /checkpoints)' },
                     mirror_bootstrapped: { type: 'boolean', description: 'Self-synced hub mirror has completed its initial bootstrap (present only on /checkpoints)' },
                     mirror_lag_seconds: { type: ['integer', 'null'], description: 'Age of the mirror watermark (present only on /checkpoints)' },
                 },

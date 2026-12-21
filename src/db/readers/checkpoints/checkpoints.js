@@ -134,12 +134,21 @@ class CheckpointRowReaders {
                         ${src.table} m
                     WHERE ` + sql.where.data + outerFilter + latest.sql;
         let query = `SELECT
+                        m.chain,
+                        m.network,
                         m.block_index,
+                        m.block_hash,
+                        m.ledger_hash,
+                        m.actions_hash,
+                        m.contract_hash,
                         m.created_at,
                         m.checkpoint_seq,
                         m.snapshot_block,
                         m.state_root,
+                        m.state_root_version,
                         m.block_merkle_root,
+                        m.block_merkle_version,
+                        m.validator_signatures,
                         JSON_LENGTH(m.validator_signatures) AS signer_count
                     FROM
                         ${src.table} m

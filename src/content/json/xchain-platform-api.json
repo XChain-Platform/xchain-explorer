@@ -29,6 +29,42 @@
             "description": "API endpoints that return XChain platform DEX MARKET data"
     }],
     "paths": {
+        "/{COIN}/api/checkpoints": {
+            "get": {
+                "tags": ["General"],
+                "summary": "Get quorum-signed state checkpoints",
+                "description": "Returns one page of checkpoints newest first by default, while retaining the legacy checkpoints and count fields.",
+                "parameters": [{
+                    "$ref": "#/components/parameters/COIN"
+                },{
+                    "$ref": "#/components/parameters/page"
+                },{
+                    "$ref": "#/components/parameters/limit"
+                },{
+                    "$ref": "#/components/parameters/sortorder"
+                },{
+                    "name": "before",
+                    "in": "query",
+                    "description": "Block-index cursor for the next page downward",
+                    "schema": { "type": "string", "pattern": "^[0-9]+$" }
+                },{
+                    "name": "after",
+                    "in": "query",
+                    "description": "Block-index cursor for the next page upward",
+                    "schema": { "type": "string", "pattern": "^[0-9]+$" }
+                }],
+                "responses": {
+                    "200": {
+                        "description": "successful operation",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/CheckpointListResponse" }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/{COIN}/api/action/{QUERY}": {
             "get": {
                 "tags": ["Actions", "General"],
@@ -2617,6 +2653,37 @@
     },
     "components": {
         "schemas": {
+            "Checkpoint": {
+                "type": "object",
+                "properties": {
+                    "chain": { "type": "string" },
+                    "network": { "type": "string" },
+                    "block_index": { "type": "string", "pattern": "^[0-9]+$" },
+                    "block_hash": { "type": "string" },
+                    "ledger_hash": { "type": "string" },
+                    "actions_hash": { "type": "string" },
+                    "contract_hash": { "type": "string" },
+                    "created_at": { "type": "string" },
+                    "checkpoint_seq": { "type": "string", "pattern": "^[0-9]+$" },
+                    "snapshot_block": { "type": "string", "pattern": "^[0-9]+$" },
+                    "state_root": { "type": ["string", "null"] },
+                    "state_root_version": { "type": ["integer", "null"] },
+                    "block_merkle_root": { "type": ["string", "null"] },
+                    "block_merkle_version": { "type": ["integer", "null"] },
+                    "validator_signatures": { "type": "array", "items": { "type": "object" } },
+                    "signer_count": { "type": "integer" }
+                }
+            },
+            "CheckpointListResponse": {
+                "type": "object",
+                "required": ["checkpoints", "count", "data", "total"],
+                "properties": {
+                    "checkpoints": { "type": "array", "items": { "$ref": "#/components/schemas/Checkpoint" } },
+                    "count": { "type": "integer", "description": "Number of checkpoints returned" },
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Checkpoint" } },
+                    "total": { "type": "integer", "description": "Total checkpoints across every page" }
+                }
+            },
             "ApiResponse": {
                 "type": "object",
                 "properties": {

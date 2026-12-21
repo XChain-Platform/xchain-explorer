@@ -12639,12 +12639,6 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
-          },
-          {
-            "$ref": "#/components/parameters/before"
-          },
-          {
-            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -12668,16 +12662,6 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
-                    },
-                    "next_after": {
-                      "type": "string",
-                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
-                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
-                    },
-                    "next_before": {
-                      "type": "string",
-                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
-                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -17627,12 +17611,6 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
-          },
-          {
-            "$ref": "#/components/parameters/before"
-          },
-          {
-            "$ref": "#/components/parameters/after"
           }
         ],
         "responses": {
@@ -17656,16 +17634,6 @@
                     "runtime": {
                       "type": "string",
                       "description": "Amount of time to execute and return the data"
-                    },
-                    "next_after": {
-                      "type": "string",
-                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
-                      "description": "On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page"
-                    },
-                    "next_before": {
-                      "type": "string",
-                      "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$",
-                      "description": "On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page"
                     }
                   },
                   "required": [
@@ -18811,6 +18779,17 @@
           },
           {
             "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number, 1 or more"
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -18820,6 +18799,40 @@
               "default": 10
             },
             "description": "Rows to return; clamped server-side to 1..100"
+          },
+          {
+            "in": "query",
+            "name": "sortorder",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "description": "Checkpoint block order"
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$"
+            },
+            "description": "Block-index cursor for the next page downward"
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9]+|\\[(?:[0-9]+|\"[^\"]*\")(?:,(?:[0-9]+|\"[^\"]*\"))+\\])$"
+            },
+            "description": "Block-index cursor for the next page upward"
           }
         ],
         "responses": {
@@ -20366,13 +20379,24 @@
           "checkpoints": {
             "type": "array",
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/Checkpoint"
             },
-            "description": "Quorum-signed state checkpoints (fields vary per row; chain indices are decimal strings)"
+            "description": "Quorum-signed state checkpoints; chain indices are decimal strings"
           },
           "count": {
             "type": "integer",
             "description": "Number of checkpoints returned"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Checkpoint"
+            },
+            "description": "The current page of checkpoints (present on /checkpoints)"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Total checkpoints across every page (present on /checkpoints)"
           },
           "mirror_bootstrapped": {
             "type": "boolean",
@@ -24851,6 +24875,79 @@
           "block_index",
           "timestamp"
         ]
+      },
+      "Checkpoint": {
+        "type": "object",
+        "description": "One quorum-signed state checkpoint",
+        "properties": {
+          "actions_hash": {
+            "type": "string"
+          },
+          "block_hash": {
+            "type": "string"
+          },
+          "block_index": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "block_merkle_root": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "block_merkle_version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "chain": {
+            "type": "string"
+          },
+          "checkpoint_seq": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "contract_hash": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "ledger_hash": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string"
+          },
+          "signer_count": {
+            "type": "integer"
+          },
+          "snapshot_block": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "state_root": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state_root_version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "validator_signatures": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Validator signatures over the canonical checkpoint commitment"
+          }
+        }
       },
       "Contract": {
         "type": "object",

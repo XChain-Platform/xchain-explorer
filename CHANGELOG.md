@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Action and transaction header icons match the action type.
 
 ### Fixed
+- Show times for list rows whose time is an ISO string, such as node telemetry.
 - Show checkpoint times on the State Checkpoints page.
 - State checkpoint lists return every checkpoint through the standard paged response.
 - Telemetry reads can stay on the box hub schema when checkpoints use a validator hub.

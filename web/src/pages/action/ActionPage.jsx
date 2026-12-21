@@ -44,6 +44,7 @@ import {
     feeRows,
 } from './actionSheet.js';
 import { loadAction, loadActionProof } from './loadAction.js';
+import { proofRefusal } from './proofRefusal.js';
 import styles from './action.module.css';
 
 const TABS = Object.freeze([
@@ -237,18 +238,19 @@ function ProofPanel({ client, coin, index }) {
             (error) => setState({ loading: false, data: null, error }),
         );
     };
+    const refusal = state.error ? proofRefusal(state.error) : null;
     return (
         <Panel id="action-panel" labelledBy="action-tabs" headLeft="Proof">
             <p className={styles.proofText}>
                 Cryptographic proof of this action against a signed checkpoint.
             </p>
-            {state.error ? (
-                <StatusMessage variant="error" title="Could not load proof">
-                    {state.error.message || 'The proof request failed.'}
+            {refusal ? (
+                <StatusMessage variant={refusal.variant} title={refusal.title}>
+                    {refusal.text}
                 </StatusMessage>
             ) : null}
             {state.data ? <SheetRows rows={proofRows(state.data)} /> : null}
-            {!state.data ? (
+            {!state.data && (!refusal || refusal.retry) ? (
                 <button className={styles.proofButton} type="button" onClick={request} disabled={state.loading}>
                     {state.loading ? 'Requesting proof…' : 'Request proof'}
                 </button>

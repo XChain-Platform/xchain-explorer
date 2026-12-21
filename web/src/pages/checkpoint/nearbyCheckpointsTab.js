@@ -18,25 +18,9 @@ import {
 } from '../../lists/cells.jsx';
 import {
     checkpointListResponse,
+    checkpointRows,
     nearbyCheckpointQuery,
 } from './nearbyCheckpoints.js';
-
-function checkpointTimestamp(createdAt) {
-    const seconds = Number(createdAt);
-    if (createdAt !== null && createdAt !== undefined && createdAt !== ''
-        && Number.isFinite(seconds)) {
-        return Math.floor(seconds);
-    }
-    const milliseconds = Date.parse(createdAt);
-    return Number.isNaN(milliseconds) ? null : Math.floor(milliseconds / 1000);
-}
-
-function checkpointRows(rows) {
-    return rows.map((row) => ({
-        ...row,
-        created_at: checkpointTimestamp(row.created_at),
-    }));
-}
 
 function blockIndex(record) {
     const value = record?.block_index;

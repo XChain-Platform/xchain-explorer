@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { readListPage } from '../../src/templates/listReads.js';
+import { configs } from '../../src/templates/lists/validators.js';
 import { schemaFixture } from '../helpers/schemaFixture.js';
 
 const CHECKPOINTS = { path: 'checkpoints', endpoint: 'checkpoints', columns: [] };
@@ -36,5 +37,22 @@ describe('state checkpoint list page read', () => {
             { COIN: 'TBTC' },
             { query: { limit: 10 } },
         );
+    });
+
+    it('returns an ISO created_at as unix seconds when the page maps rows', async () => {
+        const body = schemaFixture('checkpoints');
+        body.data = body.data.map((row) => ({ ...row, created_at: '2026-12-21T18:21:30.000Z' }));
+        const client = { read: vi.fn().mockResolvedValue(body) };
+        const pageConfig = configs.find((entry) => entry.path === 'checkpoints');
+        expect(pageConfig?.mapRows).toBeTypeOf('function');
+        const response = await readListPage({
+            client,
+            coin: 'TBTC',
+            pageConfig,
+            page: 1,
+            rowsPerPage: 10,
+        });
+
+        expect(response.data[0].created_at).toBe(1797877290);
     });
 });

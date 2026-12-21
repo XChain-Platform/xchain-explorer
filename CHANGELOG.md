@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
-- Explorer status reports unavailable, stale, empty, or never-finalized hub checkpoint and price sources only for networks with configured decoders and applicable oracle markets.
+- Explorer status reports unavailable, stale, empty or unfinalized hub checkpoint and price sources for configured decoders and oracle markets only.
 - A transaction's state reads as unconfirmed, confirmed and indexing, or indexed at `/{COIN}/api/tx_state/{HASH}`.
 - Mined transactions waiting for the indexer are listed at `/{COIN}/api/pending`, with an address form.
 - The websocket sends `TX_CONFIRMED` and `TX_INDEXED` frames on the mempool and address channels.

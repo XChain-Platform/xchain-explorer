@@ -2326,7 +2326,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 370,
+    "count": 371,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2528,6 +2528,7 @@
       "getHistoryData",
       "getHolders",
       "getHome",
+      "getHubSourceHealth",
       "getIndexerRules",
       "getIssues",
       "getLifecycleParties",
@@ -2919,6 +2920,19 @@
         "list-page cells fed a null feed column shows a valid verdict for an ATTEST the chain accepted",
         "list-page cells fed a null feed column shows the chain verdict beside the attester result for a REJECTED ATTEST",
         "list-page cells fed a null feed column still renders a BROADCAST message that IS present"
+      ],
+      "092b1f68a36ec7f4": [
+        "hub-local operational pages on a self-synced hub mirror /BTC/api/configs/BTC/coin: typed 503, no query, no failed-query log",
+        "hub-local operational pages on a self-synced hub mirror /BTC/api/configs: typed 503, no query, no failed-query log",
+        "hub-local operational pages on a self-synced hub mirror /BTC/api/consensus_state: typed 503, no query, no failed-query log",
+        "hub-local operational pages on a self-synced hub mirror /BTC/api/peers: typed 503, no query, no failed-query log",
+        "hub-local operational pages on a self-synced hub mirror /BTC/api/telemetry_pings/heartbeat/event: typed 503, no query, no failed-query log",
+        "hub-local operational pages on a self-synced hub mirror /BTC/api/telemetry_pings: typed 503, no query, no failed-query log",
+        "hub-local operational pages on a self-synced hub mirror allows telemetry when it names an external box-hub schema",
+        "hub-local operational pages on a self-synced hub mirror refuses the same way while the mirror is unconfigured or not yet bootstrapped",
+        "hub-local operational pages: routes the refusal must not touch leaves a non-mirror route (tokens) ungated",
+        "hub-local operational pages: routes the refusal must not touch leaves the mirror-gated cross-chain route on its staleness gate",
+        "hub-local operational pages: routes the refusal must not touch still reads the co-located hub DB when the coin is not self-synced"
       ],
       "0952613ef36738f4": [
         "anchor detail: archive form 2 adds the row root, count and rows link only for form 2",
@@ -7523,6 +7537,26 @@
         "FILE multipart action detail page renders pending and mismatched progress without media or raw links",
         "FILE multipart action detail page states when a part has no indexed manifest"
       ],
+      "6262e1e99eb7753f": [
+        "hub-source health checkpoint ages reports a checkpoint source stale when its newest row is over three hours old",
+        "hub-source health checkpoint ages reports a fresh DOGE checkpoint ok despite a 76-block gap",
+        "hub-source health checkpoint ages reports an empty checkpoint source and degrades overall health",
+        "hub-source health checkpoint ages reports both sources ok inside their age margins",
+        "hub-source health in getStatus does not judge an unconfigured regtest decoder or issue an error log",
+        "hub-source health in getStatus publishes the degraded verdict through getStatus",
+        "hub-source health in getStatus returns a hung schema unavailable within the status deadline",
+        "hub-source health pool grouping and SQL shape reads the same schema once per distinct pool",
+        "hub-source health pool grouping and SQL shape uses index-friendly timestamp aggregation in both queries",
+        "hub-source health price freshness does not judge testnet price freshness when no round has finalized",
+        "hub-source health price freshness reports finalized prices stale beyond 1200 seconds",
+        "hub-source health price freshness reports no finalized price round as none without degrading mainnet",
+        "hub-source health read counts uses the two-read floor for each distinct pool and schema",
+        "hub-source health read counts uses two table reads for 1 coin sharing one schema",
+        "hub-source health read counts uses two table reads for 3 coins sharing one schema",
+        "hub-source health read failures and thresholds keeps a price read failure separate from checkpoint staleness",
+        "hub-source health read failures and thresholds reports a rejected read unavailable and warns once across two rebuilds",
+        "hub-source health read failures and thresholds uses the configured checkpoint and price thresholds"
+      ],
       "62be160a38412c6b": [
         "address id lookup cache reuses an assigned id, retries a miss, and refreshes after a reorg",
         "expanded list totals cache counts each newly covered filter once at one tip",
@@ -10060,6 +10094,19 @@
         "mempool address-id resolution is byte-exact (REST surface) the ci lookup behind search resolves a case variant to the same id",
         "mempool address-id resolution is byte-exact (REST surface) the exact lookup resolves the address and NOTHING that merely resembles it",
         "mempool address-id resolution is byte-exact (REST surface) the indexer really declares index_addresses case-INSENSITIVELY"
+      ],
+      "9af6c18ac4fe49a9": [
+        "checkpoint.telemetry_name on telemetry reads falls back to checkpoint.name when telemetry_name is unset",
+        "checkpoint.telemetry_name on telemetry reads reads telemetry_pings from the named schema when set",
+        "checkpoint.telemetry_name on telemetry reads refuses an unsafe telemetry_name instead of falling back",
+        "checkpoint.validators_name on every other hub read keeps every mirror source on checkpoint.name",
+        "checkpoint.validators_name on every other hub read keeps the other hub tables on checkpoint.name",
+        "checkpoint.validators_name on the validator reads keeps the validator reads on checkpoint.name when the field is absent",
+        "checkpoint.validators_name on the validator reads keeps the validator reads on checkpoint.name when the field is empty",
+        "checkpoint.validators_name on the validator reads keeps the validator reads on checkpoint.name when the field is null",
+        "checkpoint.validators_name on the validator reads leaves a coin without the field on checkpoint.name while a sibling sets it",
+        "checkpoint.validators_name on the validator reads reads validators and validator_capabilities from the named schema when set",
+        "checkpoint.validators_name on the validator reads refuses an unsafe name instead of falling back to checkpoint.name"
       ],
       "9beefa74ebeeebf7": [
         "shared gate row exports exports the core sentinels and REGTEST_ARMING rules",
@@ -13098,16 +13145,6 @@
         "ATTEST relay legs render by action format renders a refused format-3 action as not materialized",
         "ATTEST relay legs render by action format renders format 4 without a zero-signature claim"
       ],
-      "e7f074d8cee64f60": [
-        "checkpoint.validators_name on every other hub read keeps every mirror source on checkpoint.name",
-        "checkpoint.validators_name on every other hub read keeps the other hub tables on checkpoint.name",
-        "checkpoint.validators_name on the validator reads keeps the validator reads on checkpoint.name when the field is absent",
-        "checkpoint.validators_name on the validator reads keeps the validator reads on checkpoint.name when the field is empty",
-        "checkpoint.validators_name on the validator reads keeps the validator reads on checkpoint.name when the field is null",
-        "checkpoint.validators_name on the validator reads leaves a coin without the field on checkpoint.name while a sibling sets it",
-        "checkpoint.validators_name on the validator reads reads validators and validator_capabilities from the named schema when set",
-        "checkpoint.validators_name on the validator reads refuses an unsafe name instead of falling back to checkpoint.name"
-      ],
       "e816b968524840f6": [
         "Tier-4 expire/close list pages declares as many columns as the render branch fills",
         "Tier-4 expire/close list pages derives a REGISTERED /explorer endpoint for every one of the five actions",
@@ -13996,18 +14033,6 @@
         "Database#getExecution binds the execution id binds one arg per placeholder at page=undefined",
         "Database#getExecution binds the execution id filters the WHERE on the execution action_index"
       ],
-      "f9da1e0e9fee4978": [
-        "hub-local operational pages on a self-synced hub mirror /BTC/api/configs/BTC/coin: typed 503, no query, no failed-query log",
-        "hub-local operational pages on a self-synced hub mirror /BTC/api/configs: typed 503, no query, no failed-query log",
-        "hub-local operational pages on a self-synced hub mirror /BTC/api/consensus_state: typed 503, no query, no failed-query log",
-        "hub-local operational pages on a self-synced hub mirror /BTC/api/peers: typed 503, no query, no failed-query log",
-        "hub-local operational pages on a self-synced hub mirror /BTC/api/telemetry_pings/heartbeat/event: typed 503, no query, no failed-query log",
-        "hub-local operational pages on a self-synced hub mirror /BTC/api/telemetry_pings: typed 503, no query, no failed-query log",
-        "hub-local operational pages on a self-synced hub mirror refuses the same way while the mirror is unconfigured or not yet bootstrapped",
-        "hub-local operational pages: routes the refusal must not touch leaves a non-mirror route (tokens) ungated",
-        "hub-local operational pages: routes the refusal must not touch leaves the mirror-gated cross-chain route on its staleness gate",
-        "hub-local operational pages: routes the refusal must not touch still reads the co-located hub DB when the coin is not self-synced"
-      ],
       "fa17ad3e8edcf750": [
         "XChainExplorer.processRequest /api/actions blockIndex guard 400s malformed blockIndex \"7junk\" before querying",
         "XChainExplorer.processRequest /api/actions blockIndex guard 400s malformed blockIndex \"9007199254740992\" before querying",
@@ -14650,8 +14675,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 671,
-        "titleCount": 9736,
+        "fileCount": 672,
+        "titleCount": 9758,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -15005,6 +15030,7 @@
           "test/unit/db/readers/files_multipart_part_detail.test.js": "8d398aa3ee7c05b6",
           "test/unit/db/readers/governance/governance_stats.test.js": "2426d6860474ee9d",
           "test/unit/db/readers/governance_parent_labels/db_governance_parent_labels.test.js": "c7f0e0c27e12078a",
+          "test/unit/db/readers/health_hub_source.test.js": "6262e1e99eb7753f",
           "test/unit/db/readers/list_item_gates.test.js": "0c7a9fa2eb524fae",
           "test/unit/db/readers/list_share/db_list_share_mirror.test.js": "0511b140e1bed140",
           "test/unit/db/readers/lists/db_union_list_membership.test.js": "23f79a1a896739ee",
@@ -15032,7 +15058,7 @@
           "test/unit/db/readers/staking_governance/staking_summary.test.js": "ff3c2fd248f1605a",
           "test/unit/db/readers/staking_governance/staking_summary_capabilities.test.js": "0e15b9361cfa9ac1",
           "test/unit/db/readers/staking_governance/validator_detail_pubkey_id.test.js": "48ded6e9f89ccbe0",
-          "test/unit/db/readers/staking_governance/validator_schema.test.js": "e7f074d8cee64f60",
+          "test/unit/db/readers/staking_governance/validator_schema.test.js": "9af6c18ac4fe49a9",
           "test/unit/db/readers/status_barrier_hold/health_tip_replay_window.test.js": "aeb3ed801c47f3bf",
           "test/unit/db/readers/status_barrier_hold/status_barrier_hold.test.js": "21ec38c475d648f9",
           "test/unit/db/readers/status_barrier_hold/verify_rules_digest_field.test.js": "f37fb79cecf6bbff",
@@ -15053,7 +15079,7 @@
           "test/unit/explorer/checkpoint_supersede_verify.test.js": "eccc793bc5e7df9f",
           "test/unit/explorer/checkpoint_supersession_rules.test.js": "6240a3eee5ef7232",
           "test/unit/explorer/explorer_checkpoints.test.js": "18b5ccf95c96b3a6",
-          "test/unit/explorer/explorer_hub_local_pages_self_sync.test.js": "f9da1e0e9fee4978",
+          "test/unit/explorer/explorer_hub_local_pages_self_sync.test.js": "092b1f68a36ec7f4",
           "test/unit/explorer/explorer_icon.test.js": "8a54f6aebda2a1b0",
           "test/unit/explorer/explorer_mirror_gate.test.js": "6869de799069b0aa",
           "test/unit/explorer/explorer_mirror_gate_oracle_prices.test.js": "6caea309a998dce4",

@@ -27,6 +27,8 @@
 
 'use strict';
 
+const { schemaOverrideSource } = require('../schema_override_source.js');
+
 const { attachBlockIdentities } = require('../../connection/block_identity.js');
 
 // The first pass of getActionsSince: the action rows themselves. `db` is the Database
@@ -336,7 +338,7 @@ class SyncFeedReaders {
     // are surfaced.
     async getTelemetryPings(config){
         let sql = config.data.sql;
-        let src = this.hubSource(config, 'telemetry_pings');
+        let src = schemaOverrideSource(this, config, 'telemetry_pings', 'telemetry_name');
         let count = `SELECT count(*) as total FROM ${src.table} m WHERE ` + sql.where.data;
         let query = `SELECT
                         m.id,

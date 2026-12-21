@@ -65,5 +65,7 @@ const decoderMethods = require('./health/decoder.js');
 const decoderFeedMethods = require('./health/decoder_feeds.js');
 const priceMethods   = require('./health/prices.js');
 const protocolTimeMethods = require('./health/protocol_time.js');
+const hubSourceMethods = require('./health/hub_source.js');
 
-module.exports = composeReaderParts(tipMethods, decoderMethods, decoderFeedMethods, priceMethods, protocolTimeMethods);
+module.exports = composeReaderParts(tipMethods, decoderMethods, decoderFeedMethods, priceMethods,
+    protocolTimeMethods, hubSourceMethods);

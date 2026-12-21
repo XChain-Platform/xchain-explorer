@@ -29,7 +29,7 @@ const INDEXER_REMOTE_TOKEN_SQL = path.resolve(
     __dirname, '../../../../xchain-indexer/src/sql/remote_token_snapshots.sql'
 );
 const INDEXER_REMOTE_TOKEN_VERDICT = siblingCheckout(__dirname, INDEXER_REMOTE_TOKEN_SQL);
-const REMOTE_TOKEN_SQL_SHA256 = '110431c7d9d85c3169c1488c8ca729bfdc5386f2dc61bfbaa41f112c54df4a27';
+const REMOTE_TOKEN_SQL_SHA256 = '9b90e613cba1d4d1a415d4f2b3908192f0261882156314d29cc35a11dfbe2c36';
 
 function assertRemoteTokenSqlMatchesIndexer() {
     const local = fs.readFileSync(path.join(MIRROR_SQL, 'remote_token_snapshots.sql'));

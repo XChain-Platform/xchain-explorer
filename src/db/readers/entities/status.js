@@ -53,6 +53,9 @@ function statusReportSkeleton(coinConfigs, hubFetchedAtMs){
         hub_config_age_seconds: (hubFetchedAtMs != null) ? Math.floor((Date.now() - hubFetchedAtMs) / 1000) : null,
         last_block:      {},
         last_block_time: {},
+        health:          'ok',
+        hub_source:      {},
+        hub_price:       {},
         // Per coin: address LIST items accept any configured coin at the tip.
         list_any_coin_items: {},
     }, statusMeasurementFields());
@@ -349,10 +352,22 @@ async function buildStatus(db, config){
     let deadlineMs = Number(db.statusCoinDeadlineMs) > 0 ? Number(db.statusCoinDeadlineMs) : STATUS_COIN_DEADLINE_MS;
     let coins = Object.keys(available)
         .filter((coin) => db.pools && db.pools[coin] && db.pools[coin].pool);
-    await Promise.all([
+    const parseCode = coinCodeParser(coinConfigs);
+    const hubCoins = Object.keys(db.checkpointDb || {}).filter((code) => {
+        if(!Object.prototype.hasOwnProperty.call(available, code)) return false;
+        const parsed = parseCode(code);
+        return Boolean(DecoderConnector.resolveDecoderUrl(
+            parsed ? parsed.coin : null,
+            parsed ? parsed.network : null,
+            (db.decoderApiUrl || {})[code] || null));
+    });
+    const work = [
         Promise.all(coins.map((coin) => measureCoinWithDeadline(db, data, coin, coinConfigs, deadlineMs))),
         measureChainVisibility(db, data, coinConfigs, available)
-    ]);
+    ];
+    if(typeof db.getHubSourceHealth === 'function') work.push(
+        db.getHubSourceHealth(hubCoins, undefined, deadlineMs).then(reading => Object.assign(data, reading)));
+    await Promise.all(work);
     return [data];
 }
 

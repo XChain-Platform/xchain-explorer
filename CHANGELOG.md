@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Explorer status reports unavailable, stale, empty, or never-finalized hub checkpoint and price sources only for networks with configured decoders and applicable oracle markets.
 - A transaction's state reads as unconfirmed, confirmed and indexing, or indexed at `/{COIN}/api/tx_state/{HASH}`.
 - Mined transactions waiting for the indexer are listed at `/{COIN}/api/pending`, with an address form.
 - The websocket sends `TX_CONFIRMED` and `TX_INDEXED` frames on the mempool and address channels.
@@ -18,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Action and transaction header icons match the action type.
 
 ### Fixed
+- Telemetry reads can stay on the box hub schema when checkpoints use a validator hub.
 - MESSAGE action pages label the payload coin as the recipient network.
 - Index-backed paged API lists can cross the 100,000-row positional boundary with scalar or composite keyset cursors.
 - The mempool feed keeps a decoder reply that is a few seconds old instead of failing the request.

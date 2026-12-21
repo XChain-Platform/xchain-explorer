@@ -36,17 +36,10 @@
 const { getLogger } = require('../../../observability');
 const log = getLogger();
 const { capabilityOn } = require('./capability_on.js');
+const { schemaOverrideSource } = require('../schema_override_source.js');
 
-// Read the validator tables from checkpoint.validators_name when it is set, else
-// from the coin's hub schema. An unsafe name throws, never falls back.
 function validatorSource(db, config, table){
-    const src  = db.checkpointDb ? db.checkpointDb[config.coin] : null;
-    const name = src ? src.validatorsName : null;
-    if(!name) return db.hubSource(config, table);
-    if(!/^[A-Za-z0-9_$]+$/.test(name))
-        throw new Error('Unsafe validator hub schema name for coin ' + config.coin +
-            ': fix database.checkpoint.validators_name to serve ' + table + '.');
-    return { table: '`' + name + '`.' + table };
+    return schemaOverrideSource(db, config, table, 'validators_name');
 }
 
 class ValidatorListReaders {

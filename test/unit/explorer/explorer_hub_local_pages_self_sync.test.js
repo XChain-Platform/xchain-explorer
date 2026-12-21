@@ -118,6 +118,15 @@ describe('hub-local operational pages on a self-synced hub mirror', function () 
             expect(explorer.db.getData.notCalled).to.equal(true);
         }
     });
+
+    it('allows telemetry when it names an external box-hub schema', async function () {
+        const getData = sinon.stub().resolves([[{ id: 7, event: 'install' }], 1]);
+        const explorer = routedExplorer(OK_STATUS, getData);
+        explorer.db.checkpointDb = { BTC: { telemetryName: 'XChain_Hub' } };
+        const res = await get(explorer, '/BTC/api/telemetry_pings');
+        expect(res._status).to.not.equal(503);
+        expect(getData.calledOnce).to.equal(true);
+    });
 });
 
 describe('hub-local operational pages: routes the refusal must not touch', function () {

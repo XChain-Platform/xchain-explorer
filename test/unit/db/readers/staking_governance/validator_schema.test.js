@@ -37,7 +37,7 @@ const KEY = 'aa'.repeat(32);
 
 // Build a database through the real pool setup, with BTC carrying the given
 // validators_name and TBTC carrying none.
-async function setupDb(validatorsName){
+async function setupDb(validatorsName, telemetryName){
     const config = getFullConfig();
     const server = { db_host: '127.0.0.1', db_port: 3306, user: 'root', pass: 'pass' };
     const block = name => ({ ...server, name });
@@ -50,6 +50,8 @@ async function setupDb(validatorsName){
     }
     if(validatorsName !== undefined)
         config.BTC.mainnet.database.checkpoint.validators_name = validatorsName;
+    if(telemetryName !== undefined)
+        config.BTC.mainnet.database.checkpoint.telemetry_name = telemetryName;
     const configInfo = createConfigInfoStub(config);
     const db = new Database({ configInfo, util: new Utility(configInfo) });
     await db.setupConnectionPools();
@@ -99,6 +101,30 @@ describe('checkpoint.validators_name on the validator reads', function(){
         await assert.rejects(db.validatorCapabilityRows(config, KEY, 10), /validators_name/);
         assert.strictEqual(await db.federationCapabilityRows(config, null), null);
         assert.strictEqual(await db.getFederationRegistry(config, null), null);
+        assert.strictEqual(db.doQuery.callCount, 0);
+    });
+});
+
+describe('checkpoint.telemetry_name on telemetry reads', function(){
+    it('reads telemetry_pings from the named schema when set', async function(){
+        const db = await setupDb(undefined, 'fixture_box_hub');
+        const [query, , count] = await db.getTelemetryPings(
+            makeConfig({ data: { method: 'getTelemetryPings' } }));
+        for(const sql of [query, count]){
+            assert.ok(sql.includes('`fixture_box_hub`.telemetry_pings'), sql);
+            assert.ok(!sql.includes('`' + HUB + '`.telemetry_pings'), sql);
+        }
+    });
+    it('falls back to checkpoint.name when telemetry_name is unset', async function(){
+        const db = await setupDb();
+        const [query, , count] = await db.getTelemetryPings(
+            makeConfig({ data: { method: 'getTelemetryPings' } }));
+        for(const sql of [query, count]) assert.ok(sql.includes('`' + HUB + '`.telemetry_pings'), sql);
+    });
+    it('refuses an unsafe telemetry_name instead of falling back', async function(){
+        const db = await setupDb(undefined, 'bad name; DROP');
+        await assert.rejects(db.getTelemetryPings(
+            makeConfig({ data: { method: 'getTelemetryPings' } })), /telemetry_name/);
         assert.strictEqual(db.doQuery.callCount, 0);
     });
 });

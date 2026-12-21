@@ -93,13 +93,14 @@ class MirrorGate {
         return { blocked: null, annotate };
     }
 
-    // Gate for the hub-local operational tables (p2p_peers, consensus_state, configs,
-    // telemetry_pings). They are read from the coin's checkpoint schema, which on a
-    // self-synced coin is this process's own hub mirror, and the mirror client never
-    // replicates them. So the read can only fail with a missing table, whatever the
-    // mirror's health: refuse every request for a self-synced coin before any query.
-    hubLocalGate(coin){
+    // Gate the hub-local tables a self-synced mirror never holds. Telemetry may
+    // name the external box-hub schema explicitly, so that one read remains valid
+    // even when checkpoint.name is this process's mirror.
+    hubLocalGate(coin, method){
         let mgr = this.hubMirrorSync;
+        let src = this.db && this.db.checkpointDb ? this.db.checkpointDb[coin] : null;
+        if(method === 'getTelemetryPings' && src && src.telemetryName)
+            return { blocked: null, annotate: null };
         if(mgr && mgr.managesCoin(coin))
             return { blocked: 'HUB_LOCAL_TABLE_NOT_MIRRORED', annotate: null };
         return { blocked: null, annotate: null };

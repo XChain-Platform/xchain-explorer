@@ -246,7 +246,7 @@ class DatabaseConnection {
     // empty result stays 200. A null query is an explicit no-op and returns false
     // (not a failure). Callers that must tolerate an outage (the /status health
     // read, the WS poll loops, decoder-tip reads) wrap their own calls.
-    async doQuery(config, query, args, poolOverride = null){
+    async doQuery(config, query, args, poolOverride = null, options = {}){
         if(this.util.isNull(query)) return false;
         let pool = poolOverride || ((this.pools[config.coin]) ? this.pools[config.coin].pool : null);
         if(!pool){
@@ -291,8 +291,10 @@ class DatabaseConnection {
                 }
             });
         } catch (error){
-            if(this.configInfo.env.DEBUG) log.debug('SQL_QUERY_ERROR', { coin: config && config.coin, err: error && error.message, stack: error && error.stack });
-            else log.error('SQL_QUERY_FAILED', { coin: config && config.coin, err: error.message, stack: error.stack });
+            if(!options.suppressErrorLog){
+                if(this.configInfo.env.DEBUG) log.debug('SQL_QUERY_ERROR', { coin: config && config.coin, err: error && error.message, stack: error && error.stack });
+                else log.error('SQL_QUERY_FAILED', { coin: config && config.coin, err: error.message, stack: error.stack });
+            }
             throw new DbQueryError('SQL query failed: ' + (error && error.message), error);
         } finally {
             if(!discard) db.release();

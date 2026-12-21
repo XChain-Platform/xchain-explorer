@@ -148,7 +148,7 @@ function lookupPathRefusal(explorer, st){
 // exist, so they are refused however healthy the mirror is.
 function mirrorGateFor(explorer, cfg){
     if(HUB_LOCAL_METHODS.has(cfg.data.method))
-        return explorer.hubLocalGate(cfg.coin);
+        return explorer.hubLocalGate(cfg.coin, cfg.data.method);
     if(MIRROR_GATED_METHODS.has(cfg.data.method))
         return explorer.mirrorGate(cfg.coin);
     return null;

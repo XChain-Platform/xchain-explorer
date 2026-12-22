@@ -355,7 +355,7 @@ describe('WS frozen-replica freshness gate', function () {
 
         it('polls a stale coin normally and records it so Broadcaster can mark its frames', async function () {
             const { d, calls } = makeDetector(true);
-            await d.poll();
+            await Promise.all([d.poll(), d.pollMempool()]);
             expect(calls).to.deep.equal({ checkCoin: 1, mempool: 1 });
             expect(d.staleCoins.has('BTC')).to.equal(true);
         });
@@ -369,13 +369,13 @@ describe('WS frozen-replica freshness gate', function () {
 
         it('suppresses the whole poll for a stale coin under the fail-closed opt-in', async function () {
             const { d, calls } = makeDetector(true, true);
-            await d.poll();
+            await Promise.all([d.poll(), d.pollMempool()]);
             expect(calls).to.deep.equal({ checkCoin: 0, mempool: 0 });
         });
 
         it('polls normally when the tip is fresh', async function () {
             const { d, calls } = makeDetector(false);
-            await d.poll();
+            await Promise.all([d.poll(), d.pollMempool()]);
             expect(calls).to.deep.equal({ checkCoin: 1, mempool: 1 });
         });
 

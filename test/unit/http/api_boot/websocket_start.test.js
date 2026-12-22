@@ -65,6 +65,15 @@ describe('startWebsockets live-feed start', function () {
         expect(start.calledOnce).to.equal(true);
         expect(start.firstCall.args[0]).to.deep.equal(['BTC', 'TLTC']);
     });
+
+    it('wires the mempool poll interval with a one-second default', function () {
+        const defaults = bootDeps({});
+        startWebsockets(defaults);
+        expect(defaults.runtime.changeDetector.mempoolPollInterval).to.equal(1000);
+        const configured = bootDeps({}, { MEMPOOL_WS_POLL_INTERVAL: '250' });
+        startWebsockets(configured);
+        expect(configured.runtime.changeDetector.mempoolPollInterval).to.equal(250);
+    });
 });
 
 // The hop count keys the per-IP cap. 0 means no proxy in front, so the cap must key

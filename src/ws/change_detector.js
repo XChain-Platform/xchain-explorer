@@ -113,6 +113,7 @@ class ChangeDetector extends EventEmitter {
         this.db             = options.db;
         this.channelManager = options.channelManager || null;
         this.pollInterval   = options.pollInterval || 5000;
+        this.mempoolPollInterval = options.mempoolPollInterval || 1000;
         this.fetchLimit     = options.fetchLimit   || 100;
         // Coins whose indexed tip was stale at the last poll. Broadcaster reads it
         // to stamp `stale: true` on every live frame for those coins.
@@ -143,10 +144,12 @@ class ChangeDetector extends EventEmitter {
         // TX_CONFIRMED; the cursor supplies TX_INDEXED even after a row leaves it.
         this.confirmedState = {};
 
-        // Polling timer reference, and the pass in flight (null when idle)
-        this.timer    = null;
-        this.running  = false;
-        this._polling = null;
+        // Track polling timers and active passes.
+        this.timer           = null;
+        this.mempoolTimer    = null;
+        this.running         = false;
+        this._polling        = null;
+        this._mempoolPolling = new Map();
     }
 
     // Begin the polling loop. Every coin gets a cursor seeded before the timer is
@@ -159,9 +162,15 @@ class ChangeDetector extends EventEmitter {
         for (const coin of coins) this.trackCoin(coin);
 
         this.timer = setInterval(() => this.poll(), this.pollInterval);
+        this.mempoolTimer = setInterval(() => this.pollMempool(), this.mempoolPollInterval);
         this.poll();
+        this.pollMempool();
 
-        log.info('CHANGE_DETECTOR_STARTED', { poll_interval_ms: this.pollInterval, coins: coins.join(', ') });
+        log.info('CHANGE_DETECTOR_STARTED', {
+            poll_interval_ms: this.pollInterval,
+            mempool_poll_interval_ms: this.mempoolPollInterval,
+            coins: coins.join(', ')
+        });
     }
 
     // Give a coin unseeded cursors; the first poll then seeds them at its tip, so no
@@ -200,7 +209,14 @@ class ChangeDetector extends EventEmitter {
             clearInterval(this.timer);
             this.timer = null;
         }
-        return this._polling || Promise.resolve();
+        if (this.mempoolTimer) {
+            clearInterval(this.mempoolTimer);
+            this.mempoolTimer = null;
+        }
+        return Promise.all([
+            this._polling,
+            ...this._mempoolPolling.values()
+        ].filter(Boolean));
     }
 
     // Is this coin's indexed tip too old for the live feed to present its rows as
@@ -230,8 +246,39 @@ class ChangeDetector extends EventEmitter {
         return this._polling;
     }
 
+    // Start every idle coin without waiting for another coin's pass. A busy coin
+    // drops only its own tick and remains limited to one active read.
+    pollMempool() {
+        if (!this.running) return Promise.resolve();
+        this.adoptPooledCoins();
+        const started = [];
+        for (const coin of Object.keys(this.state)) {
+            if (this._mempoolPolling.has(coin)) continue;
+            const pass = this.mempoolCoinPass(coin).finally(() => {
+                if (this._mempoolPolling.get(coin) === pass)
+                    this._mempoolPolling.delete(coin);
+            });
+            this._mempoolPolling.set(coin, pass);
+            started.push(pass);
+        }
+        return Promise.all(started);
+    }
+
+    // Preserve the main pass's stale-tip gate and isolate failures for one coin.
+    async mempoolCoinPass(coin) {
+        try {
+            if (!this.running) return;
+            const tipStale = await this.isCoinTipStale(coin);
+            if (tipStale) this.staleCoins.add(coin); else this.staleCoins.delete(coin);
+            if (tipStale && this.staleFailClosed()) return;
+            await this.checkMempoolForCoin(coin);
+        } catch (e) {
+            log.error('CHANGE_DETECTOR_MEMPOOL_POLL_FAILED', { coin, err: e.message, stack: e.stack });
+        }
+    }
+
     // One poll cycle over every tracked coin: staleness verdict first, then the
-    // block/action cursors, mempool diff and confirmed-pending diff. Each pass is
+    // block/action cursors and confirmed-pending diff. Each pass is
     // caught separately so one chain's failure cannot stop the others.
     async pollPass() {
         this.adoptPooledCoins();
@@ -259,11 +306,6 @@ class ChangeDetector extends EventEmitter {
                 await this.checkCoin(coin);
             } catch (e) {
                 log.error('CHANGE_DETECTOR_POLL_FAILED', { coin, err: e.message, stack: e.stack });
-            }
-            try {
-                await this.checkMempoolForCoin(coin);
-            } catch (e) {
-                log.error('CHANGE_DETECTOR_MEMPOOL_POLL_FAILED', { coin, err: e.message, stack: e.stack });
             }
             try {
                 await this.checkConfirmedForCoin(coin);

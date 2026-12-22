@@ -145,9 +145,8 @@ $(document).ready(function() {
 
     // Modest live refresh: the mempool empties and fills within seconds, so a
     // static one-time load goes stale almost immediately. Reload only the
-    // currently viewed page on a light interval (mirrors the 15s TTL
-    // getDecoderMempoolCount/getFeeEstimate already use for this same live data).
-    setInterval(load, 15000);
+    // currently viewed page on a light interval.
+    setInterval(load, 2000);
 
 });
 </script>

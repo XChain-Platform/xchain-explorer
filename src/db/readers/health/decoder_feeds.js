@@ -91,13 +91,13 @@ class DecoderFeedReaders {
     // Cached per coin for MEMPOOL_COUNT_CACHE_MS (default 15s). The decoder never errors
     // a failed read: it answers stale:true with its last window, so a stale reply or a
     // transport failure is served only within two TTLs of the last good read, then null.
-    async getDecoderMempoolSnapshot(config, feedPath){
+    async getDecoderMempoolSnapshot(config, feedPath, refresh){
         // Refresh the feed on its short TTL, but judge staleness on the count TTL (the decoder caches its own reply).
         const code = config.coin, ttl = feedPath ? mempoolFeedTtl(this) : mempoolTtl(this), staleLimit = 2 * mempoolTtl(this), now = Date.now();
         const cacheName = feedPath ? '_mempoolFeedApiCache' : '_mempoolApiCache';
         this[cacheName] = this[cacheName] || {};
         const cache = this[cacheName], hit = cache[code];
-        if(hit && (now - hit.t) < ttl) return ageNodeMempoolCount(hit.v, now);
+        if(!refresh && hit && (now - hit.t) < ttl) return ageNodeMempoolCount(hit.v, now);
         const url = decoderMempoolUrl(this, code, await this.parseCoinCode(code));
         if(!url) return null;
         try {
@@ -119,10 +119,11 @@ class DecoderFeedReaders {
     // The mempool window the /api/mempool page and the WebSocket diff read, with the time
     // it was read. null when no trustworthy window exists: a configured endpoint past its
     // stale limit, or a decoder DB read that failed, so neither reads as a fresh empty mempool.
-    async getDecoderMempoolFeed(config, limit){
+    async getDecoderMempoolFeed(config, limit, options){
         const code = config.coin, parsed = await this.parseCoinCode(code), max = mempoolWindow(limit);
         if(!decoderMempoolUrl(this, code, parsed)) return readMempoolFeedFromDb(this, config, limit);
-        const staleLimit = 2 * mempoolTtl(this), snap = await this.getDecoderMempoolSnapshot(config, true);
+        const refresh = Boolean(options && options.refresh);
+        const staleLimit = 2 * mempoolTtl(this), snap = await this.getDecoderMempoolSnapshot(config, true, refresh);
         const hit = (this._mempoolFeedApiCache || {})[code], okAt = snap && snap.read_ok_at ? snap.read_ok_at : hit && hit.okAt;
         if(hit && hit.malformed) return readMempoolFeedFromDb(this, config, limit);
         if(!snap || !okAt || (Date.now() - okAt) >= staleLimit) return null;

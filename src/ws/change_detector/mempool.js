@@ -56,7 +56,8 @@ class MempoolDiff {
 
         let rows;
         if (typeof this.db.getDecoderMempoolFeed === 'function') {
-            const feed = await this.db.getDecoderMempoolFeed({ coin }, MEMPOOL_WINDOW);
+            const feed = await this.db.getDecoderMempoolFeed(
+                { coin }, MEMPOOL_WINDOW, { refresh: true });
             rows = feed === null ? null : feed.rows;
         } else {
             rows = await this.db.getDecoderMempoolRows({ coin }, MEMPOOL_WINDOW);

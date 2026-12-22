@@ -36,6 +36,7 @@ const Broadcaster     = require('../../ws/broadcaster.js');
 function wsSettings(configInfo){
     return {
         WS_POLL_INTERVAL: parseInt(configInfo.env.WS_POLL_INTERVAL) || 5000,
+        MEMPOOL_WS_POLL_INTERVAL: parseInt(configInfo.env.MEMPOOL_WS_POLL_INTERVAL) || 1000,
         WS_PING_INTERVAL: parseInt(configInfo.env.WS_PING_INTERVAL) || 30000,
         WS_IDLE_TIMEOUT:  parseInt(configInfo.env.WS_IDLE_TIMEOUT)  || 300000,
         WS_MAX_PER_IP:    parseInt(configInfo.env.WS_MAX_CONNECTIONS_PER_IP) || 5,
@@ -134,7 +135,8 @@ function startWebsockets(deps){
     const changeDetector = new ChangeDetector({
         db:             explorer.db,
         channelManager: wsServer.channelManager,
-        pollInterval:   ws.WS_POLL_INTERVAL
+        pollInterval:   ws.WS_POLL_INTERVAL,
+        mempoolPollInterval: ws.MEMPOOL_WS_POLL_INTERVAL
     });
 
     // Joins the two: detector events out to the sockets subscribed to them.

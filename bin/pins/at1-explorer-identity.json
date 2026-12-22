@@ -3451,6 +3451,12 @@
         "Database#getSearch transaction and address terms binds an address-shaped term exactly as typed",
         "Database#getSearch transaction and address terms does not fold a base58 address that happens to be case-significant"
       ],
+      "15a264d51b19d3d8": [
+        "ChangeDetector mempool cadence drops timer ticks while a coin pass is still running",
+        "ChangeDetector mempool cadence emits a row within one second of its landing with defaults",
+        "ChangeDetector per-coin mempool cadence keeps BTC on cadence while another coin read hangs",
+        "ChangeDetector per-coin mempool cadence uses one bulk read per tick for small and large snapshots"
+      ],
       "15ce3a436af96f18": [
         "request timing query counter counts a pool method and its delegated connection call once",
         "request timing query counter counts parallel query and execute calls in one request",
@@ -3958,6 +3964,9 @@
         "HubDbSync price barriers apply to every block @regression @tier1 re-floors a bounded mirror for the earliest mainnet block",
         "HubDbSync price barriers apply to every block @regression @tier1 re-floors a bounded mirror for the earliest regtest block",
         "HubDbSync price barriers apply to every block @regression @tier1 re-floors a bounded mirror for the earliest testnet block"
+      ],
+      "20d4e2f063a250de": [
+        "mempool event cache handoff serves the emitted row from the refreshed cache"
       ],
       "20e419de26013908": [
         "M5.1 getCollectibles classification (spec rows 32) binds the classification to the COUNT query too, not only the row query",
@@ -8122,13 +8131,6 @@
         "E2E-18: Amount decimal places match token config 8-decimal token amounts have 8 decimal places",
         "E2E-18: Amount decimal places match token config different decimal tokens on same address maintain their precision"
       ],
-      "7620ca4e9ae81d3b": [
-        "startWebsockets live-feed start starts the poller with every pooled coin when pools exist",
-        "startWebsockets live-feed start starts the poller with no coins when the boot has no pools",
-        "startWebsockets trusted proxy hops defaults to one hop only when the value is missing or invalid",
-        "startWebsockets trusted proxy hops keeps WS_TRUST_PROXY_HOPS=0 so the cap keys on the TCP peer",
-        "startWebsockets trusted proxy hops wires total connection and database-read caps with disable escape hatches"
-      ],
       "76c9475192929fee": [
         "explorer api.js start condition starts the service when required from node -e",
         "explorer api.js start condition stays inert when an ESM entry such as a test runner requires it"
@@ -11988,6 +11990,14 @@
         "federation reads: wiring in the service src/api.js puts the federation methods on the JSON-RPC controller",
         "federation reads: wiring in the service src/config.js no longer reads a federation read key"
       ],
+      "cf88f44f097225a6": [
+        "startWebsockets live-feed start starts the poller with every pooled coin when pools exist",
+        "startWebsockets live-feed start starts the poller with no coins when the boot has no pools",
+        "startWebsockets live-feed start wires the mempool poll interval with a one-second default",
+        "startWebsockets trusted proxy hops defaults to one hop only when the value is missing or invalid",
+        "startWebsockets trusted proxy hops keeps WS_TRUST_PROXY_HOPS=0 so the cap keys on the TCP peer",
+        "startWebsockets trusted proxy hops wires total connection and database-read caps with disable escape hatches"
+      ],
       "cfd98f78eeb5603f": [
         "shared indexer egress budget: connector a light client keeps its share when a heavy one drains the rest",
         "shared indexer egress budget: connector caps calls per sliding window, whoever makes them, without reaching the indexer",
@@ -14722,8 +14732,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 676,
-        "titleCount": 9796,
+        "fileCount": 678,
+        "titleCount": 9802,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -14987,6 +14997,7 @@
           "test/unit/db/mempool/db_transaction_pending_fallback.test.js": "c8d46024dda3a2d4",
           "test/unit/db/mempool/decoder_mempool_reply_contract.test.js": "afef9ff80c5dd249",
           "test/unit/db/mempool/mempool.test.js": "8bc5ff64b8859343",
+          "test/unit/db/mempool/mempool_live_cache.test.js": "20d4e2f063a250de",
           "test/unit/db/network/db_network_last_good.test.js": "0f2d5e772389811c",
           "test/unit/db/network/db_network_speed.test.js": "f970ecf7d775b6d2",
           "test/unit/db/pool/db_pool_rebuild_leak.test.js": "d53f2a9fa9b12339",
@@ -15206,7 +15217,7 @@
           "test/unit/http/api_boot/http_listener.test.js": "9d573d01a65d75ab",
           "test/unit/http/api_boot/json_body.test.js": "3df0e6bd868e537e",
           "test/unit/http/api_boot/listen_host.test.js": "a71071e68f419477",
-          "test/unit/http/api_boot/websocket_start.test.js": "7620ca4e9ae81d3b",
+          "test/unit/http/api_boot/websocket_start.test.js": "cf88f44f097225a6",
           "test/unit/http/cache_control/cache_control_requests.test.js": "5a778a21fcff74e0",
           "test/unit/http/cache_control/cache_control_routes.test.js": "250861b21b9e6338",
           "test/unit/http/cache_control/cache_control_stamp.test.js": "cc93c3598d6625cd",
@@ -15362,6 +15373,7 @@
           "test/unit/ws/change_detector/fork_point_rewind.test.js": "e6fdc5b1090bd2ca",
           "test/unit/ws/change_detector/lifecycle_edit_cancel_routing.test.js": "1ffaac579a96af26",
           "test/unit/ws/change_detector/market_refresh_conformance.test.js": "ba3e78799ec61879",
+          "test/unit/ws/change_detector/mempool_cadence.test.js": "15a264d51b19d3d8",
           "test/unit/ws/change_detector/new_action_row_parties.test.js": "db0f76f962ef0954",
           "test/unit/ws/change_detector/pool_reconcile.test.js": "c36bc4bc4dce89a6",
           "test/unit/ws/change_detector/system_action_address_updates.test.js": "23aa6f95e088a235",

@@ -6,7 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.10] - 2026-12-22
+
+### Changed
+
+- Move the mainnet anchor row-root activation heights earlier so single-transaction anchors switch on sooner.
+
+## [1.0.9] - 2026-12-21
+
 ### Added
+
+- Added provable anchor row pages and an anchor rows route backed by mirrored anchored row-root batches.
+- The action proof tab explains why a proof was refused.
 - Explorer status reports unavailable, stale, empty or unfinalized hub checkpoint and price sources for configured decoders and oracle markets only.
 - A transaction's state reads as unconfirmed, confirmed and indexing, or indexed at `/{COIN}/api/tx_state/{HASH}`.
 - Mined transactions waiting for the indexer are listed at `/{COIN}/api/pending`, with an address form.
@@ -15,10 +26,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The mempool, transaction and address pages show mined transactions while XChain indexes them.
 
 ### Changed
+
+- Set the anchor row-root activation heights for the 1.0.9 roll.
 - The mempool feed refreshes every 2 seconds instead of every 15.
 - Action and transaction header icons match the action type.
 
 ### Fixed
+
+- Mirrored anchored leaves whose row key the row does not derive are refused.
 - Show times for list rows whose time is an ISO string, such as node telemetry.
 - Show checkpoint times on the State Checkpoints page.
 - State checkpoint lists return every checkpoint through the standard paged response.

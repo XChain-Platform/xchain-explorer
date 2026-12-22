@@ -70,12 +70,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('ActionPage', () => {
+    it.each(['MESSAGE', 'SEND'])('renders the own %s icon in the action header', (action) => {
+        const data = fixtureData();
+        data.action.action = action;
+        renderPage({ data });
+
+        const art = screen.getByRole('img', { name: `${action} action` });
+        expect(art.querySelector(`[data-action-icon="${action}"]`)).toBeTruthy();
+        expect(art.querySelector('.lucide-circle-dot')).toBeNull();
+    });
+
     it('renders the shared header with the action identity and both columns', () => {
         renderPage();
 
         expect(screen.getByRole('heading', { name: 'SEND 567' })).toBeTruthy();
         expect(screen.getByText('Action', { selector: 'div' })).toBeTruthy();
-        expect(screen.getByRole('img', { name: 'SEND action' }).querySelector('svg')).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'SEND action' })
+            .querySelector('[data-action-icon="SEND"]')).toBeTruthy();
         for (const label of [
             'Action index', 'Status', 'Block', 'Time',
             'Transaction', 'Source', 'Emitted by',
@@ -175,6 +186,46 @@ describe('ActionPage', () => {
 
         await waitFor(() => expect(screen.getByText('signed-42')).toBeTruthy());
         expect(client.read).toHaveBeenCalledWith('actionProof', { COIN, INDEX });
+    });
+
+    it('explains an uncheckpointed block in plain words instead of a status code', async () => {
+        const refusal = Object.assign(new Error('Request failed with status 409'), {
+            status: 409,
+            body: {
+                error: 'The action\'s block is not checkpointed (no signed block_merkle_root to bind to)',
+                code: 'ACTION_BLOCK_NOT_CHECKPOINTED',
+            },
+        });
+        const client = { read: vi.fn().mockRejectedValue(refusal) };
+        renderPage({ client });
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Proof' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Request proof' }));
+
+        await waitFor(() => expect(screen.getByText('Not provable')).toBeTruthy());
+        expect(screen.getByText(/block has no signed checkpoint/)).toBeTruthy();
+        expect(screen.queryByText('Could not load proof')).toBeNull();
+        expect(screen.queryByText(/status 409/)).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Request proof' })).toBeNull();
+    });
+
+    it('keeps the request button after a transient refusal', async () => {
+        const refusal = Object.assign(new Error('Request failed with status 503'), {
+            status: 503,
+            body: {
+                error: 'Hub-mirror has not completed its initial bootstrap; consensus data is unavailable rather than served empty.',
+                code: 'MIRROR_NOT_BOOTSTRAPPED',
+            },
+        });
+        const client = { read: vi.fn().mockRejectedValue(refusal) };
+        renderPage({ client });
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Proof' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Request proof' }));
+
+        await waitFor(() => expect(screen.getByText(/has not completed its initial bootstrap/)).toBeTruthy());
+        expect(screen.queryByText(/status 503/)).toBeNull();
+        expect(screen.getByRole('button', { name: 'Request proof' })).toBeTruthy();
     });
 
     it('shows the shared not-found state for a missing index', () => {

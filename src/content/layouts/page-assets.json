@@ -166,6 +166,7 @@
         "address.html": ["datatable", "token-info", "qr"],
         "addresses.html": ["datatable"],
         "anchor.html": [],
+        "anchor_rows.html": [],
         "api.html": ["swagger"],
         "attestation.html": ["timeline"],
         "bet_feed.html": ["datatable"],

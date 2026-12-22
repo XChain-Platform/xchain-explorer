@@ -65,7 +65,7 @@ async function assertWholeActionSelection(method, reader, cte){
     if(method=='getSends'){
         assert.match(query, /^WITH send_filter AS/);
         assert.match(query, /page_actions AS \([\s\S]*SELECT DISTINCT m\.action_index FROM sends m/);
-        assert.match(query, /ORDER BY m\.action_index DESC[\s\S]*LIMIT 2 OFFSET 0/);
+        assert.match(query, /ORDER BY m\.action_index DESC[\s\S]*LIMIT 2\)/);
         assert.match(query, /INNER JOIN page_actions p ON \(p\.action_index=m\.action_index\)/);
         // Totals come from one GROUP BY pass; partition-wide window aggregates grew
         // quadratically with legs on MariaDB and timed out the TBTC sends page.
@@ -82,7 +82,7 @@ async function assertWholeActionSelection(method, reader, cte){
     } else {
         assert.match(query, /^SELECT m\.action, m\.action_index/);
         assert.match(query, new RegExp('WITH ' + cte + ' AS'));
-        assert.match(query, /SELECT DISTINCT action_index[\s\S]*LIMIT 2 OFFSET 0/);
+        assert.match(query, /SELECT DISTINCT action_index[\s\S]*LIMIT 2\s*\)/);
         assert.match(query, new RegExp('FROM\\s+' + cte + ' m[\\s\\S]*page_actions p'));
     }
     assert.match(query, /ORDER BY m\.action_index DESC, m\.leg_ordinal ASC/);
@@ -121,7 +121,7 @@ describe('SEND and DESTROY whole-action paging', () => {
             cfg.data.offset = { start: 50, action: 'next' };
             const [query] = await reader.call({}, cfg);
 
-            assert.match(query, /LIMIT 2 OFFSET 0/);
+            assert.match(query, /LIMIT 2\s*\)/);
         });
 
         it(method + ' de-duplicates action cursors in first, last, and stop boundaries', () => {

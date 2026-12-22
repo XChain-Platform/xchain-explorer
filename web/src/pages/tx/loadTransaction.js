@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { isDetailMiss, missFromError } from '../detailMiss.js';
+import { loadTxState } from './loadTxState.js';
 import { confirmations, primaryAction } from './summary.js';
 
 async function readTransaction(read, coin, hash) {
@@ -24,25 +25,11 @@ async function readTransaction(read, coin, hash) {
     }
 }
 
-export async function loadTransaction(client, coin, hash, read = client.read) {
-    const transactionRequest = readTransaction(read, coin, hash);
-    const networkRequest = read === client.read && typeof client.readNetwork === 'function'
-        ? client.readNetwork(coin)
-        : read('network', { COIN: coin });
-    networkRequest.catch(() => {});
-
-    const tx = await transactionRequest;
-    if (tx === null || isDetailMiss('tx', { status: 200, body: tx })) {
-        return { miss: true };
-    }
-
+async function indexedResult(read, coin, tx, networkRequest) {
     const selected = primaryAction(tx.actions);
     const primaryRequest = Object.hasOwn(tx, 'primary_action')
         ? Promise.resolve(tx.primary_action)
-        : read('action', {
-            COIN: coin,
-            INDEX: selected.action_index,
-        });
+        : read('action', { COIN: coin, INDEX: selected.action_index });
     const [network, primary] = await Promise.all([networkRequest, primaryRequest]);
 
     return {
@@ -51,5 +38,35 @@ export async function loadTransaction(client, coin, hash, read = client.read) {
         network,
         primary,
         confirmations: confirmations(network?.network?.block, tx.block_index),
+    };
+}
+
+export async function loadTransaction(client, coin, hash, read = client.read) {
+    const transactionRequest = readTransaction(read, coin, hash);
+    const networkRequest = read === client.read && typeof client.readNetwork === 'function'
+        ? client.readNetwork(coin)
+        : read('network', { COIN: coin });
+    networkRequest.catch(() => {});
+
+    let tx = await transactionRequest;
+    if (tx !== null && !isDetailMiss('tx', { status: 200, body: tx })) {
+        return indexedResult(read, coin, tx, networkRequest);
+    }
+
+    const lifecycle = await loadTxState(client, coin, hash, read);
+    const states = new Set(['unconfirmed', 'confirmed_indexing', 'indexed']);
+    if (!states.has(lifecycle?.state)) return { miss: true };
+    if (lifecycle?.state === 'indexed') {
+        tx = await readTransaction(read, coin, hash);
+        if (tx !== null && !isDetailMiss('tx', { status: 200, body: tx })) {
+            return indexedResult(read, coin, tx, networkRequest);
+        }
+    }
+
+    return {
+        miss: false,
+        state: lifecycle?.state ?? 'unknown',
+        lifecycle,
+        network: await networkRequest,
     };
 }

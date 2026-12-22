@@ -110,7 +110,7 @@ function lookupPathRefusal(explorer, st){
     let type   = cfg.data.type;
     let search = cfg.data.search;
     // Require the exact persisted shape before a transaction hash lookup.
-    if(method === 'getTransaction' && type === 'tx_hash'){
+    if(['getTransaction', 'getTxState'].includes(method) && type === 'tx_hash'){
         const canonical = canonicalTransactionHash(search);
         if(canonical === false)
             return { error: 'Invalid transaction hash', code: 'INVALID_TX_HASH' };
@@ -148,7 +148,7 @@ function lookupPathRefusal(explorer, st){
 // exist, so they are refused however healthy the mirror is.
 function mirrorGateFor(explorer, cfg){
     if(HUB_LOCAL_METHODS.has(cfg.data.method))
-        return explorer.hubLocalGate(cfg.coin);
+        return explorer.hubLocalGate(cfg.coin, cfg.data.method);
     if(MIRROR_GATED_METHODS.has(cfg.data.method))
         return explorer.mirrorGate(cfg.coin);
     return null;

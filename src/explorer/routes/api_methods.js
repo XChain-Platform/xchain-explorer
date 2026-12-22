@@ -292,6 +292,9 @@ const AS_DECLARED_IN = {
                 '/{COIN}/api/holders/{QUERY}/{TYPE}'           : ['getHolders',          'token'],
                 '/{COIN}/api/mempool'                          : ['getMempool'],
                 '/{COIN}/api/mempool/{QUERY}/{TYPE}'           : ['getMempool',          ['address', 'token']],
+                '/{COIN}/api/tx_state/{QUERY}'                 : ['getTxState',          'tx_hash'],
+                '/{COIN}/api/pending'                          : ['getPending'],
+                '/{COIN}/api/pending/{QUERY}/address'          : ['getPending',          'address'],
                 '/{COIN}/api/network'                          : ['getNetwork'],   
                 '/{COIN}/api/pubkey/{QUERY}'                   : ['getPublicKey',        'address'],
                 // Project registry: current roster of a project tick (protocol/project-registry.md)

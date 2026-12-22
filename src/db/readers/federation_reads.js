@@ -34,7 +34,7 @@
 
 const {
     CHECKPOINT_VERSIONS, ANCHOR_ACTIONS_SQL, ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL,
-    ARCHIVE_ANCHOR_BY_CONTENT_SQL, ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL
+    ARCHIVE_ANCHOR_BY_CONTENT_SQL, ARCHIVE_ANCHOR_BY_ROOT_SQL, ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL
 } = require('../federation_sql.js');
 const { getLogger } = require('../../observability');
 
@@ -149,6 +149,12 @@ class FederationReaders {
         return await this.doQuery(config, ARCHIVE_ANCHOR_BY_CONTENT_SQL,
             [chain, network, Number(blockIndex), Number(checkpointSeq),
              String(batchCrc32).toLowerCase(), Number(matchCount)]);
+    }
+
+    async getArchiveRootAnchors(config, chain, network, blockIndex, checkpointSeq, rowRoot, rowCount) {
+        return await this.doQuery(config, ARCHIVE_ANCHOR_BY_ROOT_SQL,
+            [chain, network, Number(blockIndex), Number(checkpointSeq),
+             String(rowRoot).toLowerCase(), Number(rowCount)]);
     }
 
     // The continuation chunks one publisher address sent under one batch seq, before

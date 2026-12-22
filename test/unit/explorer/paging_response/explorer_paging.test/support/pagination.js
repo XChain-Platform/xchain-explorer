@@ -71,11 +71,16 @@ describe('API pagination', function () {
         expect(result[0]).to.be.an('object').and.not.an('array');
     });
 
-    it('API getHolders strips all fields except address and amount', function () {
+    it('API getHolders keeps only address, amount and its paging cursor keys', function () {
         const rows = [makeHolder()];
         const cfg  = makeApiConfig('getHolders', null, null);
         const result = explorer.getPagingDataResults(cfg, rows, 1);
-        expect(result[0]).to.deep.equal({ address: 'addr1', amount: '5000.00000000' });
+        expect(result[0]).to.deep.equal({
+            address:           'addr1',
+            amount:            '5000.00000000',
+            cursor_address_id: '101',
+            cursor_balance_id: '201'
+        });
     });
 });
 

@@ -19,6 +19,7 @@ import { checkPageLoad } from '../helpers/loadCheck.js';
 const HASH = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9';
 const TRANSACTION_URL = `/TBTC/api/transaction/${HASH}/tx_hash?include=primary_action`;
 const NETWORK_URL = '/TBTC/api/network';
+const STATE_URL = `/TBTC/api/tx_state/${HASH}`;
 const ACTION_URL = '/TBTC/api/action/566';
 const TRANSACTION = {
     block_index: '163736',
@@ -88,7 +89,7 @@ describe('loadTransaction', () => {
         ));
 
         await expect(loadTransaction(client, 'TBTC', HASH)).resolves.toEqual({ miss: true });
-        expect(counter.urls()).toEqual([TRANSACTION_URL, NETWORK_URL]);
+        expect(counter.urls()).toEqual([TRANSACTION_URL, NETWORK_URL, STATE_URL]);
     });
 
     it('returns a miss for a 404 without reading an action', async () => {
@@ -99,7 +100,34 @@ describe('loadTransaction', () => {
         ));
 
         await expect(loadTransaction(client, 'TBTC', HASH)).resolves.toEqual({ miss: true });
-        expect(counter.urls()).toEqual([TRANSACTION_URL, NETWORK_URL]);
+        expect(counter.urls()).toEqual([TRANSACTION_URL, NETWORK_URL, STATE_URL]);
+    });
+
+    it.each([1, 50])('uses three fixed reads for %i pending legs', async (rowCount) => {
+        const state = {
+            tx_hash: HASH,
+            state: 'confirmed_indexing',
+            pending: {
+                credits: Array.from({ length: rowCount }, (_, index) => ({
+                    address: `destination-${index}`,
+                    tick: 'XCHAIN',
+                    amount: '1',
+                })),
+                debits: [],
+            },
+        };
+        const { client, counter } = setup((url) => {
+            if (url === TRANSACTION_URL) return { status: 404, body: { error: 'not found' } };
+            if (url === STATE_URL) return { body: state };
+            return { body: NETWORK };
+        });
+
+        await expect(loadTransaction(client, 'TBTC', HASH)).resolves.toMatchObject({
+            miss: false,
+            state: 'confirmed_indexing',
+            lifecycle: state,
+        });
+        expect(counter.urls()).toEqual([TRANSACTION_URL, NETWORK_URL, STATE_URL]);
     });
 
     it('rejects after retrying a 500 transaction response once', async () => {

@@ -53,10 +53,10 @@ describe('apiGroups', () => {
     it('matches the documented API operation and group totals', () => {
         const groups = apiGroups(openapi);
 
-        expect(endpointTotal(openapi)).toBe(278);
+        expect(endpointTotal(openapi)).toBe(283);
         expect(groups).toHaveLength(17);
         expect(Object.fromEntries(groups.map(({ name, count }) => [name, count]))).toMatchObject({
-            Core: 28,
+            Core: 31,
             Tokens: 17,
             'Action history': 29,
             Markets: 38,

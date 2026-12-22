@@ -37,7 +37,8 @@ const XChainExplorer = proxyquire('../../../src/XChainExplorer.js', {
 function makeExplorer(mirrorStatus) {
     const explorer = new XChainExplorer(mockApp, createConfigInfoStub());
     explorer.db.pools = { BTC: {} };
-    explorer.db.getCheckpointRows = sinon.stub().resolves([{ block_index: 500 }]);
+    explorer.db.getData = sinon.stub().resolves([[{ block_index: 500 }], 1]);
+    explorer.db.normalizeCheckpointRows = sinon.stub().callsFake((rows) => rows || []);
     if (mirrorStatus !== undefined) {
         explorer.hubMirrorSync = {
             managesCoin: (c) => c === 'BTC' && mirrorStatus !== null,

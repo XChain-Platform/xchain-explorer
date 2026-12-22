@@ -65,6 +65,8 @@ function anchorIdentityQuery(predicate){
                 m.block_merkle_version,
                 m.match_batch_seq,
                 m.match_count,
+                m.row_root,
+                m.row_count,
                 m.batch_crc32,
                 LOWER(NULLIF(m.body_sha256, '')) as body_sha256,
                 m.total_chunks,
@@ -120,7 +122,7 @@ function parseAnchorPayload(db, row){
 const SECTION_COLUMNS = `m.section_index, m.chain, m.network, m.block_index, m.block_hash,
     m.ledger_hash, m.actions_hash, m.contract_hash, m.checkpoint_seq, m.snapshot_block,
     m.state_root, m.state_root_version, m.block_merkle_root, m.block_merkle_version,
-    m.validator_signatures, m.match_batch_seq, m.match_count, m.batch_crc32,
+    m.validator_signatures, m.match_batch_seq, m.match_count, m.row_root, m.row_count, m.batch_crc32,
     LOWER(NULLIF(m.body_sha256, '')) as body_sha256, m.total_chunks, m.chunk_index,
     CHAR_LENGTH(m.archive_b64) as archive_b64_length, s1.status`;
 

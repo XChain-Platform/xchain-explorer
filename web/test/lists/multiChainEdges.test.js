@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { loadMultiChainPage } from '../../src/lists/multiChain.js';
-import { cursorReach } from '../../src/lists/multiChainCursor.js';
+import { cursorFromUrl, cursorReach, cursorToUrl } from '../../src/lists/multiChainCursor.js';
 import { chainList, fakeListApi, mergedList, timedRows } from './fakeListApi.js';
 
 const SIZE = 10;
@@ -84,5 +84,22 @@ describe('all-chains paging with a chain longer than both ends can serve', () =>
 
         expect(cursorReach(cursor)).toEqual({ hasNext: true, hasPrev: true });
         expect(cursorReach({ ...cursor, starts: [50, 100090] })).toEqual({ hasNext: false, hasPrev: true });
+    });
+});
+
+describe('all-chains composite cursor URL state', () => {
+    it('round trips JSON keys and rejects malformed percent encoding', () => {
+        const key = JSON.stringify(['votes', ['BTC', 'DOGE'], null]);
+        const cursor = {
+            counts: [4, 6], key, page: 9, size: SIZE,
+            starts: [30, 50], totals: [120, 180],
+            keys: [{ 30: '[900,3,8,1]' }, { 50: '[700,4,9,2]' }],
+        };
+        const encoded = cursorToUrl(cursor);
+
+        expect(cursorFromUrl(encoded, { page: 9, key, size: SIZE, chainCount: 2 }))
+            .toEqual(cursor);
+        expect(cursorFromUrl('u.4.3c.j%ZZ', { page: 9, key, size: SIZE, chainCount: 1 }))
+            .toBeNull();
     });
 });

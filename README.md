@@ -4,8 +4,8 @@
 # XChain Platform Explorer
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.5-blue" alt="Version">
-  <img src="https://img.shields.io/badge/tests-10%2C237%2B%20passing-brightgreen" alt="Tests">
+  <img src="https://img.shields.io/badge/version-1.0.9-blue" alt="Version">
+  <img src="https://img.shields.io/badge/tests-10%2C577%2B%20passing-brightgreen" alt="Tests">
   <img src="https://img.shields.io/badge/node-%3E%3D22-green" alt="Node">
   <img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blue" alt="License">
 </p>
@@ -132,6 +132,25 @@ whose endpoint does not answer reports `"unreachable"`. A standalone
 `config.json` (no hub) is read once at start, so restart the explorer after
 changing it or the environment.
 
+## Validator hub schema (config.json)
+
+With no hub endpoint configured, the validators page reads the `validators` and
+`validator_capabilities` tables from the schema in `checkpoint.name`. When that
+hub has no validator peers, set the optional `validators_name` in the same
+`checkpoint` block to a validator hub's schema on the same server, for example
+`"validators_name": "my_validator_hub"`. Only those two tables move; every other
+hub read stays on `checkpoint.name`. Grant the `checkpoint` user `SELECT` on that
+schema first. Leave the field out to read both tables from `checkpoint.name`.
+
+## Telemetry hub schema (config.json)
+
+Node install pings exist only on the box hub. When `checkpoint.name` points at a
+validator hub, set the optional `telemetry_name` in the same `checkpoint` block
+to the box hub schema on the same server, for example
+`"telemetry_name": "XChain_Hub"`. Only the `telemetry_pings` read moves. Grant
+the `checkpoint` user `SELECT` on that schema first. Leave the field out to read
+telemetry from `checkpoint.name`.
+
 ## Data freshness
 
 The explorer always serves what its database holds. When a coin's indexer
@@ -163,6 +182,19 @@ stale state can refuse to, while a client that only reads keeps working.
 deployment that would rather go dark than serve a tip it cannot vouch for: a
 stale coin then answers `503 COIN_DATA_STALE` on every data route, is dropped
 from `available`, and the WebSocket replay/snapshot paths answer an error frame.
+
+The status response also reports `hub_source` and `hub_price` for coins with a
+configured decoder. A checkpoint source is `empty` when it has no row for the
+coin, `unavailable` when the source read fails, and `stale` when its newest row
+is more than 10800 seconds old. That three-hour margin covers slow BTC blocks
+because every chain checkpoints on the six-BTC-block cadence. Mainnet finalized
+prices are `stale` after 1200 seconds, twice the hub's ten-minute oracle round,
+and `none` before the first finalized round. Testnet and regtest price state is
+always `none` because those networks have no oracle market. Override the age
+margins globally with
+`EXPLORER_HUB_SOURCE_MAX_AGE_S` and `EXPLORER_HUB_PRICE_MAX_AGE_S`, or add a
+`_<COIN>` suffix. Empty, stale, and unavailable judged sources set the top-level
+`health` to `degraded`; `none` does not.
 
 ## Database schema note: ownership-trading columns
 
@@ -260,7 +292,7 @@ neither source sets one, so these defaults hold on an unconfigured box:
 | Command | Description |
 |---|---|
 | `npm run api` | Start the explorer (HTTP + HTTPS servers) |
-| `npm test` | Run unit tests (~9,421 tests) |
+| `npm test` | Run unit tests (~9,761 tests) |
 | `npm run test:integration` | Integration tests (~154 tests, requires MariaDB) |
 | `npm run test:conformance` | Real-schema conformance canary against the indexer's live DDL (34 tests) |
 | `npm run test:e2e` | End-to-end tests (57 tests, requires full stack) |

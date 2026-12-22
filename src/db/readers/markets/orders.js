@@ -20,6 +20,8 @@
 
 'use strict';
 
+const { pagedRowQuery } = require('../../query_sql/data_rows.js');
+
 function marketSideLabel(tick, coin){
     return (tick === null || tick === undefined || tick === '') ? coin : tick;
 }
@@ -122,9 +124,12 @@ class MarketOrderReaders {
         if(results.length > 0)
             total = results[0].total;
         if(total){
-            let query   = GET_MARKET_ORDERS_QUERY_SQL_1 + sql.where.data + GET_MARKET_ORDERS_QUERY_SQL_2 + sql.order + `
+            let query   = GET_MARKET_ORDERS_QUERY_SQL_1 + sql.where.data + sql.where.offset
+                + GET_MARKET_ORDERS_QUERY_SQL_2 + sql.order + `
                         LIMIT ` + sql.limit;
-            let results = await this.doQuery(config, query, args);
+            let queryArgs;
+            [query, queryArgs] = pagedRowQuery(config, query, args);
+            let results = await this.doQuery(config, query, queryArgs);
             if(results.length > 0){
                 // Batch-fetch all order info in one round-trip instead of N+1 queries.
                 let action_indexes = results.map(r => Number(r.action_index));

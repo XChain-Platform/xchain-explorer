@@ -6,6 +6,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-21
+
+### Added
+
+- Added provable anchor row pages and an anchor rows route backed by mirrored anchored row-root batches.
+- The action proof tab explains why a proof was refused.
+- Explorer status reports unavailable, stale, empty or unfinalized hub checkpoint and price sources for configured decoders and oracle markets only.
+- A transaction's state reads as unconfirmed, confirmed and indexing, or indexed at `/{COIN}/api/tx_state/{HASH}`.
+- Mined transactions waiting for the indexer are listed at `/{COIN}/api/pending`, with an address form.
+- The websocket sends `TX_CONFIRMED` and `TX_INDEXED` frames on the mempool and address channels.
+- The web app has a shared live websocket client and pending-state loaders.
+- The mempool, transaction and address pages show mined transactions while XChain indexes them.
+
+### Changed
+
+- Set the anchor row-root activation heights for the 1.0.9 roll.
+- The mempool feed refreshes every 2 seconds instead of every 15.
+- Action and transaction header icons match the action type.
+
+### Fixed
+
+- Mirrored anchored leaves whose row key the row does not derive are refused.
+- Show times for list rows whose time is an ISO string, such as node telemetry.
+- Show checkpoint times on the State Checkpoints page.
+- State checkpoint lists return every checkpoint through the standard paged response.
+- Telemetry reads can stay on the box hub schema when checkpoints use a validator hub.
+- MESSAGE action pages label the payload coin as the recipient network.
+- Index-backed paged API lists can cross the 100,000-row positional boundary with scalar or composite keyset cursors.
+- The mempool feed keeps a decoder reply that is a few seconds old instead of failing the request.
+- A state request for an indexed transaction no longer fails.
+- The transaction, mempool and address pages reach the indexed view when the live websocket is refused.
+- The home activity cards reach their oldest pages without requesting an offset past the API cap.
+
 ## [1.0.5] - 2026-12-17
 
 ### Changed

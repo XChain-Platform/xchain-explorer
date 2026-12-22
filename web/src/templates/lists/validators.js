@@ -18,6 +18,8 @@ import {
     Users,
 } from 'lucide-react';
 
+import { checkpointRows } from '../../pages/checkpoint/nearbyCheckpoints.js';
+
 import { apiClient } from '../../api/client.js';
 import {
     actionCell,
@@ -490,6 +492,7 @@ const configsList = [
         endpoint: 'checkpoints',
         icon: BadgeCheck,
         title: 'State Checkpoints',
+        mapRows: checkpointRows,
         columns: [
             block('Block'),
             time('Time', 'created_at'),

@@ -51,6 +51,36 @@ function pageData(action = structuredClone(recordedAction)) {
 afterEach(cleanup);
 
 describe('action status and send source', () => {
+    it('labels a MESSAGE payload coin as the recipient network', () => {
+        const action = {
+            action: 'MESSAGE',
+            action_format: 1,
+            action_index: '662',
+            block_index: '167228',
+            coin: 'DOGE',
+            destination: 'nmUN3SanVb323ZECB4fVWtrrWoCmxgmVoL',
+            encryption_key: '0371ac8b18ae676b93208bf1c78be2492570db83fa2cdb6618ff2d3115005139a1',
+            encryption_method: '2',
+            source: 'tb1q0vy8438eeqrc2tx2kk52al8j2rwmcq3nj7jwka',
+            status: 'valid',
+            timestamp: '1797694332',
+            tx_data: 'MESSAGE|1|DOGE|nmUN3SanVb323ZECB4fVWtrrWoCmxgmVoL',
+            tx_hash: '4ad643a4f2d7c14dbe7380f13827ac948544c9ac74e1bd6d1f2abcad907d492f',
+        };
+
+        render(<ActionPage coin={COIN} index="662" data={pageData(action)} now={1797694400} />);
+
+        const recipientLabel = screen.getByText('Recipient network', { selector: 'dt' });
+        expect(within(recipientLabel.parentElement).getByText('DOGE')).toBeTruthy();
+        expect(screen.getAllByText('DOGE', { exact: true })).toHaveLength(1);
+        expect(screen.queryByText('Coin', { selector: 'dt' })).toBeNull();
+        expect(screen.getByRole('link', { name: action.tx_hash }).getAttribute('href'))
+            .toBe(`/TBTC/tx/${action.tx_hash}`);
+        expect(screen.getAllByRole('link').every((link) => (
+            link.getAttribute('href').startsWith('/TBTC/')
+        ))).toBe(true);
+    });
+
     it('renders a valid status and the recorded send source for action 567', () => {
         render(<ActionPage coin={COIN} index={INDEX} data={pageData()} now={1795834404} />);
 

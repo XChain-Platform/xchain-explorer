@@ -26,6 +26,7 @@
     "addresses.html": { "extends": "html" },
     "airdrops.html": { "extends": "list" },
     "anchor.html": { "extends": "html" },
+    "anchor_rows.html": { "extends": "html" },
     "anchors.html": { "extends": "list" },
     "api.html": { "extends": "html" },
     "attest_validator_stats.html": { "extends": "list" },

@@ -29,7 +29,9 @@ describe('rowSchemaFields with the Explorer OpenAPI document', () => {
         expect(rowSchemaFields(openapi, endpoints.tokenSends)).toEqual(
             expect.arrayContaining(['amount', 'destination', 'source', 'tick'])
         );
-        expect(rowSchemaFields(openapi, endpoints.tokenHolders)).toEqual(['address', 'amount']);
+        expect(rowSchemaFields(openapi, endpoints.tokenHolders)).toEqual([
+            'address', 'amount', 'cursor_address_id', 'cursor_balance_id',
+        ]);
         expect(rowSchemaFields(openapi, endpoints.tokenMarkets)).toEqual(
             expect.arrayContaining(['tick1', 'tick1_price'])
         );

@@ -47,6 +47,7 @@ class MockDB {
         this.real.checkpointDb = { BTC: { name: 'XChain_Hub', chain: 'BTC', network: 'mainnet' } };
         this.real.doQuery = async (config, sql) => {
             queried = true;
+            if (sql.includes('information_schema.COLUMNS')) return [{ COLUMN_NAME: 'amount_num' }];
             if (/count\(/i.test(sql)) return [{ total: rows.length }];
             if (/MAX\(block_index\) AS tip/.test(sql)) return [{ tip: 900 }];
             return rows.map((r) => Object.assign({}, r));
@@ -72,6 +73,47 @@ async function request(explorer, path, query) {
     const res = mockRes();
     await explorer.processRequest(mockReq(path, query || {}), res);
     return { status: res._status, body: JSON.parse(res._body) };
+}
+
+async function holderBigIntRoundTrip(explorer) {
+    rows = [{
+        address: 'holder', amount: 9n, cursor_address_id: 12n, cursor_balance_id: 34n,
+        tick: 'TEST', supply: 100n, decimals: 0, coin_price: null
+    }];
+    const first = await request(explorer, '/BTC/api/holders/TEST');
+    expect(first.status).to.equal(200);
+    expect(first.body.data[0]).to.include({
+        amount: '9', cursor_address_id: '12', cursor_balance_id: '34'
+    });
+    expect(JSON.parse(first.body.next_before)).to.deep.equal(['9', '12', '34']);
+
+    const next = await request(explorer, '/BTC/api/holders/TEST', { before: first.body.next_before });
+    expect(next.status).to.equal(200);
+    expect(next.body.next_before).to.equal(first.body.next_before);
+}
+
+async function anchorBigIntRoundTrip(explorer) {
+    rows = [{ action_index: 90n, section_index: 2n, chain: 'BTC', status: 'valid' }];
+    const first = await request(explorer, '/BTC/api/anchors');
+    expect(first.status).to.equal(200);
+    expect(first.body.data[0]).to.include({ action_index: '90', section_index: '2' });
+    expect(JSON.parse(first.body.next_before)).to.deep.equal(['90', '2']);
+
+    const next = await request(explorer, '/BTC/api/anchors', { before: first.body.next_before });
+    expect(next.status).to.equal(200);
+    expect(next.body.next_before).to.equal(first.body.next_before);
+}
+
+async function idBigIntRoundTrip(explorer) {
+    rows = [{ id: 77n, tick1: 'TEST', tick2: 'XCHAIN', status: 'open' }];
+    const first = await request(explorer, '/BTC/api/markets');
+    expect(first.status).to.equal(200);
+    expect(first.body.data[0].id).to.equal('77');
+    expect(first.body.next_before).to.equal('77');
+
+    const next = await request(explorer, '/BTC/api/markets', { before: first.body.next_before });
+    expect(next.status).to.equal(200);
+    expect(next.body.next_before).to.equal('77');
 }
 
 describe('API keyset paging: refusals', function () {
@@ -100,21 +142,26 @@ describe('API keyset paging: refusals', function () {
         expect(body.code).to.equal('INVALID_CURSOR');
     });
 
-    it('a list whose cursor value can span rows refuses a keyset bound instead of skipping rows', async function () {
+    it('a grouped multi-row list pages by its position cursor', async function () {
         const { status, body } = await request(explorer, '/BTC/api/sends/900/block', { before: '5' });
-        expect(status).to.equal(400);
-        expect(body.code).to.equal('CURSOR_UNSUPPORTED');
-        expect(queried).to.equal(false);
+        expect(status).to.equal(200);
+        expect(body.data).to.be.an('array');
+        expect(queried).to.equal(true);
     });
 
-    it('a result-cached list still refuses the bound after its page 1 is cached', async function () {
-        rows = [Object.assign(row(499), { id: 3 })];
-        const first = await request(explorer, '/BTC/api/tokens/1BoatSLRHtKNngkdXEeobR76b53LETtpyT/address');
-        expect(first.status).to.equal(200);
-        const { status, body } = await request(explorer, '/BTC/api/tokens/1BoatSLRHtKNngkdXEeobR76b53LETtpyT/address', { before: '5' });
-        expect(status).to.equal(400);
-        expect(body.code).to.equal('CURSOR_UNSUPPORTED');
-    });
+    const validAddress = '1BoatSLRHtKNngkdXEeobR76b53LETtpyT';
+    for(const path of ['/BTC/api/credits/' + validAddress + '/address',
+        '/BTC/api/debits/' + validAddress + '/address',
+        '/BTC/api/escrows/' + validAddress + '/address',
+        '/BTC/api/tokens/' + validAddress + '/address', '/BTC/api/votes']){
+        it(path + ' refuses a cursor that has no index-backed total order', async function () {
+            const { status, body } = await request(explorer, path, { before: '5' });
+            expect(status).to.equal(400);
+            expect(body.code).to.equal('CURSOR_UNSUPPORTED');
+            expect(queried).to.equal(false);
+        });
+    }
+
 });
 
 describe('API keyset paging: blocks and price snapshots', function () {
@@ -186,6 +233,18 @@ describe('API keyset paging: the next cursor in the response', function () {
         expect(status).to.equal(200);
         expect(body).to.not.have.property('next_before');
         expect(body).to.not.have.property('next_after');
+    });
+
+    it('holders serialize BigInt row and composite cursor values and accept that cursor back', async function () {
+        await holderBigIntRoundTrip(explorer);
+    });
+
+    it('anchors serialize a BigInt composite cursor and accept that cursor back', async function () {
+        await anchorBigIntRoundTrip(explorer);
+    });
+
+    it('an ID-keyed list serializes a BigInt row and scalar cursor as decimal strings', async function () {
+        await idBigIntRoundTrip(explorer);
     });
 
     it('a list without keyset paging carries no cursor', async function () {

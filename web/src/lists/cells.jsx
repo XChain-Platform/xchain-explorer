@@ -55,14 +55,23 @@ export function blockCell(label, key = 'block_index') {
     };
 }
 
+function unixSeconds(value) {
+    if (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value)))) return value;
+    const ms = typeof value === 'string' ? Date.parse(value) : Number.NaN;
+    return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
+}
+
 export function timeCell(label, key = 'timestamp') {
     return {
         label,
         key,
         width: '8rem',
         render(row) {
-            const value = row[key];
-            if (!present(value)) return DASH;
+            const raw = row[key];
+            if (!present(raw)) return DASH;
+            // Normalise ISO strings to unix seconds (ago/date expect seconds).
+            const value = unixSeconds(raw);
+            if (value === null) return DASH;
             return <time title={date(value)}>{ago(value)}</time>;
         },
     };

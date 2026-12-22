@@ -72,6 +72,8 @@ const XChainExplorer = proxyquire('../../../../../src/XChainExplorer.js', {
 function makeExplorer() {
     const explorer = new XChainExplorer(mockApp, createConfigInfoStub());
     explorer.db.pools = { BTC: {} };                       // BTC is a known coin
+    explorer.db.getData = sinon.stub().resolves([[], 0]);
+    explorer.db.normalizeCheckpointRows = sinon.stub().callsFake((rows) => rows || []);
     explorer.db.getCheckpointRows = sinon.stub().resolves([]);
     explorer.db.getCapabilitySnapshotRows = sinon.stub().resolves([]);
     // Signature cryptography is out of scope here; drive the verdict via snapshot

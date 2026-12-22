@@ -12,6 +12,20 @@
 
 const { expect } = require('chai');
 const { sendResponse } = require('../../../../src/explorer/request/send_response.js');
+const { assembleResponse } = require('../../../../src/explorer/request/assemble_response.js');
+
+function makeAssemblerExplorer(){
+    return {
+        util: {
+            isNull: value => value === null || value === undefined,
+            isNumeric: value => typeof value === 'number' && Number.isFinite(value),
+            ksort: value => Object.keys(value).sort().reduce((sorted, key) => {
+                sorted[key] = value[key];
+                return sorted;
+            }, Array.isArray(value) ? [] : {})
+        }
+    };
+}
 
 function makeHarness(){
     const calls = { headers: {}, statuses: [], bodies: [], costs: [] };
@@ -89,5 +103,32 @@ describe('sendResponse', function () {
             replica_halted: false
         });
         expect(calls.costs).to.deep.equal([37]);
+    });
+});
+
+describe('assembleResponse', function () {
+    it('leaves string API data unchanged', function () {
+        const action = 'SEND|1|XCHAIN|1|destination';
+        const state = {
+            cfg: { type: 'api', data: { method: 'getTransactionState' } },
+            data: { data: action, tx_hash: 'eea1' },
+            response: {}
+        };
+
+        expect(() => assembleResponse(makeAssemblerExplorer(), state)).not.to.throw();
+        expect(state.response.json.data).to.equal(action);
+    });
+
+    it('sorts each row in array API data', function () {
+        const state = {
+            cfg: { type: 'api', data: { method: 'getRows' } },
+            data: { data: [{ zebra: 1, alpha: 2 }, { yellow: 3, beta: 4 }] },
+            response: {}
+        };
+
+        assembleResponse(makeAssemblerExplorer(), state);
+
+        expect(Object.keys(state.response.json.data[0])).to.deep.equal(['alpha', 'zebra']);
+        expect(Object.keys(state.response.json.data[1])).to.deep.equal(['beta', 'yellow']);
     });
 });

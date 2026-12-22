@@ -29,6 +29,42 @@
             "description": "API endpoints that return XChain platform DEX MARKET data"
     }],
     "paths": {
+        "/{COIN}/api/checkpoints": {
+            "get": {
+                "tags": ["General"],
+                "summary": "Get quorum-signed state checkpoints",
+                "description": "Returns one page of checkpoints newest first by default, while retaining the legacy checkpoints and count fields.",
+                "parameters": [{
+                    "$ref": "#/components/parameters/COIN"
+                },{
+                    "$ref": "#/components/parameters/page"
+                },{
+                    "$ref": "#/components/parameters/limit"
+                },{
+                    "$ref": "#/components/parameters/sortorder"
+                },{
+                    "name": "before",
+                    "in": "query",
+                    "description": "Block-index cursor for the next page downward",
+                    "schema": { "type": "string", "pattern": "^[0-9]+$" }
+                },{
+                    "name": "after",
+                    "in": "query",
+                    "description": "Block-index cursor for the next page upward",
+                    "schema": { "type": "string", "pattern": "^[0-9]+$" }
+                }],
+                "responses": {
+                    "200": {
+                        "description": "successful operation",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/CheckpointListResponse" }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/{COIN}/api/action/{QUERY}": {
             "get": {
                 "tags": ["Actions", "General"],
@@ -2617,6 +2653,37 @@
     },
     "components": {
         "schemas": {
+            "Checkpoint": {
+                "type": "object",
+                "properties": {
+                    "chain": { "type": "string" },
+                    "network": { "type": "string" },
+                    "block_index": { "type": "string", "pattern": "^[0-9]+$" },
+                    "block_hash": { "type": "string" },
+                    "ledger_hash": { "type": "string" },
+                    "actions_hash": { "type": "string" },
+                    "contract_hash": { "type": "string" },
+                    "created_at": { "type": "string" },
+                    "checkpoint_seq": { "type": "string", "pattern": "^[0-9]+$" },
+                    "snapshot_block": { "type": "string", "pattern": "^[0-9]+$" },
+                    "state_root": { "type": ["string", "null"] },
+                    "state_root_version": { "type": ["integer", "null"] },
+                    "block_merkle_root": { "type": ["string", "null"] },
+                    "block_merkle_version": { "type": ["integer", "null"] },
+                    "validator_signatures": { "type": "array", "items": { "type": "object" } },
+                    "signer_count": { "type": "integer" }
+                }
+            },
+            "CheckpointListResponse": {
+                "type": "object",
+                "required": ["checkpoints", "count", "data", "total"],
+                "properties": {
+                    "checkpoints": { "type": "array", "items": { "$ref": "#/components/schemas/Checkpoint" } },
+                    "count": { "type": "integer", "description": "Number of checkpoints returned" },
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Checkpoint" } },
+                    "total": { "type": "integer", "description": "Total checkpoints across every page" }
+                }
+            },
             "ApiResponse": {
                 "type": "object",
                 "properties": {
@@ -3500,6 +3567,27 @@
                         "description": "Tip-freshness verdict per coin ticker: true when tip_age_seconds has passed that coin's max tip age (EXPLORER_TIP_MAX_AGE_S_<COIN>, else EXPLORER_TIP_MAX_AGE_S, default 21600; 0 disables the gate), and also true when tip_future_seconds has passed that coin's max future skew. Fails closed, so a missing or unreadable block_time also reads true. A true entry stays in 'available' by default (the coin is still served, with a freshness marker) and is removed from 'available' only when the deployment sets EXPLORER_STALE_FAIL_CLOSED=1; it always stays in 'supported'. Read this map, not 'available', to judge freshness. Only coins this instance measures appear here.",
                         "additionalProperties": {
                             "type": "boolean"
+                        }
+                    },
+                    "health": {
+                        "type": "string",
+                        "enum": ["ok", "degraded"],
+                        "description": "Overall hub-source verdict. degraded when any coin with a configured decoder has an empty, stale, or unavailable checkpoint source, or a stale or unavailable mainnet finalized price source; a never-finalized price source does not degrade health."
+                    },
+                    "hub_source": {
+                        "type": "object",
+                        "description": "Checkpoint-source freshness per coin with a configured decoder: ok, empty when state_checkpoints has no row for that chain and network, stale when its newest row is older than EXPLORER_HUB_SOURCE_MAX_AGE_S_<COIN>, else EXPLORER_HUB_SOURCE_MAX_AGE_S, default 10800 seconds, or unavailable when the read fails.",
+                        "additionalProperties": {
+                            "type": "string",
+                            "enum": ["ok", "empty", "stale", "unavailable"]
+                        }
+                    },
+                    "hub_price": {
+                        "type": "object",
+                        "description": "Finalized hub-price freshness per coin with a configured decoder: mainnet is ok, stale when the newest finalized round is older than EXPLORER_HUB_PRICE_MAX_AGE_S_<COIN>, else EXPLORER_HUB_PRICE_MAX_AGE_S, default 1200 seconds, none when no round has finalized, or unavailable when the read fails; testnet and regtest are none because they have no oracle market.",
+                        "additionalProperties": {
+                            "type": "string",
+                            "enum": ["ok", "stale", "none", "unavailable"]
                         }
                     },
                     "replica_halted": {

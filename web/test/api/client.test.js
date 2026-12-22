@@ -36,12 +36,15 @@ function setup(fetch, now = () => 0) {
 }
 
 describe('API client', () => {
-    it('contains every fixed request-plan endpoint and both exceptions', () => {
+    it('contains every fixed request-plan endpoint and exception', () => {
         expect(endpoints).toEqual({
             network: '/{COIN}/api/network',
             home: '/{COIN}/api/home',
             status: '/{COIN}/api/status',
             mempool: '/{COIN}/api/mempool',
+            txState: '/{COIN}/api/tx_state/{HASH}',
+            pending: '/{COIN}/api/pending',
+            addressPending: '/{COIN}/api/pending/{ADDRESS}/address',
             blocks: '/{COIN}/api/blocks',
             blockStats: '/{COIN}/api/stats/blocks',
             actions: '/{COIN}/api/actions',
@@ -245,6 +248,7 @@ describe('API client', () => {
                 icon: '/icon/{BASE}/{network}/{tick}.png',
                 relay: '/relay',
                 addressMempool: '/{COIN}/api/mempool/{QUERY}/address',
+                websocket: '/{COIN}/api/websocket',
             },
         });
     });

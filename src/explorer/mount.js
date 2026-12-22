@@ -41,6 +41,7 @@ const { STATIC_OPTIONS } = require('../http/static_cache.js');   // year-long ca
 const { buildFeeQuoteLimiter, buildFeeQuoteExactLimiter, buildFeeQuotePostLimiter, buildPreflightPostLimiter, buildBatchLimiter, buildWalletReadsLimiter,
         buildCheckpointLimiters, buildProofLimiters, buildVmQueryLimiter } = require('./mount/limiters.js');
 const IndexerConnector = require('../connectors/indexer.js');
+const anchorRows = require('./mount/anchor_rows.js');
 
 // Body-parser ceiling for POST /{COIN}/api/preflight. Above
 // MAX_PREFLIGHT_PARAMS_LENGTH (explorer/fees_preflight.js, where the route that
@@ -316,6 +317,10 @@ class RouteMounts {
         // Locked-balance (XCHAIN_ESC) proofs are the same single-descent shape as
         // the contract-state proof and get the same cap for the same reason.
         this.app.get('/:coin/api/proof/locked-balance/:address/:tick', actionProofLimiter, (req, res) => { this.processLockedBalanceProofRequest(req, res); });
+        this.app.get('/:coin/api/anchor_rows/:network/:rowRoot', checkpointListLimiter,
+            (req, res) => { anchorRows.processRowsRequest(this, req, res); });
+        this.app.get('/:coin/api/proof/anchor-row/:network/:rowRoot/:leafIndex', actionProofLimiter,
+            (req, res) => { anchorRows.processProofRequest(this, req, res); });
     }
 
     mountContractCallRoute(host){
@@ -344,4 +349,5 @@ class RouteMounts {
     }
 }
 
-module.exports = { methods: RouteMounts.prototype, PREFLIGHT_BODY_LIMIT, CONTRACT_CALL_BODY_LIMIT, isContractCallPostRequest, guardIndexerEgress };
+module.exports = { methods: RouteMounts.prototype, PREFLIGHT_BODY_LIMIT, CONTRACT_CALL_BODY_LIMIT,
+    isContractCallPostRequest, guardIndexerEgress };

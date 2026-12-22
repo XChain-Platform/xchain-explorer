@@ -132,6 +132,7 @@ const AS_DECLARED_IN = {
                 // the ANCHOR transaction itself landed at a later height. The page labels
                 // both, because hunting one by the other reads as "not yet anchored".
                 '/{COIN}/anchor/{QUERY}'      : 'anchor.html',
+                '/{COIN}/anchor_rows/{NETWORK}/{ROW_ROOT}' : 'anchor_rows.html',
                 // Quorum-signed state checkpoints: the list is the light-client
                 // surface, the detail view renders one checkpoint's roots + signers
                 // and puts the CPU-bound re-verification behind a click (the

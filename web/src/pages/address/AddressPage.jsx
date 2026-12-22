@@ -12,7 +12,7 @@
  *
  ********************************************************************/
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { TokenIcon } from '../../actions/TokenIcon.jsx';
 import { apiClient } from '../../api/client.js';
@@ -29,13 +29,23 @@ import { useUrlPage, useUrlTab } from '../../shell/urlState.js';
 import { amt, int } from '../../parts/format.js';
 import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
+import { useCoalescedRefresh } from '../../live/useCoalescedRefresh.js';
+import { useLiveChannel } from '../../live/useLiveChannel.js';
+import { useLiveRefreshPolling } from '../../live/useLiveRefreshPolling.js';
 import { AddressHeader } from './AddressHeader.jsx';
+import { ADDRESS_PENDING_COLUMNS } from './addressPendingColumns.jsx';
+import {
+    balancesWithPending,
+    pendingByTick,
+    pendingHistoryRows,
+} from './addressPending.js';
 import { ADDRESS_TABS, addressEndpoint } from './addressTabs.js';
 import {
     ADDRESS_COUNTS_ENDPOINT,
     addressParams,
     loadAddress,
 } from './loadAddress.js';
+import { loadAddressPending } from './loadAddressPending.js';
 import styles from './address.module.css';
 
 function dataTab(tab) {
@@ -78,15 +88,26 @@ function portfolioCell(value, totalValue) {
     );
 }
 
-function balanceRows(rows, coin, network, totalValue) {
+function pendingAmount(amount) {
+    if (!amount) return null;
+    const negative = amount.startsWith('-');
+    const absolute = negative ? amount.slice(1) : amount;
+    return ` (${negative ? '-' : '+'}${amt(absolute)} pending)`;
+}
+
+function balanceRows(rows, coin, network, totalValue, pendingTotals) {
     return rows.map((balance) => {
         const href = `/${coin}/token/${encodeURIComponent(balance.tick)}`;
+        const pending = pendingAmount(pendingTotals.get(String(balance.tick)));
         return [
             <a className={styles.token} href={href} title={balance.tick} key="token">
                 <TokenIcon coin={coin} tick={balance.tick} />
                 {balance.tick}
             </a>,
-            amt(balance.amount, balance.decimals),
+            <span className={styles.balanceAmount} key="amount">
+                <span>{amt(balance.amount, balance.decimals)}</span>
+                {pending ? <small>{pending}</small> : null}
+            </span>,
             amt(balance.coin_price),
             amt(balance.value),
             fiat(balance.value, network?.coin?.price?.usd),
@@ -118,11 +139,18 @@ function BalancePaging({ state, loaded, total, onPage }) {
     );
 }
 
-export function BalancesPanel({ balances, coin, network, id, labelledBy }) {
+export function BalancesPanel({ balances, coin, network, pending, id, labelledBy }) {
     const [page, setPage] = useUrlPage();
     const panelTop = useRef(null);
-    const rows = Array.isArray(balances?.data) ? balances.data : [];
-    const total = Number.isFinite(Number(balances?.total)) ? Number(balances.total) : rows.length;
+    const pendingTotals = useMemo(() => pendingByTick(pending), [pending]);
+    const shownBalances = useMemo(
+        () => balancesWithPending(balances, pendingTotals),
+        [balances, pendingTotals],
+    );
+    const rows = Array.isArray(shownBalances?.data) ? shownBalances.data : [];
+    const total = Number.isFinite(Number(shownBalances?.total))
+        ? Number(shownBalances.total)
+        : rows.length;
     const sorted = useMemo(() => sortedBalances(rows), [rows]);
     const pages = Math.max(1, Math.ceil(sorted.length / BALANCE_PAGE_SIZE));
     const currentPage = Math.min(page, pages);
@@ -158,7 +186,7 @@ export function BalancesPanel({ balances, coin, network, id, labelledBy }) {
                         { label: '% of portfolio', numeric: true },
                         { label: 'View', numeric: true },
                     ]}
-                    rows={balanceRows(visible, coin, network, totalValue)}
+                    rows={balanceRows(visible, coin, network, totalValue, pendingTotals)}
                 />
             </div>
             <BalancePaging
@@ -178,12 +206,14 @@ function SelectedPanel({ selected, data, counts, responses, coin, address, clien
                 balances={data.balances}
                 coin={coin}
                 network={data.network}
+                pending={data.pending}
                 id="address-panel"
                 labelledBy="address-tabs"
             />
         );
     }
     const tab = ALL_TABS.find(({ key }) => key === selected) ?? DATA_TABS.visible[1];
+    const pendingRows = selected === 'history' ? pendingHistoryRows(data.pending) : [];
     return (
         <ListTab
             id="address-panel"
@@ -194,6 +224,10 @@ function SelectedPanel({ selected, data, counts, responses, coin, address, clien
             count={counts[tab.key]}
             response={responses[tab.key] ?? null}
             client={client}
+            {...(selected === 'history' ? {
+                columns: ADDRESS_PENDING_COLUMNS,
+                mapRows: (rows) => [...pendingRows, ...rows],
+            } : {})}
         />
     );
 }
@@ -211,6 +245,13 @@ export function AddressView({ coin, address, data, client = apiClient }) {
         initialCounts: { history: data.historyTotal },
         client,
     });
+    const pendingHistoryCount = data.pending?.data?.length ?? 0;
+    const counts = {
+        ...countState.counts,
+        history: Number.isFinite(countState.counts.history)
+            ? countState.counts.history + pendingHistoryCount
+            : countState.counts.history,
+    };
 
     return (
         <main className={styles.page}>
@@ -227,13 +268,13 @@ export function AddressView({ coin, address, data, client = apiClient }) {
                 items={ALL_TABS}
                 value={selected}
                 onChange={setSelected}
-                counts={countState.counts}
+                counts={counts}
                 onMoreOpen={countState.onMoreOpen}
             />
             <SelectedPanel
                 selected={selected}
                 data={data}
-                counts={countState.counts}
+                counts={counts}
                 responses={countState.responses}
                 coin={coin}
                 address={address}
@@ -243,8 +284,27 @@ export function AddressView({ coin, address, data, client = apiClient }) {
     );
 }
 
-export function AddressPage({ coin, id, address = id, client = apiClient }) {
+export function AddressPage({ coin, id, address = id, client = apiClient, liveFeed }) {
     const [state, setState] = useState({ loading: true, data: null, error: null });
+    const refreshPending = useCallback(() => {
+        loadAddressPending(client, coin, address).then(
+            (pending) => setState((current) => (
+                current.data
+                    ? { ...current, data: { ...current.data, pending } }
+                    : current
+            )),
+            () => {},
+        );
+    }, [address, client, coin]);
+    const scheduleRefresh = useCoalescedRefresh(refreshPending);
+    useLiveChannel(coin, 'address', address, scheduleRefresh, liveFeed);
+    const hasPendingRows = (state.data?.pending?.data?.length ?? 0) > 0;
+    useLiveRefreshPolling({
+        active: hasPendingRows,
+        coin,
+        feed: liveFeed,
+        refresh: scheduleRefresh,
+    });
 
     useEffect(() => {
         let active = true;

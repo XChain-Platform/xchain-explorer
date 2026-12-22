@@ -31,8 +31,8 @@ function balanceRows() {
 
 function holderRows() {
     return [
-        { address: 'addr1', amount: '5000.00000000', tick: 'XCHAIN', supply: '21000000.00000000', decimals: 8, coin_price: '0.00010000' },
-        { address: 'addr2', amount: '3000.00000000', tick: 'XCHAIN', supply: '21000000.00000000', decimals: 8, coin_price: '0.00010000' }
+        { address: 'addr1', amount: '5000.00000000', cursor_address_id: '101', cursor_balance_id: '201', tick: 'XCHAIN', supply: '21000000.00000000', decimals: 8, coin_price: '0.00010000' },
+        { address: 'addr2', amount: '3000.00000000', cursor_address_id: '102', cursor_balance_id: '202', tick: 'XCHAIN', supply: '21000000.00000000', decimals: 8, coin_price: '0.00010000' }
     ];
 }
 

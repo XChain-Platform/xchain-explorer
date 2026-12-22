@@ -41,9 +41,9 @@ describe('offset_cursors', () => {
     });
 
     describe('ID_KEYED_METHODS', () => {
-        it('has 20 entries with no duplicates', () => {
-            assert.strictEqual(ID_KEYED_METHODS.length, 20);
-            assert.strictEqual(new Set(ID_KEYED_METHODS).size, 20);
+        it('has 21 entries with no duplicates', () => {
+            assert.strictEqual(ID_KEYED_METHODS.length, 21);
+            assert.strictEqual(new Set(ID_KEYED_METHODS).size, 21);
         });
 
         it('resolves every entry to m.id', () => {
@@ -65,7 +65,7 @@ describe('offset_cursors', () => {
         });
     });
 
-    it('CURSOR_BY_METHOD has 26 own keys', () => {
-        assert.strictEqual(Object.keys(CURSOR_BY_METHOD).length, 26);
+    it('CURSOR_BY_METHOD has 27 own keys', () => {
+        assert.strictEqual(Object.keys(CURSOR_BY_METHOD).length, 27);
     });
 });

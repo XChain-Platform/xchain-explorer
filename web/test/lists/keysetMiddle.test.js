@@ -18,6 +18,7 @@ import { chainList, fakeListApi } from './fakeListApi.js';
 const SIZE = 10;
 const TOTAL = 251551;
 const BLOCKS = { path: 'blocks', endpoint: 'blocks', columns: [] };
+const SENDS = { path: 'sends', endpoint: 'sends', columns: [] };
 
 function dogeBlocks() {
     return chainList('DOGE', TOTAL, (index) => ({ block_index: TOTAL - index, timestamp: 2e9 - index }), {
@@ -63,6 +64,39 @@ describe('single-chain keyset paging through the middle of DOGE blocks', () => {
         expect(pageStep(10013, 10011, TOTAL, SIZE, true)).toBe(10012);
         expect(pageStep(10009, 10011, TOTAL, SIZE, true)).toBe(10009);
         expect(pageStep(10012, 10011, TOTAL, SIZE, true)).toBe(10012);
+    });
+});
+
+describe('single-chain grouped-row keyset paging through the middle of sends', () => {
+    it('serves First, Previous, Next, Last and a middle page without a deep page URL', async () => {
+        const sends = chainList('DOGE', TOTAL, (index) => ({
+            action_index: TOTAL - index,
+            timestamp: 2e9 - index,
+        }), { key: 'action_index', legs: (index) => 1 + (index % 3) });
+        const api = fakeListApi([sends]);
+        let shown = { total: TOTAL };
+        const visit = async (page) => {
+            shown = await readListPage({
+                client: { read: api.read }, coin: 'DOGE', pageConfig: SENDS, page,
+                rowsPerPage: SIZE, total: shown.total, anchor: shown.anchor,
+            });
+            expect(shown.data.length).toBeGreaterThan(0);
+        };
+
+        await visit(1);
+        await visit(10001);
+        expect(shown.anchor?.keys).toHaveLength(SIZE);
+        for (let page = 10002; page <= 10013; page += 1) await visit(page);
+        for (let page = 10012; page >= 10001; page -= 1) await visit(page);
+        await visit(Math.ceil(TOTAL / SIZE));
+
+        expect(api.reads.map(({ query }) => query)).toContainEqual(
+            expect.objectContaining({ before: expect.anything() }),
+        );
+        expect(api.reads.some(({ query }) => query.after !== undefined)).toBe(true);
+        expect(api.reads.every(({ query }) => (
+            query.page === undefined || (query.page - 1) * query.limit <= 100000
+        ))).toBe(true);
     });
 });
 

@@ -126,7 +126,7 @@ class QueryData {
         let order         = querySortOrder(this, q, default_order);
         if(config.type=='api'){
             apiPageOffset(this, config, q, limit);
-            apiKeyset(this, config, q);
+            apiKeyset(this, config, q, order);
             order = keysetWalkOrder(config.data.sql, order);
         }
         if(config.type=='explorer'){

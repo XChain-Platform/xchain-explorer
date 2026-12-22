@@ -34,10 +34,13 @@ function nextCursor(cfg, data){
     let column = sql.keysetColumn;
     let rows   = (column && Array.isArray(data)) ? data : [];
     let last   = rows.length ? rows[sql.keysetReversed ? 0 : rows.length - 1] : null;
-    if(!last || last[column] === null || last[column] === undefined)
+    let columns = Array.isArray(column) ? column : [column];
+    if(!last || columns.some(name => last[name] === null || last[name] === undefined))
         return {};
     let name = (String(sql.order).toUpperCase() == 'ASC') ? 'next_after' : 'next_before';
-    return { [name]: String(last[column]) };
+    let values = columns.map(field => String(last[field]));
+    let cursor = values.length == 1 ? values[0] : JSON.stringify(values);
+    return { [name]: cursor };
 }
 
 /**
@@ -103,8 +106,10 @@ function applyMethodTouchups(explorer, st, json, data){
     // same query always comes back in the same order.
     if(cfg.type=='api' && !explorer.util.isNull(json)){
         json = explorer.util.ksort(json);
-        for(let idx in json.data)
-            json.data[idx] = explorer.util.ksort(json.data[idx]);
+        // Sort row properties only when data is an array or map.
+        if(json.data !== null && typeof json.data == 'object')
+            for(let idx in json.data)
+                json.data[idx] = explorer.util.ksort(json.data[idx]);
     }
     return json;
 }

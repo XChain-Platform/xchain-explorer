@@ -54,3 +54,20 @@ export function txHeaderRows(tx, primary = {}, coin) {
     right: right.filter(row => present(row.value)),
   };
 }
+
+export function pendingTxHeaderRows(state) {
+  const firstSeen = state.state === 'unconfirmed' ? state.first_seen : null;
+  const indexing = state.state === 'confirmed_indexing' ? state.indexer ?? {} : null;
+  return {
+    left: [
+      { label: 'Status', kind: 'pendingStatus', value: state },
+      { label: 'Indexing', kind: 'indexing', value: indexing },
+      { label: 'First seen', kind: 'time', value: firstSeen },
+      { label: 'Source', kind: 'address', value: state.source },
+    ].filter(row => present(row.value)),
+    right: [
+      { label: 'Action', kind: 'text', value: state.action },
+      { label: 'Decoded action', kind: 'text', value: state.data },
+    ].filter(row => present(row.value)),
+  };
+}

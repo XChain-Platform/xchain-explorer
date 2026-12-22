@@ -120,22 +120,36 @@ export function cursorReach(cursor) {
 }
 
 // The cursor as a short URL value: per chain start.count.total and, for a keyset
-// list, the key of its top row on the page, in base 36, chains joined by '_'.
+// list, its top row key. Integers use base 36 and composite JSON uses a tagged,
+// percent-encoded value; chains are joined by '_'.
 export function cursorToUrl(cursor) {
     if (!cursor || cursor.page <= 1) return null;
     return cursor.starts.map((start, index) => {
         const parts = [start, cursor.counts[index], cursor.totals[index]];
         const top = cursor.keys?.[index]?.[start];
-        if (Number.isSafeInteger(top) && top >= 0) parts.push(top);
-        return parts.map((value) => whole(value).toString(36)).join('.');
+        if (Number.isSafeInteger(top) && top >= 0) parts.push(top.toString(36));
+        else if (typeof top === 'string') {
+            const encoded = encodeURIComponent(top).replaceAll('.', '%2E').replaceAll('_', '%5F');
+            parts.push(`j${encoded}`);
+        }
+        return parts.map((value, part) => part < 3 ? whole(value).toString(36) : value).join('.');
     }).join('_');
 }
 
 export function cursorFromUrl(text, { page, key, size, chainCount }) {
     if (typeof text !== 'string' || page <= 1) return null;
-    const chains = text.split('_').map((chain) => chain.split('.').map((part) => parseInt(part, 36)));
+    let chains;
+    try {
+        chains = text.split('_').map((chain) => chain.split('.').map((part, index) => (
+            index < 3 || !part.startsWith('j') ? parseInt(part, 36) : decodeURIComponent(part.slice(1))
+        )));
+    } catch {
+        return null;
+    }
     const valid = chains.length === chainCount && chains.every((parts) => (
-        (parts.length === 3 || parts.length === 4) && parts.every(Number.isSafeInteger)
+        (parts.length === 3 || parts.length === 4)
+        && parts.slice(0, 3).every(Number.isSafeInteger)
+        && (parts.length === 3 || typeof parts[3] === 'string' || Number.isSafeInteger(parts[3]))
     ));
     if (!valid) return null;
     return {

@@ -1,0 +1,22 @@
+{
+  "V1": {
+    "length": 14125,
+    "sha256": "c0998f0b2ce5b30e9b7ad73362ab5e5776bd958d84830772b196a8b02e6553ec"
+  },
+  "V5": {
+    "length": 13245,
+    "sha256": "a8b38581c444bf4425ccd3e9d2aeae41141de7c0945367f823e53b306745939b"
+  },
+  "BUNDLE": {
+    "length": 14803,
+    "sha256": "1654dff661f9e5bcfafecbcb8b6081433147ca36ecc79ef4396584cd9c75ad08"
+  },
+  "LEGACY_TESTNET_BUNDLE": {
+    "length": 15036,
+    "sha256": "0228947bcde2c6d1f784d9fa87a60c44e7d81abbc36ee09fd16318738c2a2ed1"
+  },
+  "V3_CHUNKED": {
+    "length": 16216,
+    "sha256": "7a6b7e995540c8ffd835b4108df63e31bfacbdfa20d9d5c051e0ffdde7a0cc8b"
+  }
+}

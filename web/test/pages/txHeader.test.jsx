@@ -59,6 +59,16 @@ function transactionData(networkFee = undefined) {
 afterEach(cleanup);
 
 describe('transaction header', () => {
+    it.each(['MESSAGE', 'SEND'])('renders the primary %s icon in the header', (action) => {
+        const data = transactionData();
+        data.primary.action = action;
+        render(<TransactionPage coin={COIN} data={data} now={2} />);
+
+        const art = screen.getByRole('img', { name: 'Transaction' });
+        expect(art.querySelector(`[data-action-icon="${action}"]`)).toBeTruthy();
+        expect(art.querySelector('.lucide-circle-dot')).toBeNull();
+    });
+
     it('uses the page font for the title and its tags', () => {
         render(<TransactionPage coin={COIN} data={transactionData()} now={2} />);
 
@@ -74,7 +84,8 @@ describe('transaction header', () => {
 
         expect(screen.getByRole('heading', { name: /^Transaction/ })).toBeTruthy();
         expect(screen.getByText(HASH)).toBeTruthy();
-        expect(screen.getByRole('img', { name: 'Transaction' }).querySelector('svg')).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'Transaction' })
+            .querySelector('[data-action-icon="SEND"]')).toBeTruthy();
         for (const label of [
             'Status', 'Block', 'Time', 'Source', 'Actions', 'Protocol fee', 'Network fee', 'Gas used',
         ]) {

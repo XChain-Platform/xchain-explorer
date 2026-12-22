@@ -45,6 +45,32 @@ const { listLimitMax } = require('../src/db/method_tables.js');
 
 const COINS = ['BTC', 'TBTC', 'RBTC', 'LTC', 'TLTC', 'RLTC', 'DOGE', 'TDOGE', 'RDOGE'];
 
+const ANCHOR_ROW_SCHEMA = {
+    type: 'object',
+    required: ['kind', 'leaf_index', 'leaf_hash', 'row_json'],
+    properties: {
+        kind: { type: 'string' }, row_key: { type: ['string', 'null'] },
+        leaf_index: { type: 'integer', minimum: 0 },
+        leaf_hash: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+        row_json: { type: 'string', description: 'The exact JSON string committed by this leaf' },
+    },
+};
+const ANCHOR_ROWS_SCHEMA = {
+    type: 'object', required: ['batch', 'rows'],
+    properties: {
+        batch: { type: 'object', required: ['network', 'row_root', 'row_count', 'match_count'],
+            properties: {
+                network: { type: 'string', enum: ['mainnet', 'testnet', 'regtest'] },
+                row_root: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+                row_count: { type: 'integer', minimum: 1 }, match_count: { type: 'integer', minimum: 0 },
+                batch_seq: { type: 'integer', minimum: 0 }, author: { type: ['string', 'null'] },
+                status: { type: 'string' }, anchor_txid: { type: ['string', 'null'] },
+                doge_block: { type: ['integer', 'null'], minimum: 0 },
+            } },
+        rows: { type: 'array', items: ANCHOR_ROW_SCHEMA },
+    },
+};
+
 // path, db method, {TYPE} enum (array) / fixed QUERY kind (string) / none, tag, summary
 const ROUTES = [
     // ── Action history ────────────────────────────────────────────────────
@@ -237,6 +263,9 @@ const ROUTES = [
     // methods and QUERY/{TYPE} shapes as the /explorer datatable routes, so a
     // third-party caller reproduces what the web UI's list/search pages show.
     ['/{COIN}/api/blocks', 'getBlocks', null, 'Core', 'Recent blocks, each with its per-action-type counts'],
+    ['/{COIN}/api/tx_state/{QUERY}', 'getTxState', 'tx_hash', 'Core', 'Transaction state across indexed, confirmed-awaiting-indexing, and mempool sources'],
+    ['/{COIN}/api/pending', 'getPending', null, 'Core', 'Confirmed transactions awaiting XChain indexing'],
+    ['/{COIN}/api/pending/{QUERY}/address', 'getPending', 'address', 'Core', 'Confirmed transactions awaiting XChain indexing for one address'],
     ['/{COIN}/api/home', 'getHome', null, 'Core', 'Home-page network, block, and action summaries',
         { schema: { $ref: '#/components/schemas/HomeResponse' },
           query: [{ name: 'limit', required: false,
@@ -343,6 +372,20 @@ const PREFLIGHT_PARAMS_MAX_LENGTH = 390000;
 
 // Pre-wildcard routes registered directly on the Express app in setupUrls().
 const SPECIAL = [
+    ['/{COIN}/api/anchor_rows/{NETWORK}/{ROW_ROOT}', 'Checkpoints',
+        'Rows committed by one form-2 archive root', null,
+        { schema: ANCHOR_ROWS_SCHEMA, query: [
+            { name: 'after', required: false, schema: { type: 'integer', minimum: 0 }, description: 'Exclusive leaf-index cursor' },
+            { name: 'limit', required: false, schema: { type: 'integer', minimum: 1, maximum: 100, default: 100 } },
+        ] }],
+    ['/{COIN}/api/proof/anchor-row/{NETWORK}/{ROW_ROOT}/{LEAF_INDEX}', 'Checkpoints',
+        'Merkle inclusion proof for one exact anchored archive row', null,
+        { schema: { allOf: [ANCHOR_ROW_SCHEMA, { type: 'object', required: ['network', 'row_root', 'row_count', 'siblings'],
+            properties: {
+                network: { type: 'string' }, row_root: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+                row_count: { type: 'integer', minimum: 1 },
+                siblings: { type: 'array', items: { type: 'string', pattern: '^[0-9a-f]{64}$' } },
+            } }] } }],
     // The 200 is declared by hand because this route returns BYTES, not JSON, and the
     // generic default would publish a paginated ListResponse over an octet stream.
     ['/{COIN}/api/file/{ACTION_INDEX}/raw', 'Files',
@@ -548,11 +591,23 @@ const SPECIAL = [
     ['/{COIN}/api/checkpoints', 'Checkpoints', 'Latest quorum-signed state checkpoints for this chain',
         null,
         { schema: { $ref: '#/components/schemas/CheckpointListResponse' },
-          // `limit` is the one query param the handler reads; page/sortorder are inherited
-          // pagination the route has never honored.
-          query: [{ name: 'limit', required: false,
-                    schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
-                    description: 'Rows to return; clamped server-side to 1..100' }] }],
+          query: [
+              { name: 'page', required: false,
+                schema: { type: 'integer', minimum: 1, default: 1 },
+                description: 'Page number, 1 or more' },
+              { name: 'limit', required: false,
+                schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
+                description: 'Rows to return; clamped server-side to 1..100' },
+              { name: 'sortorder', required: false,
+                schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' },
+                description: 'Checkpoint block order' },
+              { name: 'before', required: false,
+                schema: { type: 'string', pattern: KEYSET_FIELDS.next_before.pattern },
+                description: 'Block-index cursor for the next page downward' },
+              { name: 'after', required: false,
+                schema: { type: 'string', pattern: KEYSET_FIELDS.next_after.pattern },
+                description: 'Block-index cursor for the next page upward' },
+          ] }],
     ['/{COIN}/api/checkpoint/{BLOCK_INDEX}/verify', 'Checkpoints', 'Check checkpoint signatures, anchoring status, canonical string, and validator set',
         'The checkpoint and validator set are read from the hub mirror. `quorum_verified` reports whether the served signatures meet quorum over the served set. `verified` is true only when both the checkpoint commitment and validator root are independently anchored; otherwise `verification_status` is `unanchored` or `unverified`. Keep using the returned checkpoint, canonical string, and validator set for explicit local verification, but never treat an unanchored answer as a trust root.'],
     // from/to are `required` because the handler 400s (INVALID_RANGE) without them, so a
@@ -751,7 +806,8 @@ function pathParams(p, types) {
             schema: { type: 'string' },
             description: 'Any value is accepted; this route does not filter its result by it',
         });
-    for (const extra of ['TICK1', 'TICK2', 'TICK', 'ADDRESS', 'ACTION_INDEX', 'BLOCK_INDEX', 'CONTRACT_INDEX', 'KEY'])
+    for (const extra of ['TICK1', 'TICK2', 'TICK', 'ADDRESS', 'ACTION_INDEX', 'BLOCK_INDEX', 'CONTRACT_INDEX', 'KEY',
+        'NETWORK', 'ROW_ROOT', 'LEAF_INDEX'])
         if (p.includes(`{${extra}}`))
             params.push({ name: extra, in: 'path', required: true, schema: { type: 'string' } });
     return params;
@@ -759,7 +815,7 @@ function pathParams(p, types) {
 const LIST_METHODS_SINGLE = new Set(['getAction', 'getAddress', 'getBlock', 'getToken', 'getProject',
     'getAddressCounts', 'getTokenCounts',
     'getContract', 'getContractState', 'getContractBalance', 'getExecution', 'getPublicKey',
-    'getStatus', 'getNetwork', 'getMarket', 'getOrderbook', 'getTransaction', 'getSearch', 'getXcall', 'getPoll',
+    'getStatus', 'getNetwork', 'getMarket', 'getOrderbook', 'getTransaction', 'getTxState', 'getPending', 'getSearch', 'getXcall', 'getPoll',
     'getGovernanceStats',
     // BET single-object reads: getBetFeed resolves one market (terms + pools +
     // timeline) and getOracleStats one aggregate record, so neither paginates.
@@ -876,7 +932,9 @@ const spec = {
             + 'continue the same walk at the same cost at any depth, where a deep `page` slows with depth. Errors are '
             + '`{error: "message", code: "STABLE_CODE"}`. See the error-code registry at '
             + 'https://docs.xchain.io/protocol/error-codes.md. A WebSocket API lives at '
-            + '/{COIN}/api/websocket. See https://docs.xchain.io/components/explorer/websocket.md.\n\n'
+            + '/{COIN}/api/websocket. Its transaction-state frames are MEMPOOL_ACTION, '
+            + 'MEMPOOL_REMOVED, TX_CONFIRMED, and TX_INDEXED. See '
+            + 'https://docs.xchain.io/components/explorer/websocket.md.\n\n'
             + 'LLM-friendly docs: https://docs.xchain.io/llms.txt',
         license: { name: 'AGPL-3.0-or-later', url: 'https://docs.xchain.io/legal/licensing.md' },
     },
@@ -910,14 +968,14 @@ const spec = {
             legs: { name: 'legs', in: 'query', schema: { type: 'string', enum: ['all'] },
                 description: 'Return every matching leg of each SEND action. Omit to cap each action at its first 10 legs; each row reports the uncapped legs_total' },
             before: {
-                name: 'before', in: 'query', schema: { type: 'string', pattern: '^[0-9]+$' },
+                name: 'before', in: 'query', schema: { type: 'string', pattern: KEYSET_FIELDS.next_before.pattern },
                 description: 'Keyset paging: the page of rows whose cursor lies just below this value, '
-                    + 'shown in `sortorder`. The cursor is `action_index` (`block_index` on commitments). '
+                    + 'shown in `sortorder`. A cursor is an integer for scalar lists and a JSON array for composite lists. '
                     + 'Pass the response\'s `next_before` to read the next page down at index cost whatever its '
-                    + 'depth; `page` is ignored. Not combinable with `after`; a non-numeric value answers 400.',
+                    + 'depth; `page` is ignored. Not combinable with `after`; an invalid scalar or array answers 400.',
             },
             after: {
-                name: 'after', in: 'query', schema: { type: 'string', pattern: '^[0-9]+$' },
+                name: 'after', in: 'query', schema: { type: 'string', pattern: KEYSET_FIELDS.next_after.pattern },
                 description: 'Keyset paging: the page of rows whose cursor lies just above this value, '
                     + 'shown in `sortorder`. Pass the response\'s `next_after` to read the next page up; '
                     + 'every continuation stays above this bound. `page` is ignored. Not combinable with '
@@ -1063,15 +1121,17 @@ const spec = {
                 },
                 required: ['coin', 'tip', 'window', 'tokens_total', 'top_by_holders', 'newest', 'top_by_activity', 'top_by_dispenses', 'top_by_supply', 'counting'],
             },
-            // The checkpoint routes answer {checkpoints, count}, never the generic
-            // {total, data} list envelope. /checkpoints additionally spreads the
-            // mirror-gate annotation, so those two fields are optional, not required.
+            // Both checkpoint routes retain {checkpoints, count}. The paged
+            // /checkpoints route also answers {data, total}; the range route does not.
             CheckpointListResponse: {
                 type: 'object',
                 properties: {
-                    checkpoints: { type: 'array', items: { type: 'object' },
-                        description: 'Quorum-signed state checkpoints (fields vary per row; chain indices are decimal strings)' },
+                    checkpoints: { type: 'array', items: { $ref: '#/components/schemas/Checkpoint' },
+                        description: 'Quorum-signed state checkpoints; chain indices are decimal strings' },
                     count: { type: 'integer', description: 'Number of checkpoints returned' },
+                    data: { type: 'array', items: { $ref: '#/components/schemas/Checkpoint' },
+                        description: 'The current page of checkpoints (present on /checkpoints)' },
+                    total: { type: 'integer', description: 'Total checkpoints across every page (present on /checkpoints)' },
                     mirror_bootstrapped: { type: 'boolean', description: 'Self-synced hub mirror has completed its initial bootstrap (present only on /checkpoints)' },
                     mirror_lag_seconds: { type: ['integer', 'null'], description: 'Age of the mirror watermark (present only on /checkpoints)' },
                 },

@@ -17,12 +17,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HomePage } from '../../src/pages/home/HomePage.jsx';
 import {
+    loadHomeActionsPage,
+    loadHomeBlocksPage,
+} from '../../src/lists/multiChain.js';
+import {
     actionWindowPlan,
     blockPagePlan,
     interleaveOffsets,
     windowPlan,
 } from '../../src/pages/home/homePaging.js';
 import partStyles from '../../src/parts/parts.module.css';
+import { chainList, fakeListApi } from '../lists/fakeListApi.js';
 
 const COIN = 'TBTC';
 const source = 'tb1qsource000000000000000000000000000000000';
@@ -141,6 +146,131 @@ describe('home paging arithmetic', () => {
             keep: 'oldest',
             starts: [2, 0, 1],
         });
+    });
+
+    it('reads First, Previous, Next and Last without a page past the API cap', async () => {
+        const totals = [250051, 250023, 250005];
+        const coins = ['TBTC', 'TDOGE', 'TLTC'];
+        const lists = coins.map((coin, chain) => chainList(
+            coin,
+            totals[chain],
+            (index) => ({ block_index: totals[chain] - index, timestamp: totals[chain] - index }),
+            { key: 'block_index' },
+        ));
+        const api = fakeListApi(lists);
+        const client = { read: api.read };
+        const chains = coins.map((coin, index) => ({
+            blocks: [],
+            blocksTotal: totals[index],
+            coin,
+        }));
+
+        const first = await loadHomeBlocksPage(client, chains, 1, 10);
+        const pages = blockPagePlan(totals, Number.MAX_SAFE_INTEGER, 10).pages;
+        const last = await loadHomeBlocksPage(client, chains, pages, 10, first);
+        const previous = await loadHomeBlocksPage(client, chains, pages - 1, 10, last);
+        const next = await loadHomeBlocksPage(client, chains, pages, 10, previous);
+
+        expect(first.page).toBe(1);
+        expect(last.page).toBe(pages);
+        expect(previous.page).toBe(pages - 1);
+        expect(next.rows.map(({ id }) => id)).toEqual(last.rows.map(({ id }) => id));
+        expect(api.reads.some(({ query }) => query.sortorder === 'asc')).toBe(true);
+        expect(api.reads.every(({ query }) => (
+            ((query.page ?? 1) - 1) * query.limit <= 100000
+        ))).toBe(true);
+    });
+
+    it('uses per-chain keys to cross the unreachable middle of the block lists', async () => {
+        const totals = [250051, 250023, 250005];
+        const coins = ['TBTC', 'TDOGE', 'TLTC'];
+        const lists = coins.map((coin, chain) => chainList(
+            coin,
+            totals[chain],
+            (index) => ({ block_index: totals[chain] - index, timestamp: totals[chain] - index }),
+            { key: 'block_index' },
+        ));
+        const api = fakeListApi(lists);
+        const chains = coins.map((coin, index) => ({
+            blocks: [],
+            blocksTotal: totals[index],
+            coin,
+        }));
+        const targetPage = 36002;
+        const previous = blockPagePlan(totals, targetPage - 1, 10);
+        const cursor = {
+            keys: previous.offsets.map((start, chain) => Object.fromEntries(
+                Array.from({ length: 10 }, (_, index) => [
+                    start + index,
+                    totals[chain] - start - index,
+                ]),
+            )),
+        };
+
+        const result = await loadHomeBlocksPage(
+            { read: api.read },
+            chains,
+            targetPage,
+            10,
+            cursor,
+        );
+
+        expect(result.page).toBe(targetPage);
+        expect(result.rows).toHaveLength(10);
+        expect(api.reads.every(({ query }) => query.page === undefined)).toBe(true);
+        expect(api.reads.every(({ query }) => (
+            query.before !== undefined || query.after !== undefined
+        ))).toBe(true);
+    });
+
+    it('reads the multi-chain action tail and walks away from it by cursor-safe windows', async () => {
+        const totals = [150601, 120003, 100005];
+        const coins = ['TBTC', 'TDOGE', 'TLTC'];
+        const lists = coins.map((coin, chain) => chainList(
+            coin,
+            totals[chain],
+            (index) => ({
+                action: 'SEND',
+                action_index: totals[chain] - index,
+                details: { source: `${coin}-source` },
+                source: `${coin}-source`,
+                timestamp: totals[chain] - index,
+            }),
+            { key: 'action_index' },
+        ));
+        const api = fakeListApi(lists);
+        const client = { read: api.read };
+        const chains = coins.map((coin, index) => ({
+            actionsTotal: totals[index],
+            coin,
+            latest: [],
+        }));
+
+        const last = await loadHomeActionsPage(client, chains, 'last', [0, 0, 0], [], 10);
+        const previous = await loadHomeActionsPage(
+            client,
+            chains,
+            'previous',
+            last.offsets,
+            last.rows,
+            10,
+        );
+        const next = await loadHomeActionsPage(
+            client,
+            chains,
+            'next',
+            previous.offsets,
+            previous.rows,
+            10,
+        );
+
+        expect(last.rows).toHaveLength(9);
+        expect(previous.rows).toHaveLength(10);
+        expect(next.rows.map(({ id }) => id)).toEqual(last.rows.map(({ id }) => id));
+        expect(api.reads.some(({ query }) => query.sortorder === 'asc')).toBe(true);
+        expect(api.reads.every(({ query }) => (
+            ((query.page ?? 1) - 1) * query.limit <= 100000
+        ))).toBe(true);
     });
 });
 

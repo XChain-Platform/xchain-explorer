@@ -511,6 +511,53 @@ const ORDERBOOK = {
     required: ['asks', 'bids'],
 };
 
+const PENDING_LEG = {
+    type: 'object', required: ['address', 'tick', 'amount'],
+    properties: {
+        address: { type: 'string' }, tick: { type: 'string' },
+        amount: { type: 'string', pattern: '^\\d+(?:\\.\\d+)?$' },
+    },
+};
+const PENDING_EFFECTS = {
+    type: 'object', required: ['credits', 'debits'], properties: {
+        credits: { type: 'array', items: PENDING_LEG },
+        debits: { type: 'array', items: PENDING_LEG },
+    },
+};
+const PENDING_INDEXER = {
+    type: 'object', required: ['last_block', 'decoder_tip', 'state', 'wait_clears_at'], properties: {
+        last_block: { type: ['integer', 'null'] }, decoder_tip: { type: ['integer', 'null'] },
+        state: { type: ['string', 'null'], enum: ['live', 'behind', 'future_block_wait', null] },
+        wait_clears_at: { type: ['string', 'null'], format: 'date-time' },
+    },
+};
+const PENDING_ROW = {
+    type: 'object', required: ['tx_hash', 'block_index', 'block_time', 'source', 'action', 'data', 'pending'],
+    properties: {
+        tx_hash: { type: 'string' }, block_index: { type: 'integer' }, block_time: { type: ['integer', 'null'] },
+        source: { type: ['string', 'null'] }, action: { type: ['string', 'null'] }, data: { type: ['string', 'null'] },
+        pending: PENDING_EFFECTS,
+    },
+};
+const TX_STATE = {
+    type: 'object',
+    required: ['tx_hash', 'state', 'block_index', 'block_time', 'source', 'action', 'data', 'first_seen', 'pending', 'indexer'],
+    properties: Object.assign({}, PENDING_ROW.properties, {
+        state: { type: 'string', enum: ['indexed', 'confirmed_indexing', 'unconfirmed', 'unknown'] },
+        first_seen: { type: ['integer', 'null'] }, indexer: PENDING_INDEXER, runtime: RUNTIME,
+    }),
+};
+const PENDING_RESPONSE = {
+    type: 'object', required: ['data', 'total', 'indexer'], properties: {
+        data: { type: 'array', maxItems: 500, items: PENDING_ROW }, total: { type: 'integer' },
+        indexer: PENDING_INDEXER, totals: { type: 'array', items: {
+            type: 'object', required: ['tick', 'credit', 'debit'], properties: {
+                tick: { type: 'string' }, credit: { type: 'string' }, debit: { type: 'string' },
+            },
+        } }, runtime: RUNTIME,
+    },
+};
+
 // /status body, kept field-for-field with getStatus by the tip-freshness suite.
 const EXPLORER_STATUS = {
     "type": "object",
@@ -666,6 +713,27 @@ const EXPLORER_STATUS = {
                 "type": "boolean"
             }
         },
+        "health": {
+            "type": "string",
+            "enum": ["ok", "degraded"],
+            "description": "Overall hub-source verdict. degraded when any coin with a configured decoder has an empty, stale, or unavailable checkpoint source, or a stale or unavailable mainnet finalized price source; a never-finalized price source does not degrade health."
+        },
+        "hub_source": {
+            "type": "object",
+            "description": "Checkpoint-source freshness per coin with a configured decoder: ok, empty when state_checkpoints has no row for that chain and network, stale when its newest row is older than EXPLORER_HUB_SOURCE_MAX_AGE_S_<COIN>, else EXPLORER_HUB_SOURCE_MAX_AGE_S, default 10800 seconds, or unavailable when the read fails.",
+            "additionalProperties": {
+                "type": "string",
+                "enum": ["ok", "empty", "stale", "unavailable"]
+            }
+        },
+        "hub_price": {
+            "type": "object",
+            "description": "Finalized hub-price freshness per coin with a configured decoder: mainnet is ok, stale when the newest finalized round is older than EXPLORER_HUB_PRICE_MAX_AGE_S_<COIN>, else EXPLORER_HUB_PRICE_MAX_AGE_S, default 1200 seconds, none when no round has finalized, or unavailable when the read fails; testnet and regtest are none because they have no oracle market.",
+            "additionalProperties": {
+                "type": "string",
+                "enum": ["ok", "stale", "none", "unavailable"]
+            }
+        },
         "replica_halted": {
             "type": "object",
             "description": "Durable consensus-divergence halt verdict per coin ticker, read from xchain-sync's sync_halt tables on the indexer and decoder replicas (true = either database has an active, uncleared halt row). A halted replica keeps reporting a small lag until its source mints past it, so this is detectable neither by 'stale' nor by tip_age_seconds; it composes with 'stale' rather than replacing it (immediate detection here, eventual detection there). true/false only when both tables were read successfully; null when the signal could not be determined (table absent, e.g. a DB not built by the sync client, or the read failed) and is never coerced to false. Only coins this instance measures appear here.",
@@ -758,20 +826,35 @@ const HOME = {
     required: ['network', 'blocks', 'history', 'actions', 'actionsTotal'],
 };
 
+const CHECKPOINT = rowSchema('One quorum-signed state checkpoint',
+    'chain:S network:S block_index:D block_hash:S ledger_hash:S actions_hash:S contract_hash:S'
+        + ' created_at:S checkpoint_seq:D snapshot_block:D state_root:s state_root_version:i'
+        + ' block_merkle_root:s block_merkle_version:i validator_signatures:s signer_count:I',
+    null,
+    {
+        validator_signatures: {
+            type: 'array',
+            items: { type: 'object' },
+            description: 'Validator signatures over the canonical checkpoint commitment',
+        },
+    });
+
 const COMPONENT_SCHEMAS = Object.assign(
     Object.fromEntries(ROWS.map(([name, , description, spec, notes, extra]) => [name, rowSchema(description, spec, notes, extra)])),
     {
-        ActionDetail: ACTION_DETAIL, AddressInfo: ADDRESS_INFO, Block: BLOCK, Contract: CONTRACT, ExplorerStatus: EXPLORER_STATUS,
+        ActionDetail: ACTION_DETAIL, AddressInfo: ADDRESS_INFO, Block: BLOCK, Checkpoint: CHECKPOINT,
+        Contract: CONTRACT, ExplorerStatus: EXPLORER_STATUS,
         AddressTabCounts: countBody('Visible address-page tab totals',
             ['credits', 'debits', 'escrows', 'executions', 'fees', 'sends']),
         ExecutionDetail: EXECUTION_DETAIL,
         GovernanceStats: GOVERNANCE_STATS, GovernanceTimelineItem: GOVERNANCE_TIMELINE_ITEM,
-        History: HISTORY, Holder: HOLDER, HolderRow: rowSchema('One holder of a token', 'address:s amount:s'), HomeResponse: HOME,
+        History: HISTORY, Holder: HOLDER, HolderRow: rowSchema('One holder of a token',
+            'address:s cursor_address_id:D cursor_balance_id:D amount:s'), HomeResponse: HOME,
         Market: MARKET, MarketHistory: MARKET_HISTORY, MarketOrder: MARKET_ORDER, Orderbook: ORDERBOOK,
         Token: TOKEN,
         TokenTabCounts: countBody('Visible token-page tab totals',
             ['history', 'holders', 'issues', 'mints', 'sends']),
-        Transaction: TRANSACTION,
+        Transaction: TRANSACTION, TxState: TX_STATE, PendingResponse: PENDING_RESPONSE,
     });
 
 // db method -> row schema of its paged list body.
@@ -790,14 +873,15 @@ const BODY_SCHEMAS = {
     getAction: 'ActionDetail', getAddress: 'AddressInfo', getAddressCounts: 'AddressTabCounts',
     getBlock: 'Block', getContract: 'Contract', getHolders: 'Holder',
     getExecution: 'ExecutionDetail', getGovernanceStats: 'GovernanceStats', getOrderbook: 'Orderbook',
-    getStatus: 'ExplorerStatus', getToken: 'Token',
+    getStatus: 'ExplorerStatus', getToken: 'Token', getTxState: 'TxState', getPending: 'PendingResponse',
     getTokenCounts: 'TokenTabCounts', getTransaction: 'Transaction',
 };
 
 // The next-page cursor a keyset-paged list carries beside total and data.
+const KEYSET_CURSOR_PATTERN = '^(?:[0-9]+|\\[(?:[0-9]+|"[^"]*")(?:,(?:[0-9]+|"[^"]*"))+\\])$';
 const KEYSET_FIELDS = {
-    next_after: { type: 'string', pattern: '^[0-9]+$', description: 'On an `after` page, or an ascending first page: the cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page' },
-    next_before: { type: 'string', pattern: '^[0-9]+$', description: 'On a `before` page, or a descending first page: the cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page' },
+    next_after: { type: 'string', pattern: KEYSET_CURSOR_PATTERN, description: 'On an `after` page, or an ascending first page: the scalar or JSON-array cursor farthest up the walk, to pass as `after` for the next page. Absent on an empty page' },
+    next_before: { type: 'string', pattern: KEYSET_CURSOR_PATTERN, description: 'On a `before` page, or a descending first page: the scalar or JSON-array cursor farthest down the walk, to pass as `before` for the next page. Absent on an empty page' },
 };
 
 // The typed 200 schema for a route calling `method`, or null for the generic one;

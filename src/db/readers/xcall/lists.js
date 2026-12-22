@@ -200,6 +200,7 @@ class XcallListReaders {
     // action_index would otherwise leave to the server.
     async getAnchors(config){
         let sql   = config.data.sql;
+        let sectionOrder = sql.keysetPartOrders ? sql.keysetPartOrders[1] : 'ASC';
         let count = `SELECT
                         count(*) as total
                     FROM
@@ -251,7 +252,7 @@ class XcallListReaders {
                         LEFT  JOIN index_transactions t2 ON (t2.id=t1.tx_hash_id)
                         LEFT  JOIN index_actions      a4 ON (a4.id=a1.action_id)
                     WHERE ` + sql.where.data + sql.where.offset +`
-                    ORDER BY m.action_index ` + sql.order + `, m.section_index ASC
+                    ORDER BY m.action_index ` + sql.order + `, m.section_index ` + sectionOrder + `
                     LIMIT ` + sql.limit;
         return [query, null, count];
     }

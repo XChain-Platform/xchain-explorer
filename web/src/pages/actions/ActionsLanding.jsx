@@ -15,8 +15,8 @@ import {
     Clock,
     Hourglass,
     Layers,
-    Radio,
 } from 'lucide-react';
+import { actionIcon } from '../../actions/ActionIcon.jsx';
 import { baseOf, CHAIN_LABELS } from '../../api/networks.js';
 import { int } from '../../parts/format.js';
 import { LandingCard } from '../../parts/landing/LandingCard.jsx';
@@ -32,7 +32,7 @@ const MUTED = { color: 'var(--xc-text-muted)' };
 const TILE_DEFINITIONS = [
     { key: 'total', label: 'Total actions', Icon: Activity },
     { key: 'recent', label: 'Last 24 hours', Icon: Clock },
-    { key: 'latest', label: 'Latest action', Icon: Radio },
+    { key: 'latest', label: 'Latest action', Icon: null },
     { key: 'mempool', label: 'Mempool', Icon: Hourglass },
 ];
 
@@ -65,22 +65,25 @@ function StatusTiles({ data = null, loading = false }) {
             aria-label="Action statistics"
             aria-busy={loading ? 'true' : undefined}
         >
-            {TILE_DEFINITIONS.map(({ key, label, Icon }) => (
-                <StatCard
-                    className={styles.statusTile}
-                    key={key}
-                    label={(
-                        <span className={styles.tileLabel}>
-                            <Icon size={14} aria-hidden="true" />
-                            <span>{label}</span>
-                        </span>
-                    )}
-                    value={<small style={MUTED}>{loading ? 'Loading' : tileText(key, data)}</small>}
-                    sub={loading ? null : (
-                        <small className={styles.tileSub} style={MUTED}>{tileSub(key, data)}</small>
-                    )}
-                />
-            ))}
+            {TILE_DEFINITIONS.map(({ key, label, Icon }) => {
+                const TileIcon = key === 'latest' ? actionIcon(data?.latest) : Icon;
+                return (
+                    <StatCard
+                        className={styles.statusTile}
+                        key={key}
+                        label={(
+                            <span className={styles.tileLabel}>
+                                <TileIcon size={14} aria-hidden="true" />
+                                <span>{label}</span>
+                            </span>
+                        )}
+                        value={<small style={MUTED}>{loading ? 'Loading' : tileText(key, data)}</small>}
+                        sub={loading ? null : (
+                            <small className={styles.tileSub} style={MUTED}>{tileSub(key, data)}</small>
+                        )}
+                    />
+                );
+            })}
         </section>
     );
 }

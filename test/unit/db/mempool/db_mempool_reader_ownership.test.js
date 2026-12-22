@@ -11,8 +11,8 @@
  * contact legal@dankest.llc.
  *
  **********************************************************************
- * The decoder mempool readers have one home, health/decoder.js, so the reader a
- * request gets never depends on which reader family was required first; and the
+ * The decoder mempool readers have one declared owner each across the health
+ * parts, so the reader a request gets never depends on require order; and the
  * mempool feed's decoder-DB path reports a failed read as unknown, never as a
  * freshly read empty mempool.
  ********************************************************************/
@@ -86,13 +86,21 @@ describe('mempool feed over the colocated decoder DB', () => {
 });
 
 describe('decoder mempool reader ownership', () => {
-    it('defines the mempool readers in health/decoder.js and nowhere else', () => {
+    it('defines each mempool reader in one health part and nowhere else', () => {
         const decoder = require(path.join(SRC, 'db/readers/health/decoder.js'));
+        const feeds = require(path.join(SRC, 'db/readers/health/decoder_feeds.js'));
         const entities = require(path.join(SRC, 'db/readers/entities.js'));
-        for (const name of ['getDecoderMempoolSnapshot', 'getDecoderMempoolCount', 'getDecoderMempoolRows', 'getDecoderMempoolFeed']) {
-            expect(Object.getOwnPropertyDescriptor(decoder, name), name).to.not.equal(undefined);
+        const owners = {
+            getDecoderMempoolSnapshot: feeds,
+            getDecoderMempoolCount: decoder,
+            getDecoderMempoolRows: decoder,
+            getDecoderMempoolFeed: feeds
+        };
+        for (const [name, owner] of Object.entries(owners)) {
+            expect(Object.getOwnPropertyDescriptor(owner, name), name).to.not.equal(undefined);
+            expect(Object.getOwnPropertyDescriptor(owner === decoder ? feeds : decoder, name), name).to.equal(undefined);
             expect(Object.getOwnPropertyDescriptor(entities, name), name).to.equal(undefined);
-            expect(Database.prototype[name], name).to.equal(decoder[name]);
+            expect(Database.prototype[name], name).to.equal(owner[name]);
         }
     });
 

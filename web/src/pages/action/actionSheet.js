@@ -38,7 +38,8 @@ function hasValue(value) {
     return value !== null && value !== undefined;
 }
 
-function fieldLabel(key) {
+function fieldLabel(key, action) {
+    if (key === 'coin' && action === 'MESSAGE') return 'Recipient network';
     const phrase = key.replaceAll('_', ' ');
     return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
@@ -117,7 +118,7 @@ export function detailRows(action) {
             && ['string', 'number', 'boolean'].includes(typeof value)
         ))
         .map(([key, value]) => ({
-            label: fieldLabel(key),
+            label: fieldLabel(key, action.action),
             kind: key === 'tx_data' ? 'mono' : 'text',
             value,
         }));

@@ -44,6 +44,9 @@ function fixtureClient() {
         if (!fixture && url.includes('/api/markets/XCHAIN')) {
             return { status: 200, body: { data: [], total: 0 } };
         }
+        if (!fixture && url.includes('/api/pending/')) {
+            return { status: 200, body: { data: [], total: 0, totals: [] } };
+        }
         if (!fixture && url.includes('/TLTC/api/contract/')) {
             return { status: 200, body: { block_index: '0' } };
         }

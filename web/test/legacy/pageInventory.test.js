@@ -22,9 +22,9 @@ const inventory = JSON.parse(readFileSync(
 ));
 
 describe('legacy page inventory', () => {
-    it('matches the generator and all 117 source routes', async () => {
+    it('matches the generator and all 118 source routes', async () => {
         expect(inventory).toEqual(await buildInventory());
-        expect(inventory).toHaveLength(117);
+        expect(inventory).toHaveLength(118);
         expect(inventory.map(({ path }) => path)).toEqual(Object.keys(legacyRoutes.html));
     });
 
@@ -49,6 +49,7 @@ describe('legacy page inventory', () => {
             '/{COIN}/search',
             '/{COIN}/market/{QUERY}',
             '/{COIN}/transaction/{QUERY}',
+            '/{COIN}/anchor_rows/{NETWORK}/{ROW_ROOT}',
         ];
         const oldPaths = inventory.filter(({ status }) => status === 'old')
             .map(({ path }) => path);

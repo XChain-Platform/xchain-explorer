@@ -20,7 +20,7 @@
 
 'use strict';
 
-const { pagedRowQuery } = require('../../query_sql/data_rows.js');
+const { listQueryArgs, pagedRowQuery } = require('../../query_sql/data_rows.js');
 
 // How a market side is named when it may have no ticker. The SQL half of this is
 // COALESCE(ticker, coin); the order feeds hand back the two fields separately, so
@@ -172,14 +172,16 @@ class MarketOverviewReaders {
         let tick  = config.data.search;
         let sql   = config.data.sql;
         let args  = [tick, tick];
+        let baseArgs = listQueryArgs(this, config, args);
         let count = GET_MARKETS_COUNT_SQL + sql.where.data;
         let query = GET_MARKETS_QUERY_SQL + sql.where.data + sql.where.offset +`
                     ORDER BY m.id ` + sql.order + `
                     LIMIT ` + sql.limit;
-        let results = await this.doQuery(config, count, args);
+        let results = await this.doQuery(config, count, baseArgs);
         if(results.length > 0)
             total = results[0].total;
         if(count){
+            [query, args] = pagedRowQuery(config, query, baseArgs);
             results = await this.doQuery(config, query, args);
             if(results.length > 0){
                 for(let row of results){

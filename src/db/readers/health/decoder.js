@@ -17,9 +17,9 @@
  * One part of src/db/readers/health.js (the entry composes it through
  * composeReaderParts). Everything read from the decoder service rather than
  * from this instance's own tables: its tip, a block time by height, the
- * coin-code parse those calls take, the mempool snapshot, count and feed, and the
- * row decoding that turns a raw mempool row into the segments an address
- * filter matches against.
+ * coin-code parse those calls take, the mempool count and rows, and the row
+ * decoding that turns a raw mempool row into the segments an address filter
+ * matches against.
  *
  * They are one part because they share the failure mode: the decoder is a
  * remote dependency, and every method here has to answer with something
@@ -42,24 +42,11 @@ const { DbQueryError } = require('../../shared.js');
 const { getLogger } = require('../../../observability');
 const log = getLogger();
 
-// A node mempool count older than this reads as unknown rather than current.
-const NODE_MEMPOOL_MAX_AGE_MS = 2 * 60 * 1000;
 const mempoolTtl = (db) => parseInt(db.configInfo.env.MEMPOOL_COUNT_CACHE_MS, 10) || 15000;
 const mempoolWindow = (limit) => Math.max(1, Math.min(Number(limit) || 200, 500));
 function decoderMempoolUrl(db, code, parsed){ return DecoderConnector.resolveDecoderUrl(parsed && parsed.coin, parsed && parsed.network, (db.decoderApiUrl || {})[code] || null); }
 // Whether a configured endpoint answered in shape, so the colocated decoder DB is no fallback.
 function endpointOwnsMempool(db, code, parsed){ const state = (db._mempoolApiCache || {})[code]; return Boolean(decoderMempoolUrl(db, code, parsed)) && !(state && state.malformed); }
-function ageNodeMempoolCount(snapshot, now){
-    if(!snapshot || !Object.prototype.hasOwnProperty.call(snapshot, 'node_updated_at')) return snapshot;
-    const updatedAt = Number(snapshot.node_updated_at); return Number.isFinite(updatedAt) && updatedAt > 0 && now - updatedAt < NODE_MEMPOOL_MAX_AGE_MS ? snapshot : Object.assign({}, snapshot, { node_tx_count: null });
-}
-// Build the cached snapshot from a reply. A present but non-positive read_ok_at (a decoder with no DB yet) or a stale
-// reply without one has no good read behind it; only a reply lacking the property (an older decoder) is stamped now.
-function snapshotValue(reply, now){
-    const reportedOkAt = Number(reply.read_ok_at), reported = Object.prototype.hasOwnProperty.call(reply, 'read_ok_at'), okAt = Number.isFinite(reportedOkAt) && reportedOkAt > 0 ? reportedOkAt : (reported || reply.stale === true ? null : now);
-    const value = { node_tx_count: typeof reply.node_tx_count === 'number' && reply.node_tx_count >= 0 ? reply.node_tx_count : null, total: Number(reply.total) || 0, rows: reply.rows, read_ok_at: okAt };
-    if(Object.prototype.hasOwnProperty.call(reply, 'node_updated_at')) value.node_updated_at = reply.node_updated_at; return { okAt, value: ageNodeMempoolCount(value, now) };
-}
 
 // The decoder DB's action-carrying mempool count, cached; 0 when the DB cannot answer.
 async function readDecoderMempoolCount(db, config){
@@ -123,12 +110,6 @@ async function queryDecoderMempoolRows(db, config, max){
         if(errno != 1054) throw e;
         return (await db.doDecoderQuery(config, select(false), [])) || [];
     }
-}
-
-// The feed's decoder-DB read, stamped only once it returned; null when it failed.
-async function readMempoolFeedFromDb(db, config, limit){
-    const rows = await db.getDecoderMempoolRows(config, limit, { nullOnFailure: true });
-    return rows === null ? null : { rows, read_ok_at: Date.now() };
 }
 
 class HealthDecoderReaders {
@@ -209,42 +190,6 @@ class HealthDecoderReaders {
         return null;
     }
 
-    // Live mempool snapshot over the decoder's JSON-RPC API (getmempool), the
-    // ONLY live-mempool path for an explorer serving from synced replicas:
-    // mempool_transactions is deliberately excluded from xchain-sync replication
-    // (node-local, non-deterministic), so on a replica deployment the colocated
-    // decoder-DB reads below see a permanently empty table. When a decoder API
-    // endpoint resolves for the coin (DECODER_API_URL_<COIN>_<NETWORK> >
-    // config-derived decoderApiUrl > DECODER_API_URL, same chain as /status's
-    // decoder_health), this snapshot is preferred by the mempool readers; a
-    // deployment with no endpoint (e.g. a single-box regtest stack whose decoder
-    // DB is truly colocated) falls back to the direct DB path unchanged.
-    // Cached per coin for MEMPOOL_COUNT_CACHE_MS (default 15s). The decoder never errors
-    // a failed read: it answers stale:true with its last window, so a stale reply or a
-    // transport failure is served only within two TTLs of the last good read, then null.
-    async getDecoderMempoolSnapshot(config){
-        const code = config.coin, ttl = mempoolTtl(this), now = Date.now();
-        this._mempoolApiCache = this._mempoolApiCache || {};
-        const hit = this._mempoolApiCache[code];
-        if(hit && (now - hit.t) < ttl) return ageNodeMempoolCount(hit.v, now);
-        const url = decoderMempoolUrl(this, code, await this.parseCoinCode(code));
-        if(!url) return null;
-        try {
-            const reply = await new DecoderConnector(url).getmempool(500);
-            if(!reply || !Array.isArray(reply.rows)) return (this._mempoolApiCache[code] = { t: now, v: null, okAt: null, malformed: true }).v;
-            const { okAt, value } = snapshotValue(reply, now);
-            // A stale reply, or one with no good read behind it, never refreshes the cache clock, so the decoder is asked again.
-            if(reply.stale === true || okAt === null){ const usable = okAt && (now - okAt) < 2 * ttl ? value : null;
-                return (this._mempoolApiCache[code] = { t: now - ttl, v: usable, okAt, stale: true, unavailable: usable === null }).v; }
-            return (this._mempoolApiCache[code] = { t: now, v: value, okAt }).v;
-        } catch(e){
-            log.warn('DECODER_MEMPOOL_UNAVAILABLE', { method: 'getDecoderMempoolSnapshot', code, err: e && e.message ? e.message : e });
-            const okAt = hit ? hit.okAt : undefined, stale = Boolean(hit && hit.stale);
-            const value = hit && hit.v && Number.isFinite(Number(okAt)) && now - Number(okAt) < 2 * ttl ? ageNodeMempoolCount(hit.v, now) : null;
-            return (this._mempoolApiCache[code] = { t: stale ? now - ttl : now, v: value, okAt, stale, unavailable: value === null }).v;
-        }
-    }
-
     // The coin node's TOTAL mempool tx count (XChain-carrying or not), from the
     // decoder API snapshot. null when no decoder API is configured/reachable or
     // the decoder hasn't completed a mempool poll yet: the DB paths below cannot
@@ -303,19 +248,6 @@ class HealthDecoderReaders {
         if(endpointOwnsMempool(this, config.coin, parsed)) return null;
         try { return await queryDecoderMempoolRows(this, config, max); }
         catch(e){ log.warn('DECODER_MEMPOOL_ROWS_UNAVAILABLE', { method: 'getDecoderMempoolRows', coin: config.coin, err: e && e.message ? e.message : e }); return opts && opts.nullOnFailure ? null : []; }
-    }
-
-    // The mempool window the /api/mempool page and the WebSocket diff read, with the time
-    // it was read. null when no trustworthy window exists: a configured endpoint past its
-    // stale limit, or a decoder DB read that failed, so neither reads as a fresh empty mempool.
-    async getDecoderMempoolFeed(config, limit){
-        const code = config.coin, parsed = await this.parseCoinCode(code), max = mempoolWindow(limit);
-        if(!decoderMempoolUrl(this, code, parsed)) return readMempoolFeedFromDb(this, config, limit);
-        const ttl = mempoolTtl(this), snap = await this.getDecoderMempoolSnapshot(config);
-        const hit = (this._mempoolApiCache || {})[code], okAt = snap && snap.read_ok_at ? snap.read_ok_at : hit && hit.okAt;
-        if(hit && hit.malformed) return readMempoolFeedFromDb(this, config, limit);
-        if(!snap || !okAt || (Date.now() - okAt) >= 2 * ttl) return null;
-        return { rows: snap.rows.slice(0, max), read_ok_at: okAt };
     }
 
     // Split one decoder mempool row's action string into its parts. The column

@@ -13,6 +13,7 @@
  ********************************************************************/
 
 import { CHAINS, baseOf } from '../api/networks.js';
+import { readChainWindow } from './chainWindow.js';
 import { mergeNewestBy } from './multiChainSort.js';
 import { cursorKey, moveWindows, pageMove } from './multiChainCursor.js';
 import {
@@ -168,54 +169,83 @@ export function pageQuery(page, size) {
     return page === 1 ? { limit: size } : { limit: size, page };
 }
 
-export async function readWindow(client, resource, coin, offset, size, total) {
-    const plan = windowPlan(offset, size, total);
-    if (plan.count === 0) return [];
-    const bodies = await Promise.all(plan.pages.map((page) => (
-        client.read(resource, { COIN: coin }, { query: pageQuery(page, size) })
-    )));
-    return bodies
-        .flatMap((body) => (Array.isArray(body.data) ? body.data : []))
-        .slice(plan.sliceStart, plan.sliceStart + plan.count);
+export async function readWindow(client, resource, coin, offset, size, total, keyAt) {
+    const window = await readChainWindow({
+        read: client.read,
+        endpoint: resource,
+        coin,
+        start: offset,
+        count: size,
+        total,
+        keyAt,
+    });
+    if (window.unreachable) {
+        const error = new Error('This page sits deeper than the API serves from either end');
+        error.code = 'PAGE_TOO_DEEP';
+        throw error;
+    }
+    return window;
 }
 
-export async function loadHomeBlocksPage(client, chains, page, size = homeRowLimit()) {
+function positionKeys(rows, start, field) {
+    return Object.fromEntries(rows.map((row, index) => [start + index, row[field]]));
+}
+
+function knownKey(keys) {
+    return (position) => keys?.[position];
+}
+
+export async function loadHomeBlocksPage(
+    client,
+    chains,
+    page,
+    size = homeRowLimit(),
+    cursor = null,
+) {
     const totals = chains.map(({ blocksTotal, blocks }) => (
         Number.isFinite(Number(blocksTotal)) ? blocksTotal : blocks.length
     ));
     const plan = blockPagePlan(totals, page, size);
     const windows = await Promise.all(chains.map(async ({ coin }, index) => {
-        const rows = await readWindow(
+        const window = await readWindow(
             client,
             'blocks',
             coin,
             plan.offsets[index],
             size,
             totals[index],
+            knownKey(cursor?.keys?.[index]),
         );
-        return rows
-            .map((row, order) => ({ order, row }))
-            .sort((left, right) => (
-                compareIndexDescending(left.row, right.row, 'block_index')
-                || left.order - right.order
-            ))
-            .map(({ row }) => row);
+        return {
+            keys: positionKeys(window.rows, plan.offsets[index], 'block_index'),
+            rows: window.rows
+                .map((row, order) => ({ order, row }))
+                .sort((left, right) => (
+                    compareIndexDescending(left.row, right.row, 'block_index')
+                    || left.order - right.order
+                ))
+                .map(({ row }) => row),
+        };
     }));
     const used = chains.map(() => 0);
     const rows = plan.sequence.flatMap((chainIndex) => {
-        const row = windows[chainIndex][used[chainIndex]];
+        const row = windows[chainIndex].rows[used[chainIndex]];
         used[chainIndex] += 1;
         return row === undefined ? [] : [{ ...row, coin: chains[chainIndex].coin }];
     });
-    return { ...plan, rows };
+    return { ...plan, keys: windows.map(({ keys }) => keys), rows };
 }
 
-export async function readActionWindow(client, coin, start, end, size) {
+export async function readActionWindow(client, coin, start, end, total, keyAt) {
+    const count = Math.max(0, end - start);
     const [history, actions] = await Promise.all([
-        readWindow(client, 'history', coin, start, size, end),
-        readWindow(client, 'actions', coin, start, size, end),
+        readWindow(client, 'history', coin, start, count, total, keyAt),
+        readWindow(client, 'actions', coin, start, count, total, keyAt),
     ]);
-    return actionRows(coin, { data: history }, { data: actions });
+    return {
+        keys: positionKeys(history.rows, start, 'action_index'),
+        rows: actionRows(coin, { data: history.rows }, { data: actions.rows }),
+    };
 }
 
 export async function loadHomeActionsPage(
@@ -225,6 +255,7 @@ export async function loadHomeActionsPage(
     offsets,
     currentRows,
     size = homeRowLimit(),
+    cursor = null,
 ) {
     const totals = chains.map(({ actionsTotal, latest }) => (
         Number.isFinite(Number(actionsTotal)) ? actionsTotal : latest.length
@@ -233,13 +264,28 @@ export async function loadHomeActionsPage(
         ? advanceActionOffsets(chains.map(({ coin }) => coin), offsets, currentRows)
         : offsets;
     const plan = actionWindowPlan(totals, size, direction, pageOffsets);
+    const shownKeys = chains.map(({ coin }, index) => ({
+        ...cursor?.keys?.[index],
+        ...positionKeys(
+            currentRows.filter((row) => row.coin === coin),
+            offsets[index],
+            'action_index',
+        ),
+    }));
     const windows = await Promise.all(chains.map(({ coin }, index) => (
-        readActionWindow(client, coin, plan.starts[index], plan.ends[index], size)
+        readActionWindow(
+            client,
+            coin,
+            plan.starts[index],
+            plan.ends[index],
+            totals[index],
+            knownKey(shownKeys[index]),
+        )
     )));
     const candidates = newestAcross(chains.map(({ coin }, index) => ({
         coin,
-        rows: windows[index],
-    })), windows.reduce((sum, rows) => sum + rows.length, 0));
+        rows: windows[index].rows,
+    })), windows.reduce((sum, window) => sum + window.rows.length, 0));
     const rows = plan.keep === 'oldest'
         ? candidates.slice(-plan.count)
         : candidates.slice(0, plan.count);
@@ -248,7 +294,7 @@ export async function loadHomeActionsPage(
     const nextOffsets = plan.keep === 'oldest'
         ? plan.ends.map((end, index) => end - selectedCounts.get(chains[index].coin))
         : plan.starts;
-    return { offsets: nextOffsets, rows };
+    return { keys: windows.map(({ keys }) => keys), offsets: nextOffsets, rows };
 }
 
 function normalizedWhole(value, fallback) {

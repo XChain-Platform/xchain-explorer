@@ -76,11 +76,13 @@ function makeBalance(overrides = {}) {
 
 function makeHolder(overrides = {}) {
     return Object.assign({
-        address:    'addr1',
-        amount:     '5000.00000000',
-        supply:     '21000000.00000000',
-        decimals:   8,
-        coin_price: '0.00010000'
+        address:           'addr1',
+        amount:            '5000.00000000',
+        cursor_address_id: '101',
+        cursor_balance_id: '201',
+        supply:            '21000000.00000000',
+        decimals:          8,
+        coin_price:        '0.00010000'
     }, overrides);
 }
 

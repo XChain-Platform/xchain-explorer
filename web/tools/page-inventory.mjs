@@ -42,7 +42,11 @@ const REDIRECT_PATHS = new Set([
     '/{COIN}',
     '/{COIN}/transaction/{QUERY}',
 ]);
-const SPECIAL_PATHS = new Set(['/404', '/coin-unavailable']);
+// The anchor rows proof page is served by the legacy server only; the shell
+// resolves it to notfound, which is the special-route contract.
+const SPECIAL_PATHS = new Set([
+    '/404', '/coin-unavailable', '/{COIN}/anchor_rows/{NETWORK}/{ROW_ROOT}',
+]);
 const STATIC_PATHS = new Set([
     '/about', '/api', '/privacy', '/terms', '/{COIN}/terms',
 ]);
@@ -137,8 +141,8 @@ export async function buildInventory() {
         return entry;
     });
 
-    if (inventory.length !== 117) {
-        throw new Error(`expected 117 legacy routes, found ${inventory.length}`);
+    if (inventory.length !== 118) {
+        throw new Error(`expected 118 legacy routes, found ${inventory.length}`);
     }
     return inventory;
 }

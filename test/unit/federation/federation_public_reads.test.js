@@ -81,9 +81,10 @@ describe('federation reads: public', function () {
         assert.deepStrictEqual([after.status, after.body], [before.status, before.body]);
     });
 
-    it('the federation set is exactly the five reads', () => {
+    it('the federation set includes the form-2 archive-root read', () => {
         assert.deepStrictEqual([...FEDERATION_READ_METHODS].sort(),
-            ['getanchoraction', 'getanchorconfirmations', 'getarchiveanchor', 'getpricebatches', 'getrollcallsigners']);
+            ['getanchoraction', 'getanchorconfirmations', 'getarchiveanchor', 'getarchiveanchorbyroot',
+                'getpricebatches', 'getrollcallsigners']);
     });
 });
 

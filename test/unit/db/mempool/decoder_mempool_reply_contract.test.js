@@ -134,7 +134,7 @@ const OUTCOMES = [
     }
 ];
 
-describe('decoder mempool reply contract', () => {
+describe('decoder mempool reply outcomes', () => {
     afterEach(() => sinon.restore());
 
     OUTCOMES.forEach(outcome => {
@@ -173,6 +173,10 @@ describe('decoder mempool reply contract', () => {
             });
         });
     });
+});
+
+describe('decoder mempool reply caching', () => {
+    afterEach(() => sinon.restore());
 
     it('serves the last good window when the decoder becomes unreachable within two TTLs', async () => {
         const db = dbWithEndpoint();
@@ -184,5 +188,43 @@ describe('decoder mempool reply contract', () => {
         const snap = await db.getDecoderMempoolSnapshot(CONFIG);
         expect(stub.callCount).to.equal(2);
         expect(snap.rows).to.deep.equal([ROW]);
+    });
+
+    it('refreshes the feed at MEMPOOL_FEED_CACHE_MS without expiring the count cache', async () => {
+        const clock = sinon.useFakeTimers({ now: 100000 });
+        const db = dbWithEndpoint();
+        db.configInfo.env.MEMPOOL_COUNT_CACHE_MS = '15000';
+        db.configInfo.env.MEMPOOL_FEED_CACHE_MS = '2000';
+        const stub = sinon.stub(DecoderConnector.prototype, 'getmempool').callsFake(async () => ({
+            rows: [ROW], total: 1, read_ok_at: Date.now()
+        }));
+
+        expect(await db.getDecoderMempoolCount(CONFIG)).to.equal(1);
+        expect((await db.getDecoderMempoolFeed(CONFIG, 500)).rows).to.deep.equal([ROW]);
+        expect(stub.callCount).to.equal(2);
+        await clock.tickAsync(2100);
+        expect((await db.getDecoderMempoolFeed(CONFIG, 500)).rows).to.deep.equal([ROW]);
+        expect(stub.callCount).to.equal(3);
+        expect(await db.getDecoderMempoolCount(CONFIG)).to.equal(1);
+        expect(stub.callCount).to.equal(3);
+    });
+
+    it('uses the count cache TTL to judge decoder feed staleness', async () => {
+        const clock = sinon.useFakeTimers({ now: 100000 });
+        const ages = [5000, 31000];
+        const stub = sinon.stub(DecoderConnector.prototype, 'getmempool').callsFake(async () => ({
+            rows: [ROW], total: 1, read_ok_at: Date.now() - ages.shift()
+        }));
+        const recentDb = dbWithEndpoint();
+        recentDb.configInfo.env.MEMPOOL_COUNT_CACHE_MS = '15000';
+        recentDb.configInfo.env.MEMPOOL_FEED_CACHE_MS = '2000';
+        const expiredDb = dbWithEndpoint();
+        expiredDb.configInfo.env.MEMPOOL_COUNT_CACHE_MS = '15000';
+        expiredDb.configInfo.env.MEMPOOL_FEED_CACHE_MS = '2000';
+
+        expect((await recentDb.getDecoderMempoolFeed(CONFIG, 500)).rows).to.deep.equal([ROW]);
+        expect(await expiredDb.getDecoderMempoolFeed(CONFIG, 500)).to.equal(null);
+        expect(stub.callCount).to.equal(2);
+        expect(clock.now).to.equal(100000);
     });
 });

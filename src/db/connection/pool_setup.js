@@ -266,6 +266,12 @@ function setCheckpointDb(db, kcfg, cfg, key, coin, net){
         if(kHost==cfg.db_host && kPort==cfg.db_port && kcfg.user==cfg.user && kcfg.pass==cfg.pass)
             db.checkpointDb[key] = {
                 name: kcfg.name, chain: coin, network: net,
+                // Carry the optional schema for the validators and
+                // validator_capabilities reads; empty leaves them on `name`.
+                validatorsName: db.util.isNull(kcfg.validators_name) ? '' : String(kcfg.validators_name),
+                // Install telemetry is box-hub-local even when checkpoint.name
+                // points at a validator hub schema.
+                telemetryName: db.util.isNull(kcfg.telemetry_name) ? '' : String(kcfg.telemetry_name),
                 selfSync: kcfg.self_sync === true || kcfg.self_sync === 'true',
                 // The hub endpoint the mirror writer follows,
                 // carried in the SAME config block as self_sync

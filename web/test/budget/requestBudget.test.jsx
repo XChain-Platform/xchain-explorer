@@ -83,7 +83,7 @@ const PAGE_PLANS = Object.freeze([
         page: 'address',
         path: `/TBTC/address/${ADDRESS}`,
         heading: ADDRESS,
-        expected: 5,
+        expected: 6,
         sizes: [10, 50],
     },
     {
@@ -169,6 +169,10 @@ function fixtureAnswer(url, listRows, actionRows) {
 
     if (url.endsWith('?limit=1') || url.includes('/api/bridge-transfers/')) {
         return { body: { data: [], total: 0 } };
+    }
+
+    if (url.includes('/api/pending/')) {
+        return { body: { data: [], total: 0, totals: [] } };
     }
 
     if (url.includes('/api/token/XCHAIN')) {
@@ -382,7 +386,7 @@ describe('request budgets for home paging', () => {
         await loadHomeBlocksPage(fortieth.client, blockChains, 41, 25);
 
         expect(first.reads).toHaveLength(fortieth.reads.length);
-        expect(first.reads).toHaveLength(18);
+        expect(first.reads).toHaveLength(9);
         for (const coin of coins) {
             for (const resource of ['blocks', 'history', 'actions']) {
                 const count = (reads) => reads.filter((read) => (

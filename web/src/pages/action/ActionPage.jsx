@@ -44,6 +44,7 @@ import {
     feeRows,
 } from './actionSheet.js';
 import { loadAction, loadActionProof } from './loadAction.js';
+import { NestedSections } from './nestedSections.jsx';
 import { proofRefusal } from './proofRefusal.js';
 import styles from './action.module.css';
 
@@ -204,6 +205,7 @@ function DetailsPanel({ action, coin, now }) {
         <Panel id="action-panel" labelledBy="action-tabs" headLeft="Details">
             {rows.length ? <SheetRows rows={renderedRows(rows, coin, now)} /> : null}
             <SendsTable coin={coin} sends={sends} />
+            <NestedSections action={action} coin={coin} />
         </Panel>
     );
 }

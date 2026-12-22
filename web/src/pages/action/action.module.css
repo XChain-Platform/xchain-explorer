@@ -53,13 +53,40 @@
     width: 50%;
 }
 
-.sends {
+.sends,
+.nested {
     margin-top: var(--xc-space-4);
 }
 
-.sends h2 {
+.sends h2,
+.nested h2 {
     margin: 0 0 var(--xc-space-2);
     font-size: var(--xc-type-card-title-size);
+}
+
+.structuredData summary {
+    cursor: pointer;
+    color: var(--xc-link);
+}
+
+.structuredData pre {
+    overflow: auto;
+    margin: var(--xc-space-2) 0 0;
+    padding: var(--xc-space-3);
+    border-radius: var(--xc-radius-card);
+    background: var(--xc-surface-raised);
+    font-family: var(--xc-font-mono);
+    font-size: var(--xc-text-sm);
+}
+
+.showAll {
+    margin-top: var(--xc-space-2);
+    padding: 6px 12px;
+    border: 1px solid var(--xc-border);
+    border-radius: var(--xc-radius-pill);
+    background: transparent;
+    color: inherit;
+    font: inherit;
 }
 
 .proofText {

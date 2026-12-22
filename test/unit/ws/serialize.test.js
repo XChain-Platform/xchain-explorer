@@ -19,7 +19,43 @@
 
 const { expect } = require('chai');
 const { safeStringify } = require('../../../src/ws/serialize.js');
+const Database = require('../../../src/db/index.js');
+const confirmedFrames = require('../../../src/ws/broadcaster/confirmed.js');
 const Utility = require('../../../src/lib/utility');
+
+async function confirmedBoundaryValues(util) {
+    const row = {
+        tx_hash: 'a'.repeat(64), source: 'source', action: 'SEND',
+        data: 'SEND|0|TOK|5|destination',
+        block_index: BigInt('9007199254740993'),
+        block_time: BigInt('9007199254740994')
+    };
+    const db = Object.create(Database.prototype);
+    db.util = util;
+    db.configInfo = { getConfig: async () => ({}) };
+    db.getDecoderConfirmedPending = async () => ({
+        rows: [row], last_block: BigInt('9007199254740992'),
+        decoder_tip: BigInt('9007199254740992')
+    });
+    db.getDecoderAddressesByIds = async () => new Map();
+
+    const [restBody] = await db.getPending({ coin: 'RBTC', data: { type: 'pending' } });
+    const emitted = [];
+    const broadcaster = {
+        matchMempoolDestinations: async () => [],
+        mempoolEvent: (type, info, data) => ({ type, chain: info.chain, network: info.network, data }),
+        broadcastConfirmedFrame: (coin, sourceRow, destinations, event) => emitted.push(event)
+    };
+    await confirmedFrames.emitConfirmedPending.call(broadcaster, 'RBTC', {
+        ...row, indexer: { last_block: BigInt('9007199254740992') }
+    });
+    await confirmedFrames.emitConfirmedIndexed.call(broadcaster, 'RBTC', row);
+    return {
+        rest: JSON.parse(util.jsonStringify(restBody)),
+        confirmed: JSON.parse(safeStringify(emitted[0])).data,
+        indexed: JSON.parse(safeStringify(emitted[1])).data
+    };
+}
 
 describe('serialize.safeStringify', function () {
 
@@ -64,6 +100,14 @@ describe('serialize.safeStringify', function () {
                 expect(rest[field], field + ' is a string on REST').to.be.a('string');
                 expect(ws[field], field + ' REST===WS').to.equal(rest[field]);
             }
+        });
+
+        it('confirmed transaction frames keep chain indices byte-identical to REST', async function () {
+            const { rest, confirmed, indexed } = await confirmedBoundaryValues(util);
+            expect(confirmed.block_index).to.equal(rest.data[0].block_index);
+            expect(confirmed.block_time).to.equal(rest.data[0].block_time);
+            expect(confirmed.indexer.last_block).to.equal(rest.indexer.last_block);
+            expect(indexed.block_index).to.equal(rest.data[0].block_index);
         });
     });
 

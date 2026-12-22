@@ -20482,6 +20482,10 @@
           "returnValue": {
             "description": "The method's return value; shape depends on the contract"
           },
+          "returnOversize": {
+            "type": "boolean",
+            "description": "True when an activated VM suppressed a serialized return over 65,536 UTF-16 units"
+          },
           "logs": {
             "type": "array",
             "items": {
@@ -26673,13 +26677,18 @@
             "type": "string"
           },
           "block_index": {
-            "type": "integer"
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d+$"
           },
           "block_time": {
             "type": [
-              "integer",
+              "string",
               "null"
-            ]
+            ],
+            "pattern": "^\\d+$"
           },
           "source": {
             "type": [
@@ -26780,15 +26789,17 @@
             "properties": {
               "last_block": {
                 "type": [
-                  "integer",
+                  "string",
                   "null"
-                ]
+                ],
+                "pattern": "^\\d+$"
               },
               "decoder_tip": {
                 "type": [
-                  "integer",
+                  "string",
                   "null"
-                ]
+                ],
+                "pattern": "^\\d+$"
               },
               "state": {
                 "type": [
@@ -26844,13 +26855,18 @@
                   "type": "string"
                 },
                 "block_index": {
-                  "type": "integer"
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^\\d+$"
                 },
                 "block_time": {
                   "type": [
-                    "integer",
+                    "string",
                     "null"
-                  ]
+                  ],
+                  "pattern": "^\\d+$"
                 },
                 "source": {
                   "type": [
@@ -26942,15 +26958,17 @@
             "properties": {
               "last_block": {
                 "type": [
-                  "integer",
+                  "string",
                   "null"
-                ]
+                ],
+                "pattern": "^\\d+$"
               },
               "decoder_tip": {
                 "type": [
-                  "integer",
+                  "string",
                   "null"
-                ]
+                ],
+                "pattern": "^\\d+$"
               },
               "state": {
                 "type": [

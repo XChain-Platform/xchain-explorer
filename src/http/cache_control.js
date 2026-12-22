@@ -34,20 +34,23 @@
  *
  * document: the generated OpenAPI file, fixed for the life of a deploy.
  *
- * immutable: the stored bytes of a FILE action, addressed by action index.
+ * immutable: stored FILE bytes whose manifest and served parts have reached
+ * confirmation depth. Before then, the reusable action-index URL is tip data.
  *
- * noStore: anything caller-specific, live against the mempool or a tracker,
- * a rate-limited compute or proof route whose verdict must not outlive the
- * request, every non-GET request, and every error. A 4xx or 5xx (429 and 503
- * included) is never cached by anyone, so a transient refusal cannot be
- * replayed by an edge after the cause has cleared.
- * Set res.locals.cacheClass to noStore when a handler must lower the class for
- * one successful response. Ignore other values so they cannot raise its class.
+ * noStore: anything caller-specific, including the connect-demo callback
+ * receiver, live against the mempool or a tracker, a rate-limited compute or
+ * proof route whose verdict must not outlive the request, every non-GET
+ * request, and every error. A 4xx or 5xx (429 and 503 included) is never cached
+ * by anyone, so a transient refusal cannot be replayed by an edge after the
+ * cause has cleared.
+ * A handler may lower one successful response through res.locals.cacheClass.
+ * Unknown values and values that would raise the route class are ignored.
  *
  * A path inside the API namespaces that no table below names is noStore, so a
  * new route is cached only once someone classifies it. Paths outside them (the
- * HTML pages, static files, icons) keep whatever their own handler sets,
- * except that an error status still becomes noStore.
+ * HTML pages, static files, icons) keep whatever their own handler sets. The
+ * relay and /connect-demo/* are explicit noStore exceptions; an error status
+ * outside the namespaces also becomes noStore.
  *
  ********************************************************************/
 
@@ -60,6 +63,7 @@ const CACHE_CLASSES = {
     immutable: 'public, max-age=31536000, immutable',
     noStore:   'no-store'
 };
+const CACHE_CLASS_RANK = { noStore: 0, tip: 1, config: 2, document: 3, immutable: 4 };
 
 // Routes registered with their own express listener ahead of the catch-all,
 // keyed by the exact path string they register with. null marks a route that
@@ -164,6 +168,9 @@ function classifyRequest(method, path, routePath){
         return ROUTE_CLASSES[routePath];
     if(path === '/relay' || path.startsWith('/relay/'))
         return 'noStore';
+    const lowerPath = String(path).toLowerCase();
+    if(lowerPath === '/connect-demo' || lowerPath.startsWith('/connect-demo/'))
+        return 'noStore';
     const segments = path.split('/');
     const namespace = String(segments[2] || '').toLowerCase();
     const family = String(segments[3] || '').toLowerCase();
@@ -185,8 +192,10 @@ function stampCacheHeaders(res, cls, status){
         res.setHeader('Cache-Control', CACHE_CLASSES.noStore);
         return;
     }
-    if(res.locals && res.locals.cacheClass === 'noStore')
-        cls = 'noStore';
+    const lowered = res.locals && res.locals.cacheClass;
+    if(Object.prototype.hasOwnProperty.call(CACHE_CLASS_RANK, lowered) &&
+       Object.prototype.hasOwnProperty.call(CACHE_CLASS_RANK, cls) &&
+       CACHE_CLASS_RANK[lowered] < CACHE_CLASS_RANK[cls]) cls = lowered;
     if(cls === null || status < 200)
         return;
     // A redirect inside the API is a routing answer, not the resource. A 304

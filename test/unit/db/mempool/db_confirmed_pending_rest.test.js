@@ -18,6 +18,7 @@ const sinon = require('sinon');
 const { expect } = require('chai');
 const Database = require('../../../../src/db/index.js');
 const Utility = require('../../../../src/lib/utility.js');
+const { COMPONENT_SCHEMAS } = require('../../../../docs/openapi.schemas.js');
 
 const HASH = 'a'.repeat(64);
 const OTHER_HASH = 'b'.repeat(64);
@@ -108,7 +109,8 @@ describe('getTxState resolution', function () {
         const db = makeDb();
         db.getDecoderConfirmedPending.resolves({ rows: [row(HASH, '^42')], last_block: 100, decoder_tip: 100 });
         const [state] = await db.getTxState(config());
-        expect(state).to.include({ state: 'confirmed_indexing', block_index: 101 });
+        expect(state).to.include({ state: 'confirmed_indexing', block_index: '101' });
+        expect(state.indexer).to.include({ last_block: '100', decoder_tip: '100' });
         expect(state.pending.credits[0].address).to.equal(DEST);
         sinon.assert.calledOnce(db.getDecoderAddressesByIds);
         sinon.assert.notCalled(db.getDecoderMempoolFeed);
@@ -127,6 +129,7 @@ describe('getTxState resolution', function () {
         const [state] = await makeDb().getTxState(config());
         expect(state).to.include({ state: 'unknown', block_index: null, block_time: null, source: null });
         expect(state.pending).to.deep.equal({ credits: [], debits: [] });
+        expect(COMPONENT_SCHEMAS.TxState.properties.block_index.type).to.include('null');
     });
 
     it('finds a decoder-gap hash that the existing indexed transaction read misses', async function () {
@@ -183,11 +186,69 @@ describe('getDecoderConfirmedPending reader', function () {
         const first = await Database.prototype.getDecoderConfirmedPending.call(db, config());
         const second = await Database.prototype.getDecoderConfirmedPending.call(db, config());
         expect(first).to.deep.equal(second);
-        expect(first).to.include({ last_block: 100, decoder_tip: 102 });
+        expect(first).to.include({ last_block: '100', decoder_tip: '102', saturated: false });
+        expect(first.rows[0]).to.include({ block_index: '101', block_time: '1800000000' });
         expect(db.doDecoderQuery.callCount).to.equal(1);
         expect(db.doDecoderQuery.firstCall.args[1]).to.include('LIMIT 500');
         expect(db.doDecoderQuery.firstCall.args[1]).to.include('index_transactions');
         expect(db.doDecoderQuery.firstCall.args[1]).to.include('index_addresses');
         expect(db.doDecoderQuery.firstCall.args[1]).to.include('blocks');
+    });
+
+    it('marks a full window saturated and preserves indices above Number precision', async function () {
+        const db = makeDb();
+        db.getMaxBlockIndex = sinon.stub().resolves(BigInt('9007199254740992'));
+        db.doDecoderQuery = sinon.stub().resolves(Array.from({ length: 500 }, (_, i) => ({
+            ...row(String(i).padStart(64, '0')),
+            block_index: BigInt('9007199254740993'),
+            block_time: BigInt('9007199254740994'),
+            decoder_tip: BigInt('9007199254740995')
+        })));
+
+        const result = await Database.prototype.getDecoderConfirmedPending.call(db, config());
+
+        expect(result.saturated).to.equal(true);
+        expect(result.last_block).to.equal('9007199254740992');
+        expect(result.rows[0].block_index).to.equal('9007199254740993');
+        expect(result.rows[0].block_time).to.equal('9007199254740994');
+        expect(result.decoder_tip).to.equal('9007199254740995');
+    });
+});
+
+describe('getDecoderConfirmedIndexed reader', function () {
+    it('pages whole and partial blocks with one fixed-size ascending query', async function () {
+        const db = makeDb();
+        db.doDecoderQuery = sinon.stub().resolves([Object.assign(row(), { tx_index: 7 })]);
+
+        const whole = await Database.prototype.getDecoderConfirmedIndexed.call(
+            db, config(), { block: '100', tx: null }, '102'
+        );
+        const partial = await Database.prototype.getDecoderConfirmedIndexed.call(
+            db, config(), { block: '101', tx: '6' }, '102'
+        );
+
+        expect(whole).to.deep.equal({
+            rows: [Object.assign(row(), { block_index: '101', tx_index: '7', block_time: '1800000000' })],
+            complete: true
+        });
+        expect(partial.rows[0].tx_index).to.equal('7');
+        expect(db.doDecoderQuery.firstCall.args[1]).to.include('ORDER BY t.block_index ASC, t.tx_index ASC');
+        expect(db.doDecoderQuery.firstCall.args[1]).to.include('LIMIT 200');
+        expect(db.doDecoderQuery.firstCall.args[2]).to.deep.equal(['100', '102']);
+        expect(db.doDecoderQuery.secondCall.args[2]).to.deep.equal(['101', '101', '6', '102']);
+    });
+
+    it('marks a full indexed page incomplete', async function () {
+        const db = makeDb();
+        db.doDecoderQuery = sinon.stub().resolves(Array.from({ length: 200 }, (_, i) => ({
+            ...row(String(i).padStart(64, '0')), tx_index: i
+        })));
+
+        const page = await Database.prototype.getDecoderConfirmedIndexed.call(
+            db, config(), { block: '100', tx: null }, '102'
+        );
+
+        expect(page.rows).to.have.length(200);
+        expect(page.complete).to.equal(false);
     });
 });

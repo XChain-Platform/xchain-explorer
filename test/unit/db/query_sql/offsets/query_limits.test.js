@@ -82,12 +82,29 @@ describe('explorerLimits', function(){
         assert.strictEqual(limit, 50);
     });
 
+    it('keeps a slice page at page length and records its SQL offset', function(){
+        const config = { data: { method: 'getHolders', query: {}, offset: {}, sql: {} } };
+        const { limit } = explorerLimits(fakeDb(), config, { start: 99999, length: 500 }, 500, 0, 'DESC');
+        assert.strictEqual(limit, 500);
+        assert.strictEqual(config.data.sql.sliceOffset, 99999);
+        assert.strictEqual(config.data.sql.sliceWindowed, true);
+    });
+
+    it('keeps the established empty result beyond the positional cap', function(){
+        const config = { data: { method: 'getHolders', query: {}, offset: {}, sql: {} } };
+        const { limit } = explorerLimits(fakeDb(), config, { start: 100001, length: 500 }, 500, 0, 'DESC');
+        assert.strictEqual(limit, 0);
+        assert.strictEqual(config.data.sql.sliceOffset, 0);
+    });
+
     it('flips a plain prev/last action to ASC order', function(){
         const config = { data: { method: 'getSends', query: { action: 'prev' }, offset: { action: 'prev' } } };
         const { order } = explorerLimits(fakeDb(), config, { start: 0, length: 10, action: 'prev' }, 50, 0, 'DESC');
         assert.strictEqual(order, 'ASC');
     });
+});
 
+describe('explorerLimits', function(){
     it('rewrites a fetch-and-slice method\'s prev/last action to next instead of paging backward', function(){
         const config = { data: { method: 'getHolders', query: { action: 'prev' }, offset: { action: 'prev' } } };
         explorerLimits(fakeDb(), config, { start: 0, length: 10, action: 'prev' }, 50, 0, 'DESC');

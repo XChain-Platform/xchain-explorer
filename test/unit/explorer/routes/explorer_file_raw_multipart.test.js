@@ -12,25 +12,23 @@
 
 const zlib = require('zlib');
 const { Writable } = require('stream');
-const proxyquire = require('proxyquire');
 const sinon = require('sinon');
 const { expect } = require('chai');
-const { createConfigInfoStub } = require('../../../fixtures/mock-config.js');
 const { mockRes } = require('../../../fixtures/mock-query-args.js');
 const lookupMethods = require('../../../../src/db/readers/entities/lookups.js');
 const compression = require('../../../../src/http/compression.js');
+const coins = require('../../../../src/coins');
 const iconFetch = require('../../../../src/icons/downloader/fetch.js');
 const { completeRecord, manifestData, reader } = require('./explorer_file_raw_multipart.test/support/fixtures.js');
+const fileRoutes = require('../../../../src/explorer/files.js');
+const FINALITY_DEPTH = coins.resolveConfirmations({}, 'regtest').BTC;
 
 function makeExplorer(db) {
-    const XChainExplorer = proxyquire('../../../../src/XChainExplorer.js', {
-        express: { Router: () => ({ get: () => {}, use: () => {} }), static: () => {} },
-        axios: {},
-        './db/index.js': function() { this.init = () => {}; }
-    });
-    const app = { get: () => {}, post: () => {}, use: () => {}, listen: () => {} };
-    const explorer = new XChainExplorer(app, createConfigInfoStub());
+    const explorer = Object.create(fileRoutes.methods);
     explorer.db = db;
+    explorer.util = {
+        isSafeIntegerParam: value => /^\d+$/.test(String(value)) && Number.isSafeInteger(Number(value))
+    };
     return explorer;
 }
 
@@ -52,7 +50,11 @@ function routeDb(record) {
             }));
         }),
         getGatedFileRaw: sinon.stub().resolves([]),
-        getFileRaw: sinon.stub().resolves(null)
+        getFileRaw: sinon.stub().resolves(null),
+        resolveCoinNetwork: sinon.stub().resolves({ coin: 'BTC', network: 'regtest' }),
+        getCoinFreshness: sinon.stub().resolves({
+            stale: false, replica_halted: false, tip_block: 99 + FINALITY_DEPTH
+        })
     };
     return db;
 }
@@ -118,6 +120,18 @@ describe('multipart FILE raw route stored output', function () {
         expect(res.bytes().equals(original)).to.equal(true);
         expect(res._headers['X-XChain-Compression']).to.equal('deflate-raw');
         expect(res._headers['X-XChain-Stored-Length']).to.equal(String(stored.length));
+    });
+
+    it('uses tip caching when any multipart part is short of finality', async function () {
+        const bytes = Buffer.from('two finality boundaries');
+        const record = completeRecord([bytes.subarray(0, 5), bytes.subarray(5)], {
+            partBlockIndexes: [100, 101]
+        });
+        const res = streamRes();
+
+        await makeExplorer(routeDb(record)).processFileRawRequest(req(), res);
+
+        expect(res._headers['Cache-Control']).to.equal('public, max-age=5, stale-while-revalidate=10');
     });
 
     it('holds and releases the concurrency slot around multipart work', async function () {

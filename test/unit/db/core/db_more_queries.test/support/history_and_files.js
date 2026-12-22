@@ -182,9 +182,11 @@ describe('Database#getGatedFileRaw', () => {
     afterEach(() => { sinon.restore(); });
 
     it('returns result from doQuery', async () => {
-        sinon.stub(db, 'doQuery').resolves([{ raw_data: Buffer.from('hello') }]);
+        const query = sinon.stub(db, 'doQuery').resolves([{ raw_data: Buffer.from('hello'), block_index: 777 }]);
         const result = await db.getGatedFileRaw(cfg(), 42);
         expect(result).to.be.an('array').with.lengthOf(1);
+        expect(result[0].block_index).to.equal(777);
+        expect(query.firstCall.args[1]).to.include('a.block_index');
     });
 
     it('returns [] (falsy from doQuery) when no row found', async () => {
@@ -214,13 +216,13 @@ describe('Database#getFileRaw', () => {
         const bytes = Buffer.from('png-bytes');
         const action = 'FILE|0|logo.png|image/png|Logo|';
         const stub  = sinon.stub(db, 'doQuery');
-        stub.onFirstCall().resolves([{ hash: 'abc123', type: 'image/png', file_ordinal: '1', file_count: '2' }]);
+        stub.onFirstCall().resolves([{ hash: 'abc123', type: 'image/png', block_index: 777, file_ordinal: '1', file_count: '2' }]);
         stub.onSecondCall().resolves([{ raw_data: bytes, data: action }]);
         const result = await db.getFileRaw(cfg(), 42);
         // `data` carries the FULL stored ACTION string so the serve path can
         // derive the trailing COMPRESSION field at serve time rather than
         // trusting a parsed-at-ingest column.
-        expect(result).to.deep.equal({ raw_data: bytes, type: 'image/png', data: action, fileOrdinal: 1, fileCount: 2 });
+        expect(result).to.deep.equal({ raw_data: bytes, type: 'image/png', data: action, block_index: 777, fileOrdinal: 1, fileCount: 2 });
         // The decoder read must be database-qualified and matched by tx HASH
         // (tx ids are numbered independently per DB and cannot be joined)
         const [, decoderQuery, decoderArgs] = stub.secondCall.args;

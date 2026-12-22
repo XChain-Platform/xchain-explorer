@@ -142,6 +142,32 @@ describe('ActionPage', () => {
         expect(within(sends).queryByRole('link', { name: 'DOGE.BRIDGEQA' })).toBeNull();
     });
 
+    it('renders nested action payloads with typed links and fallback values', () => {
+        const data = fixtureData();
+        Object.assign(data.action, {
+            action: 'BATCH',
+            sends: [],
+            actions: [{
+                action_index: '568', action: 'SEND', status: 'valid',
+                summary: { tick: 'TOK', amount: '2', destination: SOURCE },
+            }],
+            emissions: [{ position: 0, emitted_action: 'MINT', action_index: null }],
+            mystery: [{ label: 'visible', nested: { value: 3 } }],
+        });
+        renderPage({ data });
+
+        expect(screen.getByRole('heading', { name: 'Batch actions' })).toBeTruthy();
+        const emissions = screen.getByRole('heading', { name: 'Emissions' }).parentElement;
+        expect(within(emissions).getByText('MINT')).toBeTruthy();
+        expect(within(emissions).getByText('internal')).toBeTruthy();
+        expect(within(emissions).getAllByRole('columnheader').map(cell => cell.textContent))
+            .toEqual(['#', 'Emitted action', 'Child action']);
+        expect(screen.getByRole('heading', { name: 'Mystery' })).toBeTruthy();
+        expect(screen.getByRole('link', { name: '568' }).getAttribute('href'))
+            .toBe('/TBTC/action/568');
+        expect(screen.getByText('{"value":3}')).toBeTruthy();
+    });
+
     it('shows the recorded credit and debit rows with panel counts', () => {
         renderPage();
 

@@ -38,6 +38,8 @@ class MockDB {
     async getMultipartFileRaw() { return { kind: 'none' }; }
     async getGatedFileRaw() { return []; }
     async getFileRaw() { return state.fileRaw; }
+    async resolveCoinNetwork() { return { coin: 'BTC', network: 'mainnet' }; }
+    async getCoinFreshness() { return { stale: false, replica_halted: false, tip_block: 1000 }; }
     async getData() {
         if (state.getDataError) throw state.getDataError;
         return state.getDataResult;

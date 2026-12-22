@@ -28,6 +28,7 @@ const tables = require('../../../../src/db/method_tables.js');
 const { explorer: FEEDS } = require('../../../../src/explorer/routes/explorer_feeds.js');
 const { stakeLifecycleRows } = require('../../../../src/explorer/paging/list_rows.js');
 const { stopOffset } = require('../../../../src/db/query_sql/offset_boundaries.js');
+const { runListQuery } = require('../../../../src/db/query_sql/data_rows.js');
 
 const Database = proxyquire('../../../../src/db/index.js', {
     './connection.js': proxyquire('../../../../src/db/connection.js', { mariadb: { createPool: () => ({}) } })
@@ -84,10 +85,22 @@ describe('every explorer feed pages one named way', function () {
             const config = makeConfig({ type: 'explorer',
                 data: { method, query: { start: '20', length: '10', action: 'prev', offset: '7' }, offset: { action: 'prev' } } });
             await db.getQuery(config);
-            expect(Number(config.data.sql.limit), method).to.equal(30);
+            expect(Number(config.data.sql.limit), method).to.equal(10);
+            expect(config.data.sql.sliceOffset, method).to.equal(20);
+            expect(config.data.sql.sliceWindowed, method).to.equal(true);
             expect(config.data.offset.action, method).to.equal('next');
             expect(config.data.sql.where.offset, method).to.equal('');
         }
+    });
+
+    it('applies the explorer slice offset in SQL instead of returning skipped rows to Node', async function () {
+        const db = makeDb(() => []);
+        const config = makeConfig({ type: 'explorer', data: { method: 'getHolders', sql: {
+            where: { offsetArgs: [] }, sliceWindowed: true, sliceOffset: 99999
+        } } });
+        await runListQuery(db, config, 'SELECT address FROM balances LIMIT 500', [], '');
+        expect(db.calls[0].sql).to.match(/LIMIT 500 OFFSET \?$/);
+        expect(db.calls[0].args).to.deep.equal([99999]);
     });
 });
 

@@ -21,6 +21,7 @@ import {
     detailRows,
     emittedByText,
     feeRows,
+    nestedSections,
 } from '../../src/pages/action/actionSheet.js';
 import actionRecord from '../fixtures/testnet/TBTC_api_action_566-2c40ed38f9ee.json';
 
@@ -80,6 +81,41 @@ describe('actionSheet', () => {
         expect(rows.some(row => row.label === 'Runtime')).toBe(false);
         expect(rows.some(row => row.label === 'Emissions')).toBe(false);
         expect(rows.some(row => row.label === 'Error message')).toBe(false);
+    });
+
+    it('builds typed sections and a generic fallback for nested payloads', () => {
+        const sections = nestedSections({
+            action: 'BATCH',
+            actions: [{ action_index: '8', action: 'SEND', summary: { amount: '2' } }],
+            emissions: [{ position: 0, emitted_action: 'SEND', action_index: null }],
+            airdrops: [{ list_action_index: '4', tick: 'TOK', amount: '3' }],
+            sections: [{ section_index: 0, chain: 'BTC' }],
+            mystery: [{ a: 1, nested: { b: 2 } }],
+            signatures: [],
+        });
+
+        expect(sections.map(section => section.key)).toEqual([
+            'actions', 'emissions', 'airdrops', 'sections', 'mystery',
+        ]);
+        expect(sections.find(section => section.key === 'actions')?.rows[0]).toMatchObject({
+            action_index: '8',
+            details: { amount: '2' },
+        });
+        expect(sections.find(section => section.key === 'emissions')?.kind).toBe('emissions');
+        expect(sections.find(section => section.key === 'emissions')?.rows[0]).toEqual({
+            position: 0,
+            emitted_action: 'SEND',
+            action_index: null,
+            row_number: 1,
+        });
+        expect(sections.find(section => section.key === 'airdrops')?.kind).toBe('airdrops');
+        expect(sections.find(section => section.key === 'sections')?.kind).toBe('sections');
+        expect(sections.find(section => section.key === 'mystery')).toMatchObject({
+            title: 'Mystery',
+            kind: 'generic-table',
+        });
+        expect(sections.find(section => section.key === 'mystery')?.columns.map(column => column.key))
+            .toEqual(['a', 'nested']);
     });
 
     it('formats emitted actions and invalid status reasons', () => {

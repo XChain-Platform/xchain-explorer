@@ -172,6 +172,7 @@ function freezeReplayCeilings(server, client, prevKeys, replayCursor) {
 }
 
 function parsedReplayCursor(value) {
+    if (typeof value === 'number' && !Number.isSafeInteger(value)) return null;
     let text = null;
     try { text = String(value); } catch (_) { return null; }
     return text !== null && /^[0-9]+$/.test(text) ? BigInt(text) : null;

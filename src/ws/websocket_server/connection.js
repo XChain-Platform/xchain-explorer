@@ -31,6 +31,7 @@
 'use strict';
 
 const { WebSocketServer: WSServer } = require('ws');
+const { ipKeyGenerator } = require('express-rate-limit');
 // Module-scope logger, not the server's own log() method (see websocket_server.js).
 const { getLogger } = require('../../observability');
 const log = getLogger();
@@ -100,9 +101,17 @@ class WebSocketConnection {
             return;
         }
 
+        if (this.maxConnections > 0 && this.clients.size >= this.maxConnections) {
+            this.connectionShed++;
+            socket.write('HTTP/1.1 503 Service Unavailable\r\n\r\n');
+            socket.destroy();
+            return;
+        }
+
         // Per-IP connection limit
         const ip = this.clientIp(req);
-        const currentCount = this.ipCounts.get(ip) || 0;
+        const ipKey = ipKeyGenerator(ip, 56);
+        const currentCount = this.ipCounts.get(ipKey) || 0;
         if (currentCount >= this.maxPerIp) {
             socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n');
             socket.destroy();
@@ -111,7 +120,7 @@ class WebSocketConnection {
 
         // Complete the upgrade
         this.wss.handleUpgrade(req, socket, head, (ws) => {
-            this.wss.emit('connection', ws, req, { coin: coinParam, ...coinInfo, ip });
+            this.wss.emit('connection', ws, req, { coin: coinParam, ...coinInfo, ip, ipKey });
         });
     }
 
@@ -125,6 +134,7 @@ class WebSocketConnection {
             chain:         clientInfo.chain,
             network:       clientInfo.network,
             ip:            clientInfo.ip,
+            ipKey:         clientInfo.ipKey,
             subscriptions:    new Set(),
             lastActivity:     Date.now(),
             alive:            true,
@@ -141,7 +151,7 @@ class WebSocketConnection {
         };
 
         this.clients.set(clientId, client);
-        this.ipCounts.set(clientInfo.ip, (this.ipCounts.get(clientInfo.ip) || 0) + 1);
+        this.ipCounts.set(clientInfo.ipKey, (this.ipCounts.get(clientInfo.ipKey) || 0) + 1);
 
         this.log('connect', clientId, { coin: clientInfo.coin, ip: clientInfo.ip });
 
@@ -163,9 +173,9 @@ class WebSocketConnection {
         });
         this.channelManager.removeClient(client);
         this.clients.delete(client.id);
-        const ipCount = (this.ipCounts.get(client.ip) || 1) - 1;
-        if (ipCount <= 0) this.ipCounts.delete(client.ip);
-        else this.ipCounts.set(client.ip, ipCount);
+        const ipCount = (this.ipCounts.get(client.ipKey) || 1) - 1;
+        if (ipCount <= 0) this.ipCounts.delete(client.ipKey);
+        else this.ipCounts.set(client.ipKey, ipCount);
     }
 
     // Handle connection error

@@ -23,6 +23,8 @@
 'use strict';
 
 const { envelopeFor } = require('./coin_map.js');
+const { chainIndex } = require('../../lib/chain_index.js');
+const { FRAME_TYPES } = require('./frame_types.js');
 
 class ConfirmedFrames {
 
@@ -43,13 +45,13 @@ class ConfirmedFrames {
             source: row.source ?? null,
             action: row.action ?? null,
             data: row.data ?? null,
-            block_index: row.block_index ?? null,
-            block_time: row.block_time ?? null,
+            block_index: chainIndex(row.block_index),
+            block_time: chainIndex(row.block_time),
             destinations,
-            indexer: row.indexer || { last_block: null, state: null, wait_clears_at: null }
+            indexer: indexerData(row.indexer)
         };
         this.broadcastConfirmedFrame(coin, row, destinations,
-            this.mempoolEvent('TX_CONFIRMED', info, data));
+            this.mempoolEvent(FRAME_TYPES.TX_CONFIRMED, info, data));
     }
 
     async emitConfirmedIndexed(coin, row) {
@@ -60,11 +62,11 @@ class ConfirmedFrames {
             tx_hash: row.tx_hash ?? null,
             source: row.source ?? null,
             action: row.action ?? null,
-            block_index: row.block_index ?? null,
+            block_index: chainIndex(row.block_index),
             destinations
         };
         this.broadcastConfirmedFrame(coin, row, destinations,
-            this.mempoolEvent('TX_INDEXED', info, data));
+            this.mempoolEvent(FRAME_TYPES.TX_INDEXED, info, data));
     }
 
     // Send one frame to the global mempool channel and every matching address.
@@ -77,6 +79,11 @@ class ConfirmedFrames {
             this.broadcastToChannel(coin, 'address', event, row, destination, eventForClient);
         this.broadcastToChannel(coin, 'mempool', event, row);
     }
+}
+
+function indexerData(indexer) {
+    const value = indexer || { last_block: null, state: null, wait_clears_at: null };
+    return Object.assign({}, value, { last_block: chainIndex(value.last_block) });
 }
 
 module.exports = ConfirmedFrames.prototype;

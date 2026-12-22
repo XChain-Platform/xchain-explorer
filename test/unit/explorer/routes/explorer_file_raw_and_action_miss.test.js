@@ -18,11 +18,23 @@ const { Writable } = require('stream');
 const { expect } = require('chai');
 const { createConfigInfoStub } = require('../../../fixtures/mock-config.js');
 const { mockRes }              = require('../../../fixtures/mock-query-args.js');
-const { safeAttachmentFilename } = require('../../../../src/explorer/files.js');
+const fileRoutes = require('../../../../src/explorer/files.js');
+const { safeAttachmentFilename } = fileRoutes;
 const iconFetch = require('../../../../src/icons/downloader/fetch.js');
+const coins = require('../../../../src/coins');
+const FINALITY_DEPTH = coins.resolveConfirmations({}, 'regtest').DOGE;
 
 // Build an explorer with heavy dependencies stubbed, then hand it the db under test.
 function makeExplorer(db) {
+    const explorer = Object.create(fileRoutes.methods);
+    explorer.db = db;
+    explorer.util = {
+        isSafeIntegerParam: value => /^\d+$/.test(String(value)) && Number.isSafeInteger(Number(value))
+    };
+    return explorer;
+}
+
+function makeFullExplorer(db) {
     const XChainExplorer = proxyquire('../../../../src/XChainExplorer.js', {
         express:  { Router: () => ({ get: () => {}, use: () => {} }), static: () => {} },
         axios:    {},
@@ -68,12 +80,16 @@ function stalledWritableRes() {
 const CIPHERTEXT = Buffer.from([1, 2, 3, 4]);
 
 // Serve one gated FILE whose ciphertext is CIPHERTEXT, with the name lookup under test.
-function gatedDb(getActionData) {
+function gatedDb(getActionData, confirmations = FINALITY_DEPTH) {
     return {
         pools: { RDOGE: {} },
-        getGatedFileRaw: sinon.stub().resolves([{ raw_data: CIPHERTEXT }]),
+        getGatedFileRaw: sinon.stub().resolves([{ raw_data: CIPHERTEXT, block_index: 100 }]),
         getFileRaw: sinon.stub().resolves(null),
-        getActionData
+        getActionData,
+        resolveCoinNetwork: sinon.stub().resolves({ coin: 'DOGE', network: 'regtest' }),
+        getCoinFreshness: sinon.stub().resolves({
+            stale: false, replica_halted: false, tip_block: 99 + confirmations
+        })
     };
 }
 
@@ -109,6 +125,18 @@ describe('XChainExplorer#processFileRawRequest gated filename', function () {
         expect(getActionData.firstCall.args[1]).to.equal(1186);
     });
 
+    it('switches from tip to immutable caching at the finality boundary', async function () {
+        const shallow = mockRes();
+        await makeExplorer(gatedDb(sinon.stub().resolves(null), FINALITY_DEPTH - 1))
+            .processFileRawRequest(fileReq(8), shallow);
+        expect(shallow._headers['Cache-Control']).to.equal('public, max-age=5, stale-while-revalidate=10');
+
+        const final = mockRes();
+        await makeExplorer(gatedDb(sinon.stub().resolves(null), FINALITY_DEPTH))
+            .processFileRawRequest(fileReq(8), final);
+        expect(final._headers['Cache-Control']).to.equal('public, max-age=31536000, immutable');
+    });
+
     it('strips CR/LF from a hostile name so it cannot inject a second header', async function () {
         const explorer = makeExplorer(gatedDb(sinon.stub().resolves({ name: 'a\r\nSet-Cookie: x="1"é.txt' })));
         const res = mockRes();
@@ -121,7 +149,9 @@ describe('XChainExplorer#processFileRawRequest gated filename', function () {
             "attachment; filename=\"aSet-Cookie: x=_1__.txt\"; filename*=UTF-8''aSet-Cookie%3A%20x%3D%221%22%C3%A9.txt"
         );
     });
+});
 
+describe('XChainExplorer#processFileRawRequest gated filename', function () {
     it('serves the ciphertext unnamed when the name lookup fails or is empty', async function () {
         for (const getActionData of [
             sinon.stub().rejects(new Error('db down')),
@@ -299,7 +329,7 @@ describe('XChainExplorer#answerActionNotYetIndexed', function () {
     }
 
     it('answers 404 ACTION_NOT_YET_INDEXED with the mark and a Retry-After above the mark', async function () {
-        const explorer = makeExplorer(actionDb(sinon.stub().resolves(100n)));
+        const explorer = makeFullExplorer(actionDb(sinon.stub().resolves(100n)));
         const res = mockRes();
 
         const answered = await explorer.answerActionNotYetIndexed({ path: '/rdoge/api/action/101' }, res);
@@ -315,7 +345,7 @@ describe('XChainExplorer#answerActionNotYetIndexed', function () {
     });
 
     it('compares past 2^53 exactly', async function () {
-        const explorer = makeExplorer(actionDb(sinon.stub().resolves(9007199254740993n)));
+        const explorer = makeFullExplorer(actionDb(sinon.stub().resolves(9007199254740993n)));
         const res = mockRes();
         expect(await explorer.answerActionNotYetIndexed({ path: '/RDOGE/api/action/9007199254740993' }, res)).to.be.false;
         expect(await explorer.answerActionNotYetIndexed({ path: '/RDOGE/api/action/9007199254740994' }, res)).to.be.true;
@@ -323,12 +353,12 @@ describe('XChainExplorer#answerActionNotYetIndexed', function () {
 
     it('falls through at or below the mark, on a read failure, and off the action route', async function () {
         const res = mockRes();
-        expect(await makeExplorer(actionDb(sinon.stub().resolves(100n)))
+        expect(await makeFullExplorer(actionDb(sinon.stub().resolves(100n)))
             .answerActionNotYetIndexed({ path: '/RDOGE/api/action/100' }, res)).to.be.false;
-        expect(await makeExplorer(actionDb(sinon.stub().rejects(new Error('pool gone'))))
+        expect(await makeFullExplorer(actionDb(sinon.stub().rejects(new Error('pool gone'))))
             .answerActionNotYetIndexed({ path: '/RDOGE/api/action/101' }, res)).to.be.false;
         const offRoute = sinon.stub().resolves(0n);
-        expect(await makeExplorer(actionDb(offRoute))
+        expect(await makeFullExplorer(actionDb(offRoute))
             .answerActionNotYetIndexed({ path: '/RDOGE/api/block/101' }, res)).to.be.false;
         expect(offRoute.called).to.be.false;
         expect(res._body).to.equal(null);

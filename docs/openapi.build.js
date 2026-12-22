@@ -1177,6 +1177,7 @@ const spec = {
                     error:       { type: ['string', 'null'], description: 'Revert/error message when success is false; null otherwise' },
                     gasUsed:     { type: 'integer', description: 'Gas consumed under the display-only gas schedule (informational; never fee-charged)' },
                     returnValue: { description: 'The method\'s return value; shape depends on the contract' },
+                    returnOversize: { type: 'boolean', description: 'True when an activated VM suppressed a serialized return over 65,536 UTF-16 units' },
                     logs:        { type: 'array', items: { type: 'object' }, description: 'Log/event entries the simulated call emitted' },
                     simulation: {
                         type: 'object',

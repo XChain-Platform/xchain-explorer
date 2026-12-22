@@ -55,6 +55,7 @@ function recordFromRows(rows, util) {
     const parts = rows.filter(row => !util.isNull(row.position)).map(row => ({
         position: Number(row.position),
         action_index: Number(row.part_action_index),
+        block_index: util.isNull(row.part_block_index) ? null : Number(row.part_block_index),
         tx_hash: row.part_tx_hash,
         byte_length: Number(row.byte_length),
         part_digest: String(row.part_digest)
@@ -62,6 +63,7 @@ function recordFromRows(rows, util) {
     return {
         kind: 'manifest',
         action_index: Number(first.manifest_action_index),
+        block_index: util.isNull(first.manifest_block_index) ? null : Number(first.manifest_block_index),
         file_hash: String(first.file_hash),
         total_parts: Number(first.total_parts),
         total_bytes: Number(first.total_bytes),

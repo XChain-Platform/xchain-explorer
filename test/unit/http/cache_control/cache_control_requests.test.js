@@ -114,7 +114,8 @@ describe('cache control: raw FILE stored-form fallbacks', function () {
     afterEach(() => { state.fileRaw = null; sinon.restore(); });
 
     function file(bytes) {
-        return { raw_data: bytes, data: 'FILE|0|x.bin|application/octet-stream|B|memo|||||1' };
+        return { raw_data: bytes, block_index: 100,
+            data: 'FILE|0|x.bin|application/octet-stream|B|memo|||||1' };
     }
 
     function rawFileApp() {

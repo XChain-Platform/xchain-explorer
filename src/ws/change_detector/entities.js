@@ -31,6 +31,8 @@
 
 'use strict';
 
+const { FRAME_TYPES } = require('../broadcaster/frame_types.js');
+
 const { getLogger } = require('../../observability');
 const log = getLogger();
 
@@ -124,7 +126,7 @@ async function emitAddressUpdates(detector, coin, config, action, cache, subscri
         try {
             const balances = await detector.entityRead(cache && cache.addr, addr, () => detector.db.getAddressBalances(config, addr));
             detector.emit('entity_update', coin, {
-                type:    'ADDRESS_UPDATE',
+                type:    FRAME_TYPES.ADDRESS_UPDATE,
                 channel: 'address',
                 data: {
                     address:           addr,

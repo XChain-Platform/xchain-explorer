@@ -39,6 +39,8 @@ function wsSettings(configInfo){
         WS_PING_INTERVAL: parseInt(configInfo.env.WS_PING_INTERVAL) || 30000,
         WS_IDLE_TIMEOUT:  parseInt(configInfo.env.WS_IDLE_TIMEOUT)  || 300000,
         WS_MAX_PER_IP:    parseInt(configInfo.env.WS_MAX_CONNECTIONS_PER_IP) || 5,
+        WS_MAX_CONNECTIONS: wsLimit(configInfo.env.WS_MAX_CONNECTIONS, 1000),
+        WS_MAX_CONCURRENT_READS: wsLimit(configInfo.env.WS_MAX_CONCURRENT_READS, 4),
         WS_MAX_BACKPRESSURE: parseInt(configInfo.env.WS_MAX_BACKPRESSURE) || 65536,
         WS_MAX_SUBS: parseInt(configInfo.env.WS_MAX_SUBSCRIPTIONS) || 25,
         // Mirror the HTTP side's `trust proxy: 1` (src/http/trust_proxy.js) so the WS
@@ -48,6 +50,15 @@ function wsSettings(configInfo){
         // passed through explicitly.
         WS_TRUST_PROXY_HOPS: trustProxyHops(configInfo.env.WS_TRUST_PROXY_HOPS)
     };
+}
+
+// Missing and malformed values keep the safe default. Non-positive values are
+// the explicit operator escape hatch, matching the HTTP concurrency gate.
+function wsLimit(raw, fallback){
+    if(raw === undefined || String(raw).trim() === '') return fallback;
+    const value = parseInt(raw, 10);
+    if(!Number.isFinite(value)) return fallback;
+    return value > 0 ? value : 0;
 }
 
 // The hop count from its env value: 0 is kept (no proxy in front, key the cap on the
@@ -113,6 +124,8 @@ function startWebsockets(deps){
         pingInterval:     ws.WS_PING_INTERVAL,
         idleTimeout:      ws.WS_IDLE_TIMEOUT,
         maxPerIp:         ws.WS_MAX_PER_IP,
+        maxConnections:   ws.WS_MAX_CONNECTIONS,
+        maxConcurrentReads: ws.WS_MAX_CONCURRENT_READS,
         maxSubscriptions: ws.WS_MAX_SUBS,
         trustProxyHops:   ws.WS_TRUST_PROXY_HOPS
     });

@@ -27,6 +27,43 @@ const https  = require('https');
 const DIRECT_HTTP_AGENT = new http.Agent();
 const DIRECT_HTTPS_AGENT = new https.Agent();
 
+// Non-global and special-use destinations an outbound fetch must not reach.
+// Keep globally reachable exceptions such as 192.0.0.9, 192.0.0.10 and
+// 2001:1::1 outside the broader IETF protocol-assignment blocks.
+const NON_GLOBAL_SUBNETS = [
+    ['0.0.0.0', 8, 'ipv4'],       ['10.0.0.0', 8, 'ipv4'],
+    ['100.64.0.0', 10, 'ipv4'],   ['127.0.0.0', 8, 'ipv4'],
+    ['169.254.0.0', 16, 'ipv4'],  ['172.16.0.0', 12, 'ipv4'],
+    ['192.0.0.0', 29, 'ipv4'],    ['192.0.0.8', 32, 'ipv4'],
+    ['192.0.0.11', 32, 'ipv4'],   ['192.0.0.12', 30, 'ipv4'],
+    ['192.0.0.16', 28, 'ipv4'],   ['192.0.0.32', 27, 'ipv4'],
+    ['192.0.0.64', 26, 'ipv4'],   ['192.0.0.128', 25, 'ipv4'],
+    ['192.0.2.0', 24, 'ipv4'],    ['192.88.99.0', 24, 'ipv4'],
+    ['192.168.0.0', 16, 'ipv4'],  ['198.18.0.0', 15, 'ipv4'],
+    ['198.51.100.0', 24, 'ipv4'], ['203.0.113.0', 24, 'ipv4'],
+    ['224.0.0.0', 4, 'ipv4'],     ['240.0.0.0', 4, 'ipv4'],
+    ['::', 128, 'ipv6'],          ['::1', 128, 'ipv6'],
+    ['100::', 64, 'ipv6'],        ['100:0:0:1::', 64, 'ipv6'],
+    ['2001::', 23, 'ipv6'],       ['2001:db8::', 32, 'ipv6'],
+    ['3fff::', 20, 'ipv6'],       ['5f00::', 16, 'ipv6'],
+    ['fc00::', 7, 'ipv6'],        ['fe80::', 10, 'ipv6'],
+    ['fec0::', 10, 'ipv6'],       ['ff00::', 8, 'ipv6']
+];
+const NON_GLOBAL_BLOCKS = new netmod.BlockList();
+for (const [network, prefix, family] of NON_GLOBAL_SUBNETS)
+    NON_GLOBAL_BLOCKS.addSubnet(network, prefix, family);
+
+// More-specific assignments inside 2001::/23 that IANA marks globally
+// reachable. Check these before applying the non-global parent block.
+const GLOBAL_IETF_EXCEPTIONS = [
+    ['2001:1::1', 128], ['2001:1::2', 128], ['2001:1::3', 128],
+    ['2001:3::', 32], ['2001:4:112::', 48],
+    ['2001:20::', 28], ['2001:30::', 28]
+];
+const GLOBAL_IETF_BLOCKS = new netmod.BlockList();
+for (const [network, prefix] of GLOBAL_IETF_EXCEPTIONS)
+    GLOBAL_IETF_BLOCKS.addSubnet(network, prefix, 'ipv6');
+
 const PROXY_ENV_KEYS = ['HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy'];
 const configEnv = () => require('../config.js').env;
 let proxyEnvWarned = false;
@@ -96,11 +133,10 @@ function expandIpv6(text) {
     return head.concat(new Array(gap).fill(0), tail);
 }
 
-// Classify a resolved IP literal as a private, loopback, link-local, CGNAT,
-// unique-local or cloud-metadata address that an outbound fetch must refuse to
-// connect to. An IPv6 zone id (fe80::1%eth0) is stripped and an IPv6 literal is
-// expanded to its groups first, so no spelling can smuggle a private target past
-// the check.
+// Classify a resolved IP literal as non-global or special-use space that an
+// outbound fetch must refuse. An IPv6 zone id (fe80::1%eth0) is stripped and an
+// IPv6 literal is expanded first, so alternate spellings and translation
+// prefixes cannot smuggle a blocked target past the check.
 function isPrivateAddress(ip) {
     let addr = String(ip).trim()
         .replace(/^\[|\]$/g, '')       // strip [ ] brackets around IPv6 literals
@@ -139,23 +175,13 @@ function isPrivateAddress(ip) {
         addr = addr.replace(/^::ffff:/i, '');   // mapped text net.isIP rejects
     }
 
-    const v4 = [
-        /^0\./,                                            // 0.0.0.0/8 ("this network", incl. 0.0.0.0)
-        /^10\./,                                           // 10/8 private
-        /^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\./,  // 100.64/10 carrier-grade NAT (RFC 6598)
-        /^127\./,                                          // 127/8 loopback
-        /^169\.254\./,                                     // 169.254/16 link-local + cloud metadata
-        /^172\.(1[6-9]|2[0-9]|3[01])\./,                   // 172.16/12 private
-        /^192\.168\./,                                     // 192.168/16 private
-    ];
-    const v6 = [
-        /^::$/,                    // unspecified (:: connects to loopback on many stacks)
-        /^::1$/,                   // loopback
-        /^f[cd][0-9a-f]{2}:/i,     // fc00::/7 unique-local (fc00: .. fdff:)
-        /^fe[89ab][0-9a-f]:/i,     // fe80::/10 link-local (fe80: .. febf:)
-    ];
-
-    return v4.some(r => r.test(addr)) || v6.some(r => r.test(addr));
+    const family = netmod.isIP(addr);
+    if(family === 4) return NON_GLOBAL_BLOCKS.check(addr, 'ipv4');
+    if(family === 6) {
+        if(GLOBAL_IETF_BLOCKS.check(addr, 'ipv6')) return false;
+        return NON_GLOBAL_BLOCKS.check(addr, 'ipv6');
+    }
+    return true;
 }
 
 // Build a dns.lookup-compatible shim (hostname, options, callback) that rejects

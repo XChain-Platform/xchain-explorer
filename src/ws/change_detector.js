@@ -138,8 +138,9 @@ class ChangeDetector extends EventEmitter {
         // the emit in checkMempoolForCoin.
         this.mempoolState = {};
 
-        // Track the decoder transactions waiting above the indexer's tip. The
-        // remembered row supplies TX_INDEXED after the reader stops returning it.
+        // Track the capped decoder window above the indexer's tip and a bounded
+        // cursor over decoder rows newly covered by that tip. The window supplies
+        // TX_CONFIRMED; the cursor supplies TX_INDEXED even after a row leaves it.
         this.confirmedState = {};
 
         // Polling timer reference, and the pass in flight (null when idle)

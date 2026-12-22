@@ -34,6 +34,16 @@ const TAB_FIELDS = new Set([
     'sends',
 ]);
 
+const NESTED_SECTION_META = Object.freeze({
+    actions: ['Batch actions', 'actions'],
+    emissions: ['Emissions', 'emissions'],
+    sections: ['Sections', 'sections'],
+    signers: ['Signers', 'signers'],
+    signatures: ['Signatures', 'signatures'],
+    airdrops: ['Airdrops', 'airdrops'],
+    outcome_labels: ['Outcome labels', 'outcome-labels'],
+});
+
 function hasValue(value) {
     return value !== null && value !== undefined;
 }
@@ -122,4 +132,71 @@ export function detailRows(action) {
             kind: key === 'tx_data' ? 'mono' : 'text',
             value,
         }));
+}
+
+function hasNestedValue(value) {
+    if (Array.isArray(value)) return value.length > 0;
+    return value !== null && typeof value === 'object' && Object.keys(value).length > 0;
+}
+
+function genericColumns(rows) {
+    const keys = [];
+    const seen = new Set();
+    for (const row of rows) {
+        for (const key of Object.keys(row)) {
+            if (seen.has(key)) continue;
+            seen.add(key);
+            keys.push(key);
+        }
+    }
+    return keys.map(key => ({ key, label: fieldLabel(key) }));
+}
+
+function typedRows(key, value) {
+    if (key === 'actions') {
+        return value.map(member => ({ ...member, details: member?.summary }));
+    }
+    if (key === 'emissions') {
+        return value.map((row, index) => ({ ...row, row_number: index + 1 }));
+    }
+    if (key === 'signers' || key === 'signatures') {
+        return value.map(row => ({ ...row, signature: row?.signature ?? row?.sig }));
+    }
+    if (key === 'airdrops') {
+        return value.map((row, index) => ({ ...row, row_number: index + 1 }));
+    }
+    if (key === 'outcome_labels') {
+        return value.map((label, index) => ({ outcome: index, label }));
+    }
+    return value;
+}
+
+function nestedSection(key, value) {
+    const meta = NESTED_SECTION_META[key];
+    if (meta) {
+        const rows = Array.isArray(value) ? typedRows(key, value) : [value];
+        return { key, title: meta[0], kind: meta[1], rows };
+    }
+    if (Array.isArray(value)
+        && value.every(row => row !== null && typeof row === 'object' && !Array.isArray(row))) {
+        return {
+            key,
+            title: fieldLabel(key),
+            kind: 'generic-table',
+            rows: value,
+            columns: genericColumns(value),
+        };
+    }
+    return { key, title: fieldLabel(key), kind: 'json', value };
+}
+
+export function nestedSections(action) {
+    return Object.entries(action ?? {})
+        .filter(([key, value]) => (
+            !HEADER_FIELDS.has(key)
+            && !TAB_FIELDS.has(key)
+            && key !== 'runtime'
+            && hasNestedValue(value)
+        ))
+        .map(([key, value]) => nestedSection(key, value));
 }

@@ -98,4 +98,21 @@ describe('startWebsockets trusted proxy hops', function () {
         expect(hopsFor({ WS_TRUST_PROXY_HOPS: '-1' })).to.equal(1);
         expect(hopsFor({ WS_TRUST_PROXY_HOPS: '2' })).to.equal(2);
     });
+
+    it('wires total connection and database-read caps with disable escape hatches', function () {
+        const defaults = bootDeps({});
+        startWebsockets(defaults);
+        expect(defaults.runtime.wsServer.maxConnections).to.equal(1000);
+        expect(defaults.runtime.wsServer.readGate.limit).to.equal(4);
+
+        const configured = bootDeps({}, { WS_MAX_CONNECTIONS: '27', WS_MAX_CONCURRENT_READS: '3' });
+        startWebsockets(configured);
+        expect(configured.runtime.wsServer.maxConnections).to.equal(27);
+        expect(configured.runtime.wsServer.readGate.limit).to.equal(3);
+
+        const disabled = bootDeps({}, { WS_MAX_CONNECTIONS: '0', WS_MAX_CONCURRENT_READS: '0' });
+        startWebsockets(disabled);
+        expect(disabled.runtime.wsServer.maxConnections).to.equal(0);
+        expect(disabled.runtime.wsServer.readGate.limit).to.equal(0);
+    });
 });

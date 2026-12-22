@@ -19,6 +19,7 @@
 'use strict';
 
 const { deriveIndexerStatus } = require('../status_indexer_health.js');
+const { chainIndex } = require('../../../../lib/chain_index.js');
 
 async function readIndexedTransaction(db, config, hash){
     const query = `SELECT it.hash AS tx_hash, t.block_index, b.block_time,
@@ -35,8 +36,8 @@ async function readIndexedTransaction(db, config, hash){
     if(!rows || !rows.length) return null;
     const row = rows[0];
     return {
-        tx_hash: row.tx_hash, block_index: row.block_index == null ? null : Number(row.block_index),
-        block_time: row.block_time == null ? null : Number(row.block_time),
+        tx_hash: row.tx_hash, block_index: chainIndex(row.block_index),
+        block_time: chainIndex(row.block_time),
         source: row.source || null, action: row.action || null, data: row.data == null ? null : row.data
     };
 }
@@ -77,7 +78,7 @@ async function indexerSummary(db, config, reading){
         status = await deriveIndexerStatus(db, config, lastBlock, decoderTip, coinConfigs);
     }
     return {
-        last_block: lastBlock, decoder_tip: decoderTip,
+        last_block: chainIndex(lastBlock), decoder_tip: chainIndex(decoderTip),
         state: status.state, wait_clears_at: status.wait_clears_at
     };
 }
@@ -87,8 +88,8 @@ function emptyPending(){ return { credits: [], debits: [] }; }
 function txStateBody(hash, state, row, indexer, pending){
     return {
         tx_hash: hash, state,
-        block_index: row && row.block_index != null ? Number(row.block_index) : null,
-        block_time: row && row.block_time != null ? Number(row.block_time) : null,
+        block_index: chainIndex(row && row.block_index),
+        block_time: chainIndex(row && row.block_time),
         source: row && row.source || null,
         action: row && row.action || null,
         data: row && row.data != null ? row.data : null,
@@ -99,8 +100,8 @@ function txStateBody(hash, state, row, indexer, pending){
 
 function pendingRow(row){
     return {
-        tx_hash: row.tx_hash, block_index: Number(row.block_index),
-        block_time: row.block_time == null ? null : Number(row.block_time),
+        tx_hash: row.tx_hash, block_index: chainIndex(row.block_index),
+        block_time: chainIndex(row.block_time),
         source: row.source || null, action: row.action || null,
         data: row.data, pending: row.pending
     };

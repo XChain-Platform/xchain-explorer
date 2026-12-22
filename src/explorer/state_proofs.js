@@ -300,6 +300,7 @@ class StateProofs {
                 error:       result.error,
                 gasUsed:     result.gasUsed,
                 returnValue: result.returnValue,
+                ...(result.returnOversize === true ? { returnOversize: true } : {}),
                 logs:        result.logs,
                 simulation: {
                     note:           'read-only preview; nothing was committed on-chain',

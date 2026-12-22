@@ -526,7 +526,8 @@ const PENDING_EFFECTS = {
 };
 const PENDING_INDEXER = {
     type: 'object', required: ['last_block', 'decoder_tip', 'state', 'wait_clears_at'], properties: {
-        last_block: { type: ['integer', 'null'] }, decoder_tip: { type: ['integer', 'null'] },
+        last_block: { type: ['string', 'null'], pattern: '^\\d+$' },
+        decoder_tip: { type: ['string', 'null'], pattern: '^\\d+$' },
         state: { type: ['string', 'null'], enum: ['live', 'behind', 'future_block_wait', null] },
         wait_clears_at: { type: ['string', 'null'], format: 'date-time' },
     },
@@ -534,7 +535,8 @@ const PENDING_INDEXER = {
 const PENDING_ROW = {
     type: 'object', required: ['tx_hash', 'block_index', 'block_time', 'source', 'action', 'data', 'pending'],
     properties: {
-        tx_hash: { type: 'string' }, block_index: { type: 'integer' }, block_time: { type: ['integer', 'null'] },
+        tx_hash: { type: 'string' }, block_index: { type: ['string', 'null'], pattern: '^\\d+$' },
+        block_time: { type: ['string', 'null'], pattern: '^\\d+$' },
         source: { type: ['string', 'null'] }, action: { type: ['string', 'null'] }, data: { type: ['string', 'null'] },
         pending: PENDING_EFFECTS,
     },

@@ -160,7 +160,8 @@ class WebSocketSnapshots {
         for (let attempt = 0; attempt < 3; attempt++) {
             const before = client.snapshotLiveSeq.get(key);
             const values = [];
-            for (const read of snapshot.reads) values.push(await read(db, config, sub, this));
+            for (const read of snapshot.reads)
+                values.push(await this.readGate.run(() => read(db, config, sub, this)));
             if (client.snapshotLiveSeq.get(key) !== before) continue;
             return snapshot.shape(sub, values);
         }
@@ -178,13 +179,14 @@ class WebSocketSnapshots {
         let sentFrame = false;
         for (let attempt = 0; attempt < 3; attempt++) {
             const liveSeq = client.snapshotLiveSeq.get(key);
-            const maxAction = await db.getMaxActionIndex(config);
-            const ceiling = await db.getAddressBalanceCeiling(config, sub.address);
+            const maxAction = await this.readGate.run(() => db.getMaxActionIndex(config));
+            const ceiling = await this.readGate.run(() => db.getAddressBalanceCeiling(config, sub.address));
             let cursor = '0';
             let overtaken = false;
             do {
                 if (pacingOwed(this, client) && !await pacedBoundary(this, client)) return;
-                const page = await db.getAddressBalancesPage(config, sub.address, cursor, ceiling);
+                const page = await this.readGate.run(() =>
+                    db.getAddressBalancesPage(config, sub.address, cursor, ceiling));
                 if (client.snapshotLiveSeq.get(key) !== liveSeq) {
                     if (sentFrame) return;
                     overtaken = true;
@@ -221,7 +223,7 @@ class WebSocketSnapshots {
         // is served with the same marker, and a subscriber must not get a
         // different answer for the same question over a different transport. The
         // fail-closed opt-in keeps the old error frame.
-        const snapshotStale = await this.isCoinTipStale(client.coin);
+        const snapshotStale = await this.readGate.run(() => this.isCoinTipStale(client.coin));
         if (snapshotStale && this.staleFailClosed()) {
             this.sendError(client, 'COIN_DATA_STALE',
                 'Indexed data for this coin is stale beyond its maximum tip age; refusing to snapshot it as current.');

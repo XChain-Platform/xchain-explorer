@@ -225,6 +225,7 @@ describe('HubMirrorSyncManager', function () {
             const status = mgr.statusForCoin('BTC');
             expect(status.configured).to.equal(false);
             expect(status.reason).to.equal('HUB_URL_MISSING');
+            expect(status).not.to.have.property('target');
             expect(status.bootstrapDrained).to.equal(false);
             expect(errLog.calledWithMatch(sinon.match(/HUB_API_URL/))).to.equal(true);
         } finally { restoreEnv(); }
@@ -366,7 +367,7 @@ describe('HubMirrorSyncManager', function () {
             const status = mgr.statusForCoin('RBTC');
             expect(status.bootstrapDrained).to.equal(true);
             expect(status.mirrorLagSeconds).to.equal(42);
-            expect(status.target.name).to.equal('XChain_Hub_Mirror');
+            expect(status).not.to.have.property('target');
             expect(mgr.statusForCoin('RLTC')).to.equal(null);
             expect(status.everBootstrapped).to.equal(true);
 

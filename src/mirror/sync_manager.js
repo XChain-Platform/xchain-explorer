@@ -269,7 +269,8 @@ class HubMirrorSyncManager {
     // (0 until the first heartbeat); bootstrapDrained distinguishes an empty
     // mirror that never completed a REST bootstrap from a quiet-but-live one.
     // configured:false is the third state: a self_sync target with no hub URL,
-    // which is neither live nor merely slow and must never read as either.
+    // which is neither live nor merely slow and must never read as either. The
+    // public status body deliberately omits the database host and schema.
     statusForCoin(coinKey){
         let inst = this.instanceForCoin(coinKey);
         if(!inst) return null;
@@ -279,7 +280,6 @@ class HubMirrorSyncManager {
                 enabled:           true,
                 configured:        false,
                 reason:            'HUB_URL_MISSING',
-                target:            { host: inst.target.host, name: inst.target.name },
                 bootstrapDrained:  false,
                 everBootstrapped:  false,
                 streamWatermark:   0,
@@ -298,7 +298,6 @@ class HubMirrorSyncManager {
         const status = {
             enabled:           true,
             configured:        true,
-            target:            { host: inst.target.host, name: inst.target.name },
             bootstrapDrained:  drained,
             everBootstrapped:  !!inst.everBootstrapped,
             streamWatermark:   watermark,

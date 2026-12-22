@@ -22,6 +22,11 @@
 
 'use strict';
 
+const { chainIndex } = require('../../../lib/chain_index.js');
+
+const CONFIRMED_PENDING_WINDOW = 500;
+const CONFIRMED_INDEXED_PAGE_SIZE = 200;
+
 const DecoderConnector = require('../../../connectors/decoder.js');
 const { getLogger } = require('../../../observability');
 const log = getLogger();
@@ -151,24 +156,67 @@ class DecoderFeedReaders {
                                INNER JOIN \`${dbName}\`.blocks b ON (b.block_index=t.block_index)
                                WHERE t.block_index > ? AND t.data IS NOT NULL AND t.data != ''
                                ORDER BY t.block_index DESC, t.tx_index DESC
-                               LIMIT 500
+                               LIMIT ${CONFIRMED_PENDING_WINDOW}
                            ) p ON 1=1
                            ORDER BY p.block_index DESC`;
             const results = await this.doDecoderQuery(config, query, [lastBlock]);
             const first = results && results[0];
-            const value = {
-                rows: (results || []).filter(row => row.tx_hash != null).map(row => ({
-                    tx_hash: row.tx_hash, block_index: Number(row.block_index),
-                    block_time: row.block_time == null ? null : Number(row.block_time),
+            const rows = (results || []).filter(row => row.tx_hash != null).map(row => ({
+                    tx_hash: row.tx_hash, block_index: chainIndex(row.block_index),
+                    block_time: chainIndex(row.block_time),
                     source: row.source || null, action: row.action || null, data: row.data
-                })),
-                last_block: lastBlock == null ? null : Number(lastBlock),
-                decoder_tip: first && first.decoder_tip != null ? Number(first.decoder_tip) : null
+                }));
+            const value = {
+                rows,
+                saturated: rows.length >= CONFIRMED_PENDING_WINDOW,
+                last_block: chainIndex(lastBlock),
+                decoder_tip: chainIndex(first && first.decoder_tip)
             };
             this._confirmedPendingCache[config.coin] = { t: now, v: value };
             return value;
         } catch(e){
             log.warn('DECODER_CONFIRMED_PENDING_UNAVAILABLE', { method: 'getDecoderConfirmedPending', coin: config.coin, err: e && e.message ? e.message : e });
+            return null;
+        }
+    }
+
+    // Page the decoder rows newly covered by the indexer's committed tip. The
+    // caller owns the (block_index, tx_index) cursor, so neither this reader nor
+    // the WebSocket detector retains a backlog-sized hash set.
+    async getDecoderConfirmedIndexed(config, cursor, throughBlock){
+        const dbName = this.decoderDb ? this.decoderDb[config.coin] : null;
+        if(this.util.isNull(dbName) || !/^[A-Za-z0-9_$]+$/.test(dbName)) return null;
+        const block = chainIndex(cursor && cursor.block);
+        const tx = chainIndex(cursor && cursor.tx);
+        const through = chainIndex(throughBlock);
+        if(block === null || through === null) return null;
+        const insideBlock = tx !== null;
+        const after = insideBlock
+            ? '(t.block_index > ? OR (t.block_index = ? AND t.tx_index > ?))'
+            : 't.block_index > ?';
+        const args = insideBlock ? [block, block, tx, through] : [block, through];
+        try {
+            const query = `SELECT it.hash AS tx_hash, t.block_index, t.tx_index,
+                                  b.block_time, ia.address AS source,
+                                  UPPER(SUBSTRING_INDEX(t.data, '|', 1)) AS action,
+                                  t.data
+                           FROM \`${dbName}\`.transactions t
+                           INNER JOIN \`${dbName}\`.index_transactions it ON (it.id=t.tx_hash_id)
+                           LEFT JOIN \`${dbName}\`.index_addresses ia ON (ia.id=t.source_id)
+                           INNER JOIN \`${dbName}\`.blocks b ON (b.block_index=t.block_index)
+                           WHERE ${after} AND t.block_index <= ?
+                             AND t.data IS NOT NULL AND t.data != ''
+                           ORDER BY t.block_index ASC, t.tx_index ASC
+                           LIMIT ${CONFIRMED_INDEXED_PAGE_SIZE}`;
+            const results = await this.doDecoderQuery(config, query, args);
+            const rows = (results || []).filter(row => row.tx_hash != null).map(row => ({
+                tx_hash: row.tx_hash, block_index: chainIndex(row.block_index),
+                tx_index: chainIndex(row.tx_index), block_time: chainIndex(row.block_time),
+                source: row.source || null, action: row.action || null, data: row.data
+            }));
+            return { rows, complete: rows.length < CONFIRMED_INDEXED_PAGE_SIZE };
+        } catch(e){
+            log.warn('DECODER_CONFIRMED_INDEXED_UNAVAILABLE', { method: 'getDecoderConfirmedIndexed', coin: config.coin, err: e && e.message ? e.message : e });
             return null;
         }
     }

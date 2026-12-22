@@ -102,7 +102,8 @@ function listLimitMax(method){
     return Object.prototype.hasOwnProperty.call(LIST_LIMIT_MAX, method) ? LIST_LIMIT_MAX[method] : 100;
 }
 
-// Explorer lists paged by row position (fetch start+length rows, keep the window).
+// Explorer lists paged by row position. Search keeps its bounded in-process window;
+// ordinary list queries apply the position as a bound SQL OFFSET.
 const SLICE_PAGED_METHODS = ['getBalances', 'getHolders', 'getSearch', 'getProjectTokens',
     ...MULTI_ROW_METHODS];
 

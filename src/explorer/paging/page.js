@@ -73,10 +73,11 @@ function collectPage(util, cfg, data, total, win){
     let type   = cfg.type;
     let method = cfg.data.method;
     let { start, limit, offset, action, cursorLast } = win;
+    const preWindowed = type=='explorer' && cfg.data.sql && cfg.data.sql.sliceWindowed;
 
     // Placeholder for the results we will actually show
     let show          = [];
-    let cnt           = (offset) ? start : 0;
+    let cnt           = (offset || preWindowed) ? start : 0;
     let count         = 0;
     let count_reverse = 0;
     let displayState  = {
@@ -109,7 +110,7 @@ function collectPage(util, cfg, data, total, win){
         count_reverse = util.bcsub(total,util.bcsub(count, 1),0);
 
         // Keep only the rows inside the window this request asked for.
-        if((cnt > start && cnt <= limit) || offset || cursorLast){
+        if((cnt > start && cnt <= limit) || offset || cursorLast || preWindowed){
             // API requests return each row's fields under their own names.
             if(type=='api'){
                 // Hoist holder token fields while retaining the composite paging keys.

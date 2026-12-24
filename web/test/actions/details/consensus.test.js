@@ -102,6 +102,8 @@ describe('describeConsensus legacy parity', () => {
     const branchRows = [
         { action: 'ANCHOR', chain: 'BTC', network: 'mainnet', checkpoint_seq: 1234,
             anchored_block_index: 5678, chunk_index: 1, total_chunks: 3 },
+        { action: 'ANCHOR', chain: 'TESTNET', network: '155000', anchored_block_index: 2,
+            anchor_version_undecoded: true },
         { action: 'PRICE', batch_first_round: 1200, batch_last_round: 1202, round_count: 3 },
         { action: 'PRICE', tick: 'XCHAIN', fiat: 'USD', value: '1234.5000' },
         { action: 'PRICE', round_number: 9012, pair_count: 4 },
@@ -125,6 +127,11 @@ describe('describeConsensus legacy parity', () => {
 
     it('returns null for an action owned by another group', () => {
         expect(describeConsensus('SEND', { tick: 'XCHAIN', amount: '1' }, COIN)).toBeNull();
+    });
+
+    it('does not describe an anchor whose version was not decoded as a checkpoint', () => {
+        const row = { chain: 'TESTNET', network: '155000', checkpoint_seq: 9, anchor_version_undecoded: true };
+        expect(describeConsensus('ANCHOR', row, COIN)).toEqual([{ text: 'Anchor (version not decoded)' }]);
     });
 
     it('returns data segments rather than HTML for hostile scope text', () => {

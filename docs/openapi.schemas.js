@@ -846,6 +846,19 @@ const COMPONENT_SCHEMAS = Object.assign(
     {
         ActionDetail: ACTION_DETAIL, AddressInfo: ADDRESS_INFO, Block: BLOCK, Checkpoint: CHECKPOINT,
         Contract: CONTRACT, ExplorerStatus: EXPLORER_STATUS,
+        DeployChunkGroup: {
+            type: 'object',
+            required: ['source', 'code_hash', 'consumed', 'consuming_action_index',
+                'assembler_action_index', 'carriers'],
+            properties: {
+                source: { type: 'string' },
+                code_hash: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+                consumed: { type: 'boolean' },
+                consuming_action_index: { type: ['integer', 'null'] },
+                assembler_action_index: { type: ['integer', 'null'] },
+                carriers: { type: 'array', items: { type: 'object' } },
+            },
+        },
         AddressTabCounts: countBody('Visible address-page tab totals',
             ['credits', 'debits', 'escrows', 'executions', 'fees', 'sends']),
         ExecutionDetail: EXECUTION_DETAIL,
@@ -877,6 +890,7 @@ const BODY_SCHEMAS = {
     getExecution: 'ExecutionDetail', getGovernanceStats: 'GovernanceStats', getOrderbook: 'Orderbook',
     getStatus: 'ExplorerStatus', getToken: 'Token', getTxState: 'TxState', getPending: 'PendingResponse',
     getTokenCounts: 'TokenTabCounts', getTransaction: 'Transaction',
+    getDeployChunkGroup: 'DeployChunkGroup',
 };
 
 // The next-page cursor a keyset-paged list carries beside total and data.

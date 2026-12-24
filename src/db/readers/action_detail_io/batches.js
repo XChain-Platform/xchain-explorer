@@ -28,7 +28,7 @@
 'use strict';
 
 const { ACTION_SUMMARY_FIELDS } = require('../../shared.js');
-const { actionStatusReason } = require('../../../action-detail/shared.js');
+const { actionStatusReason, isUndecodedAnchor } = require('../../../action-detail/shared.js');
 const { bulkActionReader } = require('./batches/query_batching.js');
 
 // Structured logging. Cached at require time: getLogger() resolves lazily on
@@ -199,6 +199,12 @@ class ActionSummaryReaders {
         if(info.action=='ATTEST' && [5, 6].includes(Number(info.action_format)) && !this.util.isNull(info.request_id)){
             if(!details) details = {};
             details.batch_key = info.request_id;
+        }
+        // Marks an ANCHOR whose payload fields were read under the wrong layout, so the
+        // summary does not state them as a checkpoint. Absent on every other row.
+        if(info.action=='ANCHOR' && isUndecodedAnchor(status)){
+            if(!details) details = {};
+            details.anchor_version_undecoded = true;
         }
         let status_reason = actionStatusReason({ action: info.action, status });
         return { details, status, status_reason };

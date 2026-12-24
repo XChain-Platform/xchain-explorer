@@ -92,6 +92,7 @@ const AS_DECLARED_IN = {
                 '/{COIN}/api/emissions/{QUERY}/{TYPE}'         : ['getEmissions',         ['contract', 'execution', 'block']],
                 '/{COIN}/api/emissions'                        : ['getEmissions'],
                 '/{COIN}/api/deploy_chunks'                    : ['getDeployChunks'],
+                '/{COIN}/api/deploy_chunk_group/{QUERY}'       : ['getDeployChunkGroup', 'source'],
                 '/{COIN}/api/deposits/{QUERY}/{TYPE}'          : ['getDeposits',          ['block', 'address', 'source', 'contract']],
                 '/{COIN}/api/withdrawals/{QUERY}/{TYPE}'       : ['getWithdrawals',       ['block', 'address', 'source', 'contract']],
                 '/{COIN}/api/stakes/{QUERY}/{TYPE}'            : ['getStakes',            ['block', 'address', 'source']],

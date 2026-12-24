@@ -335,7 +335,8 @@ function actionDetail_renderConsensusActions(html, action, info, coin){
     // Consensus actions. These reach the history feed on every network (and are the
     // ONLY actions on a chain that carries no user traffic yet), so the humanized
     // fallback below would leave a whole feed reading "Anchor / Anchor / Price".
-    if(action=='ANCHOR'){
+    if(action=='ANCHOR' && info.anchor_version_undecoded) html = 'Anchor (version not decoded)';
+    else if(action=='ANCHOR'){
         // Which chain+network this checkpoint is FOR, then what it pins. chain/network
         // are indexer-written enum-ish columns; escaped because they still reach .html().
         let scope = [info.chain, info.network].filter((v) => !isNull(v)).map((v) => escapeHtml(String(v))).join(' ');

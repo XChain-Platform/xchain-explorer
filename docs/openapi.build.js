@@ -134,6 +134,11 @@ const ROUTES = [
     ['/{COIN}/api/emissions/{QUERY}/{TYPE}', 'getEmissions', ['contract', 'execution', 'block'], 'Contracts', 'Contract action emissions, filtered'],
     ['/{COIN}/api/emissions', 'getEmissions', null, 'Contracts', 'Contract action emissions (per-contract rollup across executions)'],
     ['/{COIN}/api/deploy_chunks', 'getDeployChunks', null, 'Contracts', 'Chunked DEPLOY (v4) carriers'],
+    ['/{COIN}/api/deploy_chunk_group/{QUERY}', 'getDeployChunkGroup', 'source', 'Contracts',
+        'Chunk-group consumption verdict by source and code hash', { query: [{
+            name: 'code_hash', required: true,
+            schema: { type: 'string', pattern: '^[0-9a-fA-F]{64}$' }
+        }] }],
     ['/{COIN}/api/deposits/{QUERY}/{TYPE}', 'getDeposits', ['block', 'address', 'source', 'contract'], 'Contracts', 'Contract deposits'],
     ['/{COIN}/api/withdrawals/{QUERY}/{TYPE}', 'getWithdrawals', ['block', 'address', 'source', 'contract'], 'Contracts', 'Contract withdrawals'],
     // ── Staking ───────────────────────────────────────────────────────────

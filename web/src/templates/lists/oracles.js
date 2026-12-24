@@ -23,6 +23,20 @@ import { loadPriceLanding } from '../../pages/prices/priceLanding.js';
 
 const columns = (...definitions) => Object.freeze(definitions.map(Object.freeze));
 
+// An anchor refused for its version has payload fields read under the wrong layout.
+const UNDECODED_ANCHOR_STATUS = 'invalid: VERSION (unknown)';
+
+function anchorCell(cell) {
+    return {
+        ...cell,
+        render(row, ...rest) {
+            if (row.status !== UNDECODED_ANCHOR_STATUS) return cell.render(row, ...rest);
+            if (cell.key === 'version') return 'v?';
+            return cell.render({ ...row, [cell.key]: null }, ...rest);
+        },
+    };
+}
+
 export const configs = Object.freeze([
     Object.freeze({
         path: 'prices',
@@ -104,12 +118,12 @@ export const configs = Object.freeze([
         columns: columns(
             blockCell('Block'),
             timeCell('Time'),
-            textCell('Chain', 'chain'),
-            textCell('Network', 'network'),
-            numberCell('Version', 'version'),
-            numberCell('Checkpoint Seq', 'checkpoint_seq'),
-            blockCell('Snapshot Block', 'snapshot_block'),
-            numberCell('Matches', 'match_count'),
+            anchorCell(textCell('Chain', 'chain')),
+            anchorCell(textCell('Network', 'network')),
+            anchorCell(numberCell('Version', 'version')),
+            anchorCell(numberCell('Checkpoint Seq', 'checkpoint_seq')),
+            anchorCell(blockCell('Snapshot Block', 'snapshot_block')),
+            anchorCell(numberCell('Matches', 'match_count')),
         ),
     }),
 ]);

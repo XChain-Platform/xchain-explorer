@@ -5070,6 +5070,59 @@
         }
       }
     },
+    "/{COIN}/api/deploy_chunk_group/{QUERY}": {
+      "get": {
+        "operationId": "deploy_chunk_group_query",
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "Chunk-group consumption verdict by source and code hash",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "name": "QUERY",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The value to look up (interpreted per {TYPE}): source = source address"
+          },
+          {
+            "in": "query",
+            "name": "code_hash",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeployChunkGroup"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
     "/{COIN}/api/deposits/{QUERY}/{TYPE}": {
       "get": {
         "operationId": "deposits_query_type",
@@ -25350,6 +25403,47 @@
             "description": "Every coin network the XChain platform defines for this instance, keyed by coin ticker with a display name as the value. Static per config: the tip-age gate never removes a coin from here, and removes a stale coin from 'available' only under EXPLORER_STALE_FAIL_CLOSED=1.",
             "additionalProperties": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "DeployChunkGroup": {
+        "type": "object",
+        "required": [
+          "source",
+          "code_hash",
+          "consumed",
+          "consuming_action_index",
+          "assembler_action_index",
+          "carriers"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "code_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "consumed": {
+            "type": "boolean"
+          },
+          "consuming_action_index": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "assembler_action_index": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "carriers": {
+            "type": "array",
+            "items": {
+              "type": "object"
             }
           }
         }

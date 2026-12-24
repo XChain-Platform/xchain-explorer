@@ -41,6 +41,12 @@ function actionStatusReason(row) {
         : null;
 }
 
+// The stored verdict on an ANCHOR whose version the indexer refused. It read the
+// remaining bytes under another layout, so the payload columns are not facts.
+function isUndecodedAnchor(status) {
+    return status === 'invalid: VERSION (unknown)';
+}
+
 function applyActionStatusReason(row) {
     if(row && typeof row === 'object')
         row.status_reason = actionStatusReason(row);
@@ -227,6 +233,7 @@ async function prefetchLedgerEffects(db, config, indexesByEffect) {
 module.exports = {
     actionStatusReason,
     applyActionStatusReason,
+    isUndecodedAnchor,
     applyOfferState,
     applyTerminalOfferState,
     TERMINAL_OFFER_STATUSES,

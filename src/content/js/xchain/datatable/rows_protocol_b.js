@@ -89,16 +89,16 @@ function xcDatatableRenderAnchorRow(context){
 
     let chain          = data[3];
     let network        = data[4];
-    let version        = data[5];
+    let version        = data[5]; // '?' when the feed could not decode it
     let checkpoint_seq = data[6];
     let snapshot_block = data[7];
     let match_count    = data[8];
     $('td', row).eq(3).text(isNull(chain) ? '-' : chain);
     $('td', row).eq(4).text(isNull(network) ? '-' : network);
     $('td', row).eq(5).text(isNull(version) ? '-' : ('v' + version));
-    $('td', row).eq(6).html(numeral(checkpoint_seq).format(fmtInteger));
+    $('td', row).eq(6).html(version === '?' ? '-' : numeral(checkpoint_seq).format(fmtInteger));
     $('td', row).eq(7).html(isNull(snapshot_block) ? '-' : formatLink('/' + coin + '/block/' + snapshot_block, numeral(snapshot_block).format(fmtInteger)));
-    $('td', row).eq(8).html(numeral(match_count).format(fmtInteger));
+    $('td', row).eq(8).html(version === '?' ? '-' : numeral(match_count).format(fmtInteger));
     $('td', row).eq(9).html(action_link);
 
 }

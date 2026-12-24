@@ -89,15 +89,16 @@ function row(offset){
 
 function configFor(method, size){
     const numericSearch = method === 'getBlock' || method === 'getCheckpoint';
+    const chunkGroup = method === 'getDeployChunkGroup';
     return makeConfig({
         coin: method === 'getRollcalls' ? 'DOGE' : 'BTC',
         type: 'api',
         data: {
             method,
-            search: numericSearch ? '1' : null,
+            search: numericSearch ? '1' : (chunkGroup ? 'address-1' : null),
             type: null,
             path: '/BTC/api/guard',
-            query: { limit: size }
+            query: chunkGroup ? { limit: size, code_hash: 'a'.repeat(64) } : { limit: size }
         }
     });
 }

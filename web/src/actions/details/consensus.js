@@ -93,6 +93,7 @@ function attestBatchLabel(info) {
 }
 
 function describeAnchor(info) {
+    if (info.anchor_version_undecoded) return [{ text: 'Anchor (version not decoded)' }];
     const scope = [info.chain, info.network].filter(hasValue).map(String).join(' ');
     let text = `${scope ? `${scope} ` : ''}checkpoint`;
     if (hasValue(info.checkpoint_seq)) text += ` #${formatInteger(info.checkpoint_seq)}`;

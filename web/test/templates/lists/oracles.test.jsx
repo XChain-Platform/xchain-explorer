@@ -92,4 +92,14 @@ describe('oracle list configs', () => {
             { query: { limit: 10 } },
         );
     });
+
+    it('shows v? and dashes for an anchor refused for its version', () => {
+        const { columns } = configs.find(({ path }) => path === 'anchors');
+        const row = { chain: 'TESTNET', network: '155000', version: 3, checkpoint_seq: 9,
+            snapshot_block: 155000, match_count: 4 };
+        const cells = (status) => columns.slice(2).map((column) => column.render({ ...row, status }, 0, {}));
+
+        expect(cells('invalid: VERSION (unknown)')).toEqual(['\u2013', '\u2013', 'v?', '\u2013', '\u2013', '\u2013']);
+        expect(cells('valid')).toEqual(['TESTNET', '155000', '3', '9', '155,000', '4']);
+    });
 });

@@ -11,6 +11,7 @@
 import {
     Activity,
     Anchor,
+    Archive,
     ArrowDown,
     ArrowDownToLine,
     ArrowLeftRight,
@@ -176,6 +177,7 @@ export const sections = [{ id: 'icons', title: 'Icon catalog' }];
 export const EXPLORER_ICONS = Object.freeze([
     ['Activity', Activity],
     ['Anchor', Anchor],
+    ['Archive', Archive],
     ['ArrowDown', ArrowDown],
     ['ArrowDownToLine', ArrowDownToLine],
     ['ArrowLeftRight', ArrowLeftRight],

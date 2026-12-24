@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Show the match archive card, with its anchored rows link, on web anchor pages.
 - Port anchored archive row-root pages into the Explorer web app.
 - Deliver new mempool actions to live explorer pages within one polling second.
 - Expose whether a deploy source and code-hash chunk group has been consumed.

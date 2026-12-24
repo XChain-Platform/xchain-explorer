@@ -5,11 +5,14 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DetailHeader, DetailPage } from '../../../src/templates/DetailPage.jsx';
+import partStyles from '../../../src/parts/parts.module.css';
 import { detailConfig } from '../../../src/templates/detailRegistry.js';
 import {
     CheckpointVerifyButton,
     configs,
 } from '../../../src/templates/details/consensus.js';
+import { AnchorArchiveCard } from '../../../src/templates/details/AnchorArchiveCard.jsx';
+import archiveStyles from '../../../src/templates/details/anchorArchiveCard.module.css';
 import { schemaFixture } from '../../helpers/schemaFixture.js';
 
 afterEach(cleanup);
@@ -167,6 +170,157 @@ describe('consensus detail configs', () => {
         expect(screen.queryByRole('link', { name: 'View proven archive rows' })).toBeNull();
         expect([...view.container.querySelectorAll('dt')].map((node) => node.textContent))
             .not.toContain('Rows');
+    });
+
+    it('shows the form-2 match archive and its anchored rows link', async () => {
+        const root = 'ab'.repeat(32);
+        const archive = {
+            chain: null,
+            match_batch_seq: 19,
+            match_count: 1234,
+            network: 'testnet',
+            row_count: 123,
+            row_root: root,
+            status: 'valid',
+        };
+        const data = {
+            action_index: 77,
+            block_index_doge: 70000000,
+            chain: 'BTC',
+            network: 'testnet',
+            sections: [{ chain: 'BTC', status: 'valid' }, archive],
+            version: 3,
+        };
+        const pageConfig = configs.find(({ type }) => type === 'anchor');
+        const client = { read: vi.fn(() => Promise.resolve(data)) };
+        render(<DetailPage
+            client={client}
+            coin="TDOGE"
+            pageConfig={pageConfig}
+            query="archive-anchor"
+            type="anchor"
+        />);
+        const heading = await screen.findByRole('heading', { name: 'Match Archive' });
+        const card = heading.closest('section');
+
+        expect(within(card).getByText('19')).toBeTruthy();
+        expect(within(card).getByText('1,234')).toBeTruthy();
+        expect(within(card).getByText(root)).toBeTruthy();
+        expect(within(card).getByText('123')).toBeTruthy();
+        expect(within(card).getByRole('link', { name: 'View proven archive rows' })
+            .getAttribute('href')).toBe(`/TDOGE/anchor_rows/testnet/${root}`);
+        expect(client.read).toHaveBeenCalledWith(
+            'anchor',
+            { COIN: 'TDOGE', QUERY: 'archive-anchor' },
+        );
+    });
+
+    it('keeps form-1 archives free of form-2 rows', () => {
+        render(<AnchorArchiveCard coin="TDOGE" data={{
+            block_index_doge: 70000000,
+            chain: null,
+            match_batch_seq: 18,
+            match_count: 9,
+            network: 'testnet',
+            version: 1,
+        }} />);
+        const card = screen.getByRole('heading', { name: 'Match Archive' }).closest('section');
+
+        expect(within(card).queryByText('Row Root')).toBeNull();
+        expect(within(card).queryByText('Row Count')).toBeNull();
+        expect(within(card).queryByText('Rows')).toBeNull();
+        expect(within(card).queryByRole('link', { name: 'View proven archive rows' })).toBeNull();
+    });
+
+    it('hides the match archive when the legacy page hid it', () => {
+        render(<AnchorArchiveCard coin="TDOGE" data={{
+            block_index_doge: 70000000,
+            chain: 'BTC',
+            match_batch_seq: null,
+            network: 'testnet',
+            sections: [{ chain: 'BTC', status: 'valid' }],
+            version: 3,
+        }} />);
+
+        expect(screen.queryByRole('heading', { name: 'Match Archive' })).toBeNull();
+        expect(screen.queryByText('This anchor carries no match archive.')).toBeNull();
+    });
+
+    it('uses hyphens for null batch sequence and match count', () => {
+        render(<AnchorArchiveCard coin="TDOGE" data={{
+            block_index_doge: 70000000,
+            chain: null,
+            match_batch_seq: null,
+            match_count: null,
+            network: 'testnet',
+            version: 1,
+        }} />);
+        const card = screen.getByRole('heading', { name: 'Match Archive' }).closest('section');
+        const values = [...card.querySelectorAll('dd')].map((node) => node.textContent);
+
+        expect(values.slice(0, 2)).toEqual(['-', '-']);
+    });
+
+    it('keeps the develop anchor header rows unchanged', () => {
+        const anchor = configs.find(({ type }) => type === 'anchor');
+        const model = anchor.header({
+            chain: 'BTC',
+            checkpoint_seq: 12,
+            action_index: 77,
+            network: 'testnet',
+            sections: [
+                { chain: 'BTC', status: 'valid' },
+                { chain: null, match_batch_seq: 19, status: 'invalid_archive' },
+            ],
+            status: 'valid',
+            tx_hash: 'anchor-tx',
+            version: 3,
+        });
+
+        expect(model.left).toEqual([
+            { label: 'Action', value: '77' },
+            { label: 'Version', value: '3' },
+            { label: 'Status', value: 'valid' },
+            { label: 'Time', value: '–' },
+        ]);
+        expect(model.right).toEqual([
+            { label: 'Chain', value: 'BTC' },
+            { label: 'Network', value: 'testnet' },
+            { label: 'Transaction', value: 'anchor-tx' },
+            { label: 'Checkpoint Seq', value: '12' },
+        ]);
+    });
+
+    it('matches legacy archive notes and chunk cell rendering', () => {
+        render(<AnchorArchiveCard coin="TBTC" data={{
+            action_index: 77,
+            archive_b64_length: 1200,
+            batch_crc32: 'abcd1234',
+            block_index_doge: 70000000,
+            chain: null,
+            chunks: [{
+                action_index: 78,
+                archive_b64_length: 200,
+                block_index_doge: 70000001,
+                status: 'invalid: VERSION (unknown)',
+                version: 0,
+            }],
+            match_batch_seq: 19,
+            match_count: 4,
+            network: 'testnet',
+            version: 1,
+        }} />);
+        const note = screen.getByText(
+            'The compressed archive body itself is not served here; check a copy against the batch CRC32 above.',
+        );
+        const status = screen.getByText('invalid: VERSION (unknown)');
+
+        expect(note.classList).toContain(archiveStyles.note);
+        expect(screen.getByText('v?')).toBeTruthy();
+        expect(status.classList).toContain(partStyles.tag);
+        expect(status.classList).toContain(partStyles.danger);
+        expect(screen.getByRole('link', { name: '70,000,001' }).getAttribute('href'))
+            .toBe('/TDOGE/block/70000001');
     });
 
     it.each(cases)('renders the $type header and only filtered tab rows', async (testCase) => {

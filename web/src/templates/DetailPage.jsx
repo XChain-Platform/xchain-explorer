@@ -6,14 +6,11 @@ import { createElement, useEffect, useMemo, useRef, useState } from 'react';
 import { apiClient } from '../api/client.js';
 import { ListTab } from '../lists/ListTab.jsx';
 import { viewCell } from '../lists/cells.jsx';
-import { Card } from '../parts/Card.jsx';
-import { HeaderLine } from '../parts/HeaderLine.jsx';
-import { SheetRows } from '../parts/SheetRows.jsx';
 import { TabBar } from '../parts/TabBar.jsx';
 import { useUrlTab } from '../shell/urlState.js';
-import entityStyles from '../parts/entityHeader.module.css';
 import { PageState } from '../shell/PageState.jsx';
 import styles from './detailPage.module.css';
+import { DetailHeader } from './DetailHeader.jsx';
 import { detailConfig } from './detailRegistry.js';
 import {
     configuredDetailTabs,
@@ -23,43 +20,7 @@ import {
     startDetailHeaderRead,
 } from './detailReads.js';
 
-function HeaderArt({ model }) {
-    const content = model.art ?? (model.icon
-        ? createElement(model.icon, { 'aria-hidden': true })
-        : null);
-
-    return (
-        <div
-            className={entityStyles.art}
-            role={content ? 'img' : undefined}
-            aria-label={content ? `${model.title} illustration` : undefined}
-        >
-            {content}
-        </div>
-    );
-}
-
-export function DetailHeader({ model }) {
-    return (
-        <Card className={entityStyles.card}>
-            <div className={entityStyles.shell}>
-                <HeaderArt model={model} />
-                <div className={entityStyles.main}>
-                    <HeaderLine
-                        title={model.title}
-                        sub={model.sub ?? model.subLine ?? model.subtitle}
-                        actions={model.actions}
-                        className={entityStyles.identity}
-                    />
-                    <div className={entityStyles.sheet}>
-                        <SheetRows rows={model.left ?? model.leftRows ?? []} />
-                        <SheetRows rows={model.right ?? model.rightRows ?? []} />
-                    </div>
-                </div>
-            </div>
-        </Card>
-    );
-}
+export { DetailHeader };
 
 function tabColumns(tab) {
     const columns = tab.columns ?? [];

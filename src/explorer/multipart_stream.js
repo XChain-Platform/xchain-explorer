@@ -194,7 +194,10 @@ async function inspectInflated(db, config, record, options = {}) {
                 inflater.destroy(error);
             }
         });
-        inflater.on('end', () => resolve({ ok: true, length }));
+        // zlib ends cleanly with input left over; browsers refuse those bytes.
+        inflater.on('end', () => resolve(inflater.bytesWritten === Number(record.total_bytes)
+            ? { ok: true, length }
+            : { ok: false, error: 'INVALID_DEFLATE_STREAM' }));
         inflater.on('error', error => {
             if(!error.multipartCompressionError)
                 error.multipartCompressionError = 'INVALID_DEFLATE_STREAM';

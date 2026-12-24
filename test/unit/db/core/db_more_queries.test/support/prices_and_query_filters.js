@@ -364,10 +364,10 @@ describe('Database#getQueryWhereSql: additional branches', () => {
         expect(sql).to.equal('cs.id IS NOT NULL');
     });
 
-    it('type=address on getCoinpayObligations: appends AND (a1.address=? OR a2.address=?)', async () => {
+    it('type=address on getCoinpayObligations: matches the payer or payee id', async () => {
         const sql = await db.getQueryWhereSql(makeConfig({ data: { method: 'getCoinpayObligations', type: 'address' } }));
-        expect(sql).to.include('a1.address=?');
-        expect(sql).to.include('a2.address=?');
+        expect(sql).to.include('m.payer_address_id=(SELECT id FROM index_addresses WHERE address=?)');
+        expect(sql).to.include('m.payee_address_id=(SELECT id FROM index_addresses WHERE address=?)');
     });
 });
 

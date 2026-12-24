@@ -15,10 +15,10 @@ const fs = require('fs');
 const core = require('../../../../src/consensus/gate_registry/core.js');
 
 const SHARED_ROWS_PATH = require.resolve('../../../../src/consensus/gate_registry/shared_rows.js');
-const PART_PATHS = [1, 2, 3, 4, 5].map((part) => require.resolve(
+const PART_PATHS = [1, 2, 3, 4, 5, 6].map((part) => require.resolve(
     '../../../../src/consensus/gate_registry/shared_rows_' + part + '.js'
 ));
-const EXPECTED_ROW_COUNT = 119;
+const EXPECTED_ROW_COUNT = 121;
 const EXPECTED_REGTEST_ARMING_COUNT = 51;
 const LISTS_MARKET_HEIGHT_KEYS = [
     'list_owner_activation.LIST_OWNER_ACTIVATION',

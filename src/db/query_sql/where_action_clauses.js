@@ -169,6 +169,18 @@ function linkTokenClause(){
     )`;
 }
 
+// The payer and payee ids an obligation stores, compared with the requested
+// address's id, so the index on each column serves its side of the OR. The same
+// OR across the two address joins is served by no index.
+const OBLIGATION_ADDRESS_SQL = ` AND (m.payer_address_id=(SELECT id FROM index_addresses WHERE address=?)
+        OR m.payee_address_id=(SELECT id FROM index_addresses WHERE address=?))`;
+
+// coinpay_obligations carries block_index directly but has no index on it, and
+// no blocks join (b1). An obligation shares its action_index and block with the
+// ORDER_MATCH action that created it, so actions.block_index finds the rows.
+const OBLIGATION_BLOCK_SQL = ` AND m.block_index=? AND m.action_index IN (
+        SELECT pb.action_index FROM actions pb WHERE pb.block_index=m.block_index)`;
+
 // The generic lanes: every list method without a builder of its own (getBlocks
 // excepted, which the entry answers with its anchor alone) narrows by the
 // requested TYPE here.
@@ -181,17 +193,15 @@ function genericClause(db, config, sql){
         } else if(TWO_PARTY_ADDRESS_METHODS.has(method)){
             sql += twoPartyAddressClause(config);
         } else if(method=='getCoinpayObligations'){
-            sql += ' AND (a1.address=? OR a2.address=?)';
+            sql += OBLIGATION_ADDRESS_SQL;
         } else {
             sql += sourceAddressClause(config);
         }
     }
     if(type=='block'){
-        // coinpay_obligations carries block_index directly and has no
-        // blocks join (b1); every other action query resolves the
-        // block through its actions/blocks joins. Without this branch
-        // the block lane 500s with an unknown-column error (PC-16).
-        sql += (method=='getCoinpayObligations') ? ' AND m.block_index=?' : blockClause(config);
+        // Every other action query resolves the block through its
+        // actions/blocks joins, which the obligations reader does not have.
+        sql += (method=='getCoinpayObligations') ? OBLIGATION_BLOCK_SQL : blockClause(config);
     }
     if(type=='destination')
         sql += ' AND a3.address=?';

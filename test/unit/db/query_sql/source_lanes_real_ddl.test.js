@@ -40,7 +40,7 @@ const Database = proxyquire('../../../../src/db/index.js', {
 const INDEXER_SQL_DIR = path.join(__dirname, '..', '..', '..', '..', '..', 'xchain-indexer', 'src', 'sql');
 const DDL_FILES = ['blocks', 'transactions', 'actions', 'index_actions', 'index_addresses',
     'index_transactions', 'index_statuses', 'index_memos', 'index_tickers', 'index_coins',
-    'issues', 'coinpays', 'coinpay_expires', 'links'];
+    'issues', 'coinpays', 'coinpay_expires', 'links', 'coinpay_obligations', 'coinpay_statuses'];
 
 // Mechanical MariaDB -> SQLite translation, type and engine syntax only.
 function toSqlite(ddl) {
@@ -220,5 +220,53 @@ describe('indexed block lane against the REAL indexer DDL', function () {
         }
         expect(indexes((await list('getIssues', 'block', '101')).rows)).to.deep.equal([4, 3]);
         expect(indexes((await list('getCoinpayExpires', 'block', '101')).rows)).to.deep.equal([6]);
+    });
+});
+
+describe('coinpay obligation lanes against the REAL indexer DDL', function () {
+    const OLD = { address: ' AND (a1.address=? OR a2.address=?)', block: ' AND m.block_index=?' };
+
+    before(loadRealSchema);
+    // Obligations as [action, payer, payee]: A pays B, B pays A, B pays itself.
+    // The first one is settled, so its older pending status must stay hidden.
+    beforeEach(() => {
+        resetFixture();
+        run('INSERT INTO index_coins (id, coin) VALUES (1, \'BTC\')');
+        run('INSERT INTO index_statuses (id, status) VALUES (1, \'pending_coinpay\'), (2, \'fulfilled\')');
+        for (const [ai, block, payer, payee] of [[30, 100, 1, 2], [31, 101, 2, 1], [32, 101, 2, 2]]) {
+            addAction(ai, block, null, null, null);
+            run('INSERT INTO coinpay_obligations (action_index, payer_address_id, payee_address_id, coin_id, coin_amount, expiration, block_index) ' +
+                'VALUES (?, ?, ?, 1, \'5\', 1700000000, ?)', ai, payer, payee, block);
+            run('INSERT INTO coinpay_statuses (action_index, coinpay_action_index, status_id) VALUES (?, ?, 1)', ai, ai);
+        }
+        run('INSERT INTO coinpay_statuses (action_index, coinpay_action_index, status_id) VALUES (33, 30, 2)');
+    });
+    afterEach(() => sinon.restore());
+
+    // The same request filtered on the joined addresses or the block alone.
+    async function oldForm(type, search) {
+        const config = makeConfig({ data: { method: 'getCoinpayObligations', type, search } });
+        const [query, args, count] = await db.getQuery(config);
+        const where = config.data.sql.where.data;
+        const old   = 'm.action_index IS NOT NULL' + OLD[type];
+        expect(query).to.include(where);
+        expect(where).to.not.equal(old);
+        return { rows: sqlite.prepare(query.replace(where, old)).all(...args),
+            total: Number(sqlite.prepare(count.replace(where, old)).all(...args)[0].total) };
+    }
+
+    it('returns the same rows, order and total as the join and block column forms', async () => {
+        for (const [type, searches] of [['address', ['A', 'B', 'C', 'nobody']], ['block', [100, 101, 102]]]) {
+            for (const search of searches) {
+                const now = await list('getCoinpayObligations', type, search);
+                const old = await oldForm(type, search);
+                expect(now.rows, type + ' ' + search).to.deep.equal(old.rows);
+                expect(now.total, type + ' ' + search).to.equal(old.total);
+            }
+        }
+        const both = await list('getCoinpayObligations', 'address', 'A');
+        expect(both.rows.map((r) => [Number(r.action_index), r.coinpay_status]))
+            .to.deep.equal([[31, 'pending_coinpay'], [30, 'fulfilled']]);
+        expect(indexes((await list('getCoinpayObligations', 'block', 101)).rows)).to.deep.equal([32, 31]);
     });
 });

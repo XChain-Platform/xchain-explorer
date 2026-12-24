@@ -351,8 +351,8 @@
   {
     "path": "/{COIN}/anchor_rows/{NETWORK}/{ROW_ROOT}",
     "type": "special",
-    "apiEndpoint": null,
-    "status": "old"
+    "apiEndpoint": "anchor_rows",
+    "status": "new"
   },
   {
     "path": "/{COIN}/checkpoints",

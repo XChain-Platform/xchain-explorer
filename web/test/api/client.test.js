@@ -176,6 +176,7 @@ describe('API client', () => {
             richList: '/{COIN}/api/rich_list/{QUERY}',
             anchors: '/{COIN}/api/anchors',
             anchor: '/{COIN}/api/anchor/{QUERY}',
+            anchor_rows: '/{COIN}/api/anchor_rows/{NETWORK}/{ROW_ROOT}',
             checkpoints: '/{COIN}/api/checkpoints',
             checkpointsRange: '/{COIN}/api/checkpoints/range',
             checkpoint: '/{COIN}/api/checkpoint/{QUERY}',

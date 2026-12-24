@@ -32,7 +32,11 @@ const context = {
 
 function materialize(path) {
     const query = path === '/{COIN}/market/{QUERY}' ? 'XCHAIN/BTC' : 'XCHAIN';
-    return path.replace('{COIN}', 'TBTC').replace('{QUERY}', query);
+    return path
+        .replace('{COIN}', 'TBTC')
+        .replace('{QUERY}', query)
+        .replace('{NETWORK}', 'testnet')
+        .replace('{ROW_ROOT}', 'ab'.repeat(32));
 }
 
 function resolveEntry(entry) {
@@ -62,7 +66,7 @@ describe('new-site inventory coverage', () => {
     it('resolves every inventory route to a page, redirect, or ruled special miss', () => {
         inventory.forEach((entry) => {
             const result = resolveEntry(entry);
-            if (entry.type === 'special') {
+            if (entry.type === 'special' && entry.status === 'old') {
                 expect(result, entry.path).toEqual({ kind: 'notfound' });
             } else {
                 expect(['page', 'redirect'], entry.path).toContain(result.kind);

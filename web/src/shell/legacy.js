@@ -34,6 +34,26 @@ function searchRedirect(search, network) {
     };
 }
 
+function decoded(value) {
+    try {
+        return decodeURIComponent(value);
+    } catch {
+        return null;
+    }
+}
+
+function anchorRowsRoute(parts, coin, network) {
+    if (parts.length !== 4) return { kind: 'notfound' };
+    const anchorNetwork = decoded(parts[2]);
+    const rowRoot = decoded(parts[3]);
+    if (!NETWORKS.has(anchorNetwork) || !/^[0-9a-f]{64}$/i.test(rowRoot ?? '')) {
+        return { kind: 'notfound' };
+    }
+    return {
+        kind: 'page', page: 'anchorRows', coin, network, anchorNetwork, rowRoot,
+    };
+}
+
 export function resolveLocation({ pathname, search }, ctx) {
     const routePath = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
 
@@ -92,6 +112,10 @@ export function resolveLocation({ pathname, search }, ctx) {
             coin,
             network,
         };
+    }
+
+    if (network !== null && parts[1] === 'anchor_rows') {
+        return anchorRowsRoute(parts, coin, network);
     }
 
     if (network !== null && parts.length === 2 && COMPOSED_PAGES.has(parts[1])) {

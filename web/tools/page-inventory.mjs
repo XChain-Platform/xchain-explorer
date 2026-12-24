@@ -42,8 +42,7 @@ const REDIRECT_PATHS = new Set([
     '/{COIN}',
     '/{COIN}/transaction/{QUERY}',
 ]);
-// The anchor rows proof page is served by the legacy server only; the shell
-// resolves it to notfound, which is the special-route contract.
+// Keep non-template routes distinct from list, detail and composed pages.
 const SPECIAL_PATHS = new Set([
     '/404', '/coin-unavailable', '/{COIN}/anchor_rows/{NETWORK}/{ROW_ROOT}',
 ]);
@@ -87,6 +86,7 @@ function apiPath(path, type) {
         '/{COIN}/action/{QUERY}': '/{COIN}/api/action/{QUERY}',
         '/{COIN}/dispenser/{QUERY}': '/{COIN}/api/action/{QUERY}',
         '/{COIN}/market/{QUERY}': '/{COIN}/api/market/{TICK1}/{TICK2}',
+        '/{COIN}/anchor_rows/{NETWORK}/{ROW_ROOT}': '/{COIN}/api/anchor_rows/{NETWORK}/{ROW_ROOT}',
     };
     if (directPaths[path]) return directPaths[path];
     if (type === 'detail') return `/{COIN}/api/${path.split('/')[2]}/{QUERY}`;
@@ -110,7 +110,11 @@ function apiEndpoint(path, template) {
 }
 
 function materialize(path) {
-    return path.replace('{COIN}', 'TBTC').replace('{QUERY}', 'inventory-query');
+    return path
+        .replace('{COIN}', 'TBTC')
+        .replace('{QUERY}', 'inventory-query')
+        .replace('{NETWORK}', 'testnet')
+        .replace('{ROW_ROOT}', 'ab'.repeat(32));
 }
 
 function pageStatus(path) {

@@ -4,7 +4,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DetailPage } from '../../../src/templates/DetailPage.jsx';
+import { DetailHeader, DetailPage } from '../../../src/templates/DetailPage.jsx';
 import { detailConfig } from '../../../src/templates/detailRegistry.js';
 import {
     CheckpointVerifyButton,
@@ -148,6 +148,25 @@ describe('consensus detail configs', () => {
             { type: 'checkpoint', tabs: ['checkpointsRange'] },
             { type: 'validator', tabs: [] },
         ]);
+    });
+
+    it('does not put archive rows in the header sheet', () => {
+        const anchor = configs.find(({ type }) => type === 'anchor');
+        const root = 'ab'.repeat(32);
+        const model = anchor.header({
+            action_index: 7,
+            chain: null,
+            match_batch_seq: 4,
+            network: 'testnet',
+            row_count: 5,
+            row_root: root,
+            version: 3,
+        }, 'TDOGE');
+        const view = render(<DetailHeader model={model} />);
+
+        expect(screen.queryByRole('link', { name: 'View proven archive rows' })).toBeNull();
+        expect([...view.container.querySelectorAll('dt')].map((node) => node.textContent))
+            .not.toContain('Rows');
     });
 
     it.each(cases)('renders the $type header and only filtered tab rows', async (testCase) => {

@@ -73,9 +73,13 @@ function RouteReady({ browser, revision, scrollTarget, children }) {
     return children;
 }
 
+const AboutPage = lazyNamed(() => import('../pages/about/AboutPage.jsx'), 'AboutPage');
 const ActionPage = lazyNamed(() => import('../pages/action/ActionPage.jsx'), 'ActionPage');
 const AddressPage = lazyNamed(() => import('../pages/address/AddressPage.jsx'), 'AddressPage');
-const AboutPage = lazyNamed(() => import('../pages/about/AboutPage.jsx'), 'AboutPage');
+const AnchorRowsPage = lazyNamed(
+    () => import('../pages/anchorRows/AnchorRowsPage.jsx'),
+    'AnchorRowsPage',
+);
 const ApiPage = lazyNamed(() => import('../pages/api/ApiPage.jsx'), 'ApiPage');
 const HomePage = lazyNamed(() => import('../pages/home/HomePage.jsx'), 'HomePage');
 const ShopPage = lazyNamed(() => import('../pages/shop/ShopPage.jsx'), 'ShopPage');
@@ -106,6 +110,7 @@ function StaticRoute(props) {
 const DEFAULT_ROUTES = Object.freeze({
     action: ActionPage,
     address: AddressPage,
+    anchorRows: AnchorRowsPage,
     composed: ComposedPage,
     detail: DetailPage,
     home: HomePage,
@@ -121,6 +126,7 @@ const DEFAULT_ROUTES = Object.freeze({
 const DEFAULT_PRELOADERS = Object.freeze({
     action: () => ActionPage.preload(),
     address: () => AddressPage.preload(),
+    anchorRows: () => AnchorRowsPage.preload(),
     composed: () => ComposedPage.preload(),
     detail: () => DetailPage.preload(),
     home: () => HomePage.preload(),

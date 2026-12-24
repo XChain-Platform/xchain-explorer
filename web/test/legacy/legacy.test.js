@@ -149,6 +149,26 @@ describe('resolveLocation', () => {
         });
     });
 
+    it('resolves a coin anchor row-root page', () => {
+        const rowRoot = 'ab'.repeat(32);
+        expect(resolve(`/TDOGE/anchor_rows/testnet/${rowRoot}`)).toEqual({
+            kind: 'page',
+            page: 'anchorRows',
+            coin: 'TDOGE',
+            network: 'testnet',
+            anchorNetwork: 'testnet',
+            rowRoot,
+        });
+    });
+
+    it.each([
+        '/TDOGE/anchor_rows/devnet/ab',
+        '/TDOGE/anchor_rows/testnet/not-a-root',
+        '/TDOGE/anchor_rows/testnet/ab/extra',
+    ])('rejects malformed anchor row-root path %s', (pathname) => {
+        expect(resolve(pathname)).toEqual({ kind: 'notfound' });
+    });
+
     it.each(['sends', 'cross_chain_matches'])('resolves the registered %s list', (path) => {
         expect(resolve(`/TBTC/${path}`)).toEqual({
             kind: 'page',

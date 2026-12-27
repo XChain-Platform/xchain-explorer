@@ -40,6 +40,7 @@ export function Header({
     storage,
 }) {
     const [menuOpen, setMenuOpen] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
     const links = menuLinks({
         legacyBase,
         coin,
@@ -50,6 +51,7 @@ export function Header({
 
     function changeMenuOpen(next) {
         if (next) {
+            setSearchOpen(false);
             document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
         }
         setMenuOpen(next);
@@ -58,7 +60,10 @@ export function Header({
     return (
         <header className={styles.header}>
             <div className={`${layoutStyles.container} ${styles.headerInner}`}>
-                <a className={styles.brand} href={links?.home || `/${network}`}>
+                <a
+                    className={`${styles.brand} ${searchOpen ? styles.brandHidden : ''}`.trim()}
+                    href={links?.home || `/${network}`}
+                >
                     <img src={logo} alt="XChain Explorer" className={styles.logo} />
                 </a>
                 <nav className={styles.navigation} aria-label="Primary navigation">
@@ -84,10 +89,18 @@ export function Header({
                     menuOpen={menuOpen}
                     onMenuOpenChange={changeMenuOpen}
                 />
-                <Search network={network} navigate={navigate} />
+                <Search
+                    network={network}
+                    navigate={navigate}
+                    phoneOpen={searchOpen}
+                    onPhoneOpenChange={setSearchOpen}
+                />
                 <div
                     className={styles.settingsSlot}
-                    onClickCapture={() => setMenuOpen(false)}
+                    onClickCapture={() => {
+                        setMenuOpen(false);
+                        setSearchOpen(false);
+                    }}
                 >
                     <SettingsMenu
                         config={config}

@@ -9,8 +9,9 @@
 // contact legal@dankest.llc.
 
 import {
-    useEffect, useMemo, useRef, useState,
+    useEffect, useMemo, useRef, useState, useSyncExternalStore,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { apiClient } from '../api/client.js';
 import { NETWORK_COINS } from '../api/networks.js';
 import { SearchSuggest } from './SearchSuggest.jsx';
@@ -20,6 +21,28 @@ import {
 import styles from './shell.module.css';
 
 const TOKEN_DEBOUNCE_MS = 350;
+const PHONE_SEARCH_QUERY = '(max-width: 720px)';
+
+function phoneSearchMedia() {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+        return null;
+    }
+    return window.matchMedia(PHONE_SEARCH_QUERY);
+}
+
+function subscribePhoneSearch(change) {
+    const media = phoneSearchMedia();
+    media?.addEventListener?.('change', change);
+    return () => media?.removeEventListener?.('change', change);
+}
+
+function phoneSearchSnapshot() {
+    return phoneSearchMedia()?.matches ?? false;
+}
+
+function usePhoneSearchLayout() {
+    return useSyncExternalStore(subscribePhoneSearch, phoneSearchSnapshot, () => false);
+}
 
 function goTo(path) {
     window.history.pushState(null, '', path);
@@ -163,7 +186,81 @@ function useSearchModel({ network, initialQuery, navigate, client, coins }) {
     };
 }
 
-function SearchCombobox({ model, network }) {
+function usePhoneSearch({
+    buttonRef, inputRef, model, onPhoneOpenChange, phoneOpen,
+}) {
+    const phone = usePhoneSearchLayout();
+    const wasPhone = useRef(phone);
+    const active = phone && phoneOpen;
+
+    useEffect(() => {
+        if (phone === wasPhone.current) return;
+        wasPhone.current = phone;
+        onPhoneOpenChange?.(false);
+        if (phone) model.setOpen(false);
+    }, [model.setOpen, onPhoneOpenChange, phone]);
+
+    useEffect(() => {
+        if (!active) return undefined;
+        const closeOutside = (event) => {
+            if (!model.formRef.current?.contains(event.target)) onPhoneOpenChange?.(false);
+        };
+        document.addEventListener('pointerdown', closeOutside);
+        return () => document.removeEventListener('pointerdown', closeOutside);
+    }, [active, model.formRef, onPhoneOpenChange]);
+
+    const close = (focusTrigger = false) => {
+        onPhoneOpenChange?.(false);
+        if (focusTrigger) buttonRef.current?.focus();
+    };
+    const open = (event) => {
+        event.preventDefault();
+        flushSync(() => onPhoneOpenChange?.(true));
+        inputRef.current?.focus();
+    };
+    const submit = (event) => {
+        model.submit(event);
+        if (!active) return;
+        if (model.query.trim()) close();
+        else inputRef.current?.focus();
+    };
+    const keyDown = (event) => {
+        if (!active) return;
+        if (event.key === 'Enter' && model.open && model.selectedIndex >= 0) {
+            close();
+            return;
+        }
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (model.open) {
+            model.setOpen(false);
+            model.setSelectedIndex(-1);
+        } else {
+            close(true);
+        }
+    };
+    const pick = (event) => {
+        if (!active || !event.target.closest?.('[role="option"]')) return;
+        if (event.button !== 0 || event.metaKey || event.ctrlKey
+            || event.shiftKey || event.altKey) return;
+        model.setOpen(false);
+        model.setSelectedIndex(-1);
+        close();
+    };
+
+    return {
+        active,
+        keyDown,
+        open,
+        phoneClosed: phone && !phoneOpen,
+        pick,
+        showSuggestions: !phone || active,
+        submit,
+    };
+}
+
+function SearchCombobox({ inputRef, model, network, phoneClosed }) {
     return (
         <input
             id={`search-${network}`}
@@ -176,6 +273,7 @@ function SearchCombobox({ model, network }) {
             aria-autocomplete="list"
             aria-controls={`search-suggestions-${network}`}
             aria-expanded={model.open && model.canOpen}
+            tabIndex={phoneClosed ? -1 : undefined}
             aria-activedescendant={
                 model.open && model.selectedIndex >= 0
                     ? `search-suggest-option-${model.selectedIndex}`
@@ -184,28 +282,44 @@ function SearchCombobox({ model, network }) {
             onChange={model.changeQuery}
             onFocus={() => { if (model.canOpen) model.setOpen(true); }}
             onKeyDown={model.keyDown}
+            ref={inputRef}
         />
     );
 }
 
-function SearchForm({ model, network, className }) {
+function SearchForm({ buttonRef, className, inputRef, model, network, phoneSearch }) {
     const listboxId = `search-suggestions-${network}`;
+    const searchClass = `${styles.search} ${phoneSearch.active ? styles.searchOpen : ''} ${className}`;
 
     return (
         <form
             ref={model.formRef}
-            className={`${styles.search} ${className}`.trim()}
+            className={searchClass.trim()}
             role="search"
-            onSubmit={model.submit}
+            onClick={phoneSearch.pick}
+            onKeyDown={phoneSearch.keyDown}
+            onSubmit={phoneSearch.submit}
         >
-            <button type="submit" aria-label="Search">
+            <button
+                ref={buttonRef}
+                type={phoneSearch.phoneClosed ? 'button' : 'submit'}
+                aria-label={phoneSearch.phoneClosed ? 'Open search' : 'Search'}
+                aria-expanded={phoneSearch.phoneClosed ? false : undefined}
+                aria-controls={phoneSearch.phoneClosed ? `search-${network}` : undefined}
+                onClick={phoneSearch.phoneClosed ? phoneSearch.open : undefined}
+            >
                 <SearchIcon />
             </button>
             <label className={styles.visuallyHidden} htmlFor={`search-${network}`}>
                 Search the explorer
             </label>
-            <SearchCombobox model={model} network={network} />
-            {model.open && model.canOpen && (
+            <SearchCombobox
+                inputRef={inputRef}
+                model={model}
+                network={network}
+                phoneClosed={phoneSearch.phoneClosed}
+            />
+            {phoneSearch.showSuggestions && model.open && model.canOpen && (
                 <SearchSuggest
                     id={listboxId}
                     pages={model.pages}
@@ -227,7 +341,24 @@ export function Search({
     className = '',
     client = apiClient,
     coins = NETWORK_COINS[network] || [],
+    phoneOpen = false,
+    onPhoneOpenChange,
 }) {
+    const buttonRef = useRef(null);
+    const inputRef = useRef(null);
     const model = useSearchModel({ network, initialQuery, navigate, client, coins });
-    return <SearchForm model={model} network={network} className={className} />;
+    const phoneSearch = usePhoneSearch({
+        buttonRef, inputRef, model, onPhoneOpenChange, phoneOpen,
+    });
+
+    return (
+        <SearchForm
+            buttonRef={buttonRef}
+            className={className}
+            inputRef={inputRef}
+            model={model}
+            network={network}
+            phoneSearch={phoneSearch}
+        />
+    );
 }

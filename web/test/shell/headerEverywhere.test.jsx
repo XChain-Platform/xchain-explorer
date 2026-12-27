@@ -40,11 +40,11 @@ describe('header compact breakpoint', () => {
             '.navigation',
             '.brand',
             '.search',
-            '.search input',
-            '.search button',
             '.searchIcon',
             '.settingsSlot',
         ].forEach((selector) => expect(compact).toContain(selector));
+        expect(compact).not.toContain('.search input');
+        expect(compact).not.toContain('.search button');
         expect(compact).not.toContain('.main');
     });
 
@@ -52,6 +52,8 @@ describe('header compact breakpoint', () => {
         const css = source('web/src/shell/shell.module.css');
         const phone = mediaBlock(css, 720);
 
+        expect(phone).toContain('.search input');
+        expect(phone).toContain('.search:not(.searchOpen) button');
         expect(phone).toMatch(/\.main\s*\{[^}]*padding:\s*var\(--xc-space-2\)/s);
         expect(phone).not.toContain('.headerInner');
     });

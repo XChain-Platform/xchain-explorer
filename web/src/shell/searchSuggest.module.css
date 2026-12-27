@@ -97,5 +97,6 @@
 @media (max-width: 1199px) {
     .panel {
         width: 100%;
+        max-width: 100vw;
     }
 }

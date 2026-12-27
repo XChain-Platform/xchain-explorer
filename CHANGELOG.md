@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Keep the header search box usable at every window width, opened by its glass on phones.
 - Show a transaction from broadcast until it is indexed, with its decoded action and recipients.
 - Show a page for a block that is mined but not indexed yet.
 - Put the raw action data on one line in the header of transaction and action pages.

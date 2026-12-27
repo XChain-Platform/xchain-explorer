@@ -104,6 +104,7 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
             <TokenHeader
                 token={data.token}
                 network={data.network}
+                priceRound={data.priceRound}
                 market={data.market}
                 tis={data.tis}
                 imageUrl={tisIconUrl(data.tis) || iconUrl(client, coin, tick)}
@@ -112,7 +113,7 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
                 <TokenDataTabs
                     coin={coin}
                     tick={tick}
-                    markets={data.markets}
+                    markets={data.marketsResponse ?? data.markets}
                     client={tabsClient}
                     overview={overviewPanel}
                     details={<DetailsTab token={data.token} />}

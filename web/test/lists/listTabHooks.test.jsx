@@ -138,6 +138,30 @@ describe('ListTab data hooks', () => {
         expect(client.read).not.toHaveBeenCalled();
     });
 
+    it('uses an embedded response only when it reaches the exact count', async () => {
+        const client = { read: vi.fn().mockResolvedValue({
+            data: [{ name: 'First complete row' }],
+            total: 63,
+        }) };
+
+        render(
+            <ListTab
+                client={client}
+                columns={columns}
+                count={63}
+                params={params}
+                response={{ data: [{ name: 'Preview row' }], total: 63 }}
+                tab={tab()}
+            />,
+        );
+
+        expect(screen.getByRole('status').textContent).toBe('Loading checkpoints...');
+        expect(screen.queryByText('Preview row')).toBeNull();
+        expect(await screen.findByText('First complete row')).toBeTruthy();
+        expect(client.read).toHaveBeenCalledWith(endpoint, params, { query: listQuery(1) });
+        expect(screen.getAllByText('63 results')).toHaveLength(2);
+    });
+
     it('shows the empty state for empty local rows without reading', () => {
         const client = { read: vi.fn() };
 

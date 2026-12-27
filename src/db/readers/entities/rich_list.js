@@ -229,8 +229,11 @@ class EntityRichListReaders {
             let s = this.util.bcformat(supply, 18);
             let a = this.util.bcformat(amount, 18);
             if(!this.util.bcgt(s, '0')) return null;
-            return this.util.bcformat(
-                this.util.bcdiv(this.util.bcmul(a, '100', 18), s, 18), 8);
+            let percent = this.util.bcdiv(this.util.bcmul(a, '100', 18), s, 18);
+            let display = this.util.bcformat(percent, 8);
+            return this.util.bcgt(a, '0') && !this.util.bcgt(display, '0')
+                ? this.util.bcformat(percent, 18)
+                : display;
         } catch(e){
             return null;
         }

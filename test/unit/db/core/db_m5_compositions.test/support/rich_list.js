@@ -210,6 +210,14 @@ describe('M5.2 getRichList (spec row 33)', function () {
         const { data } = await run();
         expect(data.holders[0].percent).to.equal('60.00000000');
     });
+
+    it('keeps a positive tiny server percentage distinguishable from zero', async function () {
+        const { data } = await run({
+            token: [Object.assign({}, TOKEN_ROW, { supply: '70000000' })],
+            holders: [{ address: '1Tiny', amount: '0.00000016' }]
+        });
+        expect(data.holders[0].percent).to.equal('0.000000000000228571');
+    });
 });
 
 describe('M5.2 getRichList (spec row 33)', function () {

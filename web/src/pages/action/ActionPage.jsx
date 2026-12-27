@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     ArrowDownToLine,
     ArrowUpFromLine,
@@ -22,16 +22,23 @@ import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 import { StatusMessage } from '@xchain-wallet/core/ui/StatusMessage.jsx';
 import { apiClient } from '../../api/client.js';
 import { ActionIcon } from '../../actions/ActionIcon.jsx';
+import { ActionDetails } from '../../actions/ActionDetails.jsx';
+import { actionDetails } from '../../actions/details/index.js';
 import { addressHref } from '../../lists/addressHref.js';
 import { tokenCell } from '../../lists/cells.jsx';
 import cellStyles from '../../lists/cells.module.css';
+import { ListTab } from '../../lists/ListTab.jsx';
+import { listPageSize } from '../../lists/listPaging.js';
+import { startListTabPrefetch } from '../../lists/listPrefetch.js';
+import { getPreference, usePreference } from '../../shell/preferences.js';
 import { Card } from '../../parts/Card.jsx';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { Panel } from '../../parts/Panel.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { TabBar } from '../../parts/TabBar.jsx';
-import { useUrlTab } from '../../shell/urlState.js';
+import { readUrlParam, urlPage, useUrlTab, writeUrlParams } from '../../shell/urlState.js';
+import { pendingActionDetails, PendingPayload, PendingSummary } from '../mempool/pendingDetails.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, date, int } from '../../parts/format.js';
 import entityStyles from '../../parts/entityHeader.module.css';
@@ -42,9 +49,12 @@ import {
     balanceRows,
     detailRows,
     feeRows,
+    recipientCount,
+    recipientSummary,
 } from './actionSheet.js';
-import { loadAction, loadActionProof } from './loadAction.js';
-import { NestedSections } from './nestedSections.jsx';
+import { summaryRows } from '../mempool/decodedAction.js';
+import { loadAction, loadActionPayload, loadActionProof } from './loadAction.js';
+import { NestedSections, StructuredValue } from './nestedSections.jsx';
 import { proofRefusal } from './proofRefusal.js';
 import styles from './action.module.css';
 
@@ -56,6 +66,11 @@ const TABS = Object.freeze([
     { key: 'fees', label: 'Fees', icon: ReceiptText },
     { key: 'proof', label: 'Proof', icon: ShieldCheck },
 ]);
+const ROW_ENDPOINTS = Object.freeze({
+    credits: 'actionCredits',
+    debits: 'actionDebits',
+    escrows: 'actionEscrows',
+});
 
 function fieldLabel(key) {
     const words = String(key).replaceAll('_', ' ');
@@ -75,7 +90,15 @@ function AddressLink({ coin, value }) {
     );
 }
 
-function RowValue({ coin, now, row }) {
+// Long values in the Details body stay one line until clicked.
+const ONE_LINE = 20;
+
+function RowValue({ coin, now, row, payload = null }) {
+    if (row.kind === 'payload') return <PendingPayload value={row.value} {...payload} />;
+    if (row.kind === 'actionDetails') return <PendingSummary coin={coin} segments={row.value} />;
+    if (row.kind === 'text' && String(row.value ?? '').length > ONE_LINE) {
+        return <PendingPayload value={String(row.value)} />;
+    }
     if (row.kind === 'status') {
         const valid = String(row.value).toLowerCase() === 'valid';
         return <Tag ok={valid}>{valid ? 'Valid' : String(row.value)}</Tag>;
@@ -108,15 +131,20 @@ function RowValue({ coin, now, row }) {
     return String(row.value ?? '');
 }
 
-function renderedRows(rows, coin, now) {
+function renderedRows(rows, coin, now, payload) {
     return rows.map((row) => ({
         label: row.label,
-        value: <RowValue coin={coin} now={now} row={row} />,
+        value: <RowValue coin={coin} now={now} row={row} payload={payload} />,
     }));
 }
 
-function ActionHeader({ action, coin, now }) {
-    const sheet = actionHeader(action);
+function ActionHeader({ action, client, coin, index, now }) {
+    const summary = recipientSummary(action);
+    const sheet = actionHeader(action, summaryRows(summary && pendingActionDetails(summary, coin)));
+    const payload = {
+        length: action.tx_data_length,
+        load: () => loadActionPayload(client, coin, index),
+    };
     return (
         <Card className={entityStyles.card}>
             <div className={entityStyles.shell}>
@@ -126,12 +154,14 @@ function ActionHeader({ action, coin, now }) {
                 <div className={entityStyles.main}>
                     <HeaderLine
                         title={actionTitle(action)}
-                        sub="Action"
+                        sub={action.action === 'ANCHOR'
+                            ? <ActionDetails coin={coin} segments={actionDetails('ANCHOR', action, coin)} />
+                            : 'Action'}
                         className={entityStyles.identity}
                     />
                     <div className={entityStyles.sheet}>
-                        <SheetRows rows={renderedRows(sheet.left, coin, now)} />
-                        <SheetRows rows={renderedRows(sheet.right, coin, now)} />
+                        <SheetRows rows={renderedRows(sheet.left, coin, now, payload)} />
+                        <SheetRows rows={renderedRows(sheet.right, coin, now, payload)} />
                     </div>
                 </div>
             </div>
@@ -143,71 +173,103 @@ function EmptyPanel({ title }) {
     return <EmptyState title={title} />;
 }
 
-function BalancePanel({ coin, kind, rows }) {
-    const title = fieldLabel(kind);
-    const columns = [
-        {
-            label: 'Address',
-            key: 'address',
-            render: (row) => <AddressLink coin={coin} value={row.address} />,
-        },
-        tokenCell('Token', 'tick'),
-        { label: 'Amount', key: 'amount', numeric: true, render: (row) => amt(row.amount) },
-    ];
-    return (
-        <Panel id="action-panel" labelledBy="action-tabs" headLeft={title} headRight={int(rows.length)}>
-            {rows.length ? (
-                <DataTable
-                    className={styles.balanceTable}
-                    columns={columns}
-                    context={{ coin }}
-                    rows={rows}
-                    rowKey={(row, index) => `${row.address}:${row.tick}:${index}`}
-                />
-            ) : <EmptyPanel title={`No ${kind}`} />}
-        </Panel>
-    );
+const BALANCE_COLUMNS = Object.freeze([
+    {
+        label: 'Address',
+        key: 'address',
+        render: (row, index, { coin } = {}) => <AddressLink coin={coin} value={row.address} />,
+    },
+    { ...tokenCell('Token', 'tick'), className: styles.tokenCell },
+    { label: 'Amount', key: 'amount', numeric: true, render: (row) => amt(row.amount) },
+]);
+
+// Describes one ledger tab the way every paged list tab is described.
+function balanceTab(kind, index) {
+    return {
+        key: kind,
+        label: fieldLabel(kind),
+        endpoint: ROW_ENDPOINTS[kind],
+        params: { INDEX: index },
+        query: { view: 'rows' },
+    };
 }
 
-function SendsTable({ coin, sends }) {
-    if (!sends.length) return null;
-    const columns = [
-        {
-            label: 'Source', key: 'source', render: (row) => (
-                row.source ? <AddressLink coin={coin} value={row.source} /> : null
-            ),
+// Answers a tab's page reads from rows already in hand, in the server's shape.
+function heldRows(rows) {
+    return {
+        read: (name, params, { query }) => {
+            const start = ((query.page ?? 1) - 1) * query.limit;
+            const body = { total: rows.length, data: rows.slice(start, start + query.limit) };
+            // Answers on a later task, as a network read does.
+            return new Promise((resolve) => { setTimeout(resolve, 0, body); });
         },
-        {
-            label: 'Destination', key: 'destination', render: (row) => (
-                row.destination ? <AddressLink coin={coin} value={row.destination} /> : null
-            ),
-        },
-        tokenCell('Token', 'tick'),
-        { label: 'Amount', key: 'amount', numeric: true, render: (row) => amt(row.amount) },
-    ];
+    };
+}
+
+function BalanceList({ client, coin, index, kind, count, rows, counted, prefetch }) {
+    const params = useMemo(() => ({ COIN: coin }), [coin]);
+    const size = listPageSize(usePreference('rows'));
+    // Draws a list the action read already holds in full, when it fits one page.
+    const whole = Array.isArray(rows) && rows.length === count && count <= size;
+    const response = useMemo(() => (whole ? { data: rows, total: rows.length } : null), [whole, rows]);
+    // A server from before this release sends no counts and has no list route, only the rows.
+    const older = !counted && Array.isArray(rows) && rows.length === count && count > 0;
+    const held = useMemo(() => (older ? heldRows(rows) : null), [older, rows]);
     return (
-        <div className={styles.sends}>
-            <h2>Sends</h2>
-            <DataTable columns={columns} context={{ coin }} rows={sends} />
+        <div className={styles.balanceList}>
+            <ListTab
+                id="action-panel"
+                labelledBy="action-tabs"
+                tab={balanceTab(kind, index)}
+                subject="action"
+                params={params}
+                count={count}
+                response={response}
+                columns={BALANCE_COLUMNS}
+                mapRows={balanceRows}
+                client={held ?? client}
+                prefetch={held ? null : prefetch}
+            />
         </div>
     );
 }
 
-function DetailsPanel({ action, coin, now }) {
-    const rows = detailRows(action);
-    const sends = Array.isArray(action.sends)
-        ? action.sends.map((send) => ({
-            ...send,
-            source: send.source ?? action.source,
-        }))
-        : [];
+// Names the single recipient, which the action read already carries.
+function recipientRows(action) {
+    if(recipientCount(action) !== 1 || action.sends?.length !== 1) return [];
+    const [send] = action.sends;
+    return [
+        { label: 'Destination', kind: 'address', value: send.destination },
+        { label: 'Token', kind: 'text', value: send.tick },
+        { label: 'Amount', kind: 'amount', value: send.amount },
+    ].filter(row => row.value !== null && row.value !== undefined && row.value !== ''
+        && action[row.label.toLowerCase()] === undefined);
+}
+
+function DetailsPanel({ action, client, coin, index, now }) {
+    const rows = [...detailRows(action), ...recipientRows(action)];
     return (
         <Panel id="action-panel" labelledBy="action-tabs" headLeft="Details">
             {rows.length ? <SheetRows rows={renderedRows(rows, coin, now)} /> : null}
-            <SendsTable coin={coin} sends={sends} />
-            <NestedSections action={action} coin={coin} />
+            <NestedSections action={action} client={client} coin={coin} index={index} />
         </Panel>
     );
+}
+
+// Starts a linked tab's first page beside the action read, which it does not need to wait for.
+function startLinkedRows(client, coin, index) {
+    const kind = readUrlParam('tab');
+    if(!Object.hasOwn(ROW_ENDPOINTS, kind ?? '') || !index) return null;
+    // Only the first page can be handed to the tab, so a deeper link reads once, later.
+    if(urlPage(window, listPageSize(getPreference('rows'))) > 1) return null;
+    return startListTabPrefetch(client, balanceTab(kind, index), { COIN: coin },
+        (...args) => client.read(...args));
+}
+
+// The exact row count the action read carries for a tab, or null when it has none.
+function rowCount(action, kind) {
+    const count = Number(action.counts?.[kind] ?? action[kind]?.length ?? 0);
+    return Number.isFinite(count) && count >= 0 ? count : null;
 }
 
 function FeesPanel({ action, coin, now }) {
@@ -227,7 +289,8 @@ function proofRows(proof) {
     }
     return Object.entries(proof).map(([key, value]) => ({
         label: fieldLabel(key),
-        value: typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value ?? ''),
+        value: typeof value === 'object' && value !== null
+            ? <StructuredValue value={value} /> : String(value ?? ''),
     }));
 }
 
@@ -261,26 +324,33 @@ function ProofPanel({ client, coin, index }) {
     );
 }
 
-function ActionTabs({ action, client, coin, index, now }) {
-    const [selected, setSelected] = useUrlTab('details', TABS.map(({ key }) => key));
-    const lists = {
-        credits: balanceRows(action.credits),
-        debits: balanceRows(action.debits),
-        escrows: balanceRows(action.escrows),
-    };
+// Sends an old link into the recipient list (a paged Details) to Credits.
+function moveRecipientLink(action) {
+    if(!(Number(action.counts?.sends) > 1)) return;
+    const tab = readUrlParam('tab');
+    const paged = (tab === null || tab === 'details') && Number(readUrlParam('page')) > 1;
+    if(paged || tab === 'sends' || tab === 'recipients') writeUrlParams({ tab: 'credits' });
+}
+
+function ActionTabs({ action, client, coin, index, now, early }) {
+    useState(() => moveRecipientLink(action));
+    const [selected, selectTab] = useUrlTab('details', TABS.map(({ key }) => key));
+    const lists = Object.fromEntries(Object.keys(ROW_ENDPOINTS)
+        .map((kind) => [kind, rowCount(action, kind)]));
+    // Dims an empty tab; no number is printed on a tab or in the all-tabs panel.
     const counts = {
-        credits: lists.credits.length,
-        debits: lists.debits.length,
-        escrows: lists.escrows.length,
+        ...lists,
         fees: feeRows(action.fee).length,
     };
     let panel;
-    if (selected === 'details') panel = <DetailsPanel action={action} coin={coin} now={now} />;
+    if (selected === 'details') panel = <DetailsPanel action={action} client={client} coin={coin}
+        index={index} now={now} />;
     else if (selected === 'fees') panel = <FeesPanel action={action} coin={coin} now={now} />;
     else if (selected === 'proof') {
         panel = <ProofPanel client={client} coin={coin} index={index} />;
     } else {
-        panel = <BalancePanel coin={coin} kind={selected} rows={lists[selected]} />;
+        panel = <BalanceList key={selected} client={client} coin={coin} index={index}
+            kind={selected} count={lists[selected]} rows={action[selected]} counted={Boolean(action.counts)} prefetch={early.current} />;
     }
     return (
         <div className={styles.tabs}>
@@ -289,19 +359,21 @@ function ActionTabs({ action, client, coin, index, now }) {
                 panelId="action-panel"
                 items={TABS}
                 value={selected}
-                onChange={setSelected}
+                onChange={selectTab}
                 counts={counts}
+                moreCounts={false}
             />
             {panel}
         </div>
     );
 }
 
-function ActionContent({ data, client, coin, index, now }) {
+function ActionContent({ data, client, coin, index, now, early }) {
     return (
         <>
-            <ActionHeader action={data.action} coin={coin} now={now} />
-            <ActionTabs action={data.action} client={client} coin={coin} index={index} now={now} />
+            <ActionHeader action={data.action} client={client} coin={coin} index={index} now={now} />
+            <ActionTabs action={data.action} client={client} coin={coin} index={index} now={now}
+                early={early} />
         </>
     );
 }
@@ -317,6 +389,8 @@ export function ActionPage({
     const [revision, setRevision] = useState(0);
     const [state, setState] = useState(() => ({ data, error: null, loading: data === null }));
 
+    const early = useRef(null);
+
     useEffect(() => {
         if (data !== null) {
             setState({ data, error: null, loading: false });
@@ -324,6 +398,7 @@ export function ActionPage({
         }
         let active = true;
         setState({ data: null, error: null, loading: true });
+        early.current = startLinkedRows(client, coin, index);
         loadAction(client, coin, index).then(
             (result) => { if (active) setState({ data: result, error: null, loading: false }); },
             (error) => { if (active) setState({ data: null, error, loading: false }); },
@@ -346,6 +421,7 @@ export function ActionPage({
                         coin={coin}
                         index={index}
                         now={now}
+                        early={early}
                     />
                 ) : null}
             </PageState>

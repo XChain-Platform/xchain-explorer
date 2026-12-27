@@ -8,6 +8,19 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-export async function loadAddressPending(client, coin, address, read = client.read) {
-    return read('addressPending', { COIN: coin, ADDRESS: address });
+export async function loadAddressPending(client, coin, address, read = client.read, options = {}) {
+    const query = options.rows
+        ? {
+            view: 'rows',
+            section: options.tab,
+            limit: options.limit ?? 10,
+            page: options.page ?? 1,
+        }
+        : { view: 'summary' };
+    try {
+        return await read('addressPending', { COIN: coin, ADDRESS: address }, { query });
+    } catch (error) {
+        if(error?.status !== 404 && error?.status !== 400) throw error;
+        return read('addressPending', { COIN: coin, ADDRESS: address });
+    }
 }

@@ -73,13 +73,26 @@ describe('ANCHOR rows refused for their version', function(){
         expect(summary({ ...MISREAD, status: REFUSED })).to.equal('Anchor (version not decoded)');
     });
 
-    it('leave every other anchor summary as it was', function(){
-        expect(summary({ ...MISREAD, status: 'valid' })).to.equal('TESTNET 155000 checkpoint #9 at block 2');
+    it('summarizes every decoded anchor by network and its own checkpoint', function(){
+        expect(summary({ ...MISREAD, chain: 'BTC', network: 'mainnet', checkpoint_seq: 981739,
+            status: 'valid' })).to.equal('Mainnet checkpoint #981739');
+        expect(summary({ ...MISREAD, chain: 'DOGE', network: 'testnet', checkpoint_seq: 981739,
+            sections: [{ chain: 'BTC', checkpoint_seq: 1 }, { chain: 'LTC', checkpoint_seq: 2 }],
+            status: 'valid' })).to.equal('Testnet checkpoint #981739');
+        expect(summary({ ...MISREAD, chain: 'LTC', network: 'regtest', checkpoint_seq: null,
+            anchored_block_index: 2, status: 'valid' })).to.equal('Regtest checkpoint');
         expect(summary({ ...MISREAD, status: 'invalid: NETWORK' })).to.contain('checkpoint');
         expect(db.projectActionSummary({ ...MISREAD, status: 'valid' }).details)
             .to.not.have.property('anchor_version_undecoded');
         expect(db.projectActionSummary({ action: 'SEND', status: REFUSED, tick: 'A' }).details)
             .to.not.have.property('anchor_version_undecoded');
+    });
+
+    it('keeps archive and undecoded words without an archive chain prefix', function(){
+        expect(summary({ ...MISREAD, chain: 'BTC', network: 'mainnet', checkpoint_seq: null,
+            chunk_index: 1, total_chunks: 3, status: 'valid' }))
+            .to.equal('mainnet checkpoint at block 2 (chunk 2 of 3)');
+        expect(summary({ ...MISREAD, status: REFUSED })).to.equal('Anchor (version not decoded)');
     });
 
     it('list as v? with a dash in every payload cell', function(){

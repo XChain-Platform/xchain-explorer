@@ -13,7 +13,7 @@ import * as Lucide from 'lucide-react';
 import { TokenIcon } from '../../actions/TokenIcon.jsx';
 import { baseOf, CHAIN_LABELS } from '../../api/networks.js';
 import { addressHref } from '../../lists/addressHref.js';
-import { ago, amt, int, short } from '../../parts/format.js';
+import { ago, amt, formatPercentage, int, short } from '../../parts/format.js';
 import { LandingCard } from '../../parts/landing/LandingCard.jsx';
 import { RankedList } from '../../parts/landing/RankedList.jsx';
 import { SegmentBar } from '../../parts/landing/SegmentBar.jsx';
@@ -80,7 +80,7 @@ export function NewestAddresses({ data }) {
 }
 
 function supplyPercent(percent) {
-    return `${Number(percent).toFixed(2)} percent of supply`;
+    return `${formatPercentage(percent)} percent of supply`;
 }
 
 function holderItems(holders) {

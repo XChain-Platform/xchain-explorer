@@ -179,14 +179,14 @@ describe('GET /{COIN}/api/sends page-first reads', function () {
 describe('GET /{COIN}/api/sends old replica compatibility', function () {
     afterEach(() => sinon.restore());
 
-    it('caps and counts legs without leg_ordinal', async function () {
+    it('returns every selected leg without leg_ordinal', async function () {
         const oldReplica = openFixture(false);
         seed(oldReplica, false);
         const page = await routePage(2, false, false, false, oldReplica, false);
         oldReplica.close();
         expect(page.status).to.equal(200);
-        expect(page.body.data).to.have.length(13);
-        expect(page.body.data.filter((row) => Number(row.action_index) === 50)).to.have.length(10);
+        expect(page.body.data).to.have.length(43);
+        expect(page.body.data.filter((row) => Number(row.action_index) === 50)).to.have.length(40);
         expect(page.body.data.every((row) => Number(row.legs_total) > 0)).to.equal(true);
     });
 });

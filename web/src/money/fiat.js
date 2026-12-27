@@ -12,7 +12,7 @@
  *
  ********************************************************************/
 
-function formatDollars(value) {
+function formatValue(value) {
     return value === 0
         ? '0.00'
         : value < 0.01
@@ -20,8 +20,18 @@ function formatDollars(value) {
             : value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function fiat(amount, priceUsd) {
-    const usd = priceUsd == null || priceUsd === '' ? NaN : Number(priceUsd);
-    if (!Number.isFinite(usd) || amount == null || amount === '') return '';
-    return `$${formatDollars(Number(amount) * usd)}`;
+function currencySymbol(currency) {
+    try {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency })
+            .formatToParts(0)
+            .find((part) => part.type === 'currency')?.value ?? currency;
+    } catch {
+        return currency;
+    }
+}
+
+export function fiat(amount, unitPrice, currency = 'USD') {
+    const price = unitPrice == null || unitPrice === '' ? NaN : Number(unitPrice);
+    if (!Number.isFinite(price) || amount == null || amount === '') return '';
+    return `${currencySymbol(currency)}${formatValue(Number(amount) * price)}`;
 }

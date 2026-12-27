@@ -42,7 +42,9 @@ function makeDb(queryRows = []) {
     const db = Object.create(Database.prototype);
     db.util = new Utility();
     db.doQuery = sinon.stub().resolves(queryRows);
-    db.getDecoderMempoolFeed = sinon.stub().resolves({ rows: [ROW], read_ok_at: Date.now() });
+    db.getDecoderMempoolTransaction = sinon.stub().callsFake(async (cfg, hash) => (
+        String(hash).toLowerCase() === ROW.tx_hash.toLowerCase() ? ROW : null
+    ));
     sinon.spy(db, 'decodeMempoolRow');
     db.getTransactionData = sinon.stub().resolves(null);
     db.getActionSummaryData = sinon.stub().callsFake(async (cfg, actions) => actions);
@@ -68,7 +70,7 @@ describe('Database#getTransaction pending mempool match', function () {
             tx_data: ROW.data,
             actions: [{ action_index: null, action: 'SEND' }]
         });
-        sinon.assert.calledOnceWithExactly(db.getDecoderMempoolFeed, cfg, 500);
+        sinon.assert.calledOnceWithExactly(db.getDecoderMempoolTransaction, cfg, HASH.toLowerCase());
         sinon.assert.calledOnce(db.decodeMempoolRow);
         sinon.assert.notCalled(db.getTransactionData);
         sinon.assert.notCalled(db.getActionSummaryData);
@@ -92,13 +94,13 @@ describe('Database#getTransaction pending mempool precedence', function () {
 
         expect(data).not.to.have.property('tx_hash');
         expect(data.actions).to.deep.equal([]);
-        sinon.assert.calledOnce(db.getDecoderMempoolFeed);
+        sinon.assert.calledOnce(db.getDecoderMempoolTransaction);
         sinon.assert.notCalled(db.decodeMempoolRow);
     });
 
     it('throws when the decoder mempool availability is unknown', async function () {
         const db = makeDb();
-        db.getDecoderMempoolFeed.resolves(null);
+        db.getDecoderMempoolTransaction.rejects(new Error('decoder unavailable'));
 
         let error = null;
         try { await db.getTransaction(config('unknown')); }
@@ -114,7 +116,7 @@ describe('Database#getTransaction pending mempool precedence', function () {
         const [data] = await db.getTransaction(config(123, 'tx_index'));
 
         expect(data).not.to.have.property('tx_hash');
-        sinon.assert.notCalled(db.getDecoderMempoolFeed);
+        sinon.assert.notCalled(db.getDecoderMempoolTransaction);
         sinon.assert.notCalled(db.decodeMempoolRow);
     });
 
@@ -133,7 +135,7 @@ describe('Database#getTransaction pending mempool precedence', function () {
         expect(data.tx_hash).to.equal(HASH);
         expect(data.block_index).to.equal(100);
         expect(data).not.to.have.property('pending');
-        sinon.assert.notCalled(db.getDecoderMempoolFeed);
+        sinon.assert.notCalled(db.getDecoderMempoolTransaction);
         sinon.assert.notCalled(db.decodeMempoolRow);
     });
 });

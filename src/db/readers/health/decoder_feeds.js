@@ -26,6 +26,8 @@ const { chainIndex } = require('../../../lib/chain_index.js');
 
 const CONFIRMED_PENDING_WINDOW = 500;
 const CONFIRMED_INDEXED_PAGE_SIZE = 200;
+const LIST_PAYLOAD_LIMIT = 4096;
+const MEMPOOL_ROW_CACHE_LIMIT = 1000;
 
 const DecoderConnector = require('../../../connectors/decoder.js');
 const { getLogger } = require('../../../observability');
@@ -34,7 +36,10 @@ const log = getLogger();
 // A node mempool count older than this reads as unknown rather than current.
 const NODE_MEMPOOL_MAX_AGE_MS = 2 * 60 * 1000;
 const mempoolTtl = (db) => parseInt(db.configInfo.env.MEMPOOL_COUNT_CACHE_MS, 10) || 15000;
-const mempoolFeedTtl = (db) => parseInt(db.configInfo.env.MEMPOOL_FEED_CACHE_MS, 10) || 2000;
+const mempoolFeedTtl = (db) => parseInt(
+    db.configInfo && db.configInfo.env && db.configInfo.env.MEMPOOL_FEED_CACHE_MS,
+    10
+) || 2000;
 const confirmedPendingTtl = (db) => parseInt(db.configInfo.env.CONFIRMED_PENDING_CACHE_MS, 10) || 2000;
 const mempoolWindow = (limit) => Math.max(1, Math.min(Number(limit) || 200, 500));
 function decoderMempoolUrl(db, code, parsed){ return DecoderConnector.resolveDecoderUrl(parsed && parsed.coin, parsed && parsed.network, (db.decoderApiUrl || {})[code] || null); }
@@ -78,6 +83,101 @@ function pendingLeg(credits, debits, row, tick, amount, destination){
 }
 
 class DecoderFeedReaders {
+    async getDecoderMempoolTransaction(config, hash){
+        const parsed = await this.parseCoinCode(config.coin);
+        const apiUrl = decoderMempoolUrl(this, config.coin, parsed);
+        const dbName = this.decoderDb ? this.decoderDb[config.coin] : null;
+        if(!apiUrl && !this.util.isNull(dbName) && /^[A-Za-z0-9_$]+$/.test(dbName)){
+            const base = `SELECT m.tx_hash, m.source, m.data`;
+            const tail = ` FROM \`${dbName}\`.mempool_transactions m
+                           WHERE m.tx_hash=? AND m.data IS NOT NULL AND m.data != ''
+                           LIMIT 1`;
+            try {
+                const rows = await this.doDecoderQuery(config,
+                    base + ', UNIX_TIMESTAMP(m.first_seen) AS first_seen' + tail, [hash]);
+                if(rows && rows.length) return rows[0];
+            } catch(error){
+                try {
+                    const rows = await this.doDecoderQuery(config, base + tail, [hash]);
+                    if(rows && rows.length) return Object.assign({ first_seen: null }, rows[0]);
+                } catch(_){
+                    throw error;
+                }
+            }
+        }
+        const feed = await this.getDecoderMempoolFeed(config, 500);
+        if(feed === null) throw new Error('decoder mempool unavailable');
+        const found = (feed.rows || []).find(row =>
+            String(row && row.tx_hash || '').toLowerCase() === String(hash).toLowerCase());
+        if(found) return found;
+        return feed.saturated ? { lookup_incomplete: true } : null;
+    }
+
+    decodeMempoolRowCached(config, row){
+        if(!row) return null;
+        const coin = String(config && config.coin || '');
+        const hash = String(row.tx_hash || '').toLowerCase();
+        if(!hash) return this.decodeMempoolRow(row);
+        const fingerprint = [row.source, row.first_seen,
+            Buffer.isBuffer(row.data) ? row.data.toString('utf8') : row.data].join('\u0000');
+        const now = Date.now(), ttl = mempoolFeedTtl(this);
+        this._mempoolDecodedCache = this._mempoolDecodedCache || new Map();
+        const key = coin + ':' + hash;
+        const hit = this._mempoolDecodedCache.get(key);
+        if(hit && hit.fingerprint === fingerprint && now - hit.at < ttl) return hit.decoded;
+        const decoded = this.decodeMempoolRow(row);
+        this._mempoolDecodedCache.delete(key);
+        this._mempoolDecodedCache.set(key, { at: now, decoded, fingerprint, summary: null });
+        while(this._mempoolDecodedCache.size > MEMPOOL_ROW_CACHE_LIMIT)
+            this._mempoolDecodedCache.delete(this._mempoolDecodedCache.keys().next().value);
+        return decoded;
+    }
+
+    pendingLegsCached(config, row){
+        const key = config && row && row.tx_hash
+            ? String(config.coin || '') + ':' + String(row.tx_hash).toLowerCase()
+            : null;
+        const cached = key && this._mempoolDecodedCache && this._mempoolDecodedCache.get(key);
+        if(cached && cached.decoded === row){
+            if(!cached.pending) cached.pending = this.pendingLegs(row);
+            return cached.pending;
+        }
+        return this.pendingLegs(row);
+    }
+
+    pendingListRow(row, config){
+        const key = config && row && row.tx_hash
+            ? String(config.coin || '') + ':' + String(row.tx_hash).toLowerCase()
+            : null;
+        const cached = key && this._mempoolDecodedCache && this._mempoolDecodedCache.get(key);
+        if(cached && cached.decoded === row && cached.summary) return cached.summary;
+        const data = row && row.data == null ? null : String(row.data);
+        const { pending: _pending, ...fields } = row || {};
+        const publicRow = Object.assign({}, fields, {
+            data: data == null ? null : data.slice(0, LIST_PAYLOAD_LIMIT)
+        });
+        const legs = Array.isArray(row && row.pending && row.pending.credits)
+            && row.pending.credits.length > 0
+            ? row.pending.credits
+            : this.pendingLegsCached(config, row).credits;
+        if(!legs.length){
+            if(cached && cached.decoded === row) cached.summary = publicRow;
+            return publicRow;
+        }
+        let total = '0';
+        for(const leg of legs) total = this.util.bcadd(total, leg.amount, 64).toFixed();
+        publicRow.recipient_count = legs.length;
+        publicRow.recipient_total = total;
+        publicRow.recipient_tick = legs[0].tick;
+        if(legs.length === 1) publicRow.recipient_address = legs[0].address;
+        if(legs.length > 1){
+            delete publicRow.data;
+            publicRow.data_length = data == null ? 0 : data.length;
+        }
+        if(cached && cached.decoded === row) cached.summary = publicRow;
+        return publicRow;
+    }
+
     // Live mempool snapshot over the decoder's JSON-RPC API (getmempool), the
     // ONLY live-mempool path for an explorer serving from synced replicas:
     // mempool_transactions is deliberately excluded from xchain-sync replication
@@ -127,7 +227,38 @@ class DecoderFeedReaders {
         const hit = (this._mempoolFeedApiCache || {})[code], okAt = snap && snap.read_ok_at ? snap.read_ok_at : hit && hit.okAt;
         if(hit && hit.malformed) return readMempoolFeedFromDb(this, config, limit);
         if(!snap || !okAt || (Date.now() - okAt) >= staleLimit) return null;
-        return { rows: snap.rows.slice(0, max), read_ok_at: okAt };
+        const rows = snap.rows.slice(0, max);
+        return {
+            rows,
+            read_ok_at: okAt,
+            saturated: Number(snap.total) > rows.length
+        };
+    }
+
+    async getDecoderConfirmedTransaction(config, hash){
+        const dbName = this.decoderDb ? this.decoderDb[config.coin] : null;
+        if(this.util.isNull(dbName) || !/^[A-Za-z0-9_$]+$/.test(dbName)) return null;
+        const query = `SELECT it.hash AS tx_hash, t.block_index, b.block_time,
+                              ia.address AS source,
+                              UPPER(SUBSTRING_INDEX(t.data, '|', 1)) AS action,
+                              t.data
+                       FROM \`${dbName}\`.transactions t
+                       INNER JOIN \`${dbName}\`.index_transactions it ON (it.id=t.tx_hash_id)
+                       LEFT JOIN \`${dbName}\`.index_addresses ia ON (ia.id=t.source_id)
+                       INNER JOIN \`${dbName}\`.blocks b ON (b.block_index=t.block_index)
+                       WHERE it.hash=? AND t.data IS NOT NULL AND t.data != ''
+                       LIMIT 1`;
+        const rows = await this.doDecoderQuery(config, query, [hash]);
+        if(!rows || !rows.length) return null;
+        const row = rows[0];
+        return {
+            tx_hash: row.tx_hash,
+            block_index: chainIndex(row.block_index),
+            block_time: chainIndex(row.block_time),
+            source: row.source || null,
+            action: row.action || null,
+            data: row.data
+        };
     }
 
     // Read every decoder transaction above the indexer's committed height in one

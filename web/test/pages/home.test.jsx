@@ -27,28 +27,19 @@ const fixtures = new Map(manifest.files.map((entry) => [
     entry.url,
     JSON.parse(readFileSync(join(fixtureDir, entry.file), 'utf8')),
 ]));
-const blockOrder = [
-    ['TBTC', '164,310'],
-    ['TDOGE', '68,127,136'],
-    ['TLTC', '5,077,418'],
-    ['TBTC', '164,309'],
-    ['TDOGE', '68,127,135'],
-    ['TLTC', '5,077,417'],
-    ['TBTC', '164,308'],
-    ['TDOGE', '68,127,134'],
-];
 const coins = ['TBTC', 'TDOGE', 'TLTC'];
 const actionListPaths = Object.freeze({ ISSUE: 'issues', MINT: 'mints', SEND: 'sends' });
 const expectedHomeUrls = [
-    ...coins.map((coin) => `/${coin}/api/home?limit=10`),
+    ...coins.map((coin) => `/${coin}/api/home?limit=10&view=summary`),
     '/TBTC/api/token/XCHAIN',
+    '/TBTC/api/price_snapshots?limit=100',
 ];
 
 function fixtureBody(url) {
     const direct = fixtures.get(url);
     if (direct) return direct;
 
-    const homeMatch = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/home\?limit=10$/);
+    const homeMatch = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/home\?limit=10&view=summary$/);
     if (homeMatch) {
         const coin = homeMatch[1];
         const network = fixtureBody(`/${coin}/api/network`);
@@ -77,6 +68,19 @@ function fixtureBody(url) {
     )).map((row) => ({ ...row, details: { ...row } }));
     return { status: 200, body: { data } };
 }
+
+const blockOrder = [
+    ['TLTC', '5,077,418'],
+    ['TLTC', '5,077,415'],
+    ['TBTC', '164,310'],
+    ['TLTC', '5,077,417'],
+    ['TLTC', '5,077,412'],
+    ['TLTC', '5,077,414'],
+    ['TLTC', '5,077,416'],
+    ['TLTC', '5,077,411'],
+    ['TLTC', '5,077,413'],
+    ['TBTC', '164,306'],
+];
 
 const actionOrder = coins.flatMap((coin, chainOrder) => (
     fixtureBody(`/${coin}/api/history?limit=10`).body.data.map((action) => ({
@@ -151,16 +155,16 @@ describe('HomePage', () => {
             .toBe('/TBTC/actions');
     });
 
-    it('shows 10 newest blocks in interleaved height order with local coin links', async () => {
+    it('shows 10 newest blocks in time order with local coin links', async () => {
         const { client } = fixtureClient();
         render(<HomePage network="testnet" client={client} legacyBase="https://legacy.example" />);
 
         const list = await screen.findByRole('list', { name: 'Latest Blocks' });
         const rows = within(list).getAllByRole('listitem');
         expect(rows).toHaveLength(10);
-        expect(rows.slice(0, 8).map((row) => within(row).getByRole('link').textContent.trim()))
+        expect(rows.map((row) => within(row).getByRole('link').textContent.trim()))
             .toEqual(blockOrder.map(([, height]) => height));
-        rows.slice(0, 8).forEach((row, index) => {
+        rows.forEach((row, index) => {
             expect(rowLinks(row)).toEqual([
                 `/${blockOrder[index][0]}/block/${blockOrder[index][1].replaceAll(',', '')}`,
             ]);

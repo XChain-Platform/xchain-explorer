@@ -12,7 +12,9 @@
  *
  **********************************************************************/
 
+import { decodedActionRow } from '../mempool/decodedAction.js';
 import { baseOf } from '../../api/networks.js';
+import { shiftDecimal } from '../../parts/format.js';
 
 const present = value => value !== null && value !== undefined && value !== '';
 
@@ -38,7 +40,7 @@ export function txHeaderRows(tx, primary = {}, coin) {
     right.push({
       label: 'Network fee',
       kind: 'fee',
-      value: { amount: tx.network_fee / 1e8, tick: baseOf(coin) },
+      value: { amount: shiftDecimal(tx.network_fee, -8), tick: baseOf(coin) },
     });
   }
   if (primary.gas_used != null) {
@@ -49,6 +51,8 @@ export function txHeaderRows(tx, primary = {}, coin) {
     });
   }
 
+  right.push(decodedActionRow(tx?.tx_data ?? tx?.tx_data_preview));
+
   return {
     left: left.filter(row => present(row.value)),
     right: right.filter(row => present(row.value)),
@@ -58,6 +62,9 @@ export function txHeaderRows(tx, primary = {}, coin) {
 export function pendingTxHeaderRows(state) {
   const firstSeen = state.state === 'unconfirmed' ? state.first_seen : null;
   const indexing = state.state === 'confirmed_indexing' ? state.indexer ?? {} : null;
+  const actions = Array.isArray(state.actions) && state.actions.length > 0
+    ? state.actions
+    : present(state.action) ? [state.action] : [];
   return {
     left: [
       { label: 'Status', kind: 'pendingStatus', value: state },
@@ -66,8 +73,8 @@ export function pendingTxHeaderRows(state) {
       { label: 'Source', kind: 'address', value: state.source },
     ].filter(row => present(row.value)),
     right: [
-      { label: 'Action', kind: 'text', value: state.action },
-      { label: 'Decoded action', kind: 'text', value: state.data },
+      { label: actions.length === 1 ? 'Action' : 'Actions', kind: 'text', value: actions.join(', ') },
+      decodedActionRow(state.data ?? state.data_preview),
     ].filter(row => present(row.value)),
   };
 }

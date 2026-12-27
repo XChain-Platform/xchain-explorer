@@ -112,15 +112,21 @@ function assetFinder(assets){
     return (label) => assets.includes(label) ? label : (lower.get(String(label).toLowerCase()) || null);
 }
 
-function oracleSeries(util, assets, fiat, rows){
-    const byPair = new Map(assets.map((asset) => [(asset + '/' + fiat).toLowerCase(), asset]));
+function oracleSeries(util, pairs, rows){
+    const byPair = new Map(pairs.map(({ asset, quote }) => [
+        (asset + '/' + quote).toLowerCase(),
+        { asset, quote },
+    ]));
     const series = new Map();
     for(const row of rows){
-        const asset = byPair.get(String(row.coin_pair).toLowerCase());
-        if(!asset) continue;
-        if(!series.has(asset))
-            series.set(asset, { asset, source: 'oracle', pair: asset + '/' + fiat, quote: fiat, points: [] });
-        series.get(asset).points.push({ t: Number(row.t), price: String(util.plainDecimal(row.price)), at: Number(row.block_timestamp) });
+        const pair = byPair.get(String(row.coin_pair).toLowerCase());
+        if(!pair) continue;
+        const key = pair.asset + '\u0000' + pair.quote;
+        if(!series.has(key))
+            series.set(key, { asset: pair.asset, source: 'oracle', pair: pair.asset + '/' + pair.quote,
+                quote: pair.quote, points: [] });
+        series.get(key).points.push({ t: Number(row.t), price: String(util.plainDecimal(row.price)),
+            at: Number(row.block_timestamp), round_number: Number(row.round_number) });
     }
     return series;
 }
@@ -177,7 +183,8 @@ class PriceHistoryReads {
         const quote = (query.quote === undefined || query.quote === '') ? (coinCode ? coinCode.coin : null) : String(query.quote).trim();
         if(fiat === null || quote === null || quote.length === 0 || quote.length > ASSET_MAX_LENGTH)
             return this.sendBatchJson(res, 400, { error: 'fiat must be a currency code and quote a coin or ticker', code: 'INVALID_QUOTE' });
-        const out = await this.readPriceHistory({ coin, data: {} }, assets.assets, fiat, quote, range.range);
+        const convert = String(query.convert || '').toUpperCase() === 'XCHAIN' ? 'XCHAIN' : null;
+        const out = await this.readPriceHistory({ coin, data: {} }, assets.assets, fiat, quote, range.range, convert);
         return this.sendBatchJson(res, 200, out);
     }
 
@@ -193,18 +200,30 @@ class PriceHistoryReads {
     }
 
     // One statement per source, each covering every asset.
-    async readPriceHistory(dbConfig, assets, fiat, quote, range){
+    async readPriceHistory(dbConfig, assets, fiat, quote, range, convert = null){
         const oracle = this.oracleAvailability(dbConfig.coin);
-        const pairs  = assets.map((asset) => asset + '/' + fiat);
+        const requestedPairs = assets.map((asset) => ({ asset, quote: fiat }));
+        const supportPairs = convert === 'XCHAIN' && fiat !== 'USD'
+            ? ['XCHAIN', 'BTC', 'LTC', 'DOGE'].map((asset) => ({ asset, quote: 'USD' }))
+            : [];
+        const pairPlans = [...requestedPairs, ...supportPairs].filter((pair, index, all) => (
+            all.findIndex((candidate) => candidate.asset === pair.asset && candidate.quote === pair.quote) === index
+        ));
+        const pairs = pairPlans.map(({ asset, quote: pairQuote }) => asset + '/' + pairQuote);
         const oracleRows = oracle.available ? await this.db.getOraclePriceBuckets(dbConfig, pairs, range) : [];
         const dexAssets  = assets.filter((asset) => asset.toLowerCase() !== quote.toLowerCase());
         const dexRows    = await this.db.getDexPriceBuckets(dbConfig, dexAssets, quote, range);
-        const fromOracle = oracleSeries(this.util, assets, fiat, oracleRows);
+        const fromOracle = oracleSeries(this.util, pairPlans, oracleRows);
         const fromDex    = dexSeries(this.util, dexAssets, quote, dexRows);
         const series = [];
         for(const asset of assets){
-            if(fromOracle.has(asset)) series.push(fromOracle.get(asset));
+            const key = asset + '\u0000' + fiat;
+            if(fromOracle.has(key)) series.push(fromOracle.get(key));
             if(fromDex.has(asset)) series.push(fromDex.get(asset));
+        }
+        for(const { asset, quote: supportQuote } of supportPairs){
+            const key = asset + '\u0000' + supportQuote;
+            if(fromOracle.has(key)) series.push(fromOracle.get(key));
         }
         return {
             interval:         range.name,
@@ -216,7 +235,7 @@ class PriceHistoryReads {
             price_unit:       'quote units per 1 whole unit of the asset',
             sources:          { oracle, dex: { available: true } },
             series,
-            missing:          assets.filter((asset) => !fromOracle.has(asset) && !fromDex.has(asset))
+            missing:          assets.filter((asset) => !fromOracle.has(asset + '\u0000' + fiat) && !fromDex.has(asset))
         };
     }
 }

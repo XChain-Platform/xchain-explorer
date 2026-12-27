@@ -72,4 +72,15 @@ describe('transaction action links', () => {
             expect(viewLink.querySelector('svg')).toBeNull();
         });
     });
+
+    it('does not build links for an action without an index', () => {
+        const data = transactionData();
+        data.tx.actions = [{ ...ACTIONS[0], action_index: null }];
+        data.primary = { ...data.primary, action_index: null };
+
+        const view = render(<TransactionPage coin={COIN} data={data} now={2} />);
+
+        expect(view.container.querySelector('a[href*="/action/null"]')).toBeNull();
+        expect(screen.queryByRole('link', { name: /View action/ })).toBeNull();
+    });
 });

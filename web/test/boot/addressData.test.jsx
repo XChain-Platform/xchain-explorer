@@ -21,13 +21,15 @@ const URLS = [
     '/TBTC/api/network',
     `/TBTC/api/balances/${ADDRESS}?limit=500`,
     `/TBTC/api/history/${ADDRESS}/address?limit=1`,
-    `/TBTC/api/pending/${ADDRESS}/address`,
+    `/TBTC/api/pending/${ADDRESS}/address?view=summary`,
+    '/TBTC/api/price_snapshots?limit=100',
     `/TBTC/api/counts/address/${ADDRESS}`,
 ];
 
 function bodyFor(target) {
     if (target.includes('/api/address/')) return { address: ADDRESS };
     if (target.endsWith('/api/network')) return { coin: { name: 'Bitcoin' } };
+    if (target.includes('/api/price_snapshots')) return { data: [] };
     if (target.includes('/api/counts/address/')) {
         return [{ credits: 0, debits: 0, escrows: 0, executions: 0, fees: 0, sends: 0 }];
     }

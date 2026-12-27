@@ -169,9 +169,7 @@ describe('prices landing page', () => {
 
         fireEvent.click(screen.getByRole('radio', { name: 'EUR' }));
         const eurCard = await screen.findByRole('article', { name: 'XCHAIN/EUR price card' });
-        expect(within(eurCard).getByText(
-            'The oracle publishes XCHAIN in USD only.',
-        )).toBeTruthy();
+        expect(within(eurCard).getByText('converted from USD')).toBeTruthy();
         expect(callsFor(client, 'priceHistory')).toHaveLength(4);
         expect(window.localStorage.getItem('xchain-explorer.pref.fiat')).toBeNull();
 

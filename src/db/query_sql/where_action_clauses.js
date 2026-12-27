@@ -187,6 +187,8 @@ const OBLIGATION_BLOCK_SQL = ` AND m.block_index=? AND m.action_index IN (
 function genericClause(db, config, sql){
     let type   = config.data.type;
     let method = config.data.method;
+    if(type=='action')
+        sql += ' AND m.action_index=?';
     if(type=='address'){
         if(['getOrderMatches','getSwapMatches'].includes(method)){
             sql += matchAddressClause(method);

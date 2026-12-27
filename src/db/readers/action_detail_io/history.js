@@ -309,10 +309,11 @@ class ActionHistoryReaders {
                 if(flags[key] !== false) effectIndexes[key].push(idx);
             if(!this.util.isNull(row.tx_hash)) hashes.push(String(row.tx_hash));
         }
+        const compact = config.data?.query?.view === 'summary';
         const [effects, fees, txs, emitted] = await Promise.all([
-            actionDetail.prefetchLedgerEffects(this, config, effectIndexes),
+            compact ? Promise.resolve(null) : actionDetail.prefetchLedgerEffects(this, config, effectIndexes),
             this.getActionFeeDataBatch(config, typed),
-            this.getTransactionDataBatch(config, hashes),
+            compact ? Promise.resolve(new Map()) : this.getTransactionDataBatch(config, hashes),
             this.getEmissionProvenanceBatch(config, typed)
         ]);
         preload.effects = effects;

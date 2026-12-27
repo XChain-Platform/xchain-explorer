@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Show a transaction from broadcast until it is indexed, with its decoded action and recipients.
+- Show a page for a block that is mined but not indexed yet.
+- Put the raw action data on one line in the header of transaction and action pages.
+- Load the recipients of an action only when its Credits tab opens.
+- Page every list by the rows setting of the page header.
+- Show sends in the mempool list the way the homepage does.
+- Order the homepage blocks by time across all coins.
+- Name mainnet checkpoints without a coin.
+- Show the XCHAIN price in each coin, converted from USD.
 - Show the match archive card, with its anchored rows link, on web anchor pages.
 - Port anchored archive row-root pages into the Explorer web app.
 - Deliver new mempool actions to live explorer pages within one polling second.

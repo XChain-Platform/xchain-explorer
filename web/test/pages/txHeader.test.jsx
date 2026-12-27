@@ -96,6 +96,16 @@ describe('transaction header', () => {
         expect(document.querySelector('p')).toBeNull();
     });
 
+    it.each([
+        [1, '0.00000001 BTC'],
+        [16, '0.00000016 BTC'],
+        [99, '0.00000099 BTC'],
+    ])('formats a sub-100-satoshi network fee of %s exactly', (fee, expected) => {
+        render(<TransactionPage coin={COIN} data={transactionData(fee)} now={2} />);
+
+        expect(screen.getByText(expected)).toBeTruthy();
+    });
+
     it('omits Network fee when the API value is not numeric', () => {
         render(<TransactionPage coin={COIN} data={transactionData()} now={2} />);
 

@@ -19,11 +19,11 @@ const { expect } = require('chai');
 const Database   = require('../../../../../src/db/index.js');
 const Utility    = require('../../../../../src/lib/utility.js');
 
-function config(type, include) {
+function config(type, include, view) {
     return {
         coin: 'RBTC',
         data: {
-            query: include ? { include } : {},
+            query: { ...(include ? { include } : {}), ...(view ? { view } : {}) },
             search: type === 'tx_index' ? 4 : 'hash',
             type,
             sql: { where: { data: 'm.tx_index IS NOT NULL' } }
@@ -57,6 +57,13 @@ function makeDb() {
             ? { actions: rows, actionData: new Map([[3, detail]]) }
             : rows
     ));
+    db.getCompactActionData = sinon.stub().resolves({
+        ...detail,
+        counts: { sends: 4310 },
+        totals: { sends: [{ tick: 'TOK', amount: '4310' }] },
+        tx_data_preview: 'payload',
+        tx_data_length: 7
+    });
     return { actions, db, detail };
 }
 
@@ -86,6 +93,30 @@ function assertSingleTransactionRead(db) {
 afterEach(function () { sinon.restore(); });
 
 describe('Database#getTransaction primary action include', function () {
+    it('returns a compact transaction, primary counts, totals and payload preview only on opt-in', async function () {
+        const { actions, db } = makeDb();
+
+        const [data] = await db.getTransaction(config('tx_hash', 'primary_action', 'summary'));
+
+        expect(data).to.deep.include({
+            compact: true,
+            tx_data_preview: 'payload',
+            tx_data_length: 7
+        });
+        expect(data).not.to.have.property('tx_data');
+        expect(data.actions).to.equal(actions);
+        expect(data.primary_action.counts).to.deep.equal({ sends: 4310 });
+        expect(data.primary_action.totals.sends).to.deep.equal([{ tick: 'TOK', amount: '4310' }]);
+        sinon.assert.calledOnceWithExactly(db.getCompactActionData, sinon.match.object, '3');
+    });
+
+    it('returns only the full transaction payload when explicitly requested', async function () {
+        const { db } = makeDb();
+        const [data] = await db.getTransaction(config('tx_hash', null, 'payload'));
+        expect(data).to.deep.equal({ tx_data: 'payload' });
+        sinon.assert.notCalled(db.getActionSummaryData);
+    });
+
     it('embeds the lowest EXECUTE action from the summary bulk read', async function () {
         const { actions, db, detail } = makeDb();
 

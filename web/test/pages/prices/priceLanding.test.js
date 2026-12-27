@@ -17,6 +17,7 @@ import {
     loadPriceLanding,
     priceText,
     readRound,
+    resolveXchainFiatPrice,
 } from '../../../src/pages/prices/priceLanding.js';
 import {
     HISTORY_DAY_EUR,
@@ -26,6 +27,7 @@ import {
     NOW,
     PRICE_STATS,
     PRICE_STATS_NO_ORACLE,
+    RECORDED_ROUND_28942,
     ROUND_TDOGE,
 } from '../../fixtures/priceLanding.js';
 
@@ -87,6 +89,65 @@ describe('price landing rules', () => {
         expect(readRound({ data: [{ ...ROUND_TDOGE.data[0], status: 'pending' }] })).toBeNull();
     });
 
+    it('derives an exact XCHAIN cross from the middle same-round market rate', () => {
+        expect(resolveXchainFiatPrice({
+            fiat: 'EUR',
+            xchainUsd: '2.00000000',
+            markets: {
+                BTC: { usd: '10', fiat: '20' },
+                LTC: { usd: '4', fiat: '12' },
+                DOGE: { usd: '2', fiat: '200' },
+            },
+        })).toEqual({ price: '6.00000000', converted: true });
+        expect(resolveXchainFiatPrice({
+            fiat: 'EUR',
+            xchainUsd: '2',
+            markets: {
+                BTC: { usd: '10', fiat: '20' },
+                LTC: { usd: '5', fiat: '20' },
+            },
+        })).toEqual({ price: '6.00000000', converted: true });
+        expect(resolveXchainFiatPrice({
+            fiat: 'EUR',
+            xchainUsd: '2',
+            markets: { DOGE: { usd: '2', fiat: '10' } },
+        })).toEqual({ price: '10.00000000', converted: true });
+        expect(resolveXchainFiatPrice({
+            fiat: 'EUR',
+            direct: '9.25000000',
+            xchainUsd: '2',
+            markets: { BTC: { usd: '10', fiat: '20' } },
+        })).toEqual({ price: '9.25000000', converted: false });
+        expect(resolveXchainFiatPrice({ fiat: 'EUR', xchainUsd: '2', markets: {} })).toEqual({
+            price: null,
+            converted: false,
+        });
+    });
+
+    it('prices XCHAIN in all twelve fiats from recorded finalized round 28942', () => {
+        const round = readRound(RECORDED_ROUND_28942);
+        const prices = Object.fromEntries(FIAT_ORDER.map((fiat) => [
+            fiat,
+            buildCard({ asset: 'XCHAIN', name: 'XChain', fiat, round, day: {}, hour: {} }).price,
+        ]));
+
+        expect(round.round).toBe(28942);
+        expect(prices).toEqual({
+            USD: '0.44595610',
+            EUR: '0.41666922',
+            GBP: '0.34867199',
+            JPY: '72.18850772',
+            CNY: '2.98111696',
+            KRW: '594.43758192',
+            INR: '41.38303024',
+            CAD: '0.64040955',
+            AUD: '0.68403398',
+            CHF: '0.38450986',
+            BRL: '2.51944432',
+            MXN: '8.85061084',
+        });
+    });
+
     it('builds all USD card metrics from the round and oracle histories', () => {
         const round = readRound(ROUND_TDOGE);
         const cards = [
@@ -134,7 +195,7 @@ describe('price landing rules', () => {
         });
     });
 
-    it('explains that XCHAIN is USD-only when the selected fiat is missing', () => {
+    it('converts every XCHAIN card metric with the rate from each point timestamp', () => {
         const card = buildCard({
             asset: 'XCHAIN',
             name: 'XChain',
@@ -142,10 +203,89 @@ describe('price landing rules', () => {
             round: readRound(ROUND_TDOGE),
             day: HISTORY_DAY_EUR,
             hour: HISTORY_HOUR_EUR,
+            usdDay: HISTORY_DAY_USD,
+            usdHour: HISTORY_HOUR_USD,
+        });
+
+        expect(card.price).not.toBeNull();
+        expect(card.converted).toBe(true);
+        expect(card.missingText).toBeNull();
+        expect(card.points).toHaveLength(101);
+        expect(card.change24h).not.toBeNull();
+        expect(card.sinceStart).not.toBeNull();
+        expect(card.high).not.toBeNull();
+        expect(card.low).not.toBeNull();
+    });
+
+    it('requires history conversion support to come from the same oracle round', () => {
+        const point = (asset, quote, price, round_number) => ({
+            asset,
+            quote,
+            source: 'oracle',
+            points: [{ t: 1000, at: 1200, price, round_number }],
+        });
+        const body = { series: [
+            point('XCHAIN', 'USD', '2', 7),
+            point('BTC', 'USD', '10', 7),
+            point('BTC', 'EUR', '20', 8),
+        ] };
+
+        expect(buildCard({
+            asset: 'XCHAIN',
+            name: 'XChain',
+            fiat: 'EUR',
+            round: null,
+            day: body,
+            hour: body,
+        }).price).toBeNull();
+    });
+
+    it('uses the missing-price state when the current XCHAIN round is unavailable', () => {
+        const oldPoint = (asset, quote, price) => ({
+            asset,
+            quote,
+            source: 'oracle',
+            points: [{ t: 1000, at: 1000, price, round_number: 1 }],
+        });
+        const history = { series: [
+            oldPoint('XCHAIN', 'USD', '2'),
+            oldPoint('BTC', 'USD', '10'),
+            oldPoint('BTC', 'EUR', '20'),
+        ] };
+        const round = readRound({ data: [{
+            status: 'finalized',
+            round_number: 2,
+            coin_pair: 'BTC/USD',
+            price: '11',
+            block_timestamp: 2000,
+        }] });
+        const card = buildCard({
+            asset: 'XCHAIN',
+            name: 'XChain',
+            fiat: 'EUR',
+            round,
+            day: history,
+            hour: history,
         });
 
         expect(card.price).toBeNull();
-        expect(card.missingText).toBe('The oracle publishes XCHAIN in USD only.');
+        expect(card.converted).toBe(false);
+        expect(card.missingText).toBe('No XCHAIN/EUR price from the oracle yet.');
+        expect(card.points).toEqual([{ t: 1000, value: 4 }]);
+
+        const noRound = buildCard({
+            asset: 'XCHAIN',
+            name: 'XChain',
+            fiat: 'EUR',
+            round: null,
+            day: history,
+            hour: history,
+        });
+
+        expect(noRound.price).toBeNull();
+        expect(noRound.converted).toBe(false);
+        expect(noRound.missingText).toBe('No XCHAIN/EUR price from the oracle yet.');
+        expect(noRound.points).toEqual([{ t: 1000, value: 4 }]);
     });
 });
 
@@ -187,7 +327,7 @@ describe('loadPriceLanding', () => {
         expect(callsFor(client, 'priceSnapshots')[0][1]).toEqual({ COIN: 'TLTC' });
     });
 
-    it('loads two histories with exact queries and memoizes a successful fiat', async () => {
+    it('loads two histories with conversion support and memoizes a successful fiat', async () => {
         const client = fixtureClient();
         const result = await loadPriceLanding({
             client,
@@ -214,6 +354,7 @@ describe('loadPriceLanding', () => {
                 interval: 'day',
                 fiat: 'USD',
                 quote: 'USD',
+                convert: 'XCHAIN',
                 from: (Math.floor(NOW / 86400) - 100) * 86400,
             },
             {
@@ -221,9 +362,28 @@ describe('loadPriceLanding', () => {
                 interval: 'hour',
                 fiat: 'USD',
                 quote: 'USD',
+                convert: 'XCHAIN',
                 from: NOW - 90000,
             },
         ]);
+    });
+
+    it('keeps the history request count constant for a non-USD conversion', async () => {
+        const client = fixtureClient();
+        const result = await loadPriceLanding({
+            client,
+            network: 'testnet',
+            coin: 'TDOGE',
+            coins: ['TDOGE'],
+            now: NOW,
+        });
+
+        const loaded = await result.loadFiat('EUR');
+        expect(loaded.cards[3].converted).toBe(true);
+        expect(callsFor(client, 'priceHistory')).toHaveLength(2);
+        expect(callsFor(client, 'priceHistory').every(([, , options]) => (
+            options.query.convert === 'XCHAIN'
+        ))).toBe(true);
     });
 
     it('does not memoize a failed fiat load', async () => {

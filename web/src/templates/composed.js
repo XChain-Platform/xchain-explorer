@@ -1,7 +1,7 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { createElement, useCallback, useEffect, useState } from 'react';
+import { createElement, useCallback, useEffect, useRef, useState } from 'react';
 
 import { apiClient, createClient } from '../api/client.js';
 import endpoints from '../api/endpoints.json';
@@ -11,7 +11,13 @@ import {
     addressCell,
     textCell,
     timeCell,
+    viewCell,
 } from '../lists/cells.jsx';
+import { listPageSize, pagerState } from '../lists/listPaging.js';
+import listStyles from '../lists/listTab.module.css';
+import { PagingBar } from '../lists/PagingBar.jsx';
+import { usePreference } from '../shell/preferences.js';
+import { useUrlPage } from '../shell/urlState.js';
 import { countFromResponse, rowsFromResponse } from '../lists/useTabCounts.js';
 import { Card } from '../parts/Card.jsx';
 import { DataTable } from '../parts/DataTable.jsx';
@@ -23,6 +29,7 @@ import { useLiveChannel } from '../live/useLiveChannel.js';
 import { useLiveRefreshPolling } from '../live/useLiveRefreshPolling.js';
 import homeStyles from '../pages/home/home.module.css';
 import { loadPending } from '../pages/mempool/loadPending.js';
+import { pendingDetailsCell } from '../pages/mempool/pendingDetails.jsx';
 import { GovernanceLanding } from '../pages/governance/GovernanceLanding.jsx';
 import { chainName } from '../pages/governance/governanceStats.js';
 import { loadGovernanceStats } from '../pages/governance/loadGovernanceStats.js';
@@ -41,6 +48,11 @@ const governanceSources = GOVERNANCE_LISTS.map((config) => Object.freeze({
     title: config.path === 'polls' ? 'Token Polls' : 'Network Parameter Proposals',
     columns: Object.freeze(tableColumns(config.columns)),
 }));
+
+// Keeps the whole hash on hover when the cell cuts it.
+function titledHash(row) {
+    return row.tx_hash ? createElement('span', { title: row.tx_hash }, row.tx_hash) : '–';
+}
 
 function mempoolStatusCell() {
     return {
@@ -84,10 +96,12 @@ const mempoolSources = [Object.freeze({
     columns: Object.freeze([
         mempoolStatusCell(),
         timeCell('Time', 'first_seen'),
-        actionCell('Action'),
-        addressCell('Source', 'source'),
-        textCell('Payload', 'data'),
-        textCell('Transaction', 'tx_hash'),
+        { ...actionCell('Action'), width: '8rem' },
+        { ...addressCell('Source', 'source'), width: '14rem' },
+        // Takes the width the other columns leave.
+        { ...pendingDetailsCell('Details'), width: undefined },
+        { ...textCell('Transaction', 'tx_hash'), width: '9rem', render: titledHash },
+        { ...viewCell(), width: '6rem' },
     ]),
 })];
 
@@ -143,19 +157,55 @@ function initialSources(pageConfig) {
     }]));
 }
 
-function sourceRequest(source, client, coin) {
-    const current = client.read(
-        source.endpoint,
-        { COIN: coin },
-        { query: { limit: PAGE_SIZE } },
-    );
-    if (!source.pending) return current;
-    return Promise.all([current, loadPending(client, coin)]).then(
-        ([mempool, pending]) => mergeMempoolResponses(mempool, pending),
+// Reads one page of the mempool, without the compact view where a server lacks it.
+function readMempool(client, coin, page, size) {
+    const query = page > 1 ? { limit: size, page } : { limit: size };
+    return client.read('mempool', { COIN: coin }, { query: { ...query, view: 'summary' } })
+        .catch((error) => {
+            if (error?.status !== 400 && error?.status !== 404) throw error;
+            return client.read('mempool', { COIN: coin }, { query });
+        });
+}
+
+// Reads the unconfirmed rows left over once a page has shown its block rows.
+async function mempoolWindow(client, coin, size, offset, count, page, first) {
+    if (count <= 0) return [];
+    const from = Math.floor(offset / size) + 1;
+    const skip = offset % size;
+    const numbers = skip + count > size ? [from, from + 1] : [from];
+    const bodies = await Promise.all(numbers.map((number) => (
+        number === page ? first : readMempool(client, coin, number, size)
+    )));
+    return bodies.flatMap(rowsFromResponse).slice(skip, skip + count);
+}
+
+// One page of the merged list: rows already in a block first, then the unconfirmed ones.
+async function mempoolPage(source, client, coin, page, size) {
+    const results = await Promise.allSettled([
+        readMempool(client, coin, page, size),
+        source.pending ? loadPending(client, coin) : { data: [], total: 0 },
+    ]);
+    if (results.every(({ status }) => status === 'rejected')) throw results[0].reason;
+    const [mempool, pending] = results.map((result) => (
+        result.status === 'fulfilled' ? result.value : { data: [], total: 0 }
+    ));
+    const blockRows = rowsFromResponse(pending);
+    const start = (page - 1) * size;
+    const shown = blockRows.slice(start, start + size);
+    const rows = results[0].status === 'fulfilled' ? await mempoolWindow(client, coin, size,
+        Math.max(0, start - blockRows.length), size - shown.length, page, mempool) : [];
+    return mergeMempoolResponses(
+        { data: rows, total: countFromResponse(mempool) },
+        { data: shown, total: countFromResponse(pending) },
     );
 }
 
-function useSourceResponses(pageConfig, client, coin, attempt) {
+function sourceRequest(source, client, coin, page, size) {
+    if (source.endpoint === 'mempool') return mempoolPage(source, client, coin, page, size);
+    return client.read(source.endpoint, { COIN: coin }, { query: { limit: PAGE_SIZE } });
+}
+
+function useSourceResponses(pageConfig, client, coin, attempt, page, size) {
     const [state, setState] = useState(() => initialSources(pageConfig));
 
     useEffect(() => {
@@ -167,7 +217,7 @@ function useSourceResponses(pageConfig, client, coin, attempt) {
         }])));
 
         pageConfig.sources.forEach((source) => {
-            sourceRequest(source, client, coin).then(
+            sourceRequest(source, client, coin, page, size).then(
                 (response) => {
                     if (!active) return;
                     setState((current) => ({
@@ -186,7 +236,7 @@ function useSourceResponses(pageConfig, client, coin, attempt) {
         });
 
         return () => { active = false; };
-    }, [attempt, client, coin, pageConfig]);
+    }, [attempt, client, coin, pageConfig, page, size]);
 
     return state;
 }
@@ -209,7 +259,27 @@ function SourceStat({ source, result }) {
     });
 }
 
-function SourceTable({ coin, source, result }) {
+// Draws a table between the pager bars every other list carries.
+function Paged({ paging, result, children }) {
+    const top = useRef(null);
+    const total = result.response ? countFromResponse(result.response) : 0;
+    if (!paging || !(total > 0)) return children;
+    const state = pagerState(total, paging.page, paging.size);
+    const selectBottom = (next) => {
+        top.current?.parentElement?.scrollIntoView?.({ block: 'start' });
+        paging.onPage(next);
+    };
+    return createElement(
+        'div',
+        null,
+        createElement('span', { ref: top, className: listStyles.panelTop, 'aria-hidden': 'true' }),
+        createElement(PagingBar, { state, total, onPage: paging.onPage }),
+        createElement('div', { className: listStyles.tableWrapper }, children),
+        createElement(PagingBar, { state, total, onPage: selectBottom }),
+    );
+}
+
+function SourceTable({ coin, source, result, paging }) {
     const rows = source.mapRows
         ? source.mapRows(rowsFromResponse(result.response))
         : rowsFromResponse(result.response);
@@ -224,11 +294,12 @@ function SourceTable({ coin, source, result }) {
             ? createElement('p', { role: 'status' }, `Loading ${source.title.toLowerCase()}...`)
             : null,
         result.response
-            ? createElement(DataTable, {
+            ? createElement(Paged, { paging, result }, createElement(DataTable, {
+                className: source.key === 'mempool' ? pageStyles.mempoolTable : '',
                 columns: source.columns,
                 rows,
                 context: { coin, list: source.key },
-            })
+            }))
             : null,
     );
 }
@@ -247,7 +318,16 @@ export function ComposedPage({
     const scheduleRefresh = useCoalescedRefresh(refresh);
     const liveChannel = pageConfig?.path === 'mempool' ? 'mempool' : null;
     useLiveChannel(coin, liveChannel, null, scheduleRefresh, liveFeed);
-    const results = useSourceResponses(pageConfig ?? EMPTY_CONFIG, client, coin, attempt);
+    // The mempool is paged under the rows-per-page setting, its page kept in the URL.
+    const size = listPageSize(usePreference('rows'));
+    const [page, setPage] = useUrlPage(size);
+    const results = useSourceResponses(pageConfig ?? EMPTY_CONFIG, client, coin, attempt, page, size);
+    const mempool = results.mempool;
+    const pages = mempool?.response && !mempool.loading
+        ? Math.max(1, Math.ceil(countFromResponse(mempool.response) / size)) : null;
+    useEffect(() => {
+        if (pages !== null && page > pages) setPage(pages);
+    }, [page, pages, setPage]);
     const hasConfirmedRows = pageConfig?.path === 'mempool'
         && rowsFromResponse(results.mempool?.response)
             .some((row) => row.state === 'confirmed_indexing');
@@ -346,6 +426,7 @@ export function ComposedPage({
                 coin,
                 source,
                 result: results[source.key],
+                paging: source.key === 'mempool' ? { page, size, onPage: setPage } : null,
             })),
         ),
     );

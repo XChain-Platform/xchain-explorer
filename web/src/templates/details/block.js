@@ -13,6 +13,8 @@ import {
     timeCell,
 } from '../../lists/cells.jsx';
 import { date, int } from '../../parts/format.js';
+import { PendingStatus, waitReason } from '../../pages/tx/PendingTransaction.jsx';
+import { BlockPending } from './BlockPending.jsx';
 
 function hashValue(value) {
     return value == null
@@ -21,6 +23,29 @@ function hashValue(value) {
 }
 
 function header(block) {
+    if (block.state === 'confirmed_indexing') {
+        return {
+            icon: Box,
+            title: `Block ${int(block.block_index)}`,
+            sub: 'Block',
+            left: [
+                { label: 'Height', value: int(block.block_index) },
+                { label: 'Time', value: date(block.timestamp) },
+                block.block_hash == null ? null : { label: 'Hash', value: hashValue(block.block_hash) },
+            ].filter(Boolean),
+            right: [
+                {
+                    label: 'Status',
+                    value: createElement(PendingStatus, {
+                        coin: block.coin,
+                        state: block,
+                        linkBlock: false,
+                    }),
+                },
+                { label: 'Indexing', value: waitReason(block.indexer) },
+            ],
+        };
+    }
     return {
         icon: Box,
         title: `Block ${int(block.block_index)}`,
@@ -43,7 +68,9 @@ export const configs = Object.freeze([
         type: 'block',
         endpoint: 'block',
         params: (query) => ({ QUERY: query }),
-        header,
+        header: (block, coin) => header({ ...block, coin }),
+        isPending: (block) => block?.state === 'confirmed_indexing',
+        pendingComponent: BlockPending,
         tabs: Object.freeze([
             Object.freeze({
                 key: 'actions',

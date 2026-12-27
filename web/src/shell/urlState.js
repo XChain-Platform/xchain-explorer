@@ -100,3 +100,23 @@ export function useUrlPage(size = null, browser = window) {
     }, [browser, size]);
     return [page, turn];
 }
+
+// A local or already-counted list page, bounded before it reads or draws. A
+// typed page beyond the list is corrected in place to the nearest real page.
+export function useBoundedUrlPage(total, size, browser = window) {
+    const [namedPage, turn] = useUrlPage(size, browser);
+    const count = Math.max(0, Number(total) || 0);
+    const pages = Math.max(1, Math.ceil(count / size));
+    const page = Math.min(namedPage, pages);
+    const expected = pageParams(page, size);
+    const rawPage = readUrlParam('page', browser);
+    const rawRows = readUrlParam('rows', browser);
+    useEffect(() => {
+        const expectedPage = expected.page === null ? null : String(expected.page);
+        const expectedRows = expected.rows === null ? null : String(expected.rows);
+        if (rawPage === expectedPage && rawRows === expectedRows) return;
+        writeUrlParams(expected, {}, browser);
+        if (page !== namedPage) turn(page);
+    }, [browser, expected.page, expected.rows, namedPage, page, rawPage, rawRows, turn]);
+    return [page, turn];
+}

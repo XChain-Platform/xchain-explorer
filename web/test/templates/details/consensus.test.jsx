@@ -15,7 +15,10 @@ import { AnchorArchiveCard } from '../../../src/templates/details/AnchorArchiveC
 import archiveStyles from '../../../src/templates/details/anchorArchiveCard.module.css';
 import { schemaFixture } from '../../helpers/schemaFixture.js';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    window.history.replaceState(null, '', '/');
+});
 
 const cases = [
     {
@@ -170,6 +173,34 @@ describe('consensus detail configs', () => {
         expect(screen.queryByRole('link', { name: 'View proven archive rows' })).toBeNull();
         expect([...view.container.querySelectorAll('dt')].map((node) => node.textContent))
             .not.toContain('Rows');
+    });
+
+    it('does not add a checkpointed-blocks card to the anchor header', async () => {
+        const data = {
+            action_index: 53600,
+            block_index_doge: 6515022,
+            chain: 'BTC',
+            checkpoint_seq: 981739,
+            network: 'mainnet',
+            sections: [
+                { section_index: 0, chain: 'BTC', block_index: 981733, checkpoint_seq: 981739 },
+                { section_index: 1, chain: 'DOGE', block_index: 6515013, checkpoint_seq: 981739 },
+                { section_index: 2, chain: 'LTC', block_index: 3236817, checkpoint_seq: 981739 },
+            ],
+            status: 'valid',
+            version: 3,
+        };
+        const pageConfig = configs.find(({ type }) => type === 'anchor');
+        render(<DetailPage
+            client={{ read: vi.fn(() => Promise.resolve(data)) }}
+            coin="DOGE"
+            pageConfig={pageConfig}
+            query="53600"
+            type="anchor"
+        />);
+
+        expect(await screen.findByRole('heading', { name: 'Anchor 53,600' })).toBeTruthy();
+        expect(screen.queryByRole('heading', { name: 'Checkpointed blocks' })).toBeNull();
     });
 
     it('shows the form-2 match archive and its anchored rows link', async () => {

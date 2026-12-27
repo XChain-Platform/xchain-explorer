@@ -73,7 +73,6 @@ export function overviewRows(tx, primary = {}) {
 export function technicalRows(tx, primary = {}) {
   const rows = [
     { label: 'Transaction index', kind: 'int', value: tx?.tx_index },
-    { label: 'Transaction data', kind: 'text', value: tx?.tx_data },
   ].filter(row => row.value != null);
 
   for (const action of sortedActions(tx)) {
@@ -97,14 +96,16 @@ export function actionRows(tx, primary = {}) {
 
   return sortedActions(tx).map(action => {
     const isPrimary = String(action.action_index) === String(primary.action_index);
+    const info = isPrimary
+      ? { ...(action.details ?? {}), ...primary }
+      : { ...(action.details ?? {}) };
+    if (isPrimary && action.action === 'SEND' && !Array.isArray(info.sends)) info.sends = [];
     return {
       index: action.action_index,
       action: action.action,
       status: action.status,
       details: action.details ?? null,
-      info: isPrimary
-        ? { ...(action.details ?? {}), ...primary }
-        : { ...(action.details ?? {}) },
+      info,
       emittedBy: emissions.some(emission => (
         String(emission.action_index) === String(action.action_index)
       )) ? primary.action_index : null,

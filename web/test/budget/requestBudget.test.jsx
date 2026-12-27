@@ -62,35 +62,35 @@ const PAGE_PLANS = Object.freeze([
         page: 'home',
         path: '/testnet',
         heading: 'XChain Testnet Explorer',
-        expected: 4,
+        expected: 5,
         sizes: [10, 50],
     },
     {
         page: 'token VELVETDUCK',
         path: '/TDOGE/token/VELVETDUCK',
         heading: "OoakosiMo's Imaginary Secretary: Velvet Duck",
-        expected: 5,
+        expected: 6,
         sizes: [10, 50],
     },
     {
         page: 'token XCHAIN',
         path: '/TBTC/token/XCHAIN',
         heading: 'XCHAIN',
-        expected: 4,
+        expected: 5,
         sizes: [10, 50],
     },
     {
         page: 'address',
         path: `/TBTC/address/${ADDRESS}`,
         heading: ADDRESS,
-        expected: 6,
+        expected: 7,
         sizes: [10, 50],
     },
     {
         page: 'transaction',
         path: `/TBTC/tx/${TRANSACTION}`,
         heading: /^Transaction/,
-        expected: 3,
+        expected: 2,
         sizes: [2, 20],
     },
     {
@@ -129,12 +129,22 @@ function scaleFixtureBody(url, body, listRows, actionRows) {
 }
 
 function fixtureAnswer(url, listRows, actionRows) {
+    const summaryTransaction = url.endsWith('?include=primary_action&view=summary');
+    const legacyUrl = url.replace('?view=summary', '').replace('&view=summary', '');
     const fixture = FIXTURES.get(url)
+        || FIXTURES.get(legacyUrl)
+        || FIXTURES.get(url.replace(/\?include=primary_action&view=summary$/, ''))
         || FIXTURES.get(url.replace(/\?include=primary_action$/, ''));
     if (fixture) {
+        const body = summaryTransaction
+            ? {
+                ...fixture.body,
+                primary_action: FIXTURES.get('/TBTC/api/action/566').body,
+            }
+            : fixture.body;
         return {
             status: fixture.status,
-            body: scaleFixtureBody(url, fixture.body, listRows, actionRows),
+            body: scaleFixtureBody(url, body, listRows, actionRows),
         };
     }
 
@@ -175,6 +185,10 @@ function fixtureAnswer(url, listRows, actionRows) {
         return { body: { data: [], total: 0, totals: [] } };
     }
 
+    if (url.includes('/api/price_snapshots?limit=100')) {
+        return { body: { data: [] } };
+    }
+
     if (url.includes('/api/token/XCHAIN')) {
         return { body: { info: {}, supply: {} } };
     }
@@ -191,8 +205,8 @@ function fixtureAnswer(url, listRows, actionRows) {
         return { body: { block_index: '0', source: '' } };
     }
 
-    if (url.endsWith('?limit=25')) {
-        const countFixture = FIXTURES.get(url.replace(/\?limit=25$/, '?limit=1'));
+    if (url.endsWith('?limit=25&view=summary')) {
+        const countFixture = FIXTURES.get(url.replace(/\?limit=25&view=summary$/, '?limit=1'));
         if (countFixture?.body?.data?.length) {
             return {
                 body: scaleFixtureBody(url, countFixture.body, listRows, 2),
@@ -373,7 +387,7 @@ describe('request budgets for home paging', () => {
             currentRows,
             25,
         );
-        await loadHomeBlocksPage(first.client, blockChains, 2, 25);
+        await loadHomeBlocksPage(first.client, blockChains, 'next', [0, 0, 0], currentRows, 25);
         const fortieth = countedClient();
         await loadHomeActionsPage(
             fortieth.client,
@@ -383,7 +397,14 @@ describe('request budgets for home paging', () => {
             currentRows,
             25,
         );
-        await loadHomeBlocksPage(fortieth.client, blockChains, 41, 25);
+        await loadHomeBlocksPage(
+            fortieth.client,
+            blockChains,
+            'next',
+            [325, 325, 325],
+            currentRows,
+            25,
+        );
 
         expect(first.reads).toHaveLength(fortieth.reads.length);
         expect(first.reads).toHaveLength(9);

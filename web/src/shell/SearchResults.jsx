@@ -89,6 +89,12 @@ export function formatSupply(value) {
 }
 
 export function matchHref(match) {
+    if ((match.type === 'broadcast' || match.type === 'contract')
+        && (match.row.action_index === null
+            || match.row.action_index === undefined
+            || match.row.action_index === '')) {
+        return null;
+    }
     const id = encodeURIComponent(String(rowIdentity(match) ?? ''));
     if (match.type === 'address') return `/${match.coin}/address/${id}`;
     if (match.type === 'token') return `/${match.coin}/token/${id}`;
@@ -266,11 +272,14 @@ function ContractRows({ matches, details }) {
             {matches.map((match) => {
                 const detail = details.get(`${match.coin}:${rowIdentity(match)}`);
                 const block = detail?.block_index ?? match.row.block_index;
+                const href = matchHref(match);
                 return (
                     <li key={`${match.coin}:${rowIdentity(match)}`}>
                         <div className={styles.rowTitle}>
-                            <a href={matchHref(match)}>{match.row.meta_name || 'Unnamed contract'}</a>
-                            <span>#{match.row.action_index}</span>
+                            {href
+                                ? <a href={href}>{match.row.meta_name || 'Unnamed contract'}</a>
+                                : <span>{match.row.meta_name || 'Unnamed contract'}</span>}
+                            {match.row.action_index == null ? null : <span>#{match.row.action_index}</span>}
                             {match.row.meta_version ? <span>v{String(match.row.meta_version).replace(/^v/i, '')}</span> : null}
                             <SearchChainBadge coin={match.coin} />
                         </div>
@@ -297,14 +306,19 @@ function BroadcastRows({ matches, details }) {
                 const detail = details.get(`${match.coin}:${rowIdentity(match)}`);
                 const source = detail?.source ?? match.row.source;
                 const block = detail?.block_index ?? match.row.block_index;
+                const href = matchHref(match);
                 return (
                     <li key={`${match.coin}:${rowIdentity(match)}`}>
                         <div className={styles.rowTitle}>
-                            <a href={matchHref(match)}>“{match.row.message || match.row.memo}”</a>
+                            {href
+                                ? <a href={href}>“{match.row.message || match.row.memo}”</a>
+                                : <span>“{match.row.message || match.row.memo}”</span>}
                             <SearchChainBadge coin={match.coin} />
                         </div>
                         <div className={styles.muted}>
-                            Broadcast #{match.row.action_index} from {shortAddress(source)}
+                            {match.row.action_index == null
+                                ? `Broadcast from ${shortAddress(source)}`
+                                : `Broadcast #${match.row.action_index} from ${shortAddress(source)}`}
                         </div>
                         <div>Block {int(block)} · {match.row.status}</div>
                     </li>
@@ -394,7 +408,8 @@ export function SearchResults({ network, query, client = apiClient, navigate = r
 
     useEffect(() => {
         const only = singleMatch(state.matches);
-        if (!state.loading && pages.length === 0 && only) navigate(matchHref(only));
+        const href = only ? matchHref(only) : null;
+        if (!state.loading && pages.length === 0 && href) navigate(href);
     }, [navigate, pages.length, state.loading, state.matches]);
 
     const byType = (type) => state.matches.filter((match) => match.type === type);

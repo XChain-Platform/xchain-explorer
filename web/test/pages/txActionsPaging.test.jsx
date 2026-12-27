@@ -78,7 +78,7 @@ describe('transaction Actions paging', () => {
         expect(within(actionRows()[0]).getByRole('link', { name: '51' })).toBeTruthy();
     });
 
-    it('renders one-page bars and leaves the Detail column unconstrained', () => {
+    it('renders one-page bars and keeps the Detail column readable', () => {
         localStorage.setItem('xchain-explorer.pref.rows', '10');
         render(<TransactionPage coin={COIN} data={transactionData(2)} now={2} />);
 
@@ -89,7 +89,7 @@ describe('transaction Actions paging', () => {
 
         const widths = [...actionsTable().querySelectorAll('col')]
             .map((column) => column.style.width);
-        expect(widths).toEqual(['6rem', '13rem', '', '7rem', '7rem']);
+        expect(widths).toEqual(['6rem', '13rem', '26rem', '7rem', '7rem']);
         expect(screen.getByRole('columnheader', { name: 'Detail' }).className).not.toBe('');
     });
 });

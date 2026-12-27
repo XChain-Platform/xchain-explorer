@@ -62,10 +62,29 @@ describe('db.mempoolRowMatchesAddress (shared REST/WS matcher)', () => {
         expect(db.mempoolRowMatchesAddress({ source: 'srcAddr', data: 'MINT|0|TOK|1' }, 'srcAddr', null)).to.equal(true);
     });
 
-    it('matches an exact literal segment but never a substring of one', () => {
+    it('matches SEND destinations but never a substring or memo segment', () => {
         const row = { source: 'srcAddr', data: 'SEND|0|TOK|5|freshAddr|memo' };
         expect(db.mempoolRowMatchesAddress(row, 'freshAddr', null)).to.equal(true);
         expect(db.mempoolRowMatchesAddress(row, 'reshAddr',  null)).to.equal(false);
+        expect(db.mempoolRowMatchesAddress(row, 'memo', null)).to.equal(false);
+        expect(db.mempoolRowMatchesAddress(
+            { source: 'srcAddr', data: 'SEND|1|TOK|5|recipient|1|victim' },
+            'victim',
+            null
+        )).to.equal(true);
+        expect(db.mempoolRowMatchesAddress(
+            { source: 'srcAddr', data: 'SEND|1|TOK|5|recipient|victim' },
+            'victim',
+            null
+        )).to.equal(false);
+    });
+
+    it('does not attribute arbitrary non-SEND payload fields to an address', () => {
+        expect(db.mempoolRowMatchesAddress(
+            { source: 'srcAddr', data: 'MESSAGE|0|victim' },
+            'victim',
+            null
+        )).to.equal(false);
     });
 
     it('matches a compacted ^<id> segment only when the id is supplied', () => {

@@ -1,7 +1,9 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { createElement, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    createElement, useCallback, useEffect, useMemo, useRef, useState,
+} from 'react';
 
 import { apiClient } from '../api/client.js';
 import { ListTab } from '../lists/ListTab.jsx';
@@ -9,6 +11,8 @@ import { viewCell } from '../lists/cells.jsx';
 import { TabBar } from '../parts/TabBar.jsx';
 import { useUrlTab } from '../shell/urlState.js';
 import { PageState } from '../shell/PageState.jsx';
+import { useCoalescedRefresh } from '../live/useCoalescedRefresh.js';
+import { useLiveRefreshPolling } from '../live/useLiveRefreshPolling.js';
 import styles from './detailPage.module.css';
 import { DetailHeader } from './DetailHeader.jsx';
 import { detailConfig } from './detailRegistry.js';
@@ -84,6 +88,7 @@ export function DetailPage({
     query,
     config,
     pageConfig = config?.type ? config : detailConfig(type),
+    liveFeed,
 }) {
     const params = useMemo(() => (
         pageConfig ? detailRequestParams(pageConfig, coin, query) : null
@@ -93,6 +98,23 @@ export function DetailPage({
     const [verify, setVerify] = useState(null);
     const [state, setState] = useState({ data: null, error: null, loading: Boolean(pageConfig) });
     const prefetch = useRef(null);
+    const refresh = useCallback(() => {
+        if (!pageConfig || !params) return;
+        startDetailHeaderRead(client, pageConfig, params).then(
+            (next) => setState({ data: next, error: null, loading: false }),
+            () => {},
+        );
+    }, [client, pageConfig, requestKey]);
+    const scheduleRefresh = useCoalescedRefresh(refresh);
+    const pending = pageConfig?.isPending?.(state.data) === true;
+    useLiveRefreshPolling({
+        active: pending,
+        coin,
+        feed: liveFeed,
+        refresh: scheduleRefresh,
+        openDelayMs: 30_000,
+        repeatWhenOpen: true,
+    });
 
     useEffect(() => {
         if (!pageConfig || !params) return undefined;
@@ -104,7 +126,12 @@ export function DetailPage({
         prefetch.current = tabPrefetch;
         headerRequest.then(
             (data) => {
-                if (active) setState({ data, error: null, loading: false });
+                if (active) {
+                    if (pageConfig.isPending?.(data) === true && prefetch.current === tabPrefetch) {
+                        prefetch.current = null;
+                    }
+                    setState({ data, error: null, loading: false });
+                }
             },
             (error) => {
                 if (active) setState({ data: null, error, loading: false });
@@ -138,15 +165,23 @@ export function DetailPage({
                                 onVerify: setVerify,
                             })
                             : <DetailHeader model={model} />}
-                        <DetailTabs
-                            query={query}
-                            pageConfig={pageConfig}
-                            params={params}
-                            client={client}
-                            record={state.data}
-                            verify={verify}
-                            prefetch={prefetch.current}
-                        />
+                        {pending && pageConfig.pendingComponent
+                            ? createElement(pageConfig.pendingComponent, {
+                                coin,
+                                client,
+                                record: state.data,
+                            })
+                            : (
+                                <DetailTabs
+                                    query={query}
+                                    pageConfig={pageConfig}
+                                    params={params}
+                                    client={client}
+                                    record={state.data}
+                                    verify={verify}
+                                    prefetch={prefetch.current}
+                                />
+                            )}
                     </>
                 ) : null}
             </PageState>

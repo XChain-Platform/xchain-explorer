@@ -17,6 +17,7 @@ const URLS = Object.freeze({
     network: '/TDOGE/api/network',
     markets: '/TDOGE/api/markets/BOOT',
     counts: '/TDOGE/api/counts/token/BOOT',
+    prices: '/TDOGE/api/price_snapshots?limit=100',
 });
 
 function answer(url) {
@@ -25,6 +26,7 @@ function answer(url) {
     }
     if (url === URLS.network) return { body: { coin: { name: 'Dogecoin' } } };
     if (url === URLS.markets) return { body: { total: 0, data: [] } };
+    if (url === URLS.prices) return { body: { data: [] } };
     if (url === URLS.counts) {
         return { body: [{ history: 0, holders: 0, mints: 0, sends: 0, issues: 0 }] };
     }
@@ -51,7 +53,7 @@ describe('token boot data', () => {
         const plan = startTokenData(client, ROUTE, localStorage);
 
         expect(counter.urls()).toEqual(Object.values(URLS));
-        await expect(plan).resolves.toHaveLength(4);
+        await expect(plan).resolves.toHaveLength(5);
     });
 
     it('hands all boot reads to TokenPage without another fetch', async () => {
@@ -83,7 +85,7 @@ describe('token boot data', () => {
         await mount(client);
 
         expect(counter.urls().filter((url) => url === URLS.token)).toHaveLength(2);
-        expect(counter.count()).toBe(5);
+        expect(counter.count()).toBe(6);
     });
 
     it('returns null when the route cannot identify a token', () => {

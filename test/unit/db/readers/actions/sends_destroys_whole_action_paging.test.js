@@ -157,7 +157,7 @@ describe('SEND and DESTROY lists against a replica without leg_ordinal', () => {
         ['getSends', transfers.getSends, 'sends'],
         ['getDestroys', tokens.getDestroys, 'destroys']
     ]){
-        it(method + ' selects a constant leg_ordinal when the replica lacks the column', async () => {
+        it(method + ' remains complete when the replica lacks leg_ordinal', async () => {
             const db = probedDb(false);
             const cfg = Object.assign(config(method), { coin: 'BTC' });
             const [query] = await reader.call(db, cfg);
@@ -165,8 +165,17 @@ describe('SEND and DESTROY lists against a replica without leg_ordinal', () => {
             assert.strictEqual(db.probes.length, 1);
             assert.match(db.probes[0].text, /information_schema\.COLUMNS/);
             assert.deepStrictEqual(db.probes[0].args, [table, 'leg_ordinal']);
-            assert.match(query, /s1\.status, 0 AS leg_ordinal\s+FROM/);
-            assert.doesNotMatch(query, /m1\.memo, s1\.status, m\.leg_ordinal/);
+            if(method=='getSends'){
+                assert.match(query, /page_actions AS \([\s\S]*SELECT DISTINCT (?:m\.)?action_index/);
+                assert.match(query, /LIMIT 2\)/);
+                assert.match(query, /INNER JOIN page_actions p ON \(p\.action_index=m\.action_index\)/);
+                assert.doesNotMatch(query, /ORDER BY 0/);
+                assert.doesNotMatch(query, /ROW_NUMBER\(\)/);
+                assert.doesNotMatch(query, /leg_rank <= 10/);
+            } else {
+                assert.match(query, /s1\.status, 0 AS leg_ordinal\s+FROM/);
+                assert.doesNotMatch(query, /m1\.memo, s1\.status, m\.leg_ordinal/);
+            }
         });
 
         it(method + ' selects the stored leg_ordinal when the replica has the column', async () => {

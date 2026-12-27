@@ -29,8 +29,12 @@ describe('pending-state loaders', () => {
 
         expect(read.mock.calls).toEqual([
             ['txState', { COIN: 'TBTC', HASH }],
-            ['pending', { COIN: 'TBTC' }],
-            ['addressPending', { COIN: 'TBTC', ADDRESS: '1watched' }],
+            ['pending', { COIN: 'TBTC' }, { query: { view: 'summary' } }],
+            [
+                'addressPending',
+                { COIN: 'TBTC', ADDRESS: '1watched' },
+                { query: { view: 'summary' } },
+            ],
         ]);
     });
 });

@@ -177,7 +177,7 @@ const EFFECT_TABLES = [
     { key: 'escrows', table: 'escrows e1', alias: 'e1' }
 ];
 
-async function attachLedgerEffects(db, config, action_index, data, effects, preloaded) {
+async function attachLedgerEffects(db, config, action_index, data, effects, preloaded, compactStats) {
     let flags = effects || {};
     for(let effect of EFFECT_TABLES){
         if(flags[effect.key] === false) continue;
@@ -192,6 +192,9 @@ async function attachLedgerEffects(db, config, action_index, data, effects, prel
             continue;
         }
         let query = ledgerEffectsQuery(effect);
+        const count = Number(compactStats?.counts?.[effect.key]);
+        if(Number.isFinite(count) && count > 50)
+            query += ' LIMIT 3';
         let results = await db.doQuery(config, query, [action_index]);
         if(results && results.length)
             data[effect.key] = results;

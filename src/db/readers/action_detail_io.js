@@ -80,6 +80,35 @@ const dispenserPrices    = require('./action_detail_io/dispenser_prices.js');
 const destinationMethods = require('./action_detail_io/destinations.js');
 const ledgerTickMethods  = require('./action_detail_io/ledger_ticks.js');
 const lifecyclePartyMethods = require('./action_detail_io/lifecycle_parties.js');
+const actionPageMethods      = require('./action_detail_io/action_page.js');
+
+const COMPACT_LIST_LIMIT = 3;
+const COMPACT_COMPLETE_LIMIT = 50;
+const QUERY2_COLLECTIONS = Object.freeze({
+    AIRDROP: 'airdrops',
+    ANCHOR: 'sections',
+    BATCH: 'actions',
+    SWEEP: 'issues'
+});
+
+function compactCollectionQuery(query, ctx, kind){
+    const count = Number(ctx.compactStats?.counts?.[kind]);
+    if(!ctx.compact || !Number.isFinite(count) || count <= COMPACT_COMPLETE_LIMIT)
+        return query;
+    return `${String(query).replace(/;\s*$/, '')} LIMIT ${COMPACT_LIST_LIMIT}`;
+}
+
+function boundCompactLists(value, key = ''){
+    if(Array.isArray(value)){
+        const selected = value.length > COMPACT_COMPLETE_LIMIT
+            ? value.slice(0, COMPACT_LIST_LIMIT) : value;
+        return selected.map((item) => boundCompactLists(item));
+    }
+    if(!value || typeof value !== 'object' || key === 'totals') return value;
+    for(const [name, item] of Object.entries(value))
+        value[name] = boundCompactLists(item, name);
+    return value;
+}
 
 // Run the handler's own queries for one action: the main row (or the de-blanked
 // baseline when it has none), then the optional second and third statements, each
@@ -100,6 +129,7 @@ async function runHandlerQuerySet(db, config, handler, ctx, built, action_index,
     if(handler.afterMain)
         await handler.afterMain(ctx, data);
     if(query2){
+        query2 = compactCollectionQuery(query2, ctx, QUERY2_COLLECTIONS[ctx.type]);
         // Set correct arguments for the query
         let args2 = (handler.query2Args) ? handler.query2Args(ctx, data) : [action_index];
         results = await db.doQuery(config, query2, args2);
@@ -134,7 +164,8 @@ async function runHandlerQueries(db, config, handler, ctx, built, action_index, 
 // its own single-index query where it does not.
 async function attachActionTail(db, config, handler, ctx, type, action_index, data, pre){
     await db.attachActionDetailSupplements(config, type, action_index, data, pre);
-    await actionDetail.attachLedgerEffects(db, config, action_index, data, handler.effects, (pre) ? pre.effects : null);
+    await actionDetail.attachLedgerEffects(db, config, action_index, data, handler.effects,
+        (pre) ? pre.effects : null, ctx.compactStats);
     if(handler.afterEffects)
         await handler.afterEffects(ctx, data);
     let fee = (pre && pre.fees.has(Number(action_index)))
@@ -146,11 +177,13 @@ async function attachActionTail(db, config, handler, ctx, type, action_index, da
     // row, which may name a transaction the page-level prefetch never saw (a
     // BATCH child, a handler that aliases another action's tx). A hash the map
     // does not carry falls back to the single-hash query rather than to null.
-    let txKey  = db.util.isNull(data.tx_hash) ? null : String(data.tx_hash);
-    let txData = (pre && txKey !== null && pre.txs.has(txKey))
-        ? pre.txs.get(txKey)
-        : await db.getTransactionData(config, data.tx_hash);
-    data.tx_data = (!db.util.isNull(txData)) ? txData.data : null;
+    if(!ctx.compact){
+        let txKey  = db.util.isNull(data.tx_hash) ? null : String(data.tx_hash);
+        let txData = (pre && txKey !== null && pre.txs.has(txKey))
+            ? pre.txs.get(txKey)
+            : await db.getTransactionData(config, data.tx_hash);
+        data.tx_data = (!db.util.isNull(txData)) ? txData.data : null;
+    }
 }
 
 // The flag comes only from actions.tx_index read with the type; an unknown origin
@@ -172,6 +205,35 @@ async function readActionIdentity(db, config, action_index, pre, key){
         ? identity : { type: identity, tx_index: undefined };
 }
 
+// Run the type's handler, then attach every part all action types share.
+async function readTypedActionData(db, { config, coinConfigs, action_index, type, compact, originTxIndex, pre, data }){
+    // Per-action detail is a registry (src/action-detail/), not an
+    // if-chain: one handler per action type owns its SQL and its result
+    // shaping, so a new action adds a handler file entry instead of
+    // editing the middle of this method. Everything below is
+    // the part every action shares - run the detail query, de-blank a
+    // row-less variant, run the follow-ups, attach ledger effects - with
+    // the handler's hooks called at the points where actions differ.
+    let handler = actionDetail.getHandler(type);
+    const compactStats = compact ? await db.getActionPageStats(config, action_index) : null;
+    let ctx     = { db: db, config, coinConfigs, action_index, type, util: db.util,
+        compact, compactStats };
+    let built   = (handler.queries) ? await handler.queries(ctx) : {};
+    if(isEmittableAction(type) && db.pools)
+        built = optionalTransactionQueries(built);
+    data = await runHandlerQueries(db, config, handler, ctx, built, action_index, data);
+    await attachActionTail(db, config, handler, ctx, type, action_index, data, pre);
+    attachProtocolGeneratedOrigin(data, originTxIndex);
+    actionDetail.applyActionStatusReason(data);
+    if(compact){
+        data.compact = true;
+        data.counts = compactStats.counts;
+        data.totals = compactStats.totals;
+        boundCompactLists(data);
+    }
+    return data;
+}
+
 class ActionDetailReaders {
     // @param {object} preload  optional page-level prefetch from buildActionPreload.
     //                          Every leg it carries is OPTIONAL: an
@@ -179,6 +241,7 @@ class ActionDetailReaders {
     //                          the single-index query, so the payload is the same
     //                          whether the preload is present, partial, or absent.
     async getActionData(config, action_index, preload){
+        const compact = config.data && config.data.query && config.data.query.view === 'summary';
         // Check LRU cache first. Action data is immutable once confirmed, but a
         // reorg can reassign action_index, so the key carries coin + reorg
         // generation (action_index is per-coin, and a reorg bumps the generation
@@ -190,7 +253,7 @@ class ActionDetailReaders {
         // dispenses, matches, edits and closes. Those are not written back here -
         // see the cacheSet guard at the end of this method - so this lookup only
         // ever returns a genuinely immutable action.
-        let cached = this.cacheGet(this._actionDataCache, this.cacheKey(config.coin, action_index));
+        let cached = compact ? undefined : this.cacheGet(this._actionDataCache, this.cacheKey(config.coin, action_index));
         if(cached !== undefined) return structuredClone(cached);
         let coinConfigs = await this.configInfo.getConfig()
         let data = {
@@ -206,24 +269,7 @@ class ActionDetailReaders {
         let identity = await readActionIdentity(this, config, action_index, pre, key);
         let type = identity.type;
         let originTxIndex = identity.tx_index;
-        if(type){
-            // Per-action detail is a registry (src/action-detail/), not an
-            // if-chain: one handler per action type owns its SQL and its result
-            // shaping, so a new action adds a handler file entry instead of
-            // editing the middle of this method. Everything below is
-            // the part every action shares - run the detail query, de-blank a
-            // row-less variant, run the follow-ups, attach ledger effects - with
-            // the handler's hooks called at the points where actions differ.
-            let handler = actionDetail.getHandler(type);
-            let ctx     = { db: this, config, coinConfigs, action_index, type, util: this.util };
-            let built   = (handler.queries) ? await handler.queries(ctx) : {};
-            if(isEmittableAction(type) && this.pools)
-                built = optionalTransactionQueries(built);
-            data = await runHandlerQueries(this, config, handler, ctx, built, action_index, data);
-            await attachActionTail(this, config, handler, ctx, type, action_index, data, pre);
-            attachProtocolGeneratedOrigin(data, originTxIndex);
-            actionDetail.applyActionStatusReason(data);
-        }
+        if(type) data = await readTypedActionData(this, { config, coinConfigs, action_index, type, compact, originTxIndex, pre, data });
         // Store in LRU cache for future lookups (coin + reorg-generation key, see getActionData entry).
         // Skip anything carrying a live `state` block: DISPENSER, ORDER and SWAP responses
         // derive give_remaining / status / expiration / allow_list / block_list from rows
@@ -232,7 +278,7 @@ class ActionDetailReaders {
         // a fully-drained, closed dispenser kept serving `give_remaining: 200, status: open`
         // until the explorer restarted, letting the wallet's detail page show a buyer an
         // open dispenser they could pay for nothing).
-        if(this.isCacheableAction(data))
+        if(!compact && this.isCacheableAction(data))
             this.cacheSet(this._actionDataCache, this.cacheKey(config.coin, action_index), structuredClone(data));
         return data;
     }
@@ -250,5 +296,6 @@ module.exports = composeReaderParts(
     dispenserPrices,
     destinationMethods,
     ledgerTickMethods,
-    lifecyclePartyMethods
+    lifecyclePartyMethods,
+    actionPageMethods
 );

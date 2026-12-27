@@ -63,6 +63,20 @@ function legacyRenderer() {
 
 const renderLegacy = legacyRenderer();
 
+const recordedAnchor53600 = Object.freeze({
+    action: 'ANCHOR',
+    action_index: '53600',
+    chain: 'BTC',
+    checkpoint_seq: '981739',
+    network: 'mainnet',
+    sections: [
+        { chain: 'BTC', block_index: '981733', checkpoint_seq: '981739' },
+        { chain: 'DOGE', block_index: '6515013', checkpoint_seq: '981739' },
+        { chain: 'LTC', block_index: '3236817', checkpoint_seq: '981739' },
+    ],
+    version: 3,
+});
+
 function htmlTextContent(html) {
     return String(html)
         .replace(/<[^>]*>/g, '')
@@ -134,9 +148,59 @@ describe('describeConsensus legacy parity', () => {
         expect(describeConsensus('ANCHOR', row, COIN)).toEqual([{ text: 'Anchor (version not decoded)' }]);
     });
 
-    it('returns data segments rather than HTML for hostile scope text', () => {
+    it('names the recorded mainnet anchor by its own checkpoint', () => {
+        expect(joined(describeConsensus('ANCHOR', recordedAnchor53600, COIN)))
+            .toBe('Mainnet checkpoint #981,739');
+    });
+
+    it('uses the anchor checkpoint for one or several sections', () => {
+        expect(joined(describeConsensus('ANCHOR', {
+            checkpoint_seq: '981739',
+            network: 'mainnet',
+            sections: [{ chain: 'BTC', checkpoint_seq: '981739' }],
+        }, COIN))).toBe('Mainnet checkpoint #981,739');
+    });
+
+    it('uses the anchor checkpoint when split sections carry different sequences', () => {
+        expect(joined(describeConsensus('ANCHOR', {
+            checkpoint_seq: '981739',
+            network: 'testnet',
+            sections: [
+                { chain: 'DOGE', checkpoint_seq: '981740' },
+                { chain: 'XNEW', checkpoint_seq: '981738' },
+                { chain: 'BTC', checkpoint_seq: '981739' },
+                { chain: 'LTC', checkpoint_seq: '981740' },
+            ],
+        }, COIN))).toBe('Testnet checkpoint #981,739');
+    });
+
+    it('does not use compact summary chain names', () => {
+        expect(joined(describeConsensus('ANCHOR', {
+            checkpoint_seq: '981739',
+            chains: ['LTC', 'BTC'],
+            network: 'mainnet',
+        }, COIN))).toBe('Mainnet checkpoint #981,739');
+    });
+
+    it('capitalizes every network and omits a missing checkpoint number', () => {
+        expect(joined(describeConsensus('ANCHOR', { network: 'regtest' }, COIN)))
+            .toBe('Regtest checkpoint');
+    });
+
+    it('keeps the archive and undecoded anchor words unchanged', () => {
+        expect(joined(describeConsensus('ANCHOR', {
+            chunk_index: 1,
+            network: 'mainnet',
+            total_chunks: 3,
+        }, COIN))).toBe('mainnet checkpoint (chunk 2 of 3)');
+        expect(joined(describeConsensus('ANCHOR', {
+            anchor_version_undecoded: true,
+        }, COIN))).toBe('Anchor (version not decoded)');
+    });
+
+    it('does not put a hostile chain name in the summary', () => {
         const segments = describeConsensus('ANCHOR', { chain: '<img>', network: 'mainnet' }, COIN);
-        expect(segments).toEqual([{ text: '<img> mainnet checkpoint' }]);
+        expect(segments).toEqual([{ text: 'Mainnet checkpoint' }]);
         expect(JSON.stringify(segments)).not.toContain('<a');
     });
 });

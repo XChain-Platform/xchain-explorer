@@ -3022,7 +3022,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The value to look up (interpreted per {TYPE}): block = block height; address = an XChain address; source = source address; destination = destination address; token = a token tick"
+            "description": "The value to look up (interpreted per {TYPE}): action = action; block = block height; address = an XChain address; source = source address; destination = destination address; token = a token tick"
           },
           {
             "name": "TYPE",
@@ -3031,6 +3031,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "action",
                 "block",
                 "address",
                 "source",
@@ -11745,7 +11746,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The value to look up (interpreted per {TYPE}): block = block height; address = an XChain address"
+            "description": "The value to look up (interpreted per {TYPE}): action = action; block = block height; address = an XChain address"
           },
           {
             "name": "TYPE",
@@ -11754,6 +11755,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "action",
                 "block",
                 "address"
               ]
@@ -11831,7 +11833,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The value to look up (interpreted per {TYPE}): block = block height; address = an XChain address"
+            "description": "The value to look up (interpreted per {TYPE}): action = action; block = block height; address = an XChain address"
           },
           {
             "name": "TYPE",
@@ -11840,6 +11842,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "action",
                 "block",
                 "address"
               ]
@@ -11917,7 +11920,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The value to look up (interpreted per {TYPE}): block = block height; address = an XChain address"
+            "description": "The value to look up (interpreted per {TYPE}): action = action; block = block height; address = an XChain address"
           },
           {
             "name": "TYPE",
@@ -11926,6 +11929,7 @@
             "schema": {
               "type": "string",
               "enum": [
+                "action",
                 "block",
                 "address"
               ]
@@ -24884,53 +24888,173 @@
         ]
       },
       "Block": {
-        "type": "object",
         "description": "COIN block data",
-        "properties": {
-          "actions_hash": {
-            "type": [
-              "string",
-              "null"
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "actions_hash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "sha256 of the block's actions data"
+              },
+              "block_index": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              "contract_hash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "sha256 of the block's contract data"
+              },
+              "ledger_hash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "sha256 of the block's credits, debits, escrows and balances"
+              },
+              "runtime": {
+                "type": "string",
+                "description": "Amount of time to execute and return the data"
+              },
+              "state_hash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "sha256 of in-place mutations and backdated credits (replication integrity only)"
+              },
+              "timestamp": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              }
+            },
+            "required": [
+              "block_index",
+              "timestamp"
             ],
-            "description": "sha256 of the block's actions data"
+            "not": {
+              "required": [
+                "state"
+              ]
+            }
           },
-          "block_index": {
-            "type": "string",
-            "pattern": "^[0-9]+$"
-          },
-          "contract_hash": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "sha256 of the block's contract data"
-          },
-          "ledger_hash": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "sha256 of the block's credits, debits, escrows and balances"
-          },
-          "runtime": {
-            "type": "string",
-            "description": "Amount of time to execute and return the data"
-          },
-          "state_hash": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "sha256 of in-place mutations and backdated credits (replication integrity only)"
-          },
-          "timestamp": {
-            "type": "string",
-            "pattern": "^[0-9]+$"
+          {
+            "type": "object",
+            "properties": {
+              "block_hash": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Base-chain block hash when known"
+              },
+              "block_index": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              "indexer": {
+                "type": "object",
+                "required": [
+                  "last_block",
+                  "decoder_tip",
+                  "state",
+                  "wait_clears_at"
+                ],
+                "properties": {
+                  "last_block": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\d+$"
+                  },
+                  "decoder_tip": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\d+$"
+                  },
+                  "state": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "live",
+                      "behind",
+                      "future_block_wait",
+                      null
+                    ]
+                  },
+                  "wait_clears_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  }
+                }
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "confirmed_indexing"
+                ]
+              },
+              "timestamp": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              "transactions": {
+                "type": "array",
+                "description": "XChain-carrying transactions decoded from a block that is awaiting indexer admission",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "tx_hash",
+                    "action",
+                    "action_index",
+                    "data"
+                  ],
+                  "properties": {
+                    "tx_hash": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "action_index": {
+                      "type": "null"
+                    },
+                    "data": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "block_index",
+              "timestamp",
+              "block_hash",
+              "indexer",
+              "state",
+              "transactions"
+            ]
           }
-        },
-        "required": [
-          "block_index",
-          "timestamp"
         ]
       },
       "Checkpoint": {
@@ -26704,6 +26828,10 @@
             "type": "string",
             "pattern": "^[0-9]+$"
           },
+          "compact": {
+            "type": "boolean",
+            "description": "True for the opt-in view=summary response"
+          },
           "network_fee": {
             "type": [
               "integer",
@@ -26736,6 +26864,17 @@
             ],
             "description": "The decoded action string the transaction carries"
           },
+          "tx_data_preview": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 512
+          },
+          "tx_data_length": {
+            "type": "integer",
+            "minimum": 0
+          },
           "tx_hash": {
             "type": [
               "string",
@@ -26748,8 +26887,7 @@
           }
         },
         "required": [
-          "actions",
-          "tx_data"
+          "actions"
         ]
       },
       "TxState": {
@@ -26761,7 +26899,6 @@
           "block_time",
           "source",
           "action",
-          "data",
           "first_seen",
           "pending",
           "indexer"
@@ -26784,6 +26921,15 @@
             ],
             "pattern": "^\\d+$"
           },
+          "first_seen": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "action_index": {
+            "type": "null"
+          },
           "source": {
             "type": [
               "string",
@@ -26800,6 +26946,21 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "data_length": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "indexed",
+              "confirmed_indexing",
+              "unconfirmed",
+              "dropped",
+              "unknown",
+              "unavailable"
             ]
           },
           "pending": {
@@ -26857,20 +27018,19 @@
               }
             }
           },
-          "state": {
-            "type": "string",
-            "enum": [
-              "indexed",
-              "confirmed_indexing",
-              "unconfirmed",
-              "unknown"
-            ]
+          "recipient_count": {
+            "type": "integer",
+            "minimum": 1
           },
-          "first_seen": {
-            "type": [
-              "integer",
-              "null"
-            ]
+          "recipient_total": {
+            "type": "string",
+            "pattern": "^\\d+(?:\\.\\d+)?$"
+          },
+          "recipient_tick": {
+            "type": "string"
+          },
+          "recipient_address": {
+            "type": "string"
           },
           "indexer": {
             "type": "object",
@@ -26919,6 +27079,46 @@
           "runtime": {
             "type": "string",
             "description": "Amount of time to execute and return the data"
+          },
+          "compact": {
+            "type": "boolean"
+          },
+          "data_preview": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 512
+          },
+          "pending_counts": {
+            "type": "object",
+            "properties": {
+              "credits": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "debits": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "pending_totals": {
+            "type": "object",
+            "properties": {
+              "credits": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "debits": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
           }
         }
       },
@@ -26962,6 +27162,15 @@
                   ],
                   "pattern": "^\\d+$"
                 },
+                "first_seen": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "action_index": {
+                  "type": "null"
+                },
                 "source": {
                   "type": [
                     "string",
@@ -26978,6 +27187,17 @@
                   "type": [
                     "string",
                     "null"
+                  ]
+                },
+                "data_length": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "confirmed_indexing",
+                    "unconfirmed"
                   ]
                 },
                 "pending": {
@@ -27034,6 +27254,20 @@
                       }
                     }
                   }
+                },
+                "recipient_count": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "recipient_total": {
+                  "type": "string",
+                  "pattern": "^\\d+(?:\\.\\d+)?$"
+                },
+                "recipient_tick": {
+                  "type": "string"
+                },
+                "recipient_address": {
+                  "type": "string"
                 }
               }
             }

@@ -30,6 +30,12 @@ describe('amt', () => {
     it('leaves whole values whole', () => {
         expect(amt('5')).toBe('5');
     });
+
+    it('expands numeric exponent notation before formatting', () => {
+        expect(amt(1e-8)).toBe('0.00000001');
+        expect(amt(2.2857e-13, 16)).toBe('0.0000000000002285');
+        expect(amt(1e21)).toBe('1,000,000,000,000,000,000,000');
+    });
 });
 
 describe('int', () => {

@@ -8,6 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActionPage } from '../../src/pages/action/ActionPage.jsx';
@@ -99,7 +100,8 @@ describe('ActionPage', () => {
         const transaction = screen.getByRole('link', { name: HASH });
         expect(transaction.getAttribute('href')).toBe(`/${COIN}/tx/${HASH}`);
         expect(transaction.textContent).toBe('988a16…b099a9');
-        expect(screen.getByText(recordedAction.tx_data).className).toContain('mono');
+        expect(screen.getByText(recordedAction.tx_data).closest('button').getAttribute('aria-expanded'))
+            .toBe('false');
     });
 
     it('links a contract source to its contract page', () => {
@@ -111,7 +113,7 @@ describe('ActionPage', () => {
             .toBe('/TBTC/contract/563');
     });
 
-    it('renders six icon tabs and dims the empty Escrows tab', () => {
+    it('renders six icon tabs labelled with words only', () => {
         renderPage();
 
         const tabs = screen.getAllByRole('tab');
@@ -119,27 +121,21 @@ describe('ActionPage', () => {
             'Details', 'Credits', 'Debits', 'Escrows', 'Fees', 'Proof',
         ]);
         expect(tabs.every((tab) => tab.querySelector('svg'))).toBe(true);
+        for (const tab of tabs) expect(tab.textContent).not.toMatch(/\d/);
         expect([...screen.getByRole('tab', { name: 'Escrows' }).querySelectorAll('span')]
             .some((span) => span.className.includes('dimmed'))).toBe(true);
-        expect(screen.getByRole('tab', { name: 'Details' }).textContent).not.toMatch(/\d/);
     });
 
-    it('shows a linked token icon in the Details sends table', () => {
+    it('keeps the decoded action closed at load and toggles it on click', () => {
         renderPage();
+        expect(screen.queryByTestId('pending-payload')).toBeNull();
+        const toggle = screen.getByText(recordedAction.tx_data).closest('button');
 
-        const token = screen.getByRole('link', { name: 'DOGE.BRIDGEQA' });
-        expect(token.getAttribute('href')).toBe('/TBTC/token/DOGE.BRIDGEQA');
-        expect(token.querySelector('img')).toBeTruthy();
-    });
-
-    it('shows a dash for an empty token in the Details sends table', () => {
-        const data = fixtureData();
-        data.action.sends[0].tick = '';
-        renderPage({ data });
-
-        const sends = screen.getByRole('heading', { name: 'Sends' }).parentElement;
-        expect(within(sends).getByText('–')).toBeTruthy();
-        expect(within(sends).queryByRole('link', { name: 'DOGE.BRIDGEQA' })).toBeNull();
+        fireEvent.click(toggle);
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        expect(screen.getByTestId('pending-payload').textContent).toBe(recordedAction.tx_data);
+        fireEvent.click(toggle);
+        expect(screen.queryByTestId('pending-payload')).toBeNull();
     });
 
     it('renders nested action payloads with typed links and fallback values', () => {
@@ -165,7 +161,35 @@ describe('ActionPage', () => {
         expect(screen.getByRole('heading', { name: 'Mystery' })).toBeTruthy();
         expect(screen.getByRole('link', { name: '568' }).getAttribute('href'))
             .toBe('/TBTC/action/568');
-        expect(screen.getByText('{"value":3}')).toBeTruthy();
+        expect(screen.getByText('Value', { selector: 'dt' })).toBeTruthy();
+        expect(screen.getByText('3')).toBeTruthy();
+        expect(screen.queryByText('{"value":3}')).toBeNull();
+    });
+
+    it('links every recorded anchor section to its block on that chain', () => {
+        const data = fixtureData();
+        Object.assign(data.action, {
+            action: 'ANCHOR',
+            checkpoint_seq: '981739',
+            network: 'testnet',
+            sends: [],
+            sections: [
+                { section_index: 0, chain: 'BTC', block_index: '981733', checkpoint_seq: '981739' },
+                { section_index: 1, chain: 'DOGE', block_index: '6515013', checkpoint_seq: '981739' },
+                { section_index: 2, chain: 'LTC', block_index: '3236817', checkpoint_seq: '981739' },
+            ],
+        });
+        renderPage({ data });
+
+        expect(screen.getByText('Testnet checkpoint #981,739'))
+            .toBeTruthy();
+        const sections = screen.getByRole('heading', { name: 'Sections' }).parentElement;
+        expect(within(sections).getByRole('link', { name: '981,733' }).getAttribute('href'))
+            .toBe('/TBTC/block/981733');
+        expect(within(sections).getByRole('link', { name: '3,236,817' }).getAttribute('href'))
+            .toBe('/TLTC/block/3236817');
+        expect(within(sections).getByRole('link', { name: '6,515,013' }).getAttribute('href'))
+            .toBe('/TDOGE/block/6515013');
     });
 
     it('shows the recorded credit and debit rows with panel counts', () => {
@@ -173,8 +197,7 @@ describe('ActionPage', () => {
 
         fireEvent.click(screen.getByRole('tab', { name: 'Credits' }));
         let panel = screen.getByRole('tabpanel');
-        expect(within(panel).getByText('Credits')).toBeTruthy();
-        expect(within(panel).getByText('1')).toBeTruthy();
+        expect(within(panel).getAllByText('1 result')).toHaveLength(2);
         let token = within(panel).getByRole('link', { name: 'DOGE.BRIDGEQA' });
         expect(token.querySelector('img')).toBeTruthy();
         expect(within(panel).getByText('5')).toBeTruthy();
@@ -182,7 +205,7 @@ describe('ActionPage', () => {
 
         fireEvent.click(screen.getByRole('tab', { name: 'Debits' }));
         panel = screen.getByRole('tabpanel');
-        expect(within(panel).getByText('Debits')).toBeTruthy();
+        expect(within(panel).getAllByText('1 result')).toHaveLength(2);
         expect(within(panel).getByRole('link', { name: CONTRACT })).toBeTruthy();
         token = within(panel).getByRole('link', { name: 'DOGE.BRIDGEQA' });
         expect(token.querySelector('img')).toBeTruthy();
@@ -200,7 +223,11 @@ describe('ActionPage', () => {
 
     it('requests and renders the cryptographic proof', async () => {
         const client = {
-            read: vi.fn().mockResolvedValue({ action_index: INDEX, checkpoint: 'signed-42' }),
+            read: vi.fn().mockResolvedValue({
+                action_index: INDEX,
+                checkpoint: 'signed-42',
+                branch: { height: 2, hashes: ['abc', 'def'] },
+            }),
         };
         renderPage({ client });
 
@@ -211,6 +238,9 @@ describe('ActionPage', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Request proof' }));
 
         await waitFor(() => expect(screen.getByText('signed-42')).toBeTruthy());
+        expect(screen.getByText('Height', { selector: 'dt' })).toBeTruthy();
+        expect(screen.getByText('Hashes', { selector: 'dt' })).toBeTruthy();
+        expect(screen.queryByText('{"height":2,"hashes":["abc","def"]}')).toBeNull();
         expect(client.read).toHaveBeenCalledWith('actionProof', { COIN, INDEX });
     });
 
@@ -271,6 +301,8 @@ describe('ActionPage', () => {
         );
 
         await waitFor(() => expect(screen.getByRole('heading', { name: 'SEND 567' })).toBeTruthy());
-        expect(client.read).toHaveBeenCalledWith('action', { COIN, INDEX });
+        expect(client.read).toHaveBeenCalledWith('action', { COIN, INDEX }, {
+            query: { view: 'summary' },
+        });
     });
 });

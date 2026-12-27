@@ -85,6 +85,9 @@ export function CoinPriceCard({ network, card }) {
                         <strong className={styles.price}>{priceText(card.price)}</strong>
                         <span className={styles.fiat}>{card.fiat}</span>
                     </div>
+                    {card.converted ? (
+                        <div className={styles.changeLabel}>converted from USD</div>
+                    ) : null}
                     <div className={styles.changes}>
                         <span className={styles.changeGroup}>
                             <ChangePill change={card.change24h} />

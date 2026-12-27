@@ -50,6 +50,7 @@ describe('loadToken route reads', () => {
         expect(read.mock.calls).toEqual([
             ['token', { COIN: 'TLTC', QUERY: 'XCHAIN' }],
             ['tokenMarkets', { COIN: 'TLTC', TICK: 'XCHAIN' }],
+            ['priceSnapshots', { COIN: 'TLTC' }, { query: { limit: 100 } }],
         ]);
         expect(readNetwork.mock.calls).toEqual([['TLTC']]);
     });
@@ -61,6 +62,7 @@ describe('TokenHeader layout 31', () => {
             read(name) {
                 if (name === 'token') return Promise.resolve(token);
                 if (name === 'tokenMarkets') return Promise.resolve(marketFixture.body);
+                if (name === 'priceSnapshots') return Promise.resolve({ data: [] });
                 throw new Error(`Unexpected read ${name}`);
             },
             readNetwork() {
@@ -154,6 +156,7 @@ describe('token tabs', () => {
             read(name) {
                 if (name === 'token') return Promise.resolve(token);
                 if (name === 'tokenMarkets') return Promise.resolve(marketFixture.body);
+                if (name === 'priceSnapshots') return Promise.resolve({ data: [] });
                 throw new Error(`Unexpected read ${name}`);
             },
             readNetwork() {

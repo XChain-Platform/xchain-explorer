@@ -14,8 +14,10 @@ import transactionRecord from '../fixtures/testnet/TBTC_api_transaction_988a16df
 
 const COIN = 'TBTC';
 const HASH = transactionRecord.body.tx_hash;
-const TRANSACTION_URL = `${transactionRecord.url}?include=primary_action`;
-const ACTION_URL = actionRecord.url;
+const TRANSACTION_URL = `${transactionRecord.url}?include=primary_action&view=summary`;
+const LEGACY_TRANSACTION_URL = `${transactionRecord.url}?include=primary_action`;
+const TX_STATE_URL = `/${COIN}/api/tx_state/${HASH}?view=summary&limit=10`;
+const LEGACY_TX_STATE_URL = `/${COIN}/api/tx_state/${HASH}`;
 const NETWORK_URL = networkRecord.url;
 const ROUTE = { kind: 'page', page: 'tx', coin: COIN, id: HASH };
 
@@ -30,9 +32,10 @@ function response(status, body) {
 
 function successfulFetch() {
     return vi.fn(async (target) => {
-        if (target === TRANSACTION_URL) return response(200, transactionRecord.body);
+        if (target === TRANSACTION_URL) {
+            return response(200, { ...transactionRecord.body, primary_action: actionRecord.body });
+        }
         if (target === NETWORK_URL) return response(200, networkRecord.body);
-        if (target === ACTION_URL) return response(200, actionRecord.body);
         throw new Error(`Unexpected request: ${target}`);
     });
 }
@@ -68,14 +71,19 @@ describe('TransactionPage boot reads', () => {
     it('retries a rejected boot transaction read when the page mounts', async () => {
         let transactionAttempts = 0;
         const fetch = vi.fn(async (target) => {
-            if (target === TRANSACTION_URL) {
+            if (target === TRANSACTION_URL || target === LEGACY_TRANSACTION_URL) {
                 transactionAttempts += 1;
-                return transactionAttempts === 1
+                return transactionAttempts <= 2
                     ? response(400, { error: 'boot failed' })
-                    : response(200, transactionRecord.body);
+                    : response(200, {
+                        ...transactionRecord.body,
+                        primary_action: actionRecord.body,
+                    });
             }
             if (target === NETWORK_URL) return response(200, networkRecord.body);
-            if (target === ACTION_URL) return response(200, actionRecord.body);
+            if (target === TX_STATE_URL || target === LEGACY_TX_STATE_URL) {
+                return response(404, { error: 'not found' });
+            }
             throw new Error(`Unexpected request: ${target}`);
         });
         const client = clientFor(fetch);
@@ -84,12 +92,14 @@ describe('TransactionPage boot reads', () => {
         render(<TransactionPage client={client} coin={COIN} id={HASH} />);
 
         expect(await screen.findByText(HASH)).toBeTruthy();
-        expect(transactionAttempts).toBe(2);
+        expect(transactionAttempts).toBe(3);
         expect(fetch.mock.calls.map(([target]) => target)).toEqual([
             TRANSACTION_URL,
             NETWORK_URL,
+            LEGACY_TRANSACTION_URL,
+            TX_STATE_URL,
+            LEGACY_TX_STATE_URL,
             TRANSACTION_URL,
-            ACTION_URL,
         ]);
     });
 });

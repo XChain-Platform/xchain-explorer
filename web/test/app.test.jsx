@@ -33,7 +33,9 @@ const transaction = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb
 
 function fixtureClient() {
     const counter = createFetchCounter((url) => {
+        const summaryTransaction = url.endsWith('?include=primary_action&view=summary');
         const fixture = fixtures.get(url)
+            || fixtures.get(url.replace(/\?include=primary_action&view=summary$/, ''))
             || fixtures.get(url.replace(/\?include=primary_action$/, ''));
         if (!fixture && url.includes('/api/token/XCHAIN')) {
             return { status: 200, body: { info: {}, supply: {} } };
@@ -54,7 +56,13 @@ function fixtureClient() {
             return { status: 200, body: { block_index: '0', source: '' } };
         }
         if (!fixture) throw new Error(`Missing fixture for ${url}`);
-        return { status: fixture.status, body: fixture.body };
+        const body = summaryTransaction
+            ? {
+                ...fixture.body,
+                primary_action: fixtures.get('/TBTC/api/action/566').body,
+            }
+            : fixture.body;
+        return { status: fixture.status, body };
     });
     return createApiClient({ fetch: counter.fetch, sleep: async () => {} });
 }

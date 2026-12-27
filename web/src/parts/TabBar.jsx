@@ -42,8 +42,9 @@ function ItemIcon({ icon }) {
         : null;
 }
 
-function tabItem(item, counts) {
-    const dimmed = countFor(item, counts) === 0;
+function tabItem(item, counts, showCounts) {
+    const count = countFor(item, counts);
+    const dimmed = count === 0;
     return {
         id: itemId(item),
         controls: item.controls,
@@ -51,6 +52,7 @@ function tabItem(item, counts) {
         label: (
             <span className={dimmed ? styles.dimmed : undefined}>
                 {labelWithoutCount(item.label)}
+                {showCounts && count !== null ? <span aria-hidden="true"> {count.toLocaleString()}</span> : null}
             </span>
         ),
     };
@@ -94,7 +96,7 @@ export function isTabClear(strip, tab) {
 
 export function TabBar(props) {
     const {
-        items, value, onChange = () => {}, counts = null,
+        items, value, onChange = () => {}, counts = null, showCounts = false, moreCounts = true,
         moreOpen, defaultMoreOpen = false, onMoreOpen = null,
         onMoreOpenChange = null, id, panelId, className = '',
     } = props;
@@ -105,7 +107,7 @@ export function TabBar(props) {
     const generatedId = useId();
     const open = moreOpen ?? internalOpen;
     const tabsId = id ?? generatedId;
-    const tabs = items.map((item) => tabItem(item, counts));
+    const tabs = items.map((item) => tabItem(item, counts, showCounts));
     const panelItems = items.map((item) => ({
         ...item,
         id: itemId(item),
@@ -273,7 +275,7 @@ export function TabBar(props) {
                     <MorePanel
                         items={panelItems}
                         value={value}
-                        counts={counts}
+                        counts={moreCounts ? counts : null}
                         onChoose={chooseFromMore}
                         onClose={() => setOpen(false)}
                     />

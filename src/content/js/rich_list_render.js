@@ -41,6 +41,7 @@ function richListEsc(s){
 // A percent value as text, or an explicit unmeasured marker. Never "0%".
 function richListPercent(value){
     if(isNull(value)) return '<span class="text-muted rich-list-percent-unknown">n/a</span>';
+    if(bcnum(value).gt(0) && bcnum(value).lt('0.01')) return '&lt;0.01%';
     return richListEsc(formatAmount(bcformat(value, 4))) + '%';
 }
 

@@ -20,7 +20,7 @@
 
 'use strict';
 
-const { feeRows } = require('../../../action-detail/contracts.js'), { tablesPresent, columnsPresent } = require('../../schema_probe.js'), { buildListsQuery } = require('../../method_tables.js'), contentReaders = require('./content.js'), { optionalTransactionSql } = require('../txless_actions.js'), { legOrder } = require('../../query_sql/query_limits.js'), { buildSendQueries } = require('./send_leg_window.js');
+const { feeRows } = require('../../../action-detail/contracts.js'), { tablesPresent, columnsPresent } = require('../../schema_probe.js'), { buildListsQuery } = require('../../method_tables.js'), contentReaders = require('./content.js'), { optionalTransactionSql } = require('../txless_actions.js'), { legOrder } = require('../../query_sql/query_limits.js'), { buildSendQueries, sendActionQueries } = require('./send_leg_window.js');
 delete contentReaders.getLists;
 
 class TransferReaders { async getLists(config){ let out=await buildListsQuery(this, config, tablesPresent); out[0]=optionalTransactionSql(out[0]); out[2]=optionalTransactionSql(out[2]); return out; }
@@ -29,8 +29,10 @@ class TransferReaders { async getLists(config){ let out=await buildListsQuery(th
     async getSends(config){
         let sql   = config.data.sql;
         let args  = [config.data.search];
-        // Read leg_ordinal only where the replica has it; an older one pages its legs unsorted, as readLegs does.
+        // Read leg_ordinal only where the replica has it; an older replica keeps
+        // the legacy full answer instead of applying an unstable paged order.
         let legOrdinal = await columnsPresent(this, config, 'sends', ['leg_ordinal']) ? 'm.leg_ordinal' : '0';
+        if(config.data.type=='action') return sendActionQueries({ sql, args, legOrdinal });
         let rawExplorerOffset = config.type=='explorer' && !(config.data.offset && config.data.offset.action);
         let requestedOffset = (config.type=='api') ? Number(sql.apiOffset) : Number(config.data.query && config.data.query.start);
         let pageOffset = (Number.isSafeInteger(requestedOffset) && requestedOffset > 0)
@@ -57,6 +59,8 @@ class TransferReaders { async getLists(config){ let out=await buildListsQuery(th
                     LEFT  JOIN index_actions      a4 ON (a4.id=a1.action_id)`;
         let count = `SELECT count(DISTINCT m.action_index) as total
                     FROM ` + joins + ` WHERE ` + sql.where.data;
+        let complete = legOrdinal === '0';
+        if(complete) legOrdinal = 'm.action_index';
         // Page unfiltered and token feeds first; address-like filters preserve their per-leg semantics.
         let pageFirst = !config.data.type || config.data.type=='token', filterIndex = 0;
         let pageWhere = sql.where.data.replace(/\?/g, () => 'send_filter.p' + (++filterIndex));
@@ -64,7 +68,7 @@ class TransferReaders { async getLists(config){ let out=await buildListsQuery(th
             (_, i) => '? AS p' + (i + 1)).join(', ')}), ` : '';
         let filterJoin = filterIndex ? ' CROSS JOIN send_filter' : '';
         let { pageQuery, filteredQuery } = buildSendQueries({ config, sql, pageOffset, joins,
-            legOrdinal, filterCte, filterJoin, pageWhere, order: legOrder(config) });
+            legOrdinal, filterCte, filterJoin, pageWhere, order: legOrder(config), complete });
         let query = pageFirst ? pageQuery : filteredQuery;
         return [query, args, count];
     }

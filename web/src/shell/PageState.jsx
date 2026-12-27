@@ -107,6 +107,8 @@ export function PageState({
     rateLimitSeconds = null,
     onRetry,
     skeletonRows = 4,
+    notFoundHeading = 'Page not found',
+    notFoundTitle = 'The requested record does not exist on this chain.',
     children,
 }) {
     const allErrors = error ? [{ error }, ...errors] : errors;
@@ -118,9 +120,9 @@ export function PageState({
     if (missing) {
         return (
             <>
-                <HeaderLine title="Page not found" />
+                <HeaderLine title={notFoundHeading} />
                 <EmptyState
-                    title="The requested record does not exist on this chain."
+                    title={notFoundTitle}
                     titleAs="p"
                     actionLabel={onRetry ? 'Try again' : undefined}
                     onAction={onRetry}

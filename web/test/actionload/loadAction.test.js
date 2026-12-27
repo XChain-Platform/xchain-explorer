@@ -25,12 +25,19 @@ function setup(respond) {
 }
 
 describe('loadAction', () => {
+    it.each([null, undefined, ''])('returns a miss without a request for index %s', async (index) => {
+        const { client, counter } = setup(() => ({ body: actionRecord.body }));
+
+        await expect(loadAction(client, 'TBTC', index)).resolves.toEqual({ miss: true });
+        expect(counter.urls()).toEqual([]);
+    });
+
     it('loads the recorded action with one request and normalizes nullable lists', async () => {
         const { client, counter } = setup(() => ({ body: actionRecord.body }));
 
         const result = await loadAction(client, 'TBTC', '566');
 
-        expect(counter.urls()).toEqual([ACTION_URL]);
+        expect(counter.urls()).toEqual([`${ACTION_URL}?view=summary`]);
         expect(counter.repeats()).toEqual([]);
         expect(result.debits).toHaveLength(1);
         expect(result).toMatchObject({
@@ -46,14 +53,16 @@ describe('loadAction', () => {
         const { client, counter } = setup(() => ({ status, body: { error: 'not found' } }));
 
         await expect(loadAction(client, 'TBTC', '566')).resolves.toEqual({ miss: true });
-        expect(counter.urls()).toEqual([ACTION_URL]);
+        expect(counter.urls()).toEqual(status === 404
+            ? [`${ACTION_URL}?view=summary`, ACTION_URL]
+            : [`${ACTION_URL}?view=summary`]);
     });
 
     it('returns a miss for a successful body without an action index', async () => {
         const { client, counter } = setup(() => ({ body: {} }));
 
         await expect(loadAction(client, 'TBTC', '566')).resolves.toEqual({ miss: true });
-        expect(counter.urls()).toEqual([ACTION_URL]);
+        expect(counter.urls()).toEqual([`${ACTION_URL}?view=summary`]);
     });
 
     it('rethrows a server failure', async () => {

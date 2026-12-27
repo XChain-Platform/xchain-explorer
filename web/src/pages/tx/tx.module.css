@@ -35,5 +35,13 @@
 }
 
 .actionsTable {
-    min-width: 680px;
+    min-width: 860px;
+}
+
+.pendingLegsTable {
+    min-width: 760px;
+}
+
+.pendingLegsTable td {
+    overflow-wrap: anywhere;
 }

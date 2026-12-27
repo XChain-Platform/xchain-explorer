@@ -11,6 +11,7 @@
 import { missFromError } from '../detailMiss.js';
 import { NETWORK_CACHE_MS, TAB_COUNT_CACHE_MS } from '../../api/client.js';
 import { loadAddressPending } from './loadAddressPending.js';
+import { readRound } from '../prices/priceLanding.js';
 
 const INITIAL_BALANCES_LIMIT = 500;
 export const ADDRESS_COUNTS_ENDPOINT = 'addressCounts';
@@ -52,19 +53,29 @@ export function startAddressReads(client, coin, address, read = client.read) {
         }),
         readHistoryCount(client, routeParams, read),
         loadAddressPending(client, coin, address, read),
+        read('priceSnapshots', { COIN: coin }, { query: { limit: 100 } }),
     ];
 }
 
 export async function loadAddress(client, coin, address, read = client.read) {
-    let loaded;
-    try {
-        loaded = await Promise.all(startAddressReads(client, coin, address, read));
-    } catch (error) {
-        if (missFromError('address', error)) return { miss: true };
-        throw error;
-    }
-
-    const [info, network, balances, history, pending] = loaded;
+    const loaded = await Promise.allSettled(startAddressReads(client, coin, address, read));
+    const pendingResult = loaded[4];
+    const pending = pendingResult.status === 'fulfilled'
+        ? pendingResult.value
+        : { data: [], total: 0, totals: [] };
+    const hasPending = (pending?.data?.length ?? 0) > 0 || (pending?.totals?.length ?? 0) > 0;
+    const value = (index, fallback, page = 'address') => {
+        const result = loaded[index];
+        if (result.status === 'fulfilled') return result.value;
+        if (missFromError(page, result.reason)) return fallback;
+        throw result.reason;
+    };
+    const info = value(0, null);
+    if (info === null && !hasPending) return { miss: true };
+    const network = value(1, null);
+    const balances = value(2, { data: [], total: 0 });
+    const history = value(3, { data: [], total: 0 });
+    const priceRound = loaded[5].status === 'fulfilled' ? loaded[5].value : null;
     return {
         miss: false,
         info,
@@ -73,5 +84,6 @@ export async function loadAddress(client, coin, address, read = client.read) {
         pending,
         historyTotal: history.total,
         historyFirst: history.data?.[0] ?? null,
+        priceRound: readRound(priceRound),
     };
 }

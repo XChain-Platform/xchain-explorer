@@ -138,14 +138,25 @@ function visibleRowIds(container, kind) {
     });
 }
 
-async function turnEveryPage(view, total, kind) {
-    const expectedPages = Math.max(1, Math.ceil(total / 50));
-    const seen = [];
-    for(let page = 1; page <= expectedPages; page++) {
-        await waitFor(() => expect(screen.queryByText(`Loading ${kind}...`)).toBeNull());
-        seen.push(...visibleRowIds(view.container, kind));
-        if(page < expectedPages) fireEvent.click(screen.getAllByRole('button', { name: 'Next' })[0]);
+// Look and click inside this render only, and stop once the test has ended or its page is gone.
+async function walkPages({ view, pageCount, kind, signal }, collect) {
+    const { container } = view;
+    const over = () => signal.aborted || !container.isConnected;
+    for(let page = 1; page <= pageCount && !over(); page++) {
+        await waitFor(
+            () => expect(container.textContent.includes(`Loading ${kind}...`)).toBe(false),
+            { container },
+        );
+        if(over()) return;
+        collect();
+        if(page < pageCount) fireEvent.click(container.querySelector('button[aria-label="Next"]'));
     }
+}
+
+async function turnEveryPage(view, total, kind, signal) {
+    const pageCount = Math.max(1, Math.ceil(total / 50));
+    const seen = [];
+    await walkPages({ view, pageCount, kind, signal }, () => seen.push(...visibleRowIds(view.container, kind)));
     return seen;
 }
 
@@ -314,13 +325,13 @@ const ROW_COUNTS = [3, 4, 50, 51, 63, 4310];
 
 describe.each(ROW_COUNTS)('reader-backed action list parity at %i rows', (total) => {
     for(const kind of ['credits', 'debits', 'escrows']) {
-        it(`shows every ${kind} row once and in reader order`, async () => {
+        it(`shows every ${kind} row once and in reader order`, async ({ signal }) => {
             window.history.replaceState(null, '', `/TBTC/action/${INDEX}?tab=${kind}`);
             const fixture = await readerBackedFixture(total);
             const view = render(<ActionPage coin={COIN} index={INDEX} data={fixture.summary}
                 client={fixture.client} />);
 
-            const seen = await turnEveryPage(view, total, kind);
+            const seen = await turnEveryPage(view, total, kind, signal);
             expect(seen).toEqual(fixture.rows[kind].map(row => row.address));
             expect(new Set(seen).size).toBe(total);
             const pages = Math.max(1, Math.ceil(total / 50));
@@ -389,7 +400,7 @@ describe.each(ROW_COUNTS)('nested action lists at %i rows', (total) => {
     describe.each(['actions', 'airdrops', 'emissions', 'sections', 'signers', 'signatures', 'issues'])(
         'nested action list parity for %s',
         (kind) => {
-        it('replaces an embedded preview with every reader page in order', async () => {
+        it('replaces an embedded preview with every reader page in order', async ({ signal }) => {
             const rows = Array.from({ length: total }, (_, index) => nestedRow(kind, index));
             window.history.replaceState(null, '', `/TBTC/action/${INDEX}`);
             const data = action(0);
@@ -418,11 +429,9 @@ describe.each(ROW_COUNTS)('nested action lists at %i rows', (total) => {
 
             const shown = [];
             const pageCount = Math.max(1, Math.ceil(total / 50));
-            for(let page = 1; page <= pageCount; page++) {
-                await waitFor(() => expect(screen.queryByText(`Loading ${kind}...`)).toBeNull());
+            await walkPages({ view, pageCount, kind, signal }, () => {
                 shown.push(...(view.container.textContent.match(new RegExp(`${kind}-row-\\d+-end`, 'g')) ?? []));
-                if(page < pageCount) fireEvent.click(screen.getAllByRole('button', { name: 'Next' })[0]);
-            }
+            });
             expect(shown).toEqual(rows.map((row, index) => `${kind}-row-${index}-end`));
             if(total <= 3) {
                 expect(pages).toEqual([]);

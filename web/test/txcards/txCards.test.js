@@ -115,7 +115,6 @@ describe('transaction card rows', () => {
 
     expect(rows.map(row => row.label)).toEqual([
       'Transaction index',
-      'Transaction data',
       'EXECUTE index',
       'SEND index',
       'Fee Source',
@@ -129,7 +128,7 @@ describe('transaction card rows', () => {
       'Fee Preference',
       'Fee Version',
     ]);
-    expect(rows.slice(4).map(row => row.kind)).toEqual([
+    expect(rows.slice(3).map(row => row.kind)).toEqual([
       'address',
       'text',
       'amount',

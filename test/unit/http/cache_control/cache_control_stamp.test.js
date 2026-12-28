@@ -22,6 +22,8 @@
 const { expect } = require('chai');
 const { classifyRequest, stampCacheHeaders, CACHE_CLASSES } =
     require('../../../../src/http/cache_control.js');
+const { setFileCacheClass } = require('../../../../src/explorer/files.js');
+const coins = require('../../../../src/coins');
 const { srcText } = require('../../../helpers/source_text');
 
 function fakeRes(headers = {}, locals) {
@@ -48,6 +50,9 @@ describe('cache control: scope', function () {
     it('makes the relay no-store under its mount', () => {
         expect(classifyRequest('GET', '/relay', undefined)).to.equal('noStore');
         expect(classifyRequest('GET', '/relay/https%3A%2F%2Fexample.com', undefined)).to.equal('noStore');
+        expect(classifyRequest('GET', '/connect-demo/result/' + 'A'.repeat(22), undefined)).to.equal('noStore');
+        expect(classifyRequest('HEAD', '/CONNECT-DEMO/result/' + 'A'.repeat(22), undefined)).to.equal('noStore');
+        expect(classifyRequest('GET', '/connect-demo-other/x', undefined)).to.equal(null);
     });
 
     it('leaves pages, static files and the docs page outside the API classes', () => {
@@ -108,6 +113,20 @@ describe('cache control: status rules', function () {
         expect(res.store).to.deep.equal({ 'Cache-Control': 'no-store' });
     });
 
+    it('allows ranked lowering without allowing raises or unknown classes', () => {
+        const lowered = fakeRes({}, { cacheClass: 'tip' });
+        stampCacheHeaders(lowered, 'immutable', 200);
+        expect(lowered.store['Cache-Control']).to.equal(CACHE_CLASSES.tip);
+        const raised = fakeRes({}, { cacheClass: 'tip' });
+        stampCacheHeaders(raised, 'noStore', 200);
+        expect(raised.store['Cache-Control']).to.equal(CACHE_CLASSES.noStore);
+        const unknown = fakeRes({}, { cacheClass: 'forever' });
+        stampCacheHeaders(unknown, 'immutable', 200);
+        expect(unknown.store['Cache-Control']).to.equal(CACHE_CLASSES.immutable);
+    });
+});
+
+describe('cache control: status rules', function () {
     it('ignores a handler override that would raise cacheability', () => {
         const res = fakeRes({}, { cacheClass: 'immutable' });
         stampCacheHeaders(res, 'noStore', 200);
@@ -118,6 +137,41 @@ describe('cache control: status rules', function () {
         const res = fakeRes({ 'Cache-Control': 'public, max-age=300' });
         stampCacheHeaders(res, null, 200);
         expect(res.store).to.deep.equal({ 'Cache-Control': 'public, max-age=300' });
+    });
+});
+
+describe('cache control: FILE finality lowering', function () {
+    const depth = coins.resolveConfirmations({}, 'regtest').BTC;
+    function response() {
+        return { locals: {}, headers: {}, set(name, value) { this.headers[name] = value; } };
+    }
+    function db(confirmations, freshness = {}) {
+        return {
+            resolveCoinNetwork: async () => ({ coin: 'BTC', network: 'regtest' }),
+            getCoinFreshness: async () => ({
+                stale: false, replica_halted: false, tip_block: 99 + confirmations, ...freshness
+            })
+        };
+    }
+
+    it('keeps every served block at tip class until all reach confirmation depth', async function () {
+        const shallow = response();
+        await setFileCacheClass(db(depth), { coin: 'RBTC' }, shallow, [100, 101]);
+        expect(shallow.headers['Cache-Control']).to.equal(CACHE_CLASSES.tip);
+        const final = response();
+        await setFileCacheClass(db(depth), { coin: 'RBTC' }, final, [100, 100]);
+        expect(final.headers['Cache-Control']).to.equal(CACHE_CLASSES.immutable);
+    });
+
+    it('fails closed to tip for missing block metadata or an unreadable tip', async function () {
+        const missing = response();
+        await setFileCacheClass(db(depth), { coin: 'RBTC' }, missing, [null]);
+        expect(missing.headers['Cache-Control']).to.equal(CACHE_CLASSES.tip);
+        const unreadable = response();
+        const broken = db(depth);
+        broken.getCoinFreshness = async () => { throw new Error('unreadable'); };
+        await setFileCacheClass(broken, { coin: 'RBTC' }, unreadable, [100]);
+        expect(unreadable.headers['Cache-Control']).to.equal(CACHE_CLASSES.tip);
     });
 });
 

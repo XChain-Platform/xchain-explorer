@@ -49,7 +49,6 @@ describe('legacy page inventory', () => {
             '/{COIN}/search',
             '/{COIN}/market/{QUERY}',
             '/{COIN}/transaction/{QUERY}',
-            '/{COIN}/anchor_rows/{NETWORK}/{ROW_ROOT}',
         ];
         const oldPaths = inventory.filter(({ status }) => status === 'old')
             .map(({ path }) => path);

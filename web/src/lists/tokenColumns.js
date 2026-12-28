@@ -24,7 +24,7 @@ import {
 } from './cells.jsx'
 import { bridgeSegments } from './bridgeSegments.js'
 import { baseOf } from '../api/networks.js'
-import { amt } from '../parts/format.js'
+import { amt, decimalIsPositive, multiplyDecimal, percentage } from '../parts/format.js'
 
 const DASH = '–'
 
@@ -52,25 +52,15 @@ function listVariant(defaultDefinition, variants) {
     }
 }
 
-function positiveNumber(value) {
-    const number = Number(value)
-    return Number.isFinite(number) && number > 0 ? number : null
-}
-
 function holderPercentage(row, rowIndex, context = {}) {
-    const supply = positiveNumber(context.meta?.supply)
-    const amount = Number(row.amount)
-    return supply !== null && Number.isFinite(amount)
-        ? `${amt(amount / supply * 100, 2)}%`
-        : DASH
+    const value = percentage(row.amount, context.meta?.supply)
+    return value === null ? DASH : `${value}%`
 }
 
 function holderValue(row, rowIndex, context = {}) {
-    const price = positiveNumber(context.meta?.coin_price)
-    const amount = Number(row.amount)
-    return price !== null && Number.isFinite(amount)
-        ? `${amt(amount * price)} ${baseOf(context.coin)}`
-        : DASH
+    const price = context.meta?.coin_price
+    const value = decimalIsPositive(price) ? multiplyDecimal(row.amount, price) : null
+    return value === null ? DASH : `${amt(value)} ${baseOf(context.coin)}`
 }
 
 const BRIDGE_BLOCK = blockCell('Block', 'snapshot_block')

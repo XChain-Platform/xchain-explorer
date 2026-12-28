@@ -25,6 +25,7 @@ function cellClassName(column) {
     return [
         isNumeric(column) ? styles.numeric : '',
         column.wrap ? tableStyles.details : '',
+        column.className || '',
     ].filter(Boolean).join(' ') || undefined;
 }
 
@@ -44,6 +45,7 @@ export function DataTable({
                 <colgroup>
                     {columns.map((column) => (
                         <col
+                            className={column.className}
                             key={column.key ?? column.id ?? column.label}
                             style={column.width ? { width: column.width } : undefined}
                         />

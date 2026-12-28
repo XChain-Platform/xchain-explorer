@@ -26,6 +26,7 @@ const {
     connectDemoPolicyFor,
     isConnectDemoPath
 } = require('../../../../src/http/api_boot/rate_limits.js');
+const { applyCacheControl } = require('../../../../src/http/cache_control.js');
 
 const ID = 'Abcdefghijklmnopqrstu_';
 const ID_2 = 'Bcdefghijklmnopqrstu_-';
@@ -35,6 +36,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 function buildApp(options = {}){
     const app = express();
     app.set('trust proxy', true);
+    applyCacheControl(app);
     app.use(express.json({ limit: '10kb' }));
     mountConnectDemoRoutes(app, options);
     return app;
@@ -50,20 +52,24 @@ describe('connect demo callback receiver', function () {
             .set('X-Forwarded-For', '192.0.2.1')
             .send({});
         expect(expected.status).to.equal(201);
+        expect(expected.headers['cache-control']).to.equal('no-store');
         expect(expected.body).to.deep.equal({ expected: true, exp: 601000 });
 
         const pending = await request(app).get('/connect-demo/result/' + ID);
         expect(pending.status).to.equal(202);
+        expect(pending.headers['cache-control']).to.equal('no-store');
         expect(pending.body).to.deep.equal({ received: false });
 
         const body = { v: 1, id: ID, method: 'login', ok: true, result: { address: 'bc1qdemo' } };
         const accepted = await request(app).post('/connect-demo/callback/' + ID).send(body);
         expect(accepted.status).to.equal(202);
+        expect(accepted.headers['cache-control']).to.equal('no-store');
         expect(accepted.body).to.deep.equal({ received: true });
 
         clock = 2000;
         const result = await request(app).get('/connect-demo/result/' + ID);
         expect(result.status).to.equal(200);
+        expect(result.headers['cache-control']).to.equal('no-store');
         expect(result.body).to.deep.equal({ received: true, callbacks: [body], exp: 601000 });
     });
 

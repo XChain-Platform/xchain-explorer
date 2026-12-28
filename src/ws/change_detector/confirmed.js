@@ -22,6 +22,10 @@
 
 'use strict';
 
+const { chainIndex } = require('../../lib/chain_index.js');
+
+const CONFIRMED_INDEXED_MAX_READS = 4;
+
 class ConfirmedDiff {
 
     // Diff one bulk confirmed-pending read against the last successful poll.
@@ -37,16 +41,17 @@ class ConfirmedDiff {
         const current = indexRows(result && result.rows, result && result.last_block);
         if (!state.initialized) {
             state.seenHashes = current;
+            state.indexedCursor = wholeBlockCursor(result && result.last_block);
+            state.indexedRollbackSeq = rollbackSequence(this, coin);
             state.initialized = true;
             return;
         }
 
-        // Announce remembered rows only when the indexer tip has reached their
-        // block. A row absent above the tip was rolled back and leaves silently.
-        for (const row of state.seenHashes.values()) {
-            if (atOrBelow(row.block_index, result.last_block))
-                this.emit('confirmed_indexed', coin, row);
-        }
+        // Final transitions come from rows the indexer tip has actually covered,
+        // not from absence in the capped pending window. The cursor is constant
+        // memory and each tick performs at most a fixed number of page reads.
+        rewindIndexedCursor(this, coin, state, result && result.last_block);
+        await drainIndexed(this, coin, state, result && result.last_block);
 
         const added = [];
         for (const [hash, row] of current) {
@@ -59,6 +64,92 @@ class ConfirmedDiff {
 
         state.seenHashes = current;
     }
+}
+
+function rewindIndexedCursor(detector, coin, state, throughBlock) {
+    const through = chainIndex(throughBlock);
+    if (!state.indexedCursor || through === null) return;
+    let rewind = isAbove(state.indexedCursor.block, through) ? through : null;
+    const coinState = detector.state && detector.state[coin];
+    const handled = Number(state.indexedRollbackSeq) || 0;
+    const latest = Number(coinState && coinState.rollbackSeq) || 0;
+    for (const rollback of coinState && coinState.rollbacks || []) {
+        if (!rollback || Number(rollback.seq) <= handled) continue;
+        try {
+            const beforeFork = (BigInt(rollback.forkBlock) - 1n).toString();
+            if (isAbove(state.indexedCursor.block, beforeFork) &&
+                (rewind === null || isAbove(rewind, beforeFork))) rewind = beforeFork;
+        } catch (e) {
+            // A malformed rollback record cannot safely move a valid cursor.
+        }
+    }
+    state.indexedRollbackSeq = latest;
+    if (rewind !== null) state.indexedCursor = wholeBlockCursor(rewind);
+}
+
+function rollbackSequence(detector, coin) {
+    return Number(detector.state && detector.state[coin] &&
+        detector.state[coin].rollbackSeq) || 0;
+}
+
+async function drainIndexed(detector, coin, state, throughBlock) {
+    if (typeof detector.db.getDecoderConfirmedIndexed !== 'function') return;
+    const through = chainIndex(throughBlock);
+    if (!state.indexedCursor || through === null ||
+        !cursorBeforeBlock(state.indexedCursor, through)) return;
+
+    for (let read = 0; read < CONFIRMED_INDEXED_MAX_READS; read++) {
+        const page = await detector.db.getDecoderConfirmedIndexed(
+            { coin }, state.indexedCursor, through
+        );
+        if (page === null) return;
+        const rows = Array.isArray(page && page.rows) ? page.rows : [];
+        let advanced = false;
+        for (const row of rows) {
+            const next = rowCursor(row);
+            if (!next || !cursorAfter(next, state.indexedCursor) || isAbove(next.block, through))
+                return;
+            detector.emit('confirmed_indexed', coin, row);
+            state.indexedCursor = next;
+            advanced = true;
+        }
+        if (page && page.complete === true) {
+            state.indexedCursor = wholeBlockCursor(through);
+            return;
+        }
+        if (!advanced) return;
+    }
+}
+
+function wholeBlockCursor(block) {
+    const value = chainIndex(block);
+    return value === null ? null : { block: value, tx: null };
+}
+
+function rowCursor(row) {
+    const block = chainIndex(row && row.block_index);
+    const tx = chainIndex(row && row.tx_index);
+    return block === null || tx === null ? null : { block, tx };
+}
+
+function cursorAfter(next, previous) {
+    try {
+        const nextBlock = BigInt(next.block), previousBlock = BigInt(previous.block);
+        return nextBlock > previousBlock ||
+            (nextBlock === previousBlock && previous.tx !== null && BigInt(next.tx) > BigInt(previous.tx));
+    } catch (e) { return false; }
+}
+
+function cursorBeforeBlock(cursor, block) {
+    try {
+        const cursorBlock = BigInt(cursor.block), ceiling = BigInt(block);
+        return cursorBlock < ceiling || (cursorBlock === ceiling && cursor.tx !== null);
+    } catch (e) { return false; }
+}
+
+function isAbove(left, right) {
+    try { return BigInt(left) > BigInt(right); }
+    catch (e) { return false; }
 }
 
 // Index one bounded reader result without any per-row reads.
@@ -85,7 +176,7 @@ function atOrBelow(blockIndex, lastBlock) {
 // reader does not return. The result's last_block remains the transition's tip.
 async function indexerMetadata(db, coin, result) {
     const indexer = {
-        last_block: result.last_block === undefined ? null : result.last_block,
+        last_block: chainIndex(result.last_block),
         state: null,
         wait_clears_at: null
     };

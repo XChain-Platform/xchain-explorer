@@ -354,19 +354,58 @@ const ACTION_DETAIL = {
     },
 };
 
+function pendingIndexerSchema() {
+    return {
+        type: 'object', required: ['last_block', 'decoder_tip', 'state', 'wait_clears_at'], properties: {
+            last_block: { type: ['string', 'null'], pattern: '^\\d+$' },
+            decoder_tip: { type: ['string', 'null'], pattern: '^\\d+$' },
+            state: { type: ['string', 'null'], enum: ['live', 'behind', 'future_block_wait', null] },
+            wait_clears_at: { type: ['string', 'null'], format: 'date-time' },
+        },
+    };
+}
+
 const BLOCK = {
-    type: 'object',
     description: 'COIN block data',
-    properties: {
-        actions_hash: { type: ['string', 'null'], description: 'sha256 of the block\'s actions data' },
-        block_index: COLUMN_TYPES.D,
-        contract_hash: { type: ['string', 'null'], description: 'sha256 of the block\'s contract data' },
-        ledger_hash: { type: ['string', 'null'], description: 'sha256 of the block\'s credits, debits, escrows and balances' },
-        runtime: RUNTIME,
-        state_hash: { type: ['string', 'null'], description: 'sha256 of in-place mutations and backdated credits (replication integrity only)' },
-        timestamp: COLUMN_TYPES.D,
-    },
-    required: ['block_index', 'timestamp'],
+    oneOf: [
+        {
+            type: 'object',
+            properties: {
+                actions_hash: { type: ['string', 'null'], description: 'sha256 of the block\'s actions data' },
+                block_index: COLUMN_TYPES.D,
+                contract_hash: { type: ['string', 'null'], description: 'sha256 of the block\'s contract data' },
+                ledger_hash: { type: ['string', 'null'], description: 'sha256 of the block\'s credits, debits, escrows and balances' },
+                runtime: RUNTIME,
+                state_hash: { type: ['string', 'null'], description: 'sha256 of in-place mutations and backdated credits (replication integrity only)' },
+                timestamp: COLUMN_TYPES.D,
+            },
+            required: ['block_index', 'timestamp'],
+            not: { required: ['state'] },
+        },
+        {
+            type: 'object',
+            properties: {
+                block_hash: { type: ['string', 'null'], description: 'Base-chain block hash when known' },
+                block_index: COLUMN_TYPES.D,
+                indexer: pendingIndexerSchema(),
+                state: { type: 'string', enum: ['confirmed_indexing'] },
+                timestamp: COLUMN_TYPES.D,
+                transactions: {
+                    type: 'array',
+                    description: 'XChain-carrying transactions decoded from a block that is awaiting indexer admission',
+                    items: {
+                        type: 'object',
+                        required: ['tx_hash', 'action', 'action_index', 'data'],
+                        properties: {
+                            tx_hash: { type: 'string' }, action: { type: ['string', 'null'] },
+                            action_index: { type: 'null' }, data: { type: ['string', 'null'] },
+                        },
+                    },
+                },
+            },
+            required: ['block_index', 'timestamp', 'block_hash', 'indexer', 'state', 'transactions'],
+        },
+    ],
 };
 
 const TRANSACTION = {
@@ -380,6 +419,7 @@ const TRANSACTION = {
                 { details: SUMMARY_DETAILS, status_reason: STATUS_REASON }),
         },
         block_index: COLUMN_TYPES.D,
+        compact: { type: 'boolean', description: 'True for the opt-in view=summary response' },
         network_fee: {
             type: ['integer', 'null'],
             description: 'Miner fee paid by the transaction, in satoshis',
@@ -392,10 +432,12 @@ const TRANSACTION = {
         source: NULLABLE_STRING,
         timestamp: COLUMN_TYPES.D,
         tx_data: { type: ['string', 'null'], description: 'The decoded action string the transaction carries' },
+        tx_data_preview: { type: ['string', 'null'], maxLength: 512 },
+        tx_data_length: { type: 'integer', minimum: 0 },
         tx_hash: NULLABLE_STRING,
         tx_index: COLUMN_TYPES.D,
     },
-    required: ['actions', 'tx_data'],
+    required: ['actions'],
 };
 
 const AMOUNTS_OR_NULL = (names, schema) => Object.fromEntries(names.map((n) => [n, schema]));
@@ -526,7 +568,8 @@ const PENDING_EFFECTS = {
 };
 const PENDING_INDEXER = {
     type: 'object', required: ['last_block', 'decoder_tip', 'state', 'wait_clears_at'], properties: {
-        last_block: { type: ['integer', 'null'] }, decoder_tip: { type: ['integer', 'null'] },
+        last_block: { type: ['string', 'null'], pattern: '^\\d+$' },
+        decoder_tip: { type: ['string', 'null'], pattern: '^\\d+$' },
         state: { type: ['string', 'null'], enum: ['live', 'behind', 'future_block_wait', null] },
         wait_clears_at: { type: ['string', 'null'], format: 'date-time' },
     },
@@ -534,17 +577,35 @@ const PENDING_INDEXER = {
 const PENDING_ROW = {
     type: 'object', required: ['tx_hash', 'block_index', 'block_time', 'source', 'action', 'data', 'pending'],
     properties: {
-        tx_hash: { type: 'string' }, block_index: { type: 'integer' }, block_time: { type: ['integer', 'null'] },
+        tx_hash: { type: 'string' }, block_index: { type: ['string', 'null'], pattern: '^\\d+$' },
+        block_time: { type: ['string', 'null'], pattern: '^\\d+$' },
+        first_seen: { type: ['integer', 'null'] }, action_index: { type: 'null' },
         source: { type: ['string', 'null'] }, action: { type: ['string', 'null'] }, data: { type: ['string', 'null'] },
+        data_length: { type: 'integer', minimum: 0 },
+        state: { type: 'string', enum: ['confirmed_indexing', 'unconfirmed'] },
         pending: PENDING_EFFECTS,
+        recipient_count: { type: 'integer', minimum: 1 },
+        recipient_total: { type: 'string', pattern: '^\\d+(?:\\.\\d+)?$' },
+        recipient_tick: { type: 'string' },
+        recipient_address: { type: 'string' },
     },
 };
 const TX_STATE = {
     type: 'object',
-    required: ['tx_hash', 'state', 'block_index', 'block_time', 'source', 'action', 'data', 'first_seen', 'pending', 'indexer'],
+    required: ['tx_hash', 'state', 'block_index', 'block_time', 'source', 'action', 'first_seen', 'pending', 'indexer'],
     properties: Object.assign({}, PENDING_ROW.properties, {
-        state: { type: 'string', enum: ['indexed', 'confirmed_indexing', 'unconfirmed', 'unknown'] },
+        state: { type: 'string', enum: ['indexed', 'confirmed_indexing', 'unconfirmed', 'dropped', 'unknown', 'unavailable'] },
         first_seen: { type: ['integer', 'null'] }, indexer: PENDING_INDEXER, runtime: RUNTIME,
+        compact: { type: 'boolean' },
+        data_preview: { type: ['string', 'null'], maxLength: 512 },
+        data_length: { type: 'integer', minimum: 0 },
+        pending_counts: { type: 'object', properties: {
+            credits: { type: 'integer', minimum: 0 }, debits: { type: 'integer', minimum: 0 },
+        } },
+        pending_totals: { type: 'object', properties: {
+            credits: { type: 'array', items: { type: 'object' } },
+            debits: { type: 'array', items: { type: 'object' } },
+        } },
     }),
 };
 const PENDING_RESPONSE = {
@@ -844,6 +905,19 @@ const COMPONENT_SCHEMAS = Object.assign(
     {
         ActionDetail: ACTION_DETAIL, AddressInfo: ADDRESS_INFO, Block: BLOCK, Checkpoint: CHECKPOINT,
         Contract: CONTRACT, ExplorerStatus: EXPLORER_STATUS,
+        DeployChunkGroup: {
+            type: 'object',
+            required: ['source', 'code_hash', 'consumed', 'consuming_action_index',
+                'assembler_action_index', 'carriers'],
+            properties: {
+                source: { type: 'string' },
+                code_hash: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+                consumed: { type: 'boolean' },
+                consuming_action_index: { type: ['integer', 'null'] },
+                assembler_action_index: { type: ['integer', 'null'] },
+                carriers: { type: 'array', items: { type: 'object' } },
+            },
+        },
         AddressTabCounts: countBody('Visible address-page tab totals',
             ['credits', 'debits', 'escrows', 'executions', 'fees', 'sends']),
         ExecutionDetail: EXECUTION_DETAIL,
@@ -875,6 +949,7 @@ const BODY_SCHEMAS = {
     getExecution: 'ExecutionDetail', getGovernanceStats: 'GovernanceStats', getOrderbook: 'Orderbook',
     getStatus: 'ExplorerStatus', getToken: 'Token', getTxState: 'TxState', getPending: 'PendingResponse',
     getTokenCounts: 'TokenTabCounts', getTransaction: 'Transaction',
+    getDeployChunkGroup: 'DeployChunkGroup',
 };
 
 // The next-page cursor a keyset-paged list carries beside total and data.

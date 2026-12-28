@@ -90,6 +90,7 @@ function apiPageOffset(db, config, q, limit){
 function explorerLimits(db, config, q, max, limit, order){
     q = q || {};
     let data   = config.data;
+    data.sql   = data.sql || {};
     let action = (q.action) ? q.action : false;
     let start  = queryInteger(db, q, 'start', 0, 0, 'INVALID_START');
     let length = Math.min(queryInteger(db, q, 'length', 10, 1, 'INVALID_LENGTH'), max);
@@ -111,10 +112,16 @@ function explorerLimits(db, config, q, max, limit, order){
         let tail  = total - start;
         limit = Math.max(1, Math.min(tail, max));
     }
-    // Row-position lists fetch start+length rows and keep the window, with the
-    // offset fed to LIMIT capped so one request cannot force an unbounded scan.
-    if(sliced)
+    // Search performs several bounded reads itself, so it retains the small
+    // fetch-and-slice window. Other row-position lists apply the window in SQL.
+    if(sliced && data.method=='getSearch')
         limit = db.util.bcadd(Math.min(start, OFFSET_CAP), length);
+    else if(sliced){
+        data.sql.sliceWindowed = true;
+        data.sql.sliceOffset = start <= OFFSET_CAP ? start : 0;
+        // Preserve the established empty result past the positional ceiling.
+        limit = start <= OFFSET_CAP ? limit : 0;
+    }
     if(['prev','last'].includes(action))
         order = 'ASC';
     return { limit, order };

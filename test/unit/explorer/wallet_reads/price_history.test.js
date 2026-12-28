@@ -27,6 +27,7 @@ const sinon      = require('sinon');
 const { expect } = require('chai');
 const { makeConfig } = require('../../../fixtures/mock-query-args.js');
 const { openWalletTables, clearTables, buildExplorer, routeHandler, drive, insert, HUB_SCHEMA } = require('./support/wallet_fixture.js');
+const priceHistoryMethods = require('../../../../src/explorer/price_history.js').methods;
 
 const HOUR = 3600;
 const T0   = 1700000000 - (1700000000 % HOUR);
@@ -92,6 +93,45 @@ async function get(query){
 
 const RANGE = { interval: 'hour', from: String(T0), to: String(T0 + 6 * HOUR - 1) };
 
+describe('price history conversion support without optional SQLite', function () {
+    it('adds same-read USD pairs in one oracle statement regardless of round rows', async function () {
+        const oracleRows = [
+            { coin_pair: 'XCHAIN/USD', t: T0, price: '2', block_timestamp: T0 + 600, round_number: 41 },
+            { coin_pair: 'BTC/USD', t: T0, price: '10', block_timestamp: T0 + 600, round_number: 41 },
+            { coin_pair: 'BTC/EUR', t: T0, price: '9', block_timestamp: T0 + 600, round_number: 41 },
+        ];
+        const db = {
+            getOraclePriceBuckets: sinon.stub().resolves(oracleRows),
+            getDexPriceBuckets: sinon.stub().resolves([]),
+        };
+        const context = {
+            db,
+            util: { plainDecimal: String },
+            oracleAvailability: () => ({ available: true }),
+        };
+        const range = { name: 'hour', interval: HOUR, start: T0, lastStart: T0 };
+
+        const body = await priceHistoryMethods.readPriceHistory.call(
+            context,
+            { coin: 'BTC' },
+            ['BTC', 'LTC', 'DOGE', 'XCHAIN'],
+            'EUR',
+            'EUR',
+            range,
+            'XCHAIN',
+        );
+
+        expect(db.getOraclePriceBuckets.callCount).to.equal(1);
+        expect(db.getOraclePriceBuckets.firstCall.args[1]).to.deep.equal([
+            'BTC/EUR', 'LTC/EUR', 'DOGE/EUR', 'XCHAIN/EUR',
+            'XCHAIN/USD', 'BTC/USD', 'LTC/USD', 'DOGE/USD',
+        ]);
+        expect(body.series.find((series) => series.pair === 'XCHAIN/USD').points).to.deep.equal([
+            { t: T0, price: '2', at: T0 + 600, round_number: 41 },
+        ]);
+    });
+});
+
 describe('GET /{COIN}/api/price_history: statement count', function () {
     useSeededExplorer();
 
@@ -106,38 +146,7 @@ describe('GET /{COIN}/api/price_history: statement count', function () {
     });
 });
 
-describe('GET /{COIN}/api/price_history: oracle series', function () {
-    useSeededExplorer();
-
-    it('takes the last finalized round per hour and leaves an empty hour without a point', async () => {
-        const { code, body } = await get(Object.assign({ assets: 'BTC' }, RANGE));
-        expect(code).to.equal(200);
-        const oracle = body.series.find((s) => s.source === 'oracle');
-        expect(oracle).to.include({ asset: 'BTC', pair: 'BTC/USD', quote: 'USD' });
-        expect(oracle.points.map((p) => p.t)).to.deep.equal([0, 1, 2, 4, 5].map((h) => T0 + h * HOUR));
-        expect(oracle.points[0]).to.deep.equal({ t: T0, price: '60005', at: T0 + 5 * 600 });
-        expect(oracle.points[1].price).to.equal('60010');
-        expect(body.sources.oracle).to.deep.equal({ available: true });
-    });
-
-    it('serves day buckets from the same rounds', async () => {
-        const { body } = await get({ assets: 'XCHAIN', interval: 'day', from: String(T0), to: String(T0 + 6 * HOUR) });
-        const dayStart = T0 - (T0 % 86400);
-        expect(body.series[0].points).to.deep.equal([
-            { t: dayStart, price: '12', at: T0 + 10 * 600 },
-            { t: dayStart + 86400, price: '37', at: T0 + 35 * 600 }
-        ]);
-    });
-
-    it('serves the widest legal range, 1000 hourly buckets, through its last bucket', async () => {
-        insert(sqlite, HUB_SCHEMA + '.price_snapshots', { round_number: 999, coin_pair: 'BTC/USD', price: '70000',
-            block_timestamp: T0 + 999 * HOUR + 60, validator_count: 4, consensus_proof: '{}', status: 'finalized' });
-        const { code, body } = await get({ assets: 'BTC', interval: 'hour', from: String(T0), to: String(T0 + 999 * HOUR) });
-        expect(code).to.equal(200);
-        const points = body.series.find((s) => s.source === 'oracle').points;
-        expect(points[points.length - 1]).to.deep.equal({ t: T0 + 999 * HOUR, price: '70000', at: T0 + 999 * HOUR + 60 });
-    });
-
+function registerUnconfiguredHubCase() {
     it('reports the oracle unavailable, not empty, without a co-located hub DB', async () => {
         sinon.restore();
         ({ explorer, seen } = buildExplorer(sqlite, { hub: false }));
@@ -148,6 +157,60 @@ describe('GET /{COIN}/api/price_history: oracle series', function () {
         expect(body.missing).to.deep.equal(['BTC']);
         expect(seen).to.have.length(2);
     });
+}
+
+describe('GET /{COIN}/api/price_history: oracle series', function () {
+    useSeededExplorer();
+
+    it('takes the last finalized round per hour and leaves an empty hour without a point', async () => {
+        const { code, body } = await get(Object.assign({ assets: 'BTC' }, RANGE));
+        expect(code).to.equal(200);
+        const oracle = body.series.find((s) => s.source === 'oracle');
+        expect(oracle).to.include({ asset: 'BTC', pair: 'BTC/USD', quote: 'USD' });
+        expect(oracle.points.map((p) => p.t)).to.deep.equal([0, 1, 2, 4, 5].map((h) => T0 + h * HOUR));
+        expect(oracle.points[0]).to.deep.equal({ t: T0, price: '60005', at: T0 + 5 * 600, round_number: 6 });
+        expect(oracle.points[1].price).to.equal('60010');
+        expect(body.sources.oracle).to.deep.equal({ available: true });
+    });
+
+    it('serves day buckets from the same rounds', async () => {
+        const { body } = await get({ assets: 'XCHAIN', interval: 'day', from: String(T0), to: String(T0 + 6 * HOUR) });
+        const dayStart = T0 - (T0 % 86400);
+        expect(body.series[0].points).to.deep.equal([
+            { t: dayStart, price: '12', at: T0 + 10 * 600, round_number: 11 },
+            { t: dayStart + 86400, price: '37', at: T0 + 35 * 600, round_number: 36 }
+        ]);
+    });
+
+    it('returns same-read USD support for an XCHAIN display conversion', async () => {
+        const { code, body } = await get(Object.assign({
+            assets: 'BTC,LTC,DOGE,XCHAIN',
+            fiat: 'EUR',
+            quote: 'EUR',
+            convert: 'XCHAIN',
+        }, RANGE));
+        expect(code).to.equal(200);
+        expect(body.series.find((series) => (
+            series.asset === 'XCHAIN' && series.quote === 'USD'
+        ))).to.be.an('object');
+        expect(seen).to.have.length(3);
+    });
+
+    it('serves the widest legal range, 1000 hourly buckets, through its last bucket', async () => {
+        insert(sqlite, HUB_SCHEMA + '.price_snapshots', { round_number: 999, coin_pair: 'BTC/USD', price: '70000',
+            block_timestamp: T0 + 999 * HOUR + 60, validator_count: 4, consensus_proof: '{}', status: 'finalized' });
+        const { code, body } = await get({ assets: 'BTC', interval: 'hour', from: String(T0), to: String(T0 + 999 * HOUR) });
+        expect(code).to.equal(200);
+        const points = body.series.find((s) => s.source === 'oracle').points;
+        expect(points[points.length - 1]).to.deep.equal({
+            t: T0 + 999 * HOUR,
+            price: '70000',
+            at: T0 + 999 * HOUR + 60,
+            round_number: 999,
+        });
+    });
+
+    registerUnconfiguredHubCase();
 });
 
 describe('GET /{COIN}/api/price_history: DEX series', function () {

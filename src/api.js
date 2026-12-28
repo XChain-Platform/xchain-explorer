@@ -114,7 +114,8 @@ function createJsonRpcController(getExplorer, requestGate){
             const base = {
                 slowRequests: XChainExplorer.getSlowRequests(),
                 ...XChainExplorer.getLatencyStats(),
-                request_gate: requestGate.getStats()
+                request_gate: requestGate.getStats(),
+                websocket: runtime.wsServer ? runtime.wsServer.getStats() : null
             };
             // Try a SELECT 1 against the first available DB pool. This catches the
             // case where the process is up but MariaDB is unreachable.

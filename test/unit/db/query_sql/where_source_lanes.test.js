@@ -75,7 +75,7 @@ function routedPairs() {
 // Readers that serve only from a co-located hub DB refuse to build here. None
 // is in either lane, and a lane method that failed to build would fail loudly.
 const HUB_ONLY_READERS = new Set(['getCheckpoint']);
-const NON_LIST_READERS = new Set([...HUB_ONLY_READERS, 'getAddressCounts', 'getTokenCounts']);
+const NON_LIST_READERS = new Set([...HUB_ONLY_READERS, 'getAddressCounts', 'getTokenCounts', 'getDeployChunkGroup']);
 
 // Readers bound to one chain refuse every other, so they build on their own route code.
 const CHAIN_BOUND_READERS = { getRollcalls: 'DOGE' };

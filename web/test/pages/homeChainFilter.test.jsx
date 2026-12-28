@@ -28,13 +28,13 @@ const fixtures = new Map(manifest.files.map((entry) => [
     entry.url,
     JSON.parse(readFileSync(join(fixtureDir, entry.file), 'utf8')),
 ]));
-const homeReads = (coin) => [`/${coin}/api/home?limit=10`];
+const homeReads = (coin) => [`/${coin}/api/home?limit=10&view=summary`];
 
 function fixtureBody(url) {
     const direct = fixtures.get(url);
     if (direct) return direct;
 
-    const homeMatch = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/home\?limit=10$/);
+    const homeMatch = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/home\?limit=10&view=summary$/);
     if (homeMatch) {
         const coin = homeMatch[1];
         const network = fixtureBody(`/${coin}/api/network`);
@@ -92,7 +92,10 @@ describe('HomePage chain preference', () => {
         render(<HomePage network="testnet" client={client} legacyBase="https://legacy.example" />);
 
         expect(await screen.findByText('Showing Dogecoin only.')).toBeTruthy();
-        expect(counter.urls()).toEqual(homeReads('TDOGE'));
+        expect(counter.urls()).toEqual([
+            ...homeReads('TDOGE'),
+            '/TDOGE/api/price_snapshots?limit=100',
+        ]);
 
         const stats = screen.getByRole('region', { name: 'Network statistics' });
         expect([...stats.children].slice(1).map((card) => card.textContent)).toEqual([
@@ -135,6 +138,7 @@ describe('HomePage chain preference', () => {
         expect(counter.urls()).toEqual([
             ...['TBTC', 'TDOGE', 'TLTC'].flatMap(homeReads),
             '/TBTC/api/token/XCHAIN',
+            '/TBTC/api/price_snapshots?limit=100',
         ]);
         expect(screen.queryByText(/Showing .* only\./)).toBeNull();
         expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
@@ -144,6 +148,9 @@ describe('HomePage chain preference', () => {
             expect(setPreference('chain', 'DOGE')).toBe(true);
         });
         expect(await screen.findByText('Showing Dogecoin only.')).toBeTruthy();
-        expect(counter.urls()).toEqual(homeReads('TDOGE'));
+        expect(counter.urls()).toEqual([
+            ...homeReads('TDOGE'),
+            '/TDOGE/api/price_snapshots?limit=100',
+        ]);
     });
 });

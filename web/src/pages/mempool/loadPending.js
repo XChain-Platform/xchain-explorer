@@ -9,5 +9,10 @@
 // contact legal@dankest.llc.
 
 export async function loadPending(client, coin, read = client.read) {
-    return read('pending', { COIN: coin });
+    try {
+        return await read('pending', { COIN: coin }, { query: { view: 'summary' } });
+    } catch (error) {
+        if (error?.status !== 400 && error?.status !== 404) throw error;
+        return read('pending', { COIN: coin });
+    }
 }

@@ -50,6 +50,21 @@ describe('nearbyCheckpointsTab', () => {
         ]);
     });
 
+    it('preserves populated range fields used by the Time and Signers columns', () => {
+        const response = nearbyCheckpointsTab.mapResponse({
+            checkpoints: [{
+                block_index: '164616', checkpoint_seq: '17', snapshot_block: '164600',
+                validator_signatures: [{ pubkey: 'a' }, { pubkey: 'b' }],
+                created_at: '2026-12-03T12:59:06.000Z', signer_count: 2,
+            }],
+            count: 1,
+        });
+        const rows = nearbyCheckpointsTab.mapRows(response.rows);
+
+        expect(rows[0]).toMatchObject({ created_at: 1796302746, signer_count: 2 });
+        expect(rows[0].validator_signatures).toHaveLength(2);
+    });
+
     it('maps unreadable timestamps to null', () => {
         expect(nearbyCheckpointsTab.mapRows([
             { created_at: 'not-a-time' },

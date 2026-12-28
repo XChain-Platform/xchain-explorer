@@ -20,6 +20,12 @@ const { TWO_PARTY_ADDRESS_SQL } = require('../../../../src/db/query_sql/where_so
 
 const SOURCE = ' AND (a1.source_id=? OR (a1.source_id IS NULL AND t1.source_id=?))';
 
+const ID = '(SELECT id FROM index_addresses WHERE address=?)';
+
+function squash(sql) {
+    return sql.replace(/\s+/g, ' ');
+}
+
 function build(method, type, sql = 'WHERE anchor') {
     return genericClause({}, { data: { method, type } }, sql);
 }
@@ -37,16 +43,17 @@ describe('genericClause address and block lanes', function(){
 
     it('uses the method-specific or default address aliases', function(){
         assert.strictEqual(
-            build('getCoinpayObligations', 'address'),
-            'WHERE anchor AND (a1.address=? OR a2.address=?)'
+            squash(build('getCoinpayObligations', 'address')),
+            `WHERE anchor AND (m.payer_address_id=${ID} OR m.payee_address_id=${ID})`
         );
         assert.strictEqual(build('getDelegations', 'address'), 'WHERE anchor AND a2.address=?');
     });
 
     it('uses the direct coinpay block column and the default block join', function(){
         assert.strictEqual(
-            build('getCoinpayObligations', 'block'),
-            'WHERE anchor AND m.block_index=?'
+            squash(build('getCoinpayObligations', 'block')),
+            'WHERE anchor AND m.block_index=? AND m.action_index IN ( ' +
+            'SELECT pb.action_index FROM actions pb WHERE pb.block_index=m.block_index)'
         );
         assert.strictEqual(build('getMessages', 'block'), 'WHERE anchor AND a1.block_index=?');
         assert.strictEqual(build('getSleeps', 'block'), 'WHERE anchor AND b1.block_index=?');

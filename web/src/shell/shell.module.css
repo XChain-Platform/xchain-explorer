@@ -300,25 +300,7 @@
     }
 
     .search {
-        position: relative;
         order: 2;
-        width: 38px;
-        height: 38px;
-        min-width: 38px;
-        flex: 0 0 38px;
-        justify-content: center;
-        padding: 0;
-        border-radius: var(--xc-radius-md);
-    }
-
-    .search input {
-        display: none;
-    }
-
-    .search button {
-        position: absolute;
-        inset: 0;
-        font-size: 0;
     }
 
     .searchIcon {
@@ -335,7 +317,55 @@
     }
 }
 
+@media (min-width: 721px) and (max-width: 1199px) {
+    .search {
+        flex: 0 1 300px;
+        width: 300px;
+        min-width: 0;
+    }
+}
+
 @media (max-width: 720px) {
+    .brandHidden {
+        display: none;
+    }
+
+    .search {
+        position: relative;
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        flex: 0 0 38px;
+        justify-content: center;
+        padding: 0;
+        border-radius: var(--xc-radius-md);
+    }
+
+    .search input {
+        display: none;
+        font-size: 16px;
+    }
+
+    .search:not(.searchOpen) button {
+        position: absolute;
+        inset: 0;
+        font-size: 0;
+    }
+
+    .searchOpen {
+        flex: 1 1 auto;
+        width: auto;
+        height: auto;
+        min-width: 0;
+        justify-content: flex-start;
+        padding: 7px 8px;
+        gap: 6px;
+    }
+
+    .searchOpen input {
+        display: block;
+    }
+
     .main {
         padding: var(--xc-space-2);
     }

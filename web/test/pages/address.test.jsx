@@ -20,6 +20,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AddressHeader } from '../../src/pages/address/AddressHeader.jsx';
 import { AddressPage, BalancesPanel } from '../../src/pages/address/AddressPage.jsx';
+import { setPreference } from '../../src/shell/preferences.js';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/testnet');
 const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
@@ -51,7 +52,10 @@ function pageClient({ miss = false, balanceResponse = balances } = {}) {
     };
 }
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+});
 
 describe('AddressHeader', () => {
     it('renders the identity, QR, ordered sheet, and dollar value beside every amount', () => {
@@ -132,7 +136,9 @@ describe('BalancesPanel', () => {
         expect(view.getByText('65.26%')).toBeTruthy();
     });
 
-    it('pages 30 loaded balances in the browser without another read', async () => {
+    it.each([10, 20])('shows %i of 30 loaded balances a page without another read', async (size) => {
+        setPreference('rows', size);
+        const token = (number) => `TOKEN${String(number).padStart(2, '0')}`;
         const balanceResponse = {
             total: 30,
             data: Array.from({ length: 30 }, (_, index) => ({
@@ -146,17 +152,17 @@ describe('BalancesPanel', () => {
         render(<AddressPage coin="TBTC" id={ADDRESS} client={client} />);
 
         await screen.findByRole('heading', { name: ADDRESS });
-        expect(screen.getAllByText('Page 1 of 2')).toHaveLength(2);
-        expect(screen.getByText('TOKEN01')).toBeTruthy();
-        expect(screen.queryByText('TOKEN26')).toBeNull();
+        const pages = Math.ceil(30 / size);
+        expect(screen.getAllByText(`Page 1 of ${pages}`)).toHaveLength(2);
+        expect(screen.getByText(token(1))).toBeTruthy();
+        expect(screen.queryByText(token(size + 1))).toBeNull();
         const reads = client.read.mock.calls.length;
 
         fireEvent.click(screen.getAllByRole('button', { name: 'Next' })[0]);
 
-        expect(screen.getAllByText('Page 2 of 2')).toHaveLength(2);
-        expect(screen.queryByText('TOKEN25')).toBeNull();
-        expect(screen.getByText('TOKEN26')).toBeTruthy();
-        expect(screen.getByText('TOKEN30')).toBeTruthy();
+        expect(screen.getAllByText(`Page 2 of ${pages}`)).toHaveLength(2);
+        expect(screen.queryByText(token(size))).toBeNull();
+        expect(screen.getByText(token(size + 1))).toBeTruthy();
         expect(client.read).toHaveBeenCalledTimes(reads);
     });
 
@@ -169,6 +175,23 @@ describe('BalancesPanel', () => {
         );
 
         expect(shareCells).toEqual(Array(6).fill('–'));
+    });
+
+    it('keeps tiny calculated values in full decimal notation', () => {
+        const view = render(
+            <BalancesPanel
+                balances={{
+                    data: [{ tick: 'TINY', amount: '0.00000001', coin_price: '1', decimals: 8 }],
+                    total: 1,
+                }}
+                coin="TBTC"
+                network={testnet}
+            />,
+        );
+        const cells = within(view.getAllByRole('row')[1]).getAllByRole('cell');
+
+        expect(cells[3].textContent).toBe('0.00000001');
+        expect(cells[5].textContent).toBe('100.00%');
     });
 
     it('reports loaded and total tokens when the API total exceeds the loaded rows', () => {
@@ -217,7 +240,8 @@ describe('AddressPage', () => {
                 { COIN: 'TBTC', QUERY: ADDRESS },
                 { query: { limit: 500 } },
             ],
-            ['addressPending', { COIN: 'TBTC', ADDRESS }],
+            ['addressPending', { COIN: 'TBTC', ADDRESS }, { query: { view: 'summary' } }],
+            ['priceSnapshots', { COIN: 'TBTC' }, { query: { limit: 100 } }],
         ]);
         expect(client.readNetwork.mock.calls).toEqual([['TBTC']]);
         expect(client.readCount).toHaveBeenNthCalledWith(

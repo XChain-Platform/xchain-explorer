@@ -185,6 +185,30 @@ describe('rich list and supply stats (M5.2)', function () {
     });
 });
 
+function registerHolderEdgeCases() {
+    it('says it is showing ALL holders when nothing was truncated', function () {
+        const dom = renderDom();
+        const $ = paint(dom, dom.window.renderRichListCoverage(COMPLETE));
+        expect($('.rich-list-coverage').text()).to.include('all');
+        expect($('.rich-list-coverage').text()).to.not.include('not the full distribution');
+    });
+
+    it('renders an explicit empty state for a token nobody holds', function () {
+        const dom = renderDom();
+        const $ = paint(dom, dom.window.renderRichListHolders(
+            Object.assign({}, TRUNCATED, { holders: [] })));
+        expect($('.rich-list-empty').length).to.equal(1);
+    });
+
+    it('escapes a hostile address instead of executing it', function () {
+        const dom = renderDom();
+        const $ = paint(dom, dom.window.renderRichListHolders(Object.assign({}, TRUNCATED, {
+            holders: [{ rank: 1, address: '<img src=x onerror=alert(1)>', amount: '1', percent: '1.00000000' }]
+        })));
+        expect($('.rich-list-address img').length).to.equal(0);
+    });
+}
+
 describe('rich list and supply stats (M5.2)', function () {
 
     describe('holder ranking', function () {
@@ -204,6 +228,19 @@ describe('rich list and supply stats (M5.2)', function () {
             expect($('.rich-list-amount').text()).to.equal('9,007,199,254,740,993');
         });
 
+        it('labels a positive sub-hundredth share instead of rendering zero', function () {
+            const dom = renderDom();
+            const $ = paint(dom, dom.window.renderRichListHolders(Object.assign({}, TRUNCATED, {
+                holders: [{
+                    rank: 1,
+                    address: 'mTiny',
+                    amount: '0.00000016',
+                    percent: '0.000000000000228571'
+                }]
+            })));
+            expect($('.rich-list-share').text()).to.equal('<0.01%');
+        });
+
         it('keeps a page-2 rank instead of renumbering from 1', function () {
             // Two addresses both rendering as "#1 holder" is the defect.
             const dom = renderDom();
@@ -219,27 +256,7 @@ describe('rich list and supply stats (M5.2)', function () {
             expect($('.rich-list-coverage').text()).to.include('not the full distribution');
         });
 
-        it('says it is showing ALL holders when nothing was truncated', function () {
-            const dom = renderDom();
-            const $ = paint(dom, dom.window.renderRichListCoverage(COMPLETE));
-            expect($('.rich-list-coverage').text()).to.include('all');
-            expect($('.rich-list-coverage').text()).to.not.include('not the full distribution');
-        });
-
-        it('renders an explicit empty state for a token nobody holds', function () {
-            const dom = renderDom();
-            const $ = paint(dom, dom.window.renderRichListHolders(
-                Object.assign({}, TRUNCATED, { holders: [] })));
-            expect($('.rich-list-empty').length).to.equal(1);
-        });
-
-        it('escapes a hostile address instead of executing it', function () {
-            const dom = renderDom();
-            const $ = paint(dom, dom.window.renderRichListHolders(Object.assign({}, TRUNCATED, {
-                holders: [{ rank: 1, address: '<img src=x onerror=alert(1)>', amount: '1', percent: '1.00000000' }]
-            })));
-            expect($('.rich-list-address img').length).to.equal(0);
-        });
+        registerHolderEdgeCases();
     });
 
 });

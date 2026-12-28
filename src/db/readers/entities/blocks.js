@@ -34,7 +34,47 @@ const crypto = require('crypto');
 const { DbInputError } = require('../../shared.js');
 const { isMissingTableError } = require('../../schema_probe.js');
 const { pagedRowQuery } = require('../../query_sql/data_rows.js');
+const { chainIndex } = require('../../../lib/chain_index.js');
 const { filePartBlockCountSql, mergeFilePartCounts } = require('./file_part_block_counts.js');
+
+async function readDecoderBlock(db, config, height){
+    const dbName = db.decoderDb ? db.decoderDb[config.coin] : null;
+    if(db.util.isNull(dbName) || !/^[A-Za-z0-9_$]+$/.test(dbName)) return null;
+    // Treat a decoder replica without these tables as holding no such block.
+    const rows = await db.doDecoderQuery(config, `SELECT
+                    b.block_index, b.block_time AS timestamp,
+                    block_hash.hash AS block_hash,
+                    tx_hash.hash AS tx_hash,
+                    UPPER(SUBSTRING_INDEX(t.data, '|', 1)) AS action,
+                    t.data
+                FROM \`${dbName}\`.blocks b
+                LEFT JOIN \`${dbName}\`.index_transactions block_hash
+                    ON (block_hash.id=b.block_hash_id)
+                LEFT JOIN \`${dbName}\`.transactions t
+                    ON (t.block_index=b.block_index AND t.data IS NOT NULL AND t.data != '')
+                LEFT JOIN \`${dbName}\`.index_transactions tx_hash
+                    ON (tx_hash.id=t.tx_hash_id)
+                WHERE b.block_index=?
+                ORDER BY t.tx_index ASC`, [height]).catch((err) => {
+        if(!isMissingTableError(err)) throw err;
+        return null;
+    });
+    if(!rows || !rows.length) return null;
+    const first = rows[0];
+    return {
+        block_index: chainIndex(first.block_index),
+        timestamp: chainIndex(first.timestamp),
+        block_hash: typeof first.block_hash === 'string' ? first.block_hash : null,
+        state: 'confirmed_indexing',
+        indexer: await db.getPendingIndexerSummary(config),
+        transactions: rows.filter(row => row.tx_hash != null).map(row => ({
+            tx_hash: row.tx_hash,
+            action: row.action || null,
+            action_index: null,
+            data: row.data == null ? null : String(row.data).slice(0, 4096)
+        }))
+    };
+}
 
 // The per-action-table count query for one page of blocks, as [query, args]. One
 // UNION ALL over every action table rather than a query per table, so a page costs
@@ -227,6 +267,8 @@ class EntityBlockReaders {
         let results = await this.doQuery(config, query, args);
         if(results && results.length)
             data = results[0];
+        else
+            data = await readDecoderBlock(this, config, config.data.search);
         return [data];
     }
 

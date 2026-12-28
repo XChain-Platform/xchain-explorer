@@ -69,6 +69,13 @@ function listQueryArgs(db, config, args){
     return baseArgs;
 }
 
+function positionalOffset(config){
+    const sql = config.data.sql;
+    if(config.type == 'api') return Number(sql.apiOffset) || 0;
+    if(config.type == 'explorer' && sql.sliceWindowed) return Number(sql.sliceOffset) || 0;
+    return 0;
+}
+
 // Runs the row query and, when the method built one, the count query. Returns
 // the [data, total] pair getData carries on to its post-passes. Both statements
 // take the form the resolved address lane chose before they bind, so the count
@@ -84,11 +91,12 @@ async function runListQuery(db, config, query, args, count, page){
     let offsetArgs = config.data.sql.where.offsetArgs;
     if(offsetArgs && offsetArgs.length)
         queryArgs.push(...offsetArgs);
-    // Append SQL OFFSET for API pagination (page > 1)
-    if(config.type == 'api' && config.data.sql.apiOffset > 0){
+    // Apply positional paging after the bounded LIMIT for either transport.
+    const pageOffset = positionalOffset(config);
+    if(pageOffset > 0){
         query += ' OFFSET ?';
         idsSql = idsSql && idsSql + ' OFFSET ?';
-        queryArgs.push(config.data.sql.apiOffset);
+        queryArgs.push(pageOffset);
     }
     let dataPromise = Promise.resolve([]);
     if(idsSql)
@@ -110,15 +118,16 @@ async function runListQuery(db, config, query, args, count, page){
 }
 
 // For a reader that runs its own row query: append the page's cursor binds and,
-// for an API ?page=, the OFFSET, as runListQuery does for every returned query.
+// for a positional page, the OFFSET, as runListQuery does for every returned query.
 function pagedRowQuery(config, query, args){
     let sql       = config.data.sql;
     let queryArgs = [...(args || [])];
     if(sql.where.offsetArgs && sql.where.offsetArgs.length)
         queryArgs.push(...sql.where.offsetArgs);
-    if(config.type == 'api' && sql.apiOffset > 0){
+    const pageOffset = positionalOffset(config);
+    if(pageOffset > 0){
         query += ' OFFSET ?';
-        queryArgs.push(sql.apiOffset);
+        queryArgs.push(pageOffset);
     }
     return [query, queryArgs];
 }

@@ -26,6 +26,7 @@ const PAGE_CONFIG = {
 
 beforeEach(() => {
     window.localStorage.clear();
+    window.history.replaceState(null, '', '/');
 });
 
 afterEach(cleanup);

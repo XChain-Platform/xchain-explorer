@@ -159,7 +159,7 @@ export function CheckpointHeader({ data, coin, client, onVerify }) {
                         : final === false ? <Tag>No</Tag> : DASH}</dd>
                 </div>
                 <div>
-                    <dt>Anchored to Bitcoin</dt>
+                    <dt>Anchored</dt>
                     <dd>{anchored === true
                         ? <Tag ok>Yes</Tag>
                         : !loading && response ? <Tag>Not yet</Tag> : DASH}</dd>

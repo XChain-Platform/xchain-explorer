@@ -39,7 +39,7 @@ import { PageState } from '../../shell/PageState.jsx';
 import { chainCoins, usePreference } from '../../shell/preferences.js';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import { blockHoldsPhrase } from './blockHolds.js';
-import { homePageCount, homeTotal } from './homePaging.js';
+import { homePageCount, homeTotal, newestBlocksAcross } from './homePaging.js';
 import {
     homeRowLimit,
     loadHome,
@@ -95,9 +95,10 @@ function StatSub({ card }) {
 }
 
 function HomeStats({ result }) {
+    const currency = usePreference('fiat');
     return (
         <section className={styles.stats} aria-label="Network statistics">
-            {statCards(result).map((card) => {
+            {statCards(result, currency).map((card) => {
                 const hasSub = card.sub !== null && card.sub?.noTrades !== true;
                 return (
                     <StatCard
@@ -347,12 +348,13 @@ function HomeContent({ client, network, result }) {
         error: null,
         keys: null,
         loading: false,
+        offsets: successful.map(() => 0),
         page: 1,
         pages: homePageCount(blockTotals, size),
-        rows: newestAcross(successful.map((chain) => ({
+        rows: newestBlocksAcross(successful.map((chain) => ({
             coin: chain.coin,
             rows: chain.blocks,
-        }))),
+        })), size),
     }));
     const [actions, setActions] = useState(() => ({
         error: null,
@@ -369,15 +371,27 @@ function HomeContent({ client, network, result }) {
     const viewCoin = result.chains[0]?.coin ?? btcCoin(network);
     const selectBlockPage = async (page) => {
         if (blocks.loading || page === blocks.page) return;
+        let direction = page < blocks.page ? 'previous' : 'next';
+        if (page === 1) direction = 'first';
+        if (page === blocks.pages) direction = 'last';
         setBlocks((current) => ({ ...current, error: null, loading: true }));
         try {
-            const next = await loadHomeBlocksPage(client, successful, page, size, blocks);
+            const next = await loadHomeBlocksPage(
+                client,
+                successful,
+                direction,
+                blocks.offsets,
+                blocks.rows,
+                size,
+                blocks,
+            );
             setBlocks((current) => ({
                 ...current,
                 error: null,
                 keys: next.keys,
                 loading: false,
-                page: next.page,
+                offsets: next.offsets,
+                page,
                 pages: next.pages,
                 rows: next.rows,
             }));

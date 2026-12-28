@@ -99,10 +99,11 @@ describe('search results', () => {
     it('groups an exact tick by chain and keeps other token matches separate', async () => {
         const read = vi.fn(async (name, params, options) => {
             if (name === 'search') {
+                expect(options).toEqual({ query: { view: 'summary' } });
                 return { totals: { tokens: params.COIN === 'TLTC' ? 0 : 2 } };
             }
             if (name === 'typedSearch') {
-                expect(options).toEqual({ query: { limit: 25 } });
+                expect(options).toEqual({ query: { limit: 25, view: 'summary' } });
                 return { data: [
                     { tick: 'XCHAIN', description: 'Gas token' },
                     { tick: 'OTHER', description: 'Other token' },

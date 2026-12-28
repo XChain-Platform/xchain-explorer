@@ -15,10 +15,10 @@ const fs = require('fs');
 const core = require('../../../../src/consensus/gate_registry/core.js');
 
 const SHARED_ROWS_PATH = require.resolve('../../../../src/consensus/gate_registry/shared_rows.js');
-const PART_PATHS = [1, 2, 3, 4, 5].map((part) => require.resolve(
+const PART_PATHS = [1, 2, 3, 4, 5, 6].map((part) => require.resolve(
     '../../../../src/consensus/gate_registry/shared_rows_' + part + '.js'
 ));
-const EXPECTED_ROW_COUNT = 119;
+const EXPECTED_ROW_COUNT = 125;
 const EXPECTED_REGTEST_ARMING_COUNT = 51;
 const LISTS_MARKET_HEIGHT_KEYS = [
     'list_owner_activation.LIST_OWNER_ACTIVATION',
@@ -85,7 +85,7 @@ describe('shared gate row exports', function () {
         for (const [partPath, key, expected] of rows) {
             const source = fs.readFileSync(partPath, 'utf8');
             const start = source.indexOf("addGate('" + key + "'");
-            const end = source.indexOf('\n});', start);
+            const end = source.indexOf(');\n', start);
             assert.notStrictEqual(start, -1, key);
             assert.notStrictEqual(end, -1, key);
             const declaration = source.slice(start, end);
@@ -99,10 +99,10 @@ describe('shared gate row exports', function () {
         assert.deepStrictEqual(
             registry.get('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION'),
             {
-                'BTC:mainnet': core.UNARMED,
                 mainnet: core.UNARMED,
-                'BTC:testnet': 166300,
+                'BTC:mainnet': core.UNARMED,
                 testnet: core.UNARMED,
+                'BTC:testnet': 166300,
                 regtest: 0,
             }
         );

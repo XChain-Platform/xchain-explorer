@@ -41,6 +41,12 @@ function humanize(action) {
         .join(' ');
 }
 
+function networkLabel(network) {
+    if (!hasValue(network)) return '';
+    const value = String(network);
+    return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
 function attestBatchLabel(info) {
     let version;
     try {
@@ -93,11 +99,17 @@ function attestBatchLabel(info) {
 }
 
 function describeAnchor(info) {
-    const scope = [info.chain, info.network].filter(hasValue).map(String).join(' ');
+    if (info.anchor_version_undecoded) return [{ text: 'Anchor (version not decoded)' }];
+    const archive = hasValue(info.chunk_index) && hasValue(info.total_chunks);
+    const scope = archive
+        ? (hasValue(info.network) ? String(info.network) : '')
+        : networkLabel(info.network);
     let text = `${scope ? `${scope} ` : ''}checkpoint`;
     if (hasValue(info.checkpoint_seq)) text += ` #${formatInteger(info.checkpoint_seq)}`;
-    if (hasValue(info.anchored_block_index)) text += ` at block ${formatInteger(info.anchored_block_index)}`;
-    if (hasValue(info.chunk_index) && hasValue(info.total_chunks)) {
+    if (archive && hasValue(info.anchored_block_index)) {
+        text += ` at block ${formatInteger(info.anchored_block_index)}`;
+    }
+    if (archive) {
         text += ` (chunk ${Number(info.chunk_index) + 1} of ${info.total_chunks})`;
     }
     return [{ text }];

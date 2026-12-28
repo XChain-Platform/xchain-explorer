@@ -10,7 +10,8 @@
 
 import { ADDRESS_COLUMNS } from '../../lists/addressColumns.js';
 import { viewCell } from '../../lists/cells.jsx';
-import { int } from '../../parts/format.js';
+import { PendingDetails } from '../mempool/pendingDetails.jsx';
+import { PendingStatus } from '../tx/PendingTransaction.jsx';
 
 function statusCell() {
     return {
@@ -19,14 +20,7 @@ function statusCell() {
         width: '13rem',
         render(row, index, { coin } = {}) {
             if (!row._pending) return 'Indexed';
-            return (
-                <span>
-                    Confirmed in block{' '}
-                    <a href={`/${coin}/block/${encodeURIComponent(row.block_index)}`}>
-                        {int(row.block_index)}
-                    </a>
-                </span>
-            );
+            return <PendingStatus coin={coin} state={row} />;
         },
     };
 }
@@ -36,9 +30,24 @@ function detailCell() {
     return {
         ...indexed,
         render(row, index, context) {
-            return row._pending ? row.data : indexed.render(row, index, context);
+            if (!row._pending) return indexed.render(row, index, context);
+            return <PendingDetails coin={context?.coin} row={row} fitted />;
         },
     };
+}
+
+function sendColumns() {
+    return ADDRESS_COLUMNS.sends.map((column) => column.label !== 'Destination' ? column : {
+        ...column,
+        render(row, index, context = {}) {
+            if(!row._pending_recipient_progress) return column.render(row, index, context);
+            return (
+                <a href={`/${context.coin}/tx/${encodeURIComponent(row.tx_hash)}`}>
+                    {row._pending_recipient_progress}
+                </a>
+            );
+        },
+    });
 }
 
 export const ADDRESS_PENDING_COLUMNS = Object.freeze([
@@ -47,3 +56,12 @@ export const ADDRESS_PENDING_COLUMNS = Object.freeze([
     detailCell(),
     viewCell(),
 ]);
+
+export function addressPendingColumns(key) {
+    if (key === 'history') return ADDRESS_PENDING_COLUMNS;
+    return Object.freeze([
+        statusCell(),
+        ...(key === 'sends' ? sendColumns() : ADDRESS_COLUMNS[key] ?? []),
+        viewCell(),
+    ]);
+}

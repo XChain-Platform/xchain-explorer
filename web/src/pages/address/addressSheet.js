@@ -12,6 +12,8 @@
  *
  ********************************************************************/
 
+import { compareDecimal, percentage } from '../../parts/format.js';
+
 function valueOrNull(value) {
     return value === undefined ? null : value;
 }
@@ -67,15 +69,10 @@ export function addressSheet(info, historyFirst) {
 }
 
 export function shareOfSupply(amount, supply) {
-    const numericAmount = Number(amount);
-    const numericSupply = Number(supply);
-
-    if (!Number.isFinite(numericAmount)
-        || !Number.isFinite(numericSupply)
-        || numericSupply === 0) {
-        return '0.00';
-    }
-
-    const percent = numericAmount / numericSupply * 100;
-    return Math.min(100, Math.max(0, percent)).toFixed(2);
+    const value = percentage(amount, supply);
+    if (value === null) return '0.00';
+    if (value.startsWith('<')) return value;
+    const bounded = compareDecimal(value, '100') > 0 ? '100' : value;
+    const [integer, fraction = ''] = bounded.split('.');
+    return `${integer}.${fraction.padEnd(2, '0')}`;
 }

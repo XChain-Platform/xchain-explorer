@@ -44,22 +44,63 @@
     color: var(--xc-text-muted);
 }
 
-.balanceTable {
+.balanceList table {
     table-layout: fixed;
 }
 
-.balanceTable th:first-child,
-.balanceTable td:first-child {
+.balanceList table th:first-child,
+.balanceList table td:first-child {
     width: 50%;
 }
 
-.sends {
+.nested {
     margin-top: var(--xc-space-4);
 }
 
-.sends h2 {
+.nested h2 {
     margin: 0 0 var(--xc-space-2);
     font-size: var(--xc-type-card-title-size);
+}
+
+.structuredData summary {
+    cursor: pointer;
+    color: var(--xc-link);
+}
+
+.structuredData pre {
+    overflow: auto;
+    margin: var(--xc-space-2) 0 0;
+    padding: var(--xc-space-3);
+    background: var(--xc-surface-raised);
+    font-family: var(--xc-font-mono);
+    font-size: var(--xc-text-sm);
+}
+
+.structuredFields,
+.structuredList {
+    margin: 0;
+    padding: 0;
+}
+
+.structuredFields > div {
+    display: grid;
+    grid-template-columns: minmax(8rem, 0.35fr) minmax(0, 1fr);
+    gap: var(--xc-space-3);
+    padding: var(--xc-space-2) 0;
+    border-bottom: 1px solid var(--xc-border);
+}
+
+.structuredFields dt {
+    color: var(--xc-text-muted);
+}
+
+.structuredFields dd {
+    min-width: 0;
+    margin: 0;
+}
+
+.structuredList {
+    padding-left: var(--xc-space-5);
 }
 
 .proofText {
@@ -87,14 +128,15 @@
         padding-block: var(--xc-space-2) var(--xc-space-2);
     }
 
-    .balanceTable {
+    .balanceList table {
         table-layout: auto;
         font-size: var(--xc-text-sm);
     }
 
-    .balanceTable th,
-    .balanceTable td {
+    .balanceList table th,
+    .balanceList table td {
         padding-right: var(--xc-space-1);
         padding-left: var(--xc-space-1);
     }
+
 }

@@ -67,7 +67,7 @@ describe('phone header fit', () => {
         stubPhone();
         render(<Header network="testnet" page="home" />);
         expect(screen.getByRole('img', { name: 'XChain Explorer' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Open search' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Menu' }).querySelector('svg')).toBeTruthy();
         expect(screen.queryByRole('radiogroup', { name: 'Network' })).toBeNull();

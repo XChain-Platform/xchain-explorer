@@ -32,6 +32,7 @@
 'use strict';
 
 const { envelopeFor } = require('./coin_map.js');
+const { FRAME_TYPES } = require('./frame_types.js');
 
 class MempoolFrames {
 
@@ -88,7 +89,7 @@ class MempoolFrames {
 
         // Expose only destinations that each address-channel recipient watches.
         // Omit the server-wide routing set from the global frame for the same reason.
-        const addressEvent = this.mempoolEvent('MEMPOOL_ACTION', info,
+        const addressEvent = this.mempoolEvent(FRAME_TYPES.MEMPOOL_ACTION, info,
             Object.assign({}, base, { destinations: destinations }));
         const eventForClient = (client) => this.recipientAddressEvent(addressEvent, destinations, coin, client);
         if (row.source)
@@ -96,7 +97,7 @@ class MempoolFrames {
         for (const destination of destinations)
             this.broadcastToChannel(coin, 'address', addressEvent, row, destination, eventForClient);
 
-        this.broadcastToChannel(coin, 'mempool', this.mempoolEvent('MEMPOOL_ACTION', info, base), row);
+        this.broadcastToChannel(coin, 'mempool', this.mempoolEvent(FRAME_TYPES.MEMPOOL_ACTION, info, base), row);
     }
 
     async emitMempoolRemoved(coin, row) {
@@ -128,7 +129,7 @@ class MempoolFrames {
         // between the two frames still gets the removal (I-44).
         const destinations = await this.matchMempoolDestinations(coin, row);
 
-        const addressEvent = this.mempoolEvent('MEMPOOL_REMOVED', info,
+        const addressEvent = this.mempoolEvent(FRAME_TYPES.MEMPOOL_REMOVED, info,
             Object.assign({}, base, { destinations: destinations }));
         const eventForClient = (client) => this.recipientAddressEvent(addressEvent, destinations, coin, client);
         if (row.source)
@@ -136,7 +137,7 @@ class MempoolFrames {
         for (const destination of destinations)
             this.broadcastToChannel(coin, 'address', addressEvent, row, destination, eventForClient);
 
-        this.broadcastToChannel(coin, 'mempool', this.mempoolEvent('MEMPOOL_REMOVED', info, base), row);
+        this.broadcastToChannel(coin, 'mempool', this.mempoolEvent(FRAME_TYPES.MEMPOOL_REMOVED, info, base), row);
     }
 
     mempoolEvent(type, info, data) {

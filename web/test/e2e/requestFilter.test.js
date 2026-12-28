@@ -25,13 +25,17 @@ import {
 } from './menuExpectations.mjs';
 import { phoneMenuExpectations } from './phoneMenuExpectations.mjs';
 
-vi.mock('node:fs/promises', () => {
-  const readFile = vi.fn(async (url) => (
-    String(url).endsWith('/endpoints.json')
-      ? JSON.stringify({ exceptions: {} })
-      : ''
-  ));
-  return { default: { readFile }, readFile };
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal();
+  const readFile = vi.fn(async (url, ...args) => {
+    const target = String(url);
+    if (target.endsWith('/endpoints.json')) return JSON.stringify({ exceptions: {} });
+    if (target.endsWith('/pageInventory.json')) {
+      return actual.readFile(`${process.cwd()}/web/src/legacy/pageInventory.json`, ...args);
+    }
+    return actual.readFile(url, ...args);
+  });
+  return { ...actual, default: { ...actual, readFile }, readFile };
 });
 vi.mock('@playwright/test', () => ({
   expect: vi.fn(),

@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { isDetailMiss, missFromError } from '../detailMiss.js';
+import { readRound } from '../prices/priceLanding.js';
 
 export const TOKEN_COUNTS_ENDPOINT = 'tokenCounts';
 
@@ -20,15 +21,21 @@ export function tokenRouteReads(coin, tick) {
         network: Object.freeze({ endpoint: 'network', params: route }),
         markets: Object.freeze({ endpoint: 'tokenMarkets', params: { ...route, TICK: tick } }),
         counts: Object.freeze({ endpoint: TOKEN_COUNTS_ENDPOINT, params: subject }),
+        prices: Object.freeze({
+            endpoint: 'priceSnapshots',
+            params: route,
+            options: { query: { limit: 100 } },
+        }),
     });
 }
 
 export async function loadToken(client, coin, tick) {
     const requests = tokenRouteReads(coin, tick);
-    const [tokenResult, networkResult, marketsResult] = await Promise.allSettled([
+    const [tokenResult, networkResult, marketsResult, pricesResult] = await Promise.allSettled([
         client.read(requests.token.endpoint, requests.token.params),
         client.readNetwork(requests.network.params.COIN),
         client.read(requests.markets.endpoint, requests.markets.params),
+        client.read(requests.prices.endpoint, requests.prices.params, requests.prices.options),
     ]);
 
     if (tokenResult.status === 'rejected') {
@@ -40,8 +47,11 @@ export async function loadToken(client, coin, tick) {
     if (isDetailMiss('token', { status: 200, body: token })) return { miss: true };
     if (networkResult.status === 'rejected') throw networkResult.reason;
 
-    const markets = marketsResult.status === 'fulfilled' && Array.isArray(marketsResult.value?.data)
-        ? marketsResult.value.data
+    const marketsResponse = marketsResult.status === 'fulfilled'
+        ? marketsResult.value
+        : { data: [], total: 0 };
+    const markets = Array.isArray(marketsResponse?.data)
+        ? marketsResponse.data
         : [];
 
     return {
@@ -49,7 +59,9 @@ export async function loadToken(client, coin, tick) {
         token,
         network: networkResult.value,
         markets,
+        marketsResponse,
         market: marketFor(markets, tick),
+        priceRound: pricesResult.status === 'fulfilled' ? readRound(pricesResult.value) : null,
     };
 }
 

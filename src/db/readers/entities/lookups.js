@@ -41,8 +41,8 @@ class EntityLookupReaders {
                     WHERE counted_part.source_id=fm.source_id AND counted_part.file_hash=fm.file_hash AND counted_part.part_index < fm.total_parts
                     AND counted_part.action_index=(SELECT MIN(candidate.action_index) FROM file_parts candidate INNER JOIN index_statuses candidate_status ON (candidate_status.id=candidate.status_id)
                         WHERE candidate.source_id=fm.source_id AND candidate.file_hash=fm.file_hash AND candidate.part_index=counted_part.part_index AND candidate_status.status='valid')) AS parts_received,
-                NULL AS position, NULL AS part_action_index, NULL AS part_tx_hash, NULL AS byte_length, NULL AS part_digest`
-            : `NULL AS parts_received, fp.part_index AS position, fp.action_index AS part_action_index, part_hash.hash AS part_tx_hash, fp.byte_length, fp.part_digest`;
+                NULL AS position, NULL AS part_action_index, NULL AS part_block_index, NULL AS part_tx_hash, NULL AS byte_length, NULL AS part_digest`
+            : `NULL AS parts_received, fp.part_index AS position, fp.action_index AS part_action_index, part_action.block_index AS part_block_index, part_hash.hash AS part_tx_hash, fp.byte_length, fp.part_digest`;
         const partJoins = options.metadataOnly ? '' : `
             LEFT JOIN file_parts fp ON (fp.source_id=fm.source_id AND fp.file_hash=fm.file_hash AND fp.part_index < fm.total_parts
                 AND fp.action_index=(SELECT MIN(candidate.action_index) FROM file_parts candidate INNER JOIN index_statuses candidate_status ON (candidate_status.id=candidate.status_id) WHERE candidate.source_id=fm.source_id AND candidate.file_hash=fm.file_hash AND candidate.part_index=fp.part_index AND candidate_status.status='valid'))
@@ -51,7 +51,7 @@ class EntityLookupReaders {
         const query = `SELECT fm.action_index AS manifest_action_index, ms.status AS manifest_status,
                 EXISTS(SELECT 1 FROM file_parts requested_part WHERE requested_part.action_index=?) AS part_exists, fm.file_hash, fm.total_parts, fm.total_bytes,
                 f.name, mt.type, CASE WHEN gf.action_index IS NULL THEN 0 ELSE 1 END AS gated, fc.result AS completion_result,
-                manifest_hash.hash AS manifest_tx_hash, ${partColumns}
+                manifest_hash.hash AS manifest_tx_hash, manifest_action.block_index AS manifest_block_index, ${partColumns}
             FROM (SELECT ? AS requested_action_index) requested LEFT JOIN file_manifests fm ON (fm.action_index=requested.requested_action_index)
             LEFT JOIN index_statuses ms ON (ms.id=fm.status_id) LEFT JOIN files f ON (f.action_index=fm.action_index) LEFT JOIN index_mime_types mt ON (mt.id=f.type_id) LEFT JOIN gated_files gf ON (gf.action_index=fm.action_index)
             LEFT JOIN file_completions fc ON (fc.manifest_action_index=fm.action_index) LEFT JOIN actions manifest_action ON (manifest_action.action_index=fm.action_index)
@@ -94,7 +94,7 @@ class EntityLookupReaders {
     }
     // Return raw gated ciphertext rows so callers can distinguish a miss from bytes while table knowledge stays in the model.
     async getGatedFileRaw(config, actionIndex) {
-        let query = `SELECT raw_data FROM gated_files WHERE action_index=? LIMIT 1`;
+        let query = `SELECT gf.raw_data, a.block_index FROM gated_files gf LEFT JOIN actions a ON (a.action_index=gf.action_index) WHERE gf.action_index=? LIMIT 1`;
         return await this.doQuery(config, query, [Number(actionIndex)]);
     }
 
@@ -110,6 +110,7 @@ class EntityLookupReaders {
         let meta = `SELECT
                         t2.hash,
                         t3.type,
+                        a1.block_index,
                         CASE WHEN a1.tx_index IS NULL THEN NULL ELSE (SELECT COUNT(*) FROM actions fa INNER JOIN index_actions ia ON (ia.id=fa.action_id) WHERE fa.tx_index=a1.tx_index AND ia.action='FILE' AND fa.action_index<a1.action_index) END AS file_ordinal,
                         CASE WHEN a1.tx_index IS NULL THEN NULL ELSE (SELECT COUNT(*) FROM actions fa INNER JOIN index_actions ia ON (ia.id=fa.action_id) WHERE fa.tx_index=a1.tx_index AND ia.action='FILE') END AS file_count
                     FROM
@@ -144,7 +145,7 @@ class EntityLookupReaders {
                         'WHERE t2.hash=? LIMIT 1';
             let results = await this.doDecoderQuery(config, query, [rows[0].hash]);
             if(results && results.length && !this.util.isNull(results[0].raw_data))
-                return { raw_data: results[0].raw_data, type: rows[0].type, data: results[0].data,
+                return { raw_data: results[0].raw_data, type: rows[0].type, data: results[0].data, block_index: this.util.isNull(rows[0].block_index) ? null : Number(rows[0].block_index),
                     fileOrdinal: this.util.isNull(rows[0].file_ordinal) ? null : Number(rows[0].file_ordinal),
                     fileCount: this.util.isNull(rows[0].file_count) ? null : Number(rows[0].file_count) };
         } catch(e){

@@ -69,8 +69,8 @@ describe('CheckpointHeader', () => {
         expect(screen.getByText('#82')).toBeTruthy();
         expect(fact('Final').textContent).toBe('Yes');
         expect(fact('Final').firstElementChild.classList).toContain(partStyles.success);
-        expect(fact('Anchored to Bitcoin').textContent).toBe('Yes');
-        expect(fact('Anchored to Bitcoin').firstElementChild.classList)
+        expect(fact('Anchored').textContent).toBe('Yes');
+        expect(fact('Anchored').firstElementChild.classList)
             .toContain(partStyles.success);
         expect(client.read).toHaveBeenCalledTimes(1);
         expect(client.read).toHaveBeenCalledWith('checkpointVerify', {
@@ -149,7 +149,7 @@ describe('CheckpointHeader', () => {
         expect(client.read).toHaveBeenCalledTimes(1);
     });
 
-    it('shows Yes when the checkpoint is anchored to Bitcoin', async () => {
+    it('shows Yes when the checkpoint is anchored', async () => {
         const client = {
             read: vi.fn().mockResolvedValue({ ...verifiedResponse, anchored: true }),
         };
@@ -158,8 +158,8 @@ describe('CheckpointHeader', () => {
             <CheckpointHeader data={checkpoint} coin="TBTC" client={client} onVerify={vi.fn()} />,
         );
 
-        await waitFor(() => expect(fact('Anchored to Bitcoin').textContent).toBe('Yes'));
-        expect(fact('Anchored to Bitcoin').firstElementChild.classList)
+        await waitFor(() => expect(fact('Anchored').textContent).toBe('Yes'));
+        expect(fact('Anchored').firstElementChild.classList)
             .toContain(partStyles.success);
         expect(client.read).toHaveBeenCalledTimes(1);
     });
@@ -183,7 +183,7 @@ describe('CheckpointHeader', () => {
         expect(screen.getByText('– of – validators signed')).toBeTruthy();
         expect(screen.getByText('– needed')).toBeTruthy();
         expect(fact('Final').textContent).toBe('–');
-        expect(fact('Anchored to Bitcoin').textContent).toBe('–');
+        expect(fact('Anchored').textContent).toBe('–');
         expect(client.read).toHaveBeenCalledTimes(1);
         await waitFor(() => expect(onVerify).not.toHaveBeenCalled());
     });
@@ -243,7 +243,7 @@ describe('checkpoint page through DetailPage', () => {
         expect(await screen.findByText('Verified')).toBeTruthy();
         expect(screen.getByText('4 of 5 validators signed')).toBeTruthy();
         expect(screen.getByText('3 needed')).toBeTruthy();
-        expect(fact('Anchored to Bitcoin').textContent).toBe('Yes');
+        expect(fact('Anchored').textContent).toBe('Yes');
         expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
             'Signatures',
             'Nearby checkpoints',

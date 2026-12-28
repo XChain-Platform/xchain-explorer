@@ -58,5 +58,8 @@ describe('address balance table fit', () => {
         expect(css).toMatch(
             /@media \(max-width: 720px\)[\s\S]*\.balanceTable th:nth-child\(3\),[\s\S]*\.balanceTable td:nth-child\(5\) \{\s*display: none;/,
         );
+        const phone = css.slice(css.indexOf('@media (max-width: 720px)'));
+        expect(phone).toMatch(/\.balanceAmount\s*\{[^}]*flex-wrap:\s*wrap;[^}]*white-space:\s*normal;/s);
+        expect(phone).toMatch(/\.balanceTable td:nth-child\(2\) \{\s*width: 11rem;/);
     });
 });

@@ -11,8 +11,7 @@ import transactionRecord from '../fixtures/testnet/TBTC_api_transaction_988a16df
 
 const COIN = 'TBTC';
 const HASH = transactionRecord.body.tx_hash;
-const TRANSACTION_URL = `${transactionRecord.url}?include=primary_action`;
-const ACTION_URL = actionRecord.url;
+const TRANSACTION_URL = `${transactionRecord.url}?include=primary_action&view=summary`;
 const NETWORK_URL = networkRecord.url;
 const ROUTE = { kind: 'page', page: 'tx', coin: COIN, id: HASH };
 
@@ -27,9 +26,10 @@ function response(status, body) {
 
 function successfulFetch() {
     return vi.fn(async (target) => {
-        if (target === TRANSACTION_URL) return response(200, transactionRecord.body);
+        if (target === TRANSACTION_URL) {
+            return response(200, { ...transactionRecord.body, primary_action: actionRecord.body });
+        }
         if (target === NETWORK_URL) return response(200, networkRecord.body);
-        if (target === ACTION_URL) return response(200, actionRecord.body);
         throw new Error(`Unexpected request: ${target}`);
     });
 }
@@ -47,7 +47,6 @@ describe('transaction boot data', () => {
         expect(fetch.mock.calls.map(([target]) => target)).toEqual([
             TRANSACTION_URL,
             NETWORK_URL,
-            ACTION_URL,
         ]);
     });
 

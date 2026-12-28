@@ -27,6 +27,8 @@
 
 const path        = require('path');
 const compression = require('../http/compression.js');
+const coins = require('../coins');
+const { CACHE_CLASSES } = require('../http/cache_control.js');
 const { watchAbort } = require('../http/abort_watch.js');
 const multipart   = require('./multipart_file.js');
 const multipartStream = require('./multipart_stream.js');
@@ -46,6 +48,27 @@ let fs = null;
 
 function useHostBindings(host){
     fs = host.fs;
+}
+
+async function setFileCacheClass(db, config, res, blockIndexes){
+    let cls = 'tip';
+    try {
+        const indexes = blockIndexes.map(index => index == null ? NaN : Number(index));
+        const identity = typeof db.resolveCoinNetwork === 'function'
+            ? await db.resolveCoinNetwork(config) : null;
+        const freshness = typeof db.getCoinFreshness === 'function'
+            ? await db.getCoinFreshness(config.coin) : null;
+        const tip = Number(freshness && freshness.tip_block);
+        const depth = identity && coins.resolveConfirmations(config, identity.network)[identity.coin];
+        // The block containing the indexed tip has one confirmation.
+        if(indexes.length && indexes.every(index => Number.isSafeInteger(index) && index >= 0) &&
+           freshness && freshness.stale === false && freshness.replica_halted !== true &&
+           Number.isSafeInteger(tip) && Number.isSafeInteger(depth) && depth > 0 &&
+           tip - Math.max(...indexes) + 1 >= depth) cls = 'immutable';
+    } catch(_){ /* A finality read failure keeps the reusable URL short-lived. */ }
+    res.locals = res.locals || {};
+    res.locals.cacheClass = cls;
+    res.set('Cache-Control', CACHE_CLASSES[cls]);
 }
 
 // Turn a FILE action's on-chain NAME (protocol/actions/file.md; attacker-controlled,
@@ -172,8 +195,8 @@ class FileRoutes {
         const file = raw ? null : await this.db.getFileRaw(config, actionIndex);
         if(!raw && !file)
             return res.status(404).json({ error: 'Not found', code: 'NOT_FOUND' });
+        await setFileCacheClass(this.db, config, res, [raw ? rows[0].block_index : file.block_index]);
         res.set('X-Content-Type-Options', 'nosniff');
-        res.set('Cache-Control', 'public, max-age=31536000, immutable');
         if(raw){
             const disposition = await gatedFileDisposition(this.db, config.coin, actionIndex);
             return this.sendGatedFileBytes(res, raw, disposition);
@@ -217,8 +240,9 @@ class FileRoutes {
         const preliminaryPlan = multipartStream.planServe(file, rangeHeader);
         await multipartStream.prefetchManifest(this.db, config, file, preliminaryPlan.fromByte || 0);
         const plan = multipartStream.planServe(file, rangeHeader);
+        await setFileCacheClass(this.db, config, res,
+            [file.block_index, ...file.parts.map(part => part.block_index)]);
         res.set('X-Content-Type-Options', 'nosniff');
-        res.set('Cache-Control', 'public, max-age=31536000, immutable');
         if(plan.status === 416) return this.sendMultipartRangeError(res, plan);
         if(file.gated) {
             const disposition = file.name ? safeAttachmentFilename(file.name) : null;
@@ -367,4 +391,4 @@ class FileRoutes {
     }
 }
 
-module.exports = { methods: FileRoutes.prototype, useHostBindings, safeAttachmentFilename };
+module.exports = { methods: FileRoutes.prototype, useHostBindings, safeAttachmentFilename, setFileCacheClass };

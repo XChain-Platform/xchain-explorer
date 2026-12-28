@@ -43,7 +43,7 @@ describe('transaction header rows', () => {
       'Gas used',
     ]);
     expect(right.find(row => row.label === 'Network fee')?.value).toEqual({
-      amount: 1234 / 1e8,
+      amount: '0.00001234',
       tick: 'BTC',
     });
     expect(right.find(row => row.label === 'Protocol fee')?.value).toEqual({
@@ -75,6 +75,12 @@ describe('transaction header rows', () => {
   it('leaves out a missing Protocol fee', () => {
     expect(txHeaderRows(tx, {}, 'TBTC').right.map(row => row.label))
       .not.toContain('Protocol fee');
+  });
+
+  it('ends the right column with the raw data as one Decoded action row', () => {
+    const { right } = txHeaderRows({ ...tx, tx_data: 'SEND|0|TOK|1|somebody' }, primary, 'TBTC');
+
+    expect(right.at(-1)).toEqual({ label: 'Decoded action', kind: 'payload', value: 'SEND|0|TOK|1|somebody' });
   });
 
   it('never adds a Transaction hash row', () => {

@@ -57,8 +57,12 @@ const HOSTILE = {
     'null-prototype object': () => Object.create(null)
 };
 
-describe('catch-up cursor: hostile since_action_index', function () {
+function registerHooks() {
     afterEach(() => sinon.restore());
+}
+
+describe('catch-up cursor: hostile since_action_index', function () {
+    registerHooks();
 
     for (const [name, make] of Object.entries(HOSTILE)) {
         it(`handleCatchUp resolves with one INVALID_PARAMS for ${name}`, async function () {
@@ -110,4 +114,61 @@ describe('catch-up cursor: hostile since_action_index', function () {
             expect(all.filter(m => JSON.stringify(m).includes('INVALID_PARAMS'))).to.have.length(0);
         });
     }
+});
+
+describe('catch-up cursor: hostile since_action_index', function () {
+    registerHooks();
+
+    for (const v of [9007199254740993, 1e20]) {
+        it(`refuses unsafe numeric cursor ${v}`, async function () {
+            const db = mkDb();
+            const s = setup(db);
+            const client = addClient(s, 4);
+            await s.handleCatchUp(client, v, {}, 'unsafe');
+            const all = client.ws.send.getCalls().map(c => JSON.parse(c.args[0]));
+            const bad = all.filter(m => JSON.stringify(m).includes('INVALID_PARAMS'));
+            expect(bad).to.have.length(1);
+            expect(bad[0].id).to.equal('unsafe');
+            expect(db.getActionsSince.called).to.equal(false);
+            expect(db.getMaxActionIndex.called).to.equal(false);
+        });
+    }
+
+    it('refuses an unsafe JSON-number cursor before replay bookkeeping', async function () {
+        const db = mkDb();
+        const s = setup(db);
+        const client = addClient(s, 5);
+        s.broadcaster.changeDetector.liveActionMark = () => 9n;
+        const joined = sinon.spy(s.broadcaster, 'markJoinedMidRow');
+        s.onMessage(client, Buffer.from('{"action":"subscribe","channels":["actions"],'
+            + '"params":{"since_action_index":9007199254740993},"id":"big"}'));
+        await settle();
+
+        const all = client.ws.send.getCalls().map(c => JSON.parse(c.args[0]));
+        const bad = all.filter(m => JSON.stringify(m).includes('INVALID_PARAMS'));
+        expect(bad).to.have.length(1);
+        expect(bad[0].id).to.equal('big');
+        expect(db.getActionsSince.called).to.equal(false);
+        expect(joined.called).to.equal(false);
+    });
+
+    it('marks replay bookkeeping for a safe JSON-number cursor', async function () {
+        const s = setup(mkDb());
+        const client = addClient(s, 7);
+        s.broadcaster.changeDetector.liveActionMark = () => 9n;
+        const joined = sinon.spy(s.broadcaster, 'markJoinedMidRow');
+        s.onMessage(client, Buffer.from('{"action":"subscribe","channels":["actions"],'
+            + '"params":{"since_action_index":5},"id":"safe"}'));
+        await settle();
+
+        expect(joined.calledOnceWithExactly('BTC', 7, 'BTC:actions', 5n)).to.equal(true);
+    });
+
+    it('accepts Number.MAX_SAFE_INTEGER at the numeric boundary', async function () {
+        const s = setup(mkDb());
+        const client = addClient(s, 6);
+        await s.handleCatchUp(client, Number.MAX_SAFE_INTEGER, {}, 'max-safe');
+        const all = client.ws.send.getCalls().map(c => JSON.parse(c.args[0]));
+        expect(all.filter(m => JSON.stringify(m).includes('INVALID_PARAMS'))).to.have.length(0);
+    });
 });

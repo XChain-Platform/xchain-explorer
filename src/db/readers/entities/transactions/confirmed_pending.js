@@ -19,6 +19,20 @@
 'use strict';
 
 const { deriveIndexerStatus } = require('../status_indexer_health.js');
+const { chainIndex } = require('../../../../lib/chain_index.js');
+
+const PENDING_PAGE_SIZE = 50;
+const PAYLOAD_PREVIEW_LENGTH = 512;
+
+function payloadPreview(data){
+    if(data == null) return null;
+    const value = String(data);
+    const preview = value.slice(0, PAYLOAD_PREVIEW_LENGTH);
+    if(preview.length === value.length) return preview;
+    const candidate = preview.slice(0, PAYLOAD_PREVIEW_LENGTH - 3);
+    const boundary = candidate.lastIndexOf('|');
+    return `${boundary > 0 ? candidate.slice(0, boundary + 1) : candidate}...`;
+}
 
 async function readIndexedTransaction(db, config, hash){
     const query = `SELECT it.hash AS tx_hash, t.block_index, b.block_time,
@@ -35,33 +49,38 @@ async function readIndexedTransaction(db, config, hash){
     if(!rows || !rows.length) return null;
     const row = rows[0];
     return {
-        tx_hash: row.tx_hash, block_index: row.block_index == null ? null : Number(row.block_index),
-        block_time: row.block_time == null ? null : Number(row.block_time),
+        tx_hash: row.tx_hash, block_index: chainIndex(row.block_index),
+        block_time: chainIndex(row.block_time),
         source: row.source || null, action: row.action || null, data: row.data == null ? null : row.data
     };
 }
 
-function compactIds(rows, db){
-    const ids = [];
-    for(const row of rows){
-        const pending = db.pendingLegs(row);
-        for(const leg of pending.credits){
-            const match = /^\^(0|[1-9]\d*)$/.exec(String(leg.address));
-            if(match) ids.push(match[1]);
-        }
-    }
-    return ids;
+function compactId(leg){
+    const match = /^\^(0|[1-9]\d*)$/.exec(String(leg && leg.address));
+    return match ? match[1] : null;
 }
 
-async function attachPending(db, config, rows){
-    const addressMap = await db.getDecoderAddressesByIds(config, compactIds(rows, db));
-    return rows.map(row => {
-        const pending = db.pendingLegs(row);
+function pageLegs(config, pending){
+    const view = config.data.query && config.data.query.view;
+    if(view !== 'summary' && view !== 'rows')
+        return [...pending.credits, ...pending.debits];
+    const { offset, limit } = pageWindow(config);
+    if(view === 'summary') return pending.credits.slice(0, limit);
+    const section = config.data.query.section === 'debits' ? 'debits' : 'credits';
+    return pending[section].slice(offset, offset + limit);
+}
+
+async function attachPending(db, config, rows, selectLegs = pageLegs){
+    const parsed = rows.map(row => ({ row, pending: db.pendingLegsCached(config, row) }));
+    const ids = parsed.flatMap(({ row, pending }) => selectLegs(config, pending, row))
+        .map(compactId).filter(id => id !== null);
+    const addressMap = await db.getDecoderAddressesByIds(config, ids);
+    return parsed.map(({ row, pending }) => {
         for(const kind of ['credits', 'debits']){
             pending[kind] = pending[kind].map(leg => {
-                const match = /^\^(0|[1-9]\d*)$/.exec(String(leg.address));
-                return match && addressMap.has(match[1])
-                    ? Object.assign({}, leg, { address: addressMap.get(match[1]) }) : leg;
+                const id = compactId(leg);
+                return id !== null && addressMap.has(id)
+                    ? Object.assign({}, leg, { address: addressMap.get(id) }) : leg;
             });
         }
         return Object.assign({}, row, { pending });
@@ -77,18 +96,32 @@ async function indexerSummary(db, config, reading){
         status = await deriveIndexerStatus(db, config, lastBlock, decoderTip, coinConfigs);
     }
     return {
-        last_block: lastBlock, decoder_tip: decoderTip,
+        last_block: chainIndex(lastBlock), decoder_tip: chainIndex(decoderTip),
         state: status.state, wait_clears_at: status.wait_clears_at
     };
 }
 
 function emptyPending(){ return { credits: [], debits: [] }; }
 
+function seenPending(db, coin){
+    db._pendingTransactionSeen = db._pendingTransactionSeen || new Map();
+    const key = String(coin);
+    if(!db._pendingTransactionSeen.has(key)) db._pendingTransactionSeen.set(key, new Map());
+    return db._pendingTransactionSeen.get(key);
+}
+
+function rememberPending(db, config, hash, row){
+    const seen = seenPending(db, config.coin);
+    seen.delete(hash);
+    seen.set(hash, row);
+    while(seen.size > 5000) seen.delete(seen.keys().next().value);
+}
+
 function txStateBody(hash, state, row, indexer, pending){
     return {
         tx_hash: hash, state,
-        block_index: row && row.block_index != null ? Number(row.block_index) : null,
-        block_time: row && row.block_time != null ? Number(row.block_time) : null,
+        block_index: chainIndex(row && row.block_index),
+        block_time: chainIndex(row && row.block_time),
         source: row && row.source || null,
         action: row && row.action || null,
         data: row && row.data != null ? row.data : null,
@@ -97,21 +130,98 @@ function txStateBody(hash, state, row, indexer, pending){
     };
 }
 
+function pageWindow(config){
+    const sql = config.data && config.data.sql || {};
+    const limit = Number(sql.limit);
+    const offset = Number(sql.apiOffset);
+    return {
+        limit: Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 200) : PENDING_PAGE_SIZE,
+        offset: Number.isSafeInteger(offset) && offset > 0 ? offset : 0
+    };
+}
+
+function legTotals(db, pending){
+    const totals = { credits: new Map(), debits: new Map() };
+    for(const kind of ['credits', 'debits']){
+        for(const leg of pending[kind] || []){
+            const tick = String(leg.tick);
+            const amount = totals[kind].get(tick) || '0';
+            totals[kind].set(tick, db.util.bcadd(amount, leg.amount, 64).toFixed());
+        }
+    }
+    return Object.fromEntries(Object.entries(totals).map(([kind, values]) => [kind,
+        [...values].sort(([left], [right]) => left.localeCompare(right))
+            .map(([tick, amount]) => ({ tick, amount }))
+    ]));
+}
+
+function compactTxState(db, config, body){
+    const pending = body.pending || emptyPending();
+    const counts = {
+        credits: (pending.credits || []).length,
+        debits: (pending.debits || []).length
+    };
+    if(config.data.query && config.data.query.view === 'rows'){
+        const section = config.data.query.section === 'debits' ? 'debits' : 'credits';
+        const { offset, limit } = pageWindow(config);
+        return {
+            compact: true,
+            data: (pending[section] || []).slice(offset, offset + limit),
+            total: counts[section]
+        };
+    }
+    if(!config.data.query || config.data.query.view !== 'summary') return body;
+    const { limit } = pageWindow(config);
+    const data = body.data == null ? null : String(body.data);
+    const totals = legTotals(db, pending);
+    const { data: _data, pending: _pending, ...metadata } = body;
+    const compact = {
+        ...metadata,
+        compact: true,
+        data_preview: payloadPreview(data),
+        data_length: data == null ? 0 : data.length,
+        pending: { credits: (pending.credits || []).slice(0, limit), debits: [] },
+        pending_counts: counts,
+        pending_totals: totals
+    };
+    if(counts.credits > 0 && totals.credits.length === 1){
+        compact.recipient_count = counts.credits;
+        compact.recipient_total = totals.credits[0].amount;
+        compact.recipient_tick = totals.credits[0].tick;
+        if(counts.credits === 1) compact.recipient_address = pending.credits[0].address;
+    }
+    return compact;
+}
+
 function pendingRow(row){
     return {
-        tx_hash: row.tx_hash, block_index: Number(row.block_index),
-        block_time: row.block_time == null ? null : Number(row.block_time),
+        tx_hash: row.tx_hash, block_index: chainIndex(row.block_index),
+        block_time: chainIndex(row.block_time),
         source: row.source || null, action: row.action || null,
         data: row.data, pending: row.pending
     };
 }
 
-function addressTotals(db, rows, address){
+function compactPendingRow(row){
+    return Object.assign(pendingRow(row), {
+        first_seen: row.first_seen == null ? null : Number(row.first_seen),
+        action_index: null,
+        state: row.block_index == null ? 'unconfirmed' : 'confirmed_indexing'
+    });
+}
+
+function legMatchesAddress(leg, address, addressId){
+    if(leg.address === address) return true;
+    const id = compactId(leg);
+    return id !== null && addressId !== null && id === String(addressId);
+}
+
+function addressTotals(db, rows, address, addressId){
     const totals = new Map();
     for(const row of rows){
         for(const [kind, field] of [['credits', 'credit'], ['debits', 'debit']]){
             for(const leg of row.pending[kind]){
-                if(leg.address !== address) continue;
+                if(!legMatchesAddress(leg, address, addressId)) continue;
                 const item = totals.get(leg.tick) || { tick: leg.tick, credit: '0', debit: '0' };
                 item[field] = db.util.bcadd(item[field], leg.amount, 64).toFixed();
                 totals.set(leg.tick, item);
@@ -121,28 +231,145 @@ function addressTotals(db, rows, address){
     return [...totals.values()].sort((a, b) => a.tick.localeCompare(b.tick));
 }
 
+function addressEffects(row, address, addressId){
+    return {
+        credits: row.pending.credits.filter(leg =>
+            legMatchesAddress(leg, address, addressId)),
+        debits: row.pending.debits.filter(leg =>
+            legMatchesAddress(leg, address, addressId))
+    };
+}
+
+function addressRowMatchesSection(row, effects, address, section){
+    if(section === 'credits') return effects.credits.length > 0;
+    if(section === 'debits') return effects.debits.length > 0;
+    if(section === 'sends') return String(row.action).toUpperCase() === 'SEND'
+        && (row.source === address || effects.credits.length > 0);
+    return true;
+}
+
+// Choose the legs of one row that an address page shows.
+function addressPageLegsFor(address, addressId){
+    return (pageConfig, pending, row) => {
+        const view = pageConfig.data.query && pageConfig.data.query.view;
+        if(view === 'summary') return [];
+        const credits = row.source === address
+            ? pending.credits
+            : pending.credits.filter(leg => legMatchesAddress(leg, address, addressId));
+        const debits = pending.debits.filter(leg =>
+            legMatchesAddress(leg, address, addressId));
+        if(view !== 'rows') return [...credits, ...debits];
+        const { limit, offset } = pageWindow(pageConfig);
+        return [
+            ...credits.slice(offset, offset + limit),
+            ...debits.slice(offset, offset + limit)
+        ];
+    };
+}
+
+// Add the mempool rows of an address that the confirmed window does not hold.
+async function appendUnconfirmed(db, config, rows, address, addressId){
+    const confirmedHashes = new Set(rows.map(row => String(row.tx_hash).toLowerCase()));
+    const feed = await db.getDecoderMempoolFeed(config, 500);
+    const unconfirmed = (feed && feed.rows || [])
+        .map(row => db.decodeMempoolRowCached(config, row))
+        .filter(row => row && !confirmedHashes.has(String(row.tx_hash).toLowerCase()))
+        .filter(row => db.mempoolRowMatchesAddress(row, address, addressId, config));
+    return [...rows, ...unconfirmed].slice(0, 500);
+}
+
+// Shape the pending answer for the full, summary and rows views.
+function pendingListBody(db, config, rows, { address, addressId, indexer }){
+    const summaryOnly = address !== null && config.data.query
+        && config.data.query.view === 'summary';
+    const compact = config.data.query && config.data.query.view === 'summary';
+    const addressRows = address !== null && config.data.query
+        && config.data.query.view === 'rows';
+    const section = addressRows ? config.data.query.section : null;
+    const sectionRows = addressRows ? rows.filter(row => addressRowMatchesSection(
+        row,
+        addressEffects(row, address, addressId),
+        address,
+        section
+    )) : rows;
+    const { limit, offset } = pageWindow(config);
+    const returnedRows = addressRows
+        ? sectionRows.slice(offset, offset + limit)
+        : sectionRows;
+    const body = {
+        data: summaryOnly ? [] : returnedRows.map(row => {
+            if(!compact && !addressRows) return pendingRow(row);
+            const listRow = db.pendingListRow(compactPendingRow(row), config);
+            if(address === null) return listRow;
+            const effects = addressEffects(row, address, addressId);
+            const sendCredits = row.source === address ? row.pending.credits : effects.credits;
+            const shownCredits = section === 'credits' ? effects.credits : sendCredits;
+            return Object.assign(listRow, {
+                pending: {
+                    credits: shownCredits.slice(0, limit),
+                    debits: effects.debits.slice(0, limit)
+                },
+                pending_counts: {
+                    credits: shownCredits.length,
+                    debits: effects.debits.length
+                },
+                pending_totals: legTotals(db, effects)
+            });
+        }),
+        total: sectionRows.length,
+        indexer
+    };
+    if(address !== null) body.totals = addressTotals(db, rows, address, addressId);
+    return body;
+}
+
 class ConfirmedPendingReaders {
+    async getPendingIndexerSummary(config, reading){
+        const value = reading === undefined
+            ? await this.getDecoderConfirmedPending(config)
+            : reading;
+        return indexerSummary(this, config, value);
+    }
+
     async getTxState(config){
         const hash = config.data.search;
         const indexed = await readIndexedTransaction(this, config, hash);
         const reading = await this.getDecoderConfirmedPending(config);
-        const indexer = await indexerSummary(this, config, reading);
-        if(indexed) return [txStateBody(hash, 'indexed', indexed, indexer)];
+        const indexer = await this.getPendingIndexerSummary(config, reading);
+        const seen = seenPending(this, config.coin);
+        if(indexed){
+            seen.delete(hash);
+            return [compactTxState(this, config, txStateBody(hash, 'indexed', indexed, indexer))];
+        }
 
-        const confirmed = reading && reading.rows.find(row => String(row.tx_hash).toLowerCase() === hash);
+        let confirmed = reading && reading.rows.find(row => String(row.tx_hash).toLowerCase() === hash);
+        if(!confirmed && reading && reading.saturated){
+            try { confirmed = await this.getDecoderConfirmedTransaction(config, hash); }
+            catch(_){ confirmed = null; }
+        }
         if(confirmed){
             const [row] = await attachPending(this, config, [confirmed]);
-            return [txStateBody(hash, 'confirmed_indexing', row, indexer, row.pending)];
+            seen.delete(hash);
+            return [compactTxState(this, config,
+                txStateBody(hash, 'confirmed_indexing', row, indexer, row.pending))];
         }
 
-        const feed = await this.getDecoderMempoolFeed(config, 500);
-        const raw = feed && feed.rows.find(row => String(row.tx_hash || '').toLowerCase() === hash);
-        const decoded = raw ? this.decodeMempoolRow(raw) : null;
+        const raw = await this.getDecoderMempoolTransaction(config, hash);
+        const incomplete = raw && raw.lookup_incomplete === true;
+        const decoded = raw && !incomplete ? this.decodeMempoolRowCached(config, raw) : null;
         if(decoded){
             const [row] = await attachPending(this, config, [decoded]);
-            return [txStateBody(hash, 'unconfirmed', row, indexer, row.pending)];
+            rememberPending(this, config, hash, row);
+            return [compactTxState(this, config,
+                txStateBody(hash, 'unconfirmed', row, indexer, row.pending))];
         }
-        return [txStateBody(hash, 'unknown', null, indexer)];
+        if(seen.has(hash)){
+            const row = seen.get(hash);
+            return [compactTxState(this, config,
+                txStateBody(hash, 'dropped', row, indexer, row.pending))];
+        }
+        const state = incomplete || (reading && reading.saturated) ? 'unavailable' : 'unknown';
+        return [compactTxState(this, config, txStateBody(hash, state, null, indexer))];
     }
 
     async getPending(config){
@@ -154,14 +381,16 @@ class ConfirmedPendingReaders {
             address = String(config.data.search);
             try { addressId = await this.getExactAddressId(config, address); } catch(_){ addressId = null; }
         }
-        rows = await attachPending(this, config, rows);
         if(address !== null){
-            rows = rows.filter(row => this.mempoolRowMatchesAddress(row, address, addressId) ||
-                row.pending.credits.some(leg => leg.address === address));
+            rows = await appendUnconfirmed(this, config, rows, address, addressId);
         }
-        const body = { data: rows.map(pendingRow), total: rows.length, indexer };
-        if(address !== null) body.totals = addressTotals(this, rows, address);
-        return [body];
+        rows = await attachPending(this, config, rows,
+            address === null ? pageLegs : addressPageLegsFor(address, addressId));
+        if(address !== null){
+            rows = rows.filter(row => this.mempoolRowMatchesAddress(row, address, addressId, config) ||
+                row.pending.credits.some(leg => legMatchesAddress(leg, address, addressId)));
+        }
+        return [pendingListBody(this, config, rows, { address, addressId, indexer })];
     }
 }
 

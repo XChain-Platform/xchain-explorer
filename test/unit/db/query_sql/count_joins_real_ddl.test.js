@@ -56,7 +56,7 @@ function toSqlite(ddl, table){
         .replace(/CHARACTER SET \w+/g, '')
         .replace(/COLLATE \w+/g, '')
         .replace(/\) ENGINE=\w+[^;]*;/g, ');')
-        .replace(/\((\w+)\(\d+\)\)/g, '($1)')
+        .replace(/CREATE\s+(?:UNIQUE\s+)?INDEX[^;]*;/gi, index => index.replace(/(\w+)\(\d+\)/g, '$1'))
         .replace(/CREATE\s+(UNIQUE\s+)?INDEX\s+(\w+)\s+ON\s+/gi, (m, u, name) => 'CREATE ' + (u || '') + 'INDEX ' + table + '__' + name + ' ON ');
 }
 

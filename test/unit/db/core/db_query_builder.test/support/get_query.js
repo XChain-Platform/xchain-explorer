@@ -108,6 +108,7 @@ describe('getQuery() explorer start guard', function () {
         const db = makeDbWithProbe();
         const config = explorerConfig({ start: '50', length: '10' });
         await db.getQuery(config);
-        expect(Number(config.data.sql.limit)).to.equal(60);
+        expect(Number(config.data.sql.limit)).to.equal(10);
+        expect(config.data.sql.sliceOffset).to.equal(50);
     });
 });

@@ -147,6 +147,17 @@ describe('BiggestHolders', () => {
         }} />);
         expect(view.getByText('Biggest holders are not available right now.')).toBeTruthy();
     });
+
+    it('does not render a positive sub-hundredth holder share as zero', () => {
+        const data = cloneFixture();
+        data.holders.rows = [{
+            ...data.holders.rows[0],
+            percent: '0.000000000000228571',
+        }];
+        const view = render(<BiggestHolders data={data} />);
+
+        expect(view.getByText('<0.01 percent of supply')).toBeTruthy();
+    });
 });
 
 it('shows loading in both cards while data is null', () => {

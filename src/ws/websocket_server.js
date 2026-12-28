@@ -39,6 +39,7 @@ const { WS_SCHEMA_VERSION } = require('./schema_version.js');
 // The backpressure cap check, and the queue that holds request replies during a replay.
 const { replayBackedUp } = require('./websocket_server/catch_up_gates.js');
 const { defersReply, queueReply } = require('./websocket_server/reply_queue.js');
+const ReadGate = require('./websocket_server/read_gate.js');
 // One logger for the whole service. `log` here is the module-scope logger, not
 // this class's own log() method: a class method is not a lexical binding, so
 // every log.info/log.error below reaches the shipper, including the ones inside
@@ -77,6 +78,8 @@ class WebSocketServer {
         this.pingInterval    = options.pingInterval    || 30000;
         this.idleTimeout     = options.idleTimeout     || 300000;
         this.maxPerIp        = options.maxPerIp        || 5;
+        this.maxConnections  = options.maxConnections === undefined
+            ? 1000 : Math.max(0, Math.floor(options.maxConnections));
         // Number of trusted proxy hops in front of the server, mirroring the HTTP
         // side's Express `trust proxy` setting. The WS upgrade is handled on the raw
         // HTTP server (Express trust-proxy does NOT apply here), so the per-IP cap key
@@ -95,6 +98,10 @@ class WebSocketServer {
         // How long stop() waits for clients to finish the closing handshake before
         // it terminates their sockets; kept well inside the shutdown drain budget.
         this.closeGraceMs    = options.closeGraceMs !== undefined ? options.closeGraceMs : 1000;
+        this.readGate        = options.readGate || new ReadGate(
+            options.maxConcurrentReads === undefined ? 4 : options.maxConcurrentReads,
+            options.readWaitMs === undefined ? 5000 : options.readWaitMs
+        );
 
         // Channel manager for subscription tracking
         this.channelManager = new ChannelManager({
@@ -105,6 +112,7 @@ class WebSocketServer {
         this.clients    = new Map();  // clientId -> client object
         this.ipCounts   = new Map();  // ip -> connection count
         this.nextId     = 1;
+        this.connectionShed = 0;
         this.wss        = null;
         this.pingTimer  = null;
         this.idleTimer  = null;
@@ -153,6 +161,17 @@ class WebSocketServer {
     // Get all connected clients (used by Broadcaster)
     getClients() {
         return this.clients;
+    }
+
+    getStats() {
+        return {
+            connections: {
+                limit: this.maxConnections,
+                current: this.clients.size,
+                shed: this.connectionShed
+            },
+            reads: this.readGate.getStats()
+        };
     }
 
     // Is this coin's indexed tip too old for the WS layer to answer a

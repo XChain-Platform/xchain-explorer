@@ -218,20 +218,15 @@ function beginActionTotalsLoad(db, config, coin, key){
 class EntityNetworkReaders {
     //
     // /{COIN}/api/mempool[/{QUERY}/{TYPE}]: unconfirmed actions read from the
-    // colocated decoder DB (see getDecoderMempoolRows). Rows are PRE-VALIDATION
-    // (the indexer can still reject them at confirmation), carry a destination
-    // column that is always NULL (see getDecoderMempoolRows: never read, never
-    // filtered on), and the full decoded action string ships in `data`; clients
-    // with format knowledge (e.g. the SDK's x402 verifier) parse fields out of it.
-    // Filtering is a best-effort prefilter done in JS rather than in SQL (the
-    // action string is one opaque pipe-joined column, so a LIKE would match
-    // across field boundaries): TYPE=address matches the source OR any exact
-    // pipe-segment of the action string (covers SEND destinations across
-    // versions) OR the `^<id>` reference the SDK compacts that address to by
-    // default (see mempoolRowMatchesAddress and the accepted-limitations note
-    // in the endpoint header above); TYPE=token matches any exact segment
-    // against the uppercased
-    // tick. No TYPE (bare /api/mempool, or the /explorer/mempool list-all
+    // colocated decoder DB (see getDecoderMempoolRows). Rows are pre-validation
+    // because the indexer can still reject them at confirmation. The opt-in
+    // summary view carries bounded payloads plus parsed summary fields; default
+    // responses keep the complete legacy data field. Filtering is done in JS
+    // rather than SQL because the action string is one opaque pipe-joined column:
+    // TYPE=address matches the source or a parsed SEND destination, including
+    // the `^<id>` reference the SDK compacts that address to by default;
+    // TYPE=token matches an exact parsed tick. No TYPE (bare /api/mempool, or the
+    // /explorer/mempool list-all
     // fallback) lists every decoded row (spec explorer-coverage-completion
     // M1.2): the old code matched ONLY address/token and silently returned []
     // for the list-all case, which is the bug this row fixes.
@@ -278,19 +273,20 @@ class EntityNetworkReaders {
             try { addressId = await this.getExactAddressId(config, search); }
             catch(e){ addressId = null; }
         }
+        const compact = config.data.query && config.data.query.view === 'summary';
         for(let row of rows){
-            let decoded = this.decodeMempoolRow(row);
+            let decoded = this.decodeMempoolRowCached(config, row);
             if(!decoded) continue;
             if(!type){
-                out.push(decoded);
+                out.push(compact ? this.pendingListRow(decoded, config) : decoded);
                 continue;
             }
             let match = false;
             if(type=='address')
-                match = this.mempoolRowMatchesAddress(decoded, search, addressId);
+                match = this.mempoolRowMatchesAddress(decoded, search, addressId, config);
             if(type=='token')
                 match = this.mempoolSegments(decoded).includes(search.toUpperCase());
-            if(match) out.push(decoded);
+            if(match) out.push(compact ? this.pendingListRow(decoded, config) : decoded);
         }
         let total = out.length;
         let sql   = config.data.sql || {};

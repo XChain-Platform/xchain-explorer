@@ -21,9 +21,12 @@ const proxyquire = require('proxyquire');
 const { sinon, expect, loadCache, makeDb, listConfig } = require('../hub_operational_cache.test/support/helpers.js');
 
 const CAUSE = 'slash detector not active';
+const logLines = [];
 
 const { loadData } = proxyquire('../../../../src/explorer/request/load_data.js', {
-    '../../observability': { getLogger: () => ({ error: () => {}, warn: () => {}, info: () => {} }) }
+    '../../observability': { getLogger: () => ({
+        error: (event, fields) => logLines.push({ event, fields }), warn: () => {}, info: () => {}
+    }) }
 });
 
 // The real cache over a stubbed connector, behind the real governance reader.
@@ -41,6 +44,7 @@ async function readSlash(db) {
 }
 
 describe('hub operational reads: a hub application error is not an outage', function () {
+    beforeEach(function () { logLines.length = 0; });
     afterEach(function () { sinon.restore(); });
 
     it('names the hub-reported cause instead of "Hub unreachable"', async function () {
@@ -69,8 +73,10 @@ describe('hub operational reads: a hub application error is not an outage', func
         const explorer = { db: { getData: () => db.getSlashProposals(st.cfg) } };
         await loadData(explorer, { path: '/slash_proposals' }, st);
         expect(st.response.code).to.equal(503);
-        expect(st.response.json.error).to.contain(CAUSE);
-        expect(st.response.json.error).to.not.match(/Hub unreachable/);
+        expect(st.response.json.code).to.equal('HUB_READ_ERROR');
+        expect(st.response.json.error).to.not.contain(CAUSE);
+        expect(st.response.json.error).to.not.contain('EXPLORER_HUB_CACHE_STALE_MAX_MS');
+        expect(logLines.some((line) => line.fields.err.includes(CAUSE))).to.equal(true);
     });
 
     it('flattens and bounds the hub string echoed into the body', async function () {
@@ -83,8 +89,12 @@ describe('hub operational reads: a hub application error is not an outage', func
 
 });
 
-describe('hub operational reads: outage and stale-bridge controls', function () {
+function registerHooks() {
     afterEach(function () { sinon.restore(); });
+}
+
+describe('hub operational reads: outage and stale-bridge controls', function () {
+    registerHooks();
 
     it('control: an unreachable hub (null, no error) still raises "Hub unreachable"', async function () {
         const { db } = slashFixture(null);
@@ -92,6 +102,12 @@ describe('hub operational reads: outage and stale-bridge controls', function () 
         expect(err.name).to.equal('HubUnavailableError');
         expect(err.code).to.equal('HUB_UNAVAILABLE');
         expect(err.message).to.contain('Hub unreachable');
+        const st = { cfg: listConfig('getSlashProposals'), response: { code: 200, json: null } };
+        const explorer = { db: { getData: () => db.getSlashProposals(st.cfg) } };
+        await loadData(explorer, { path: '/slash_proposals' }, st);
+        expect(st.response.json.code).to.equal('HUB_UNAVAILABLE');
+        expect(st.response.json.error).to.not.contain('HUB_API_URL');
+        expect(st.response.json.error).to.not.contain('EXPLORER_HUB_CACHE_STALE_MAX_MS');
     });
 
     it('control: an outage after an application error drops the old cause', async function () {
@@ -123,6 +139,10 @@ describe('hub operational reads: outage and stale-bridge controls', function () 
             expect(err.message, table).to.contain(method + ' subsystem off');
         }
     });
+});
+
+describe('hub operational reads: outage and stale-bridge controls', function () {
+    registerHooks();
 
     it('control: cached rows inside the stale ceiling are still served on an application error', async function () {
         const clock = sinon.useFakeTimers();

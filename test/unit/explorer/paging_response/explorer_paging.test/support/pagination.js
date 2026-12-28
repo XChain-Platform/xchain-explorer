@@ -108,6 +108,16 @@ describe('Explorer pagination', function () {
         expect(result).to.have.length(10);
     });
 
+    it('keeps every row when SQL already applied the slice window', function () {
+        const rows = Array.from({ length: 10 }, (_, i) => makeBalance({ tick: `TOKEN${i + 10}` }));
+        const cfg  = makeExplorerConfig('getBalances', null, null, { start: 10, length: 10 });
+        cfg.data.sql.sliceWindowed = true;
+        cfg.data.sql.sliceOffset = 10;
+        const result = explorer.getPagingDataResults(cfg, rows, 30);
+        expect(result).to.have.length(10);
+        expect(toNum(result[0][0])).to.equal(11);
+    });
+
     it('length > 100 is capped to 100 for standard methods', function () {
         const rows = Array.from({ length: 200 }, (_, i) => makeSend({ action_index: 200 - i }));
         const cfg  = makeExplorerConfig('getSends', null, null, { start: 0, length: 150 });

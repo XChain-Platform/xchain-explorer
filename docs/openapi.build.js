@@ -105,7 +105,7 @@ const ROUTES = [
     ['/{COIN}/api/coinpays/{QUERY}/{TYPE}', 'getCoinpays', ['block', 'address'], 'Markets', 'COINPAY actions (native-coin payment legs)'],
     ['/{COIN}/api/coinpay_expires/{QUERY}/{TYPE}', 'getCoinpayExpires', ['block', 'address'], 'Markets', 'COINPAY expirations'],
     ['/{COIN}/api/coinpay_obligations/{QUERY}/{TYPE}', 'getCoinpayObligations', ['block', 'address'], 'Markets', 'Open COINPAY obligations'],
-    ['/{COIN}/api/sends/{QUERY}/{TYPE}', 'getSends', ['block', 'address', 'source', 'destination', 'token'], 'Action history', 'SEND actions (token transfers)'],
+    ['/{COIN}/api/sends/{QUERY}/{TYPE}', 'getSends', ['action', 'block', 'address', 'source', 'destination', 'token'], 'Action history', 'SEND actions (token transfers)'],
     ['/{COIN}/api/sleeps/{QUERY}/{TYPE}', 'getSleeps', ['block', 'address', 'token'], 'Action history', 'SLEEP actions'],
     ['/{COIN}/api/swaps/{QUERY}/{TYPE}', 'getSwaps', ['block', 'address', 'token'], 'Markets', 'SWAP actions (peer-to-peer swaps)'],
     ['/{COIN}/api/swap_edits/{QUERY}/{TYPE}', 'getSwapEdits', ['block', 'address'], 'Markets', 'Swap edits'],
@@ -134,6 +134,11 @@ const ROUTES = [
     ['/{COIN}/api/emissions/{QUERY}/{TYPE}', 'getEmissions', ['contract', 'execution', 'block'], 'Contracts', 'Contract action emissions, filtered'],
     ['/{COIN}/api/emissions', 'getEmissions', null, 'Contracts', 'Contract action emissions (per-contract rollup across executions)'],
     ['/{COIN}/api/deploy_chunks', 'getDeployChunks', null, 'Contracts', 'Chunked DEPLOY (v4) carriers'],
+    ['/{COIN}/api/deploy_chunk_group/{QUERY}', 'getDeployChunkGroup', 'source', 'Contracts',
+        'Chunk-group consumption verdict by source and code hash', { query: [{
+            name: 'code_hash', required: true,
+            schema: { type: 'string', pattern: '^[0-9a-fA-F]{64}$' }
+        }] }],
     ['/{COIN}/api/deposits/{QUERY}/{TYPE}', 'getDeposits', ['block', 'address', 'source', 'contract'], 'Contracts', 'Contract deposits'],
     ['/{COIN}/api/withdrawals/{QUERY}/{TYPE}', 'getWithdrawals', ['block', 'address', 'source', 'contract'], 'Contracts', 'Contract withdrawals'],
     // ── Staking ───────────────────────────────────────────────────────────
@@ -291,9 +296,9 @@ const ROUTES = [
           query: [{ name: 'limit', required: false,
                     schema: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
                     description: 'Rows to return for the matched category; clamped server-side to 100' }] }],
-    ['/{COIN}/api/credits/{QUERY}/{TYPE}', 'getCredits', ['block', 'address'], 'Core', 'Ledger credits'],
-    ['/{COIN}/api/debits/{QUERY}/{TYPE}', 'getDebits', ['block', 'address'], 'Core', 'Ledger debits'],
-    ['/{COIN}/api/escrows/{QUERY}/{TYPE}', 'getEscrows', ['block', 'address'], 'Core', 'Escrowed balances (orders/swaps/dispensers)'],
+    ['/{COIN}/api/credits/{QUERY}/{TYPE}', 'getCredits', ['action', 'block', 'address'], 'Core', 'Ledger credits'],
+    ['/{COIN}/api/debits/{QUERY}/{TYPE}', 'getDebits', ['action', 'block', 'address'], 'Core', 'Ledger debits'],
+    ['/{COIN}/api/escrows/{QUERY}/{TYPE}', 'getEscrows', ['action', 'block', 'address'], 'Core', 'Escrowed balances (orders/swaps/dispensers)'],
     ['/{COIN}/api/counts/address/{QUERY}', 'getAddressCounts', 'address', 'Core', 'Visible tab totals for one address'],
     ['/{COIN}/api/counts/token/{QUERY}', 'getTokenCounts', 'token', 'Tokens', 'Visible tab totals for one token'],
     ['/{COIN}/api/history/{QUERY}/{TYPE}', 'getHistory', ['block', 'address', 'token', 'recent'], 'Core', 'Combined action history'],
@@ -1177,6 +1182,7 @@ const spec = {
                     error:       { type: ['string', 'null'], description: 'Revert/error message when success is false; null otherwise' },
                     gasUsed:     { type: 'integer', description: 'Gas consumed under the display-only gas schedule (informational; never fee-charged)' },
                     returnValue: { description: 'The method\'s return value; shape depends on the contract' },
+                    returnOversize: { type: 'boolean', description: 'True when an activated VM suppressed a serialized return over 65,536 UTF-16 units' },
                     logs:        { type: 'array', items: { type: 'object' }, description: 'Log/event entries the simulated call emitted' },
                     simulation: {
                         type: 'object',

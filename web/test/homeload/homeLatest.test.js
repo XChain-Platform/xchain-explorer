@@ -122,8 +122,9 @@ describe('home latest data', () => {
             'TBTC', 'TDOGE', 'TLTC', 'TBTC', 'TDOGE', 'TLTC',
         ]);
         expect(blocks[0].actions).toEqual({ SEND: 1 });
-        expect(counter.urls().filter((url) => url.includes('?'))
-            .every((url) => url.endsWith(`limit=${rows}`))).toBe(true);
+        expect(counter.urls().filter((url) => url.includes('/api/home?'))
+            .every((url) => new URL(url, 'https://explorer.invalid')
+                .searchParams.get('limit') === String(rows))).toBe(true);
     });
 
     it('interleaves actions by chain and attaches the sender', async () => {
@@ -146,7 +147,7 @@ describe('home latest data', () => {
 
         expect(checkPageLoad({
             page: 'Home latest',
-            expected: 4,
+            expected: 5,
             small: small.counter.urls(),
             large: large.counter.urls(),
         })).toEqual([]);

@@ -85,6 +85,7 @@ function renderSegment(segment, coin, key, badgeGap) {
     }
     if (has(segment, 'action_index')) {
         const index = segmentText(segment);
+        if (index === '') return null;
         return <a key={key} href={`/${coin}/action/${encodeURIComponent(index)}`}>{index}</a>;
     }
     if (has(segment, 'badge')) {

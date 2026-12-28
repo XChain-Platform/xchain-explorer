@@ -56,7 +56,7 @@ function latestClient(limits = []) {
             totals: { tokens: 1 },
         }),
         read: async (resource, _params, options = {}) => {
-            if (options.query?.limit) limits.push([resource, options.query.limit]);
+            if (resource === 'home' && options.query?.limit) limits.push([resource, options.query.limit]);
             if (resource === 'home') return initialHome();
             if (resource === 'blocks') {
                 return {

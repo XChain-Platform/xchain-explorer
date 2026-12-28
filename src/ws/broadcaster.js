@@ -42,6 +42,7 @@ const { actionDeliveries, lifecycleChannelKeys } = require('./broadcaster/action
 // BigInt-safe JSON serializer (shared with WebSocketServer via serialize.js so the
 // two socket-send paths cannot drift). See serialize.js for the BigInt rationale.
 const { safeStringify } = require('./serialize.js');
+const { FRAME_TYPES } = require('./broadcaster/frame_types.js');
 const { WS_SCHEMA_VERSION } = require('./schema_version.js');
 
 // The method families carved out of this file. Each module is authored as a class
@@ -207,7 +208,7 @@ class Broadcaster {
         if (!info) return;
 
         const event = {
-            type:      'NEW_ACTION',
+            type:      FRAME_TYPES.NEW_ACTION,
             chain:     info.chain,
             network:   info.network,
             timestamp: Date.now(),

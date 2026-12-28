@@ -51,6 +51,8 @@ function cardsFor(fiat) {
         round: readRound(ROUND_TDOGE),
         day: usd ? HISTORY_DAY_USD : HISTORY_DAY_EUR,
         hour: usd ? HISTORY_HOUR_USD : HISTORY_HOUR_EUR,
+        usdDay: HISTORY_DAY_USD,
+        usdHour: HISTORY_HOUR_USD,
     }));
 }
 
@@ -135,12 +137,12 @@ describe('CoinPriceCards', () => {
         expect(tokenIcon.getAttribute('src')).toBe(apiClient.url('iconDefault', {}));
     });
 
-    it('replaces missing EUR XCHAIN metrics with the oracle note', () => {
+    it('renders converted EUR XCHAIN metrics with a quiet source note', () => {
         render(<CoinPriceCards network="testnet" cards={cardsFor('EUR')} error={null} />);
 
         const xchain = within(screen.getByRole('article', { name: 'XCHAIN/EUR price card' }));
-        expect(xchain.getByText('The oracle publishes XCHAIN in USD only.')).toBeTruthy();
-        expect(xchain.queryByRole('img')).toBeNull();
+        expect(xchain.getByText('converted from USD')).toBeTruthy();
+        expect(xchain.getByRole('img', { name: 'XCHAIN/EUR, daily, last 101 days' })).toBeTruthy();
     });
 
     it('renders loading and unavailable states', () => {

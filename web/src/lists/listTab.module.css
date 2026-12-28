@@ -109,6 +109,19 @@
     opacity: 0.6;
 }
 
+.extraOnlyTitle,
+.extraMore {
+    color: var(--xc-text-muted);
+}
+
+.extraOnlyTitle {
+    font-weight: 600;
+}
+
+.extraMore {
+    text-align: center;
+}
+
 @media (max-width: 719px) {
     .pagingBar {
         grid-template-columns: minmax(0, 1fr);

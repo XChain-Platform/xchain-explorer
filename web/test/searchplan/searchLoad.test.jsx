@@ -7,7 +7,7 @@ import {
     cleanup, render, screen, within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SearchResults } from '../../src/shell/SearchResults.jsx';
+import { matchHref, SearchResults } from '../../src/shell/SearchResults.jsx';
 import { dedupedReader, loadSearch } from '../../src/shell/searchLoad.js';
 
 afterEach(cleanup);
@@ -82,6 +82,13 @@ async function flushPromises() {
 }
 
 describe('pipelined search loading', () => {
+    it.each(['broadcast', 'contract'])(
+        'does not build a %s link without an action index',
+        (type) => {
+            expect(matchHref({ coin: 'TBTC', type, row: { action_index: null } })).toBeNull();
+        },
+    );
+
     it('preserves the legacy enrichment reads while starting work per coin', async () => {
         const client = fixtureClient();
         const result = await loadSearch({ client, network: 'testnet', query: 'XCHAIN' });
@@ -151,6 +158,35 @@ describe('pipelined search loading', () => {
 
         contractList.resolve({ data: [{ action_index: '3', meta_name: 'Contract' }] });
         await loading;
+    });
+
+    it('does not request action details for a search row without an action index', async () => {
+        const read = vi.fn(async (resource, params) => {
+            if (resource === 'search') {
+                return params.COIN === 'TLTC' ? { totals: { broadcasts: 1 } } : { totals: {} };
+            }
+            if (resource === 'typedSearch') {
+                return { data: [{ action_index: null, message: 'waiting broadcast' }] };
+            }
+            throw new Error(`Unexpected read ${resource}`);
+        });
+
+        await loadSearch({ client: { read }, network: 'testnet', query: 'waiting' });
+
+        expect(read.mock.calls.filter(([resource]) => resource === 'action')).toEqual([]);
+
+        const navigate = vi.fn();
+        render(
+            <SearchResults
+                network="testnet"
+                query="waiting"
+                client={{ read }}
+                navigate={navigate}
+            />,
+        );
+        expect(await screen.findByText('“waiting broadcast”')).toBeTruthy();
+        expect(navigate).not.toHaveBeenCalled();
+        expect(screen.queryByRole('link', { name: '“waiting broadcast”' })).toBeNull();
     });
 
     it('deduplicates identical reads within one page load', async () => {

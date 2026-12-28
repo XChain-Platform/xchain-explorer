@@ -32,6 +32,7 @@ const { expect } = require('chai');
 const WebSocketServer = require('../../../src/ws/websocket_server.js');
 const ChangeDetector  = require('../../../src/ws/change_detector.js');
 const Broadcaster     = require('../../../src/ws/broadcaster.js');
+const ReadGate        = require('../../../src/ws/websocket_server/read_gate.js');
 const { makeDb }      = require('../db/core/db_data_methods.test/support/helpers.js');
 
 // Collect every frame the server writes to this client.
@@ -208,6 +209,26 @@ describe('WS frozen-replica freshness gate', function () {
             for (const f of snaps) expect(f).to.not.have.property('stale');
             expect(typesOf(frames, 'error')).to.have.lengthOf(0);
         });
+
+        it('budgets the snapshot freshness probe through the WebSocket read gate', async function () {
+            let staleCalls = 0;
+            const s = makeServer(false, {
+                isCoinTipStale: async () => { staleCalls++; return false; }
+            });
+            s.readGate = new ReadGate(1, 1000);
+            const release = await s.readGate.acquire();
+            const { client } = makeClient('BTC');
+
+            const pending = s.sendSnapshots(client, [{ channel: 'blocks' }]);
+            await Promise.resolve();
+            expect(staleCalls).to.equal(0);
+            expect(s.readGate.getStats()).to.include({ in_flight: 1, waiting: 1 });
+
+            release();
+            await pending;
+            expect(staleCalls).to.equal(1);
+            expect(s.readGate.getStats()).to.include({ in_flight: 0, waiting: 0 });
+        });
     });
 
 });
@@ -334,7 +355,7 @@ describe('WS frozen-replica freshness gate', function () {
 
         it('polls a stale coin normally and records it so Broadcaster can mark its frames', async function () {
             const { d, calls } = makeDetector(true);
-            await d.poll();
+            await Promise.all([d.poll(), d.pollMempool()]);
             expect(calls).to.deep.equal({ checkCoin: 1, mempool: 1 });
             expect(d.staleCoins.has('BTC')).to.equal(true);
         });
@@ -348,13 +369,13 @@ describe('WS frozen-replica freshness gate', function () {
 
         it('suppresses the whole poll for a stale coin under the fail-closed opt-in', async function () {
             const { d, calls } = makeDetector(true, true);
-            await d.poll();
+            await Promise.all([d.poll(), d.pollMempool()]);
             expect(calls).to.deep.equal({ checkCoin: 0, mempool: 0 });
         });
 
         it('polls normally when the tip is fresh', async function () {
             const { d, calls } = makeDetector(false);
-            await d.poll();
+            await Promise.all([d.poll(), d.pollMempool()]);
             expect(calls).to.deep.equal({ checkCoin: 1, mempool: 1 });
         });
 

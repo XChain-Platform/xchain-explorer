@@ -47,28 +47,12 @@ const { actionDeliveries, carriesActions, lifecycleChannelKeys } = require('../b
 const ChangeDetector = require('../change_detector.js');
 
 // The seed and reorg gates, their live detector, the mid-replay rollback check and the parent-read batch.
-const { liveDetector, seedGate, reorgGate, replayStartSeq, midReplayReorg, replayBatch } = require('./catch_up_gates.js');
+const {
+    catchUpCursor, liveDetector, seedGate, reorgGate, replayStartSeq,
+    midReplayReorg, replayBatch,
+} = require('./catch_up_gates.js');
 // The row-boundary backpressure wait, and the request replies queued meanwhile.
 const { replayBoundary, drainReplies } = require('./reply_queue.js');
-
-// Return the replay cursor, or null after sending INVALID_PARAMS.
-function catchUpCursor(server, client, sinceActionIndex, requestId) {
-    // Reject a non-integer / negative since_action_index BEFORE the depth gate.
-    // Number('abc')/Number({}) is NaN and `NaN > depth` is always false, so an
-    // unguarded value silently bypasses CATCH_UP_TOO_OLD and reaches the SQL bind
-    // param as NaN/Infinity. Anchor with the same non-negative-integer guard the
-    // REST checkpoint-range handler uses (XChainExplorer.js) and reply INVALID_PARAMS.
-    // String() throws on an object with no usable toString; the async caller is not awaited,
-    // so that would be an unhandled rejection with no reply. Unstringifiable means malformed.
-    let text = null;
-    try { text = String(sinceActionIndex); } catch (_) { /* refused below */ }
-    if (text === null || !/^[0-9]+$/.test(text)) {
-        server.sendError(client, 'INVALID_PARAMS', 'since_action_index must be a non-negative integer', requestId);
-        return null;
-    }
-    // Keep the v2 decimal cursor exact above 2^53.
-    return BigInt(sinceActionIndex);
-}
 
 function pruneJoined(server, client, keys) {
     const broadcaster = server.broadcaster;
@@ -309,6 +293,11 @@ class WebSocketCatchUp {
             await runCatchUp(this, client, sinceBig, filter, requestId, keys);
         } catch (e) {
             pruneJoined(this, client, keys);
+            if (e && e.code === 'WS_READ_TIMEOUT') {
+                this.sendError(client, 'CATCH_UP_NOT_READY',
+                    'The database read budget is busy; retry the catch-up shortly.', requestId);
+                return;
+            }
             log.error('WS_CATCH_UP_FAILED', { client: client.id, err: e.message, stack: e.stack });
         } finally {
             await drainReplies(this, client);   // sends queued replies, then releases the latch
@@ -332,7 +321,7 @@ async function runCatchUp(server, client, sinceBig, filter, requestId, keys) {
     // its gap on it. The HTTP path carries the same marker; the fail-closed
     // opt-in keeps the old refusal through the same error frame and requestId
     // the depth gate below uses.
-    const tipStale = await server.isCoinTipStale(client.coin);
+    const tipStale = await server.readGate.run(() => server.isCoinTipStale(client.coin));
     if (tipStale && server.staleFailClosed()) {
         pruneJoined(server, client, keys);
         server.sendError(client, 'COIN_DATA_STALE',
@@ -341,14 +330,16 @@ async function runCatchUp(server, client, sinceBig, filter, requestId, keys) {
         return;
     }
 
-    if (!await seedGate(server, client, requestId)) { pruneJoined(server, client, keys); return; }
+    if (!await server.readGate.run(() => seedGate(server, client, requestId))) {
+        pruneJoined(server, client, keys); return;
+    }
     const startSeq = replayStartSeq(server, client);
     if (!reorgGate(server, client, sinceBig, requestId)) { pruneJoined(server, client, keys); return; }
 
     // Read the tip separately so a transient database failure stays retryable.
     let currentMax;
     try {
-        currentMax = BigInt(await db.getMaxActionIndex(config) || 0);
+        currentMax = BigInt(await server.readGate.run(() => db.getMaxActionIndex(config)) || 0);
     } catch (e) {
         pruneJoined(server, client, keys);
         log.warn('WS_CATCH_UP_TIP_READ_FAILED', { client: client.id, coin: client.coin, err: e.message });
@@ -380,13 +371,13 @@ async function replayFrom(server, client, sinceBig, filter, requestId, keys, tip
     // Bounded by the keys' ceilings: exactly once per key, since rows above them arrive live.
     const ceilings  = resolveCeilings(server, client, keys);
     const upTo      = replayUpperBound(ceilings);
-    const actions   = upTo === null
-        ? await db.getActionsSince(config, sinceBig, server.catchUpMaxEvents)
-        : await db.getActionsSince(config, sinceBig, server.catchUpMaxEvents, upTo);
+    const actions   = await server.readGate.run(() => upTo === null
+        ? db.getActionsSince(config, sinceBig, server.catchUpMaxEvents)
+        : db.getActionsSince(config, sinceBig, server.catchUpMaxEvents, upTo));
     const info      = server.getCoinInfo(client.coin);
     const truncated = actions.length >= server.catchUpMaxEvents;
     const reorged   = midReplayReorg(server, client, startSeq, actions, sinceBig, requestId);
-    const batch     = await replayBatch(server, client, actions, requestId);
+    const batch     = await server.readGate.run(() => replayBatch(server, client, actions, requestId));
     const replay    = batch && await replayActions(server, client, batch, info, filter, tipStale, keys, ceilings, reorged);
     if (!batch) pruneJoined(server, client, keys);
     // A COMPLETE would claim rows a shed client never received, or rows a rollback voided (checked again after the last row's drain).

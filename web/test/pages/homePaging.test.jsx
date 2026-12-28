@@ -18,16 +18,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HomePage } from '../../src/pages/home/HomePage.jsx';
 import {
     loadHomeActionsPage,
-    loadHomeBlocksPage,
 } from '../../src/lists/multiChain.js';
+import { loadHome, loadHomeBlocksPage } from '../../src/pages/home/loadHome.js';
 import {
     actionWindowPlan,
-    blockPagePlan,
-    interleaveOffsets,
+    newestBlocksAcross,
     windowPlan,
 } from '../../src/pages/home/homePaging.js';
 import partStyles from '../../src/parts/parts.module.css';
-import { chainList, fakeListApi } from '../lists/fakeListApi.js';
+import { chainList, fakeListApi, mergedList, timedRows } from '../lists/fakeListApi.js';
 
 const COIN = 'TBTC';
 const source = 'tb1qsource000000000000000000000000000000000';
@@ -85,6 +84,20 @@ function pagingClient() {
             }
             const rows = rowsFor(resource);
             const limit = Number(options.query?.limit ?? 10);
+            if (resource === 'blocks' && options.query?.before !== undefined) {
+                return {
+                    data: rows.filter(({ block_index: height }) => (
+                        Number(height) < Number(options.query.before)
+                    )).slice(0, limit),
+                    total: rows.length,
+                };
+            }
+            if (resource === 'blocks' && options.query?.after !== undefined) {
+                const newer = rows.filter(({ block_index: height }) => (
+                    Number(height) > Number(options.query.after)
+                ));
+                return { data: newer.slice(-limit), total: rows.length };
+            }
             const page = Number(options.query?.page ?? 1);
             return {
                 data: rows.slice((page - 1) * limit, page * limit),
@@ -116,19 +129,34 @@ afterEach(() => {
 });
 
 describe('home paging arithmetic', () => {
-    it('finds offsets and sequence for uneven totals after a chain runs out', () => {
-        expect(interleaveOffsets([5, 2, 4], 4)).toEqual([2, 1, 1]);
-        expect(blockPagePlan([5, 2, 4], 2, 4)).toMatchObject({
-            count: 4,
-            offsets: [2, 1, 1],
-            pages: 3,
-            sequence: [1, 2, 0, 2],
-        });
-        expect(blockPagePlan([5, 2, 4], 3, 4)).toMatchObject({
-            count: 3,
-            offsets: [3, 2, 3],
-            sequence: [0, 2, 0],
-        });
+    it('orders the operator example strictly by newest timestamp', () => {
+        const rows = newestBlocksAcross([
+            {
+                coin: 'BTC',
+                rows: [
+                    { block_index: 12, timestamp: 100 },
+                    { block_index: 11, timestamp: 110 },
+                    { block_index: 10, timestamp: 81 },
+                ],
+            },
+            {
+                coin: 'DOGE',
+                rows: [
+                    { block_index: 22, timestamp: 119 },
+                    { block_index: 21, timestamp: 113 },
+                ],
+            },
+            { coin: 'LTC', rows: [{ block_index: 31, timestamp: 116 }] },
+        ], 6);
+
+        expect(rows.map(({ coin, block_index: height }) => `${coin}:${height}`)).toEqual([
+            'DOGE:22',
+            'LTC:31',
+            'DOGE:21',
+            'BTC:11',
+            'BTC:12',
+            'BTC:10',
+        ]);
     });
 
     it('covers an unaligned window with no more than two API pages', () => {
@@ -148,79 +176,151 @@ describe('home paging arithmetic', () => {
         });
     });
 
-    it('reads First, Previous, Next and Last without a page past the API cap', async () => {
-        const totals = [250051, 250023, 250005];
-        const coins = ['TBTC', 'TDOGE', 'TLTC'];
-        const lists = coins.map((coin, chain) => chainList(
-            coin,
-            totals[chain],
-            (index) => ({ block_index: totals[chain] - index, timestamp: totals[chain] - index }),
-            { key: 'block_index' },
-        ));
+    it('walks ten pages forward and back at very different chain speeds', async () => {
+        const lists = [
+            chainList('TBTC', 80, timedRows(600), { key: 'block_index' }),
+            chainList('TDOGE', 400, timedRows(60), { key: 'block_index' }),
+            chainList('TLTC', 160, timedRows(150), { key: 'block_index' }),
+            chainList('EMPTY', 0, timedRows(1), { key: 'block_index' }),
+        ];
         const api = fakeListApi(lists);
-        const client = { read: api.read };
-        const chains = coins.map((coin, index) => ({
+        const chains = lists.map(({ coin, total }) => ({
             blocks: [],
-            blocksTotal: totals[index],
+            blocksTotal: total,
             coin,
         }));
+        const expected = mergedList(lists);
+        const pages = [];
+        let result = await loadHomeBlocksPage(
+            { read: api.read }, chains, 'first', [0, 0, 0, 0], [], 10,
+        );
+        pages.push(result);
+        for (let page = 2; page <= 11; page += 1) {
+            result = await loadHomeBlocksPage(
+                { read: api.read }, chains, 'next', result.offsets, result.rows, 10, result,
+            );
+            pages.push(result);
+        }
 
-        const first = await loadHomeBlocksPage(client, chains, 1, 10);
-        const pages = blockPagePlan(totals, Number.MAX_SAFE_INTEGER, 10).pages;
-        const last = await loadHomeBlocksPage(client, chains, pages, 10, first);
-        const previous = await loadHomeBlocksPage(client, chains, pages - 1, 10, last);
-        const next = await loadHomeBlocksPage(client, chains, pages, 10, previous);
-
-        expect(first.page).toBe(1);
-        expect(last.page).toBe(pages);
-        expect(previous.page).toBe(pages - 1);
-        expect(next.rows.map(({ id }) => id)).toEqual(last.rows.map(({ id }) => id));
-        expect(api.reads.some(({ query }) => query.sortorder === 'asc')).toBe(true);
-        expect(api.reads.every(({ query }) => (
-            ((query.page ?? 1) - 1) * query.limit <= 100000
-        ))).toBe(true);
+        expect(pages.flatMap(({ rows }) => rows.map(({ id }) => id)))
+            .toEqual(expected.slice(0, 110));
+        for (let page = 9; page >= 0; page -= 1) {
+            result = await loadHomeBlocksPage(
+                { read: api.read }, chains, 'previous', result.offsets, result.rows, 10, result,
+            );
+            expect(result.rows.map(({ id }) => id))
+                .toEqual(pages[page].rows.map(({ id }) => id));
+        }
+        expect(api.reads.filter(({ coin }) => coin === 'EMPTY')).toHaveLength(0);
     });
 
-    it('uses per-chain keys to cross the unreachable middle of the block lists', async () => {
-        const totals = [250051, 250023, 250005];
-        const coins = ['TBTC', 'TDOGE', 'TLTC'];
-        const lists = coins.map((coin, chain) => chainList(
-            coin,
-            totals[chain],
-            (index) => ({ block_index: totals[chain] - index, timestamp: totals[chain] - index }),
-            { key: 'block_index' },
-        ));
-        const api = fakeListApi(lists);
-        const chains = coins.map((coin, index) => ({
-            blocks: [],
-            blocksTotal: totals[index],
-            coin,
-        }));
-        const targetPage = 36002;
-        const previous = blockPagePlan(totals, targetPage - 1, 10);
-        const cursor = {
-            keys: previous.offsets.map((start, chain) => Object.fromEntries(
-                Array.from({ length: 10 }, (_, index) => [
-                    start + index,
-                    totals[chain] - start - index,
-                ]),
-            )),
-        };
+    it('uses fixed coin then height tie breaks', () => {
+        const rows = newestBlocksAcross([
+            { coin: 'TLTC', rows: [{ block_index: 9, timestamp: 100 }] },
+            { coin: 'TBTC', rows: [{ block_index: 7, timestamp: 100 }] },
+            { coin: 'TDOGE', rows: [{ block_index: 8, timestamp: 100 }] },
+        ]);
+        expect(rows.map(({ coin }) => coin)).toEqual(['TBTC', 'TDOGE', 'TLTC']);
+    });
 
-        const result = await loadHomeBlocksPage(
-            { read: api.read },
-            chains,
-            targetPage,
-            10,
-            cursor,
+    it('loads Last and First with one block request per nonempty coin', async () => {
+        const lists = [
+            chainList('TBTC', 5, timedRows(600), { key: 'block_index' }),
+            chainList('TDOGE', 12, timedRows(60), { key: 'block_index' }),
+            chainList('TLTC', 7, timedRows(150), { key: 'block_index' }),
+        ];
+        const expected = newestBlocksAcross(lists.map((list) => ({
+            coin: list.coin,
+            rows: Array.from({ length: list.total }, (_, index) => list.rowAt(index)),
+        })));
+        const api = fakeListApi(lists);
+        const chains = lists.map(({ coin, total }) => ({ blocks: [], blocksTotal: total, coin }));
+        const last = await loadHomeBlocksPage(
+            { read: api.read }, chains, 'last', [0, 0, 0], [], 10,
+        );
+        const first = await loadHomeBlocksPage(
+            { read: api.read }, chains, 'first', last.offsets, last.rows, 10, last,
         );
 
-        expect(result.page).toBe(targetPage);
-        expect(result.rows).toHaveLength(10);
-        expect(api.reads.every(({ query }) => query.page === undefined)).toBe(true);
-        expect(api.reads.every(({ query }) => (
-            query.before !== undefined || query.after !== undefined
-        ))).toBe(true);
+        expect(last.rows.map(({ id }) => id)).toEqual(expected.slice(-4).map(({ id }) => id));
+        expect(first.rows.map(({ id }) => id)).toEqual(expected.slice(0, 10).map(({ id }) => id));
+        expect(api.reads).toHaveLength(6);
+    });
+
+    it('does not repeat or skip snapshot rows when a new block arrives on page 2', async () => {
+        let inserted = false;
+        let btc;
+        btc = chainList('TBTC', 50, (index) => ({
+            block_index: (inserted ? 101 : 100) - index,
+            timestamp: 2_000_000_000 - (inserted ? Math.max(0, index - 1) : index) * 300
+                + (inserted && index === 0 ? 100 : 0),
+        }), { key: 'block_index' });
+        const lists = [
+            btc,
+            chainList('TDOGE', 200, timedRows(60), { key: 'block_index' }),
+            chainList('TLTC', 100, timedRows(150), { key: 'block_index' }),
+        ];
+        const chains = lists.map(({ coin, total }) => ({ blocks: [], blocksTotal: total, coin }));
+        const expected = newestBlocksAcross(lists.map((list) => ({
+            coin: list.coin,
+            rows: Array.from({ length: list.total }, (_, index) => list.rowAt(index)),
+        })), 30).map(({ coin, block_index: height }) => `${coin}:${height}`);
+        const api = fakeListApi(lists);
+        const first = await loadHomeBlocksPage(
+            { read: api.read }, chains, 'first', [0, 0, 0], [], 10,
+        );
+        const second = await loadHomeBlocksPage(
+            { read: api.read }, chains, 'next', first.offsets, first.rows, 10, first,
+        );
+        inserted = true;
+        btc.total += 1;
+        const third = await loadHomeBlocksPage(
+            { read: api.read }, chains, 'next', second.offsets, second.rows, 10, second,
+        );
+        const backToSecond = await loadHomeBlocksPage(
+            { read: api.read }, chains, 'previous', third.offsets, third.rows, 10, third,
+        );
+        const backToFirst = await loadHomeBlocksPage(
+            { read: api.read }, chains, 'previous', backToSecond.offsets,
+            backToSecond.rows, 10, backToSecond,
+        );
+
+        expect([first, second, third].flatMap(({ rows }) => rows)
+            .map(({ coin, block_index: height }) => `${coin}:${height}`)).toEqual(expected);
+        expect(backToSecond.rows.map(({ coin, block_index: height }) => `${coin}:${height}`))
+            .toEqual(second.rows.map(({ coin, block_index: height }) => `${coin}:${height}`));
+        expect(backToFirst.rows.map(({ coin, block_index: height }) => `${coin}:${height}`))
+            .toEqual(first.rows.map(({ coin, block_index: height }) => `${coin}:${height}`));
+        expect(api.reads.some(({ query }) => query.before !== undefined)).toBe(true);
+        expect(api.reads.some(({ query }) => query.after !== undefined)).toBe(true);
+    });
+
+    it('isolates one failed coin and leaves the other block lists available', async () => {
+        const client = {
+            read: async (resource, { COIN }) => {
+                if (resource === 'token') return { market: {} };
+                if (resource !== 'home') throw new Error(`Unexpected resource: ${resource}`);
+                if (COIN === 'TDOGE') throw new Error('coin unavailable');
+                return {
+                    ...initialHome(10),
+                    blocks: {
+                        data: [{ block_index: COIN === 'TBTC' ? 2 : 3, timestamp: 100 }],
+                        total: 1,
+                    },
+                };
+            },
+        };
+
+        const result = await loadHome(client, 'testnet');
+        expect(result.chains.map(({ coin, ok }) => [coin, ok])).toEqual([
+            ['TBTC', true],
+            ['TDOGE', false],
+            ['TLTC', true],
+        ]);
+        expect(newestBlocksAcross(result.chains.filter(({ ok }) => ok).map((chain) => ({
+            coin: chain.coin,
+            rows: chain.blocks,
+        }))).map(({ coin }) => coin)).toEqual(['TBTC', 'TLTC']);
     });
 
     it('reads the multi-chain action tail and walks away from it by cursor-safe windows', async () => {

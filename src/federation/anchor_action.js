@@ -29,6 +29,7 @@
 'use strict';
 
 const { CHECKPOINT_VERSIONS, CHECKPOINT_SECTION_VERSIONS } = require('../db/federation_sql.js');
+const { MARKER_SECTION_VERSION, markerSectionsArmed } = require('../db/anchors/marker_sections.js');
 const { getLogger } = require('../observability');
 
 const log = getLogger();
@@ -58,9 +59,10 @@ function validateAnchorActionParams({ chain, network, block_index, checkpoint_se
     let wantVersion = null;
     if (version !== undefined && version !== null && version !== '') {
         let ver = Number(version);
+        let served = markerSectionsArmed(network) ? CHECKPOINT_VERSIONS.concat(MARKER_SECTION_VERSION) : CHECKPOINT_VERSIONS;
         // A supplied version must be one that carries a checkpoint identity
-        if (!Number.isInteger(ver) || !CHECKPOINT_VERSIONS.includes(ver))
-            return { ok: false, error: 'version must be one of ' + CHECKPOINT_VERSIONS.join(', ') };
+        if (!Number.isInteger(ver) || !served.includes(ver))
+            return { ok: false, error: 'version must be one of ' + served.join(', ') };
         wantVersion = ver;
     }
     return { ok: true, block_index: bi, checkpoint_seq: cs, txid: wantTxid, version: wantVersion };
@@ -77,7 +79,8 @@ function selectAnchorRow(rows, filter) {
         candidates = candidates.filter(r => Number(r.version) === Number(f.version));
     if (f.txid)
         candidates = candidates.filter(r => String(r.txid || '').toLowerCase() === String(f.txid).toLowerCase());
-    let sections = candidates.filter(r => CHECKPOINT_SECTION_VERSIONS.includes(Number(r.version)));
+    let sections = candidates.filter(r => Number(r.version) === MARKER_SECTION_VERSION ||
+        CHECKPOINT_SECTION_VERSIONS.includes(Number(r.version)));
     if (sections.length > 0) candidates = sections;
     return candidates.length > 0 ? candidates[0] : null;
 }

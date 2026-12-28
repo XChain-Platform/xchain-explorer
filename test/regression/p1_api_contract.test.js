@@ -56,9 +56,10 @@ describe('@p1 @contract Content-Type and headers regression', function () {
     // They are NOT present in the test app setup and are verified in smoke tests
     // against a live server instead.
 
-    it('Access-Control-Allow-Origin is *', async function () {
-        const res = await request.get('/RBTC/api/sends/5/block');
-        expect(res.headers['access-control-allow-origin']).to.equal('*');
+    // With no allowlist configured every origin is admitted by reflecting it, never by a wildcard.
+    it('Access-Control-Allow-Origin reflects the caller Origin', async function () {
+        const res = await request.get('/RBTC/api/sends/5/block').set('Origin', 'https://example.com');
+        expect(res.headers['access-control-allow-origin']).to.equal('https://example.com');
     });
 });
 

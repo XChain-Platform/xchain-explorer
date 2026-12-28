@@ -175,7 +175,19 @@
     }
 
     .balanceTable {
-        min-width: 42rem;
+        min-width: 35rem;
+    }
+
+    .balanceAmount {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    .balanceAmount small {
+        overflow-wrap: anywhere;
+        white-space: normal;
     }
 
     .balanceTable th:first-child,
@@ -194,7 +206,7 @@
 
     .balanceTable th:nth-child(2),
     .balanceTable td:nth-child(2) {
-        width: 18rem;
+        width: 11rem;
     }
 
     .balanceTable th:nth-child(6),

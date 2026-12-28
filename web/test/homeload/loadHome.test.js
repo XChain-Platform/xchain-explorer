@@ -22,8 +22,9 @@ import { checkPageLoad } from '../helpers/loadCheck.js';
 
 const COINS = ['TBTC', 'TDOGE', 'TLTC'];
 const EXPECTED_URLS = [
-    ...COINS.map((coin) => `/${coin}/api/home?limit=10`),
+    ...COINS.map((coin) => `/${coin}/api/home?limit=10&view=summary`),
     '/TBTC/api/token/XCHAIN',
+    '/TBTC/api/price_snapshots?limit=100',
 ];
 
 function bodyFor(url, rowCount = 2) {
@@ -86,10 +87,10 @@ async function run(rowCount = 2, respond = (url) => ({ body: bodyFor(url, rowCou
 afterEach(() => localStorage.clear());
 
 describe('loadHome', () => {
-    it('performs the exact four-read testnet plan', async () => {
+    it('performs the exact five-read testnet plan', async () => {
         const { counter, result } = await run();
 
-        expect(counter.count()).toBe(4);
+        expect(counter.count()).toBe(5);
         expect(counter.urls()).toEqual(EXPECTED_URLS);
         expect(result.chains.map(({ coin }) => coin)).toEqual(COINS);
         expect(result.chains[0]).toMatchObject({
@@ -114,10 +115,10 @@ describe('loadHome', () => {
         expect(small.counter.urls()).toEqual(EXPECTED_URLS);
         expect(large.counter.urls().filter((url) => url.includes('?')))
             .toEqual(EXPECTED_URLS.filter((url) => url.includes('?'))
-                .map((url) => url.replace('limit=10', 'limit=100')));
+                .map((url) => url.includes('/api/home?') ? url.replace('limit=10', 'limit=100') : url));
         expect(checkPageLoad({
             page: 'Home',
-            expected: 4,
+            expected: 5,
             small: small.counter.urls(),
             large: large.counter.urls(),
         })).toEqual([]);
@@ -125,12 +126,12 @@ describe('loadHome', () => {
 
     it('isolates a twice-failed TDOGE home read', async () => {
         const { counter, result } = await run(2, (url) => (
-            url === '/TDOGE/api/home?limit=10'
+            url === '/TDOGE/api/home?limit=10&view=summary'
                 ? { status: 500, body: { error: 'failed' } }
                 : { body: bodyFor(url) }
         ));
 
-        expect(counter.urls().filter((url) => url === '/TDOGE/api/home?limit=10'))
+        expect(counter.urls().filter((url) => url === '/TDOGE/api/home?limit=10&view=summary'))
             .toHaveLength(2);
         expect(result.chains.map(({ coin, ok }) => ({ coin, ok }))).toEqual([
             { coin: 'TBTC', ok: true },
@@ -168,19 +169,35 @@ describe('loadHome', () => {
 
     it('falls back per coin to the four legacy reads on a 404', async () => {
         const { counter, result } = await run(2, (url) => (
-            url === '/TDOGE/api/home?limit=10'
+            url === '/TDOGE/api/home?limit=10&view=summary'
+                || url === '/TDOGE/api/home?limit=10'
                 ? { status: 404, body: { error: 'missing' } }
                 : { body: bodyFor(url) }
         ));
 
-        expect(counter.urls().filter((url) => url.includes('/api/home?'))).toHaveLength(3);
+        expect(counter.urls().filter((url) => url.includes('/api/home?'))).toHaveLength(4);
         expect(counter.urls()).toContain('/TBTC/api/token/XCHAIN');
         expect(counter.urls().filter((url) => url.startsWith('/TDOGE/'))).toEqual([
+            '/TDOGE/api/home?limit=10&view=summary',
             '/TDOGE/api/home?limit=10',
             '/TDOGE/api/network',
             '/TDOGE/api/blocks?limit=10',
             '/TDOGE/api/history?limit=10',
             '/TDOGE/api/actions?limit=10',
+        ]);
+        expect(result.chains.every(({ ok }) => ok)).toBe(true);
+    });
+
+    it('falls back to the aggregate route when an older server rejects view=summary', async () => {
+        const { counter, result } = await run(2, (url) => (
+            url === '/TDOGE/api/home?limit=10&view=summary'
+                ? { status: 400, body: { error: 'unknown query' } }
+                : { body: bodyFor(url) }
+        ));
+
+        expect(counter.urls().filter((url) => url.startsWith('/TDOGE/'))).toEqual([
+            '/TDOGE/api/home?limit=10&view=summary',
+            '/TDOGE/api/home?limit=10',
         ]);
         expect(result.chains.every(({ ok }) => ok)).toBe(true);
     });

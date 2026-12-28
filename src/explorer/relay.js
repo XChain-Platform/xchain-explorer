@@ -260,7 +260,8 @@ class RelayEgress {
             // PNG images, handed back base64-encoded for the page to embed.
             if(ext=='png'){
                 let response    = await axios.get(parsed.href, { ...opts, responseType: 'arraybuffer' });
-                let base64Image = btoa(new Uint8Array(response.data).reduce((data, byte) => data + String.fromCharCode(byte), ''));
+                const body      = Buffer.isBuffer(response.data) ? response.data : Buffer.from(response.data);
+                let base64Image = body.toString('base64');
                 res.send(base64Image);
                 return true;
             }

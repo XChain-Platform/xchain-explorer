@@ -21,7 +21,10 @@ const { loadIndexerSchema, assertIndexerQueryShape } =
     require('../../../../../../src/action-detail/indexer_schema_contract.js');
 
 const EXPLORER_ROOT = path.resolve(__dirname, '../../../../../..');
-const BALANCES_DDL_PATH = path.resolve(EXPLORER_ROOT, '../xchain-indexer/src/sql/balances.sql');
+const INDEXER_ROOT = process.env.XCHAIN_INDEXER_DIR
+    ? path.resolve(process.env.XCHAIN_INDEXER_DIR)
+    : path.resolve(EXPLORER_ROOT, '../xchain-indexer');
+const BALANCES_DDL_PATH = path.resolve(INDEXER_ROOT, 'src/sql/balances.sql');
 const BALANCES_DDL = fs.readFileSync(BALANCES_DDL_PATH, 'utf8');
 const INDEXER_SCHEMA = loadIndexerSchema(EXPLORER_ROOT, process.env);
 

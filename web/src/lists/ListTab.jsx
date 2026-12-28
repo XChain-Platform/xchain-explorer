@@ -85,24 +85,31 @@ export function ListTab({
     labelledBy,
     legacyBase = '',
     prefetch = null,
+    extraRows = [],
+    extraMore = null,
+    extraOnlyTitle = null,
 }) {
     const endpoint = tab.endpoint;
     const hasLocalRows = Array.isArray(localRows);
     const unpaged = tab.unpaged === true || hasLocalRows;
+    const responseRows = response === null ? [] : rowsFromResponse(response);
+    const responseTotal = response === null ? null : (count ?? countFromResponse(response));
+    const responseComplete = response !== null
+        && (unpaged || responseRows.length >= Number(responseTotal ?? responseRows.length));
     const keyField = endpoint ? keysetKey(endpoint) : null;
     // A rows change re-reads the tab (its request carries the limit) from page 1.
     const rowsPerPage = usePreference('rows');
     const size = listPageSize(rowsPerPage);
-    const [page, setPage] = useState(() => (unpaged || response ? 1 : urlPage(window, size)));
+    const [page, setPage] = useState(() => (unpaged || responseComplete ? 1 : urlPage(window, size)));
     const requestShape = listTabRequest(tab, params, record, page);
     const firstRequest = listTabRequest(tab, params, record, 1);
     const requestKey = JSON.stringify([firstRequest.requestParams, firstRequest.options]);
     const skipRead = count === 0 || hasLocalRows;
     const [result, setResult] = useState(() => (
-        !hasLocalRows && response ? pageResponse(response, count, tab.mapResponse) : null
+        !hasLocalRows && responseComplete ? pageResponse(response, count, tab.mapResponse) : null
     ));
     const [error, setError] = useState(null);
-    const [loading, setLoading] = useState(response === null && !skipRead);
+    const [loading, setLoading] = useState(!responseComplete && !skipRead);
     const panelTop = useRef(null);
     // The page last shown: its total serves a page past the top 100,000 rows,
     // and its row keys bound a keyset step into the middle of a long list.
@@ -110,10 +117,11 @@ export function ListTab({
     const shownPage = useRef(null);
     // Set by a pager click, so the page it lands on adds one history entry.
     const turned = useRef(false);
-    const paged = !unpaged && !response;
+    const paged = !unpaged && !responseComplete;
 
     useEffect(() => {
-        const opening = !hasLocalRows && response ? pageResponse(response, count, tab.mapResponse) : null;
+        const opening = !hasLocalRows && responseComplete
+            ? pageResponse(response, count, tab.mapResponse) : null;
         const named = paged ? pageFromUrl(keyField, size) : { page: 1, anchor: null };
         if (paged && named.page === 1) clearUrlPage();
         shownTotal.current = opening?.total ?? null;
@@ -121,8 +129,8 @@ export function ListTab({
         setPage(named.page);
         setResult(opening);
         setError(null);
-        setLoading(response === null && !skipRead);
-    }, [endpoint, hasLocalRows, requestKey, response, skipRead, tab.mapResponse]);
+        setLoading(!responseComplete && !skipRead);
+    }, [endpoint, hasLocalRows, requestKey, response, responseComplete, skipRead, tab.mapResponse]);
 
     // Back and Forward between this tab's pages restore the page the URL names.
     useUrlState(() => {
@@ -136,7 +144,7 @@ export function ListTab({
     });
 
     useEffect(() => {
-        if (response || skipRead || !endpoint) return undefined;
+        if (responseComplete || skipRead || !endpoint) return undefined;
         const total = count ?? shownTotal.current;
         const step = pageStep(page, shownPage.current?.page, total, size, keyField !== null);
         if (step !== page) {
@@ -199,14 +207,20 @@ export function ListTab({
             }
         });
         return () => { active = false; };
-    }, [client, endpoint, page, prefetch, requestKey, response, skipRead, tab.mapResponse, unpaged]);
+    }, [client, endpoint, page, prefetch, requestKey, responseComplete, skipRead, tab.mapResponse, unpaged]);
 
     const displayedResult = hasLocalRows
         ? { meta: {}, rows: localRows, total: localRows.length }
         : result;
     const knownTotal = hasLocalRows ? localRows.length : count ?? displayedResult?.total;
     const total = knownTotal ?? 0;
-    const rows = mapRows(displayedResult?.rows ?? []);
+    const rows = [
+        ...(page === 1 ? extraRows : []),
+        ...mapRows(displayedResult?.rows ?? [], { page }),
+    ];
+    const hasExtraRows = page === 1 && extraRows.length > 0;
+    const hasRows = rows.length > 0;
+    const showList = (total > 0 && displayedResult) || (hasExtraRows && hasRows);
     const pager = pagerState(total, page, rowsPerPage, keyField !== null);
     const tableColumns = columns ?? tab.columns ?? columnsFor(subject, tab.key) ?? [];
     const label = tab.label ?? 'Records';
@@ -224,19 +238,24 @@ export function ListTab({
             <span ref={panelTop} className={styles.panelTop} aria-hidden="true" />
             {error ? <p role="alert">This list could not be loaded.</p> : null}
             {loading && !displayedResult ? <p role="status">Loading {label.toLowerCase()}...</p> : null}
-            {!loading && !error && knownTotal === 0 ? (
+            {!loading && !error && knownTotal === 0 && !hasExtraRows ? (
                 <EmptyState
                     title={emptyTitle ?? `No ${label.toLowerCase()}`}
                     body={emptyBody}
                 />
             ) : null}
-            {!error && total > 0 && displayedResult ? (
+            {!error && hasExtraRows && total === 0 && extraOnlyTitle ? (
+                <p className={styles.extraOnlyTitle}>{extraOnlyTitle}</p>
+            ) : null}
+            {!error && showList ? (
                 <>
-                    <PagingBar
-                        state={unpaged ? null : pager}
-                        total={total}
-                        onPage={turnPage}
-                    />
+                    {total > 0 ? (
+                        <PagingBar
+                            state={unpaged ? null : pager}
+                            total={total}
+                            onPage={turnPage}
+                        />
+                    ) : null}
                     <div
                         className={styles.tableWrapper}
                         aria-busy={loading ? 'true' : undefined}
@@ -251,15 +270,22 @@ export function ListTab({
                                 coin: requestShape.requestParams.COIN,
                                 legacyBase,
                                 list: tab.key,
-                                meta: displayedResult.meta,
+                                meta: displayedResult?.meta ?? {},
                             }}
                         />
                     </div>
-                    <PagingBar
-                        state={unpaged ? null : pager}
-                        total={total}
-                        onPage={selectBottomPage}
-                    />
+                    {page === 1 && extraMore?.count > 0 ? (
+                        <p className={styles.extraMore}>
+                            <a href={extraMore.href}>and {extraMore.count} more waiting</a>
+                        </p>
+                    ) : null}
+                    {total > 0 ? (
+                        <PagingBar
+                            state={unpaged ? null : pager}
+                            total={total}
+                            onPage={selectBottomPage}
+                        />
+                    ) : null}
                 </>
             ) : null}
         </Panel>

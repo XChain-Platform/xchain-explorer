@@ -191,7 +191,7 @@ describe('@p0 @core Token API regression', function () {
         expect(res.status).to.equal(200);
         // projects and registry are the project-registry fields a token page shows:
         // the projects that list this token, and its own registry entry
-        expect(res.body).to.have.all.keys(['callback', 'info', 'lists', 'locks', 'market', 'mints', 'projects', 'registry', 'runtime', 'supply']);
+        expect(res.body).to.have.all.keys(['callback', 'controllers', 'info', 'linked_files', 'lists', 'locks', 'market', 'mints', 'open_polls', 'projects', 'registry', 'runtime', 'supply']);
         expect(res.body.info.tick).to.equal('TOKENONE');
         expect(res.body.info.description).to.equal('Test Token One');
     });
@@ -214,9 +214,9 @@ describe('@p0 @core Token API regression', function () {
         expect(res.body.locks.callback).to.equal(false);
     });
 
-    it('nonexistent token returns 400', async function () {
+    it('nonexistent token returns 404', async function () {
         const res = await request.get('/RBTC/api/token/DOESNOTEXIST');
-        expect(res.status).to.equal(400);
+        expect(res.status).to.equal(404);
         expect(res.body.error).to.be.a('string');
     });
 });
@@ -231,9 +231,9 @@ describe('@p0 @core Block API regression', function () {
         expect(res.body.ledger_hash).to.be.a('string').and.have.length.greaterThan(0);
     });
 
-    it('nonexistent block returns 400', async function () {
+    it('nonexistent block returns 404', async function () {
         const res = await request.get('/RBTC/api/block/999999');
-        expect(res.status).to.equal(400);
+        expect(res.status).to.equal(404);
         expect(res.body.error).to.be.a('string');
     });
 });

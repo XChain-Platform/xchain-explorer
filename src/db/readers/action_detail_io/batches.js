@@ -28,7 +28,7 @@
 'use strict';
 
 const { ACTION_SUMMARY_FIELDS } = require('../../shared.js');
-const { actionStatusReason } = require('../../../action-detail/shared.js');
+const { actionStatusReason, isUndecodedAnchor } = require('../../../action-detail/shared.js');
 const { bulkActionReader } = require('./batches/query_batching.js');
 
 // Structured logging. Cached at require time: getLogger() resolves lazily on
@@ -189,9 +189,11 @@ class ActionSummaryReaders {
         // reports which legs took effect. Unlike tokens cannot be added, so
         // mixed_tokens replaces the total and makes the renderer say so.
         details = ActionSummaryReaders.prototype.addLegMarkers.call(this, info, details);
-        if(info.action=='BATCH' && Array.isArray(info.actions) && info.actions.length > 0){
+        const memberCount = Number(info.counts?.actions)
+            || (Array.isArray(info.actions) ? info.actions.length : 0);
+        if(info.action=='BATCH' && memberCount > 0){
             if(!details) details = {};
-            details.member_count = info.actions.length;
+            details.member_count = memberCount;
         }
         // An ATTEST v5 head or v6 chunk keeps its batch key in request_id and has no
         // request of its own, so the summary names it a batch key rather than
@@ -199,6 +201,12 @@ class ActionSummaryReaders {
         if(info.action=='ATTEST' && [5, 6].includes(Number(info.action_format)) && !this.util.isNull(info.request_id)){
             if(!details) details = {};
             details.batch_key = info.request_id;
+        }
+        // Marks an ANCHOR whose payload fields were read under the wrong layout, so the
+        // summary does not state them as a checkpoint. Absent on every other row.
+        if(info.action=='ANCHOR' && isUndecodedAnchor(status)){
+            if(!details) details = {};
+            details.anchor_version_undecoded = true;
         }
         let status_reason = actionStatusReason({ action: info.action, status });
         return { details, status, status_reason };
@@ -209,15 +217,24 @@ class ActionSummaryReaders {
     addLegMarkers(info, details){
         let legs = (info.action=='SEND') ? info.sends : (info.action=='DESTROY') ? info.destroys
                  : (info.action=='AIRDROP') ? info.airdrops : null;
-        if(!Array.isArray(legs) || legs.length < 2) return details;
+        const kind = (info.action=='SEND') ? 'sends' : (info.action=='DESTROY') ? 'destroys'
+            : (info.action=='AIRDROP') ? 'airdrops' : null;
+        const exactCount = Number(info.counts?.[kind]);
+        const count = Number.isSafeInteger(exactCount)
+            ? exactCount : (Array.isArray(legs) ? legs.length : 0);
+        if(count < 2) return details;
         if(!details) details = {};
-        details.leg_count = legs.length;
-        details.mixed_tokens = legs.some((leg) => String(leg.tick) !== String(legs[0].tick));
+        details.leg_count = count;
+        const totals = Array.isArray(info.totals?.[kind]) ? info.totals[kind] : [];
+        details.mixed_tokens = totals.length > 1 || (totals.length === 0 && Array.isArray(legs)
+            && legs.some((leg) => String(leg.tick) !== String(legs[0]?.tick)));
         if(!details.mixed_tokens){
-            let total = '0';
-            for(let leg of legs)
-                total = this.util.bcadd(total, leg.amount, 18);
-            details.leg_total = String(total);
+            if(totals.length === 1) details.leg_total = String(totals[0].amount);
+            else {
+                let total = '0';
+                for(let leg of (legs || [])) total = this.util.bcadd(total, leg.amount, 18);
+                details.leg_total = String(total);
+            }
         } else delete details.leg_total;
         return details;
     }

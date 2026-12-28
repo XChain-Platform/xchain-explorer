@@ -87,25 +87,11 @@ describe('action status and send source', () => {
         const statusLabel = screen.getByText('Status', { selector: 'dt' });
         const leftColumn = statusLabel.closest('dl');
         expect([...leftColumn.querySelectorAll('dt')].map((label) => label.textContent)).toEqual([
-            'Action', 'Action index', 'Status', 'Block', 'Time',
+            'Status', 'Block', 'Time', 'Source',
         ]);
         expect(within(statusLabel.parentElement).getByText('Valid')).toBeTruthy();
 
-        const sendsTable = screen.getByRole('table');
-        const sourceLink = within(sendsTable).getByRole('link', { name: SEND_SOURCE });
-        expect(sourceLink.getAttribute('href')).toBe('/TBTC/contract/563');
+        expect(screen.queryByRole('table')).toBeNull();
     });
 
-    it('falls back to the action source when a send has no source', () => {
-        const action = structuredClone(recordedAction);
-        delete action.sends[0].source;
-
-        render(<ActionPage coin={COIN} index={INDEX} data={pageData(action)} now={1795834404} />);
-
-        const sendsTable = screen.getByRole('table');
-        const sendsRow = within(sendsTable).getAllByRole('row')[1];
-        const sourceCell = within(sendsRow).getAllByRole('cell')[0];
-        const sourceLink = within(sourceCell).getByRole('link', { name: SOURCE });
-        expect(sourceLink.getAttribute('href')).toBe(`/TBTC/address/${SOURCE}`);
-    });
 });

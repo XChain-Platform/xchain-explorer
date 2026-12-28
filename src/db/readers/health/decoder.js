@@ -284,9 +284,7 @@ class HealthDecoderReaders {
     }
 
     // Split a decoded mempool row's action string into its pipe-joined segments.
-    // Deliberately layout-free: the field map differs per action family and only
-    // SEND has a documented one, so every consumer scans segments instead of
-    // reading positions. Returns [] for a row with no action string (the
+    // Returns [] for a row with no action string (the
     // ChangeDetector's removal path carries `data: null` for a row that never
     // decoded), so callers never have to null-check first.
     mempoolSegments(decoded) {
@@ -302,30 +300,30 @@ class HealthDecoderReaders {
     // disagree about the parties to a tx, or a wallet sees a pending row that
     // no event ever removes (or the reverse).
     //
-    // `addressId` is the address's index id from the cached BYTE-EXACT resolver
+    // `addressId` is the address's index id from the cached byte-exact resolver
     // (getExactAddressId), or null when it has none. Byte-exact is a correctness
     // requirement of this matcher and not a style choice: the ci resolver would
     // hand a case variant the id of the address it resembles, and the `^<id>`
     // branch below would then name it a party to a transaction it has no part in.
-    // It is what makes a compacted destination match:
+    // It is what makes a compacted SEND destination match:
     // the SDK writes destinations as `^<id>` references by default
     // (addressResolver), so without this branch an incoming pending payment to
     // an address that already holds an index id is invisible on both surfaces. Resolution
-    // is FORWARD (address -> id) on purpose; no id -> address lookup exists in
+    // is forward (address -> id) on purpose; no id -> address lookup exists in
     // the explorer and none is needed, since both call sites hold the address.
     //
-    // Known false-positive class, accepted: a non-destination segment (a memo)
-    // whose text equals the address matches. See the accepted-limitations note
-    // in the /api/mempool endpoint header.
-    mempoolRowMatchesAddress(decoded, address, addressId) {
+    mempoolRowMatchesAddress(decoded, address, addressId, config) {
         if(!decoded || this.util.isNull(address)) return false;
         let search = String(address);
         if(!search.length) return false;
         if(decoded.source === search) return true;
-        let segments = this.mempoolSegments(decoded);
-        if(segments.includes(search)) return true;
-        if(this.util.isNull(addressId)) return false;
-        return segments.includes('^' + String(addressId));
+        const segments = this.mempoolSegments(decoded);
+        const row = Object.assign({ action: segments[0] }, decoded);
+        const pending = config ? this.pendingLegsCached(config, decoded) : this.pendingLegs(row);
+        const destinations = pending
+            .credits.map(leg => String(leg.address));
+        if(destinations.includes(search)) return true;
+        return !this.util.isNull(addressId) && destinations.includes('^' + String(addressId));
     }
 }
 

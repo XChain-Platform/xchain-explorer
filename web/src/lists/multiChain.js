@@ -26,7 +26,6 @@ import { getPreference } from '../shell/preferences.js';
 import {
     actionWindowPlan,
     advanceActionOffsets,
-    blockPagePlan,
     windowPlan,
 } from '../pages/home/homePaging.js';
 
@@ -193,47 +192,6 @@ function positionKeys(rows, start, field) {
 
 function knownKey(keys) {
     return (position) => keys?.[position];
-}
-
-export async function loadHomeBlocksPage(
-    client,
-    chains,
-    page,
-    size = homeRowLimit(),
-    cursor = null,
-) {
-    const totals = chains.map(({ blocksTotal, blocks }) => (
-        Number.isFinite(Number(blocksTotal)) ? blocksTotal : blocks.length
-    ));
-    const plan = blockPagePlan(totals, page, size);
-    const windows = await Promise.all(chains.map(async ({ coin }, index) => {
-        const window = await readWindow(
-            client,
-            'blocks',
-            coin,
-            plan.offsets[index],
-            size,
-            totals[index],
-            knownKey(cursor?.keys?.[index]),
-        );
-        return {
-            keys: positionKeys(window.rows, plan.offsets[index], 'block_index'),
-            rows: window.rows
-                .map((row, order) => ({ order, row }))
-                .sort((left, right) => (
-                    compareIndexDescending(left.row, right.row, 'block_index')
-                    || left.order - right.order
-                ))
-                .map(({ row }) => row),
-        };
-    }));
-    const used = chains.map(() => 0);
-    const rows = plan.sequence.flatMap((chainIndex) => {
-        const row = windows[chainIndex].rows[used[chainIndex]];
-        used[chainIndex] += 1;
-        return row === undefined ? [] : [{ ...row, coin: chains[chainIndex].coin }];
-    });
-    return { ...plan, keys: windows.map(({ keys }) => keys), rows };
 }
 
 export async function readActionWindow(client, coin, start, end, total, keyAt) {

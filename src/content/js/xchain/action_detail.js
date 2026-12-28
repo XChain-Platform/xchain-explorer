@@ -330,27 +330,27 @@ function actionDetail_renderContractActions(html, action, info, coin){
     return html;
 }
 
+function actionDetail_anchorSummary(info){
+    if(info.anchor_version_undecoded) return 'Anchor (version not decoded)';
+    let archive = !isNull(info.chunk_index) && !isNull(info.total_chunks);
+    let network = isNull(info.network) ? '' : String(info.network);
+    let scope = archive ? escapeHtml(network)
+        : escapeHtml(network.charAt(0).toUpperCase() + network.slice(1));
+    let html = (scope ? scope + ' ' : '') + 'checkpoint';
+    if(!isNull(info.checkpoint_seq)) html += ' #' + numeral(info.checkpoint_seq).format('0,0');
+    if(archive && !isNull(info.anchored_block_index))
+        html += ' at block ' + numeral(info.anchored_block_index).format('0,0');
+    if(archive)
+        html += ' (chunk ' + (Number(info.chunk_index) + 1) + ' of ' + info.total_chunks + ')';
+    return html;
+}
+
 function actionDetail_renderConsensusActions(html, action, info, coin){
     // Render consensus summaries and the generic action fallback.
     // Consensus actions. These reach the history feed on every network (and are the
     // ONLY actions on a chain that carries no user traffic yet), so the humanized
     // fallback below would leave a whole feed reading "Anchor / Anchor / Price".
-    if(action=='ANCHOR'){
-        // Which chain+network this checkpoint is FOR, then what it pins. chain/network
-        // are indexer-written enum-ish columns; escaped because they still reach .html().
-        let scope = [info.chain, info.network].filter((v) => !isNull(v)).map((v) => escapeHtml(String(v))).join(' ');
-        html = (scope ? scope + ' ' : '') + 'checkpoint';
-        if(!isNull(info.checkpoint_seq))
-            html += ' #' + numeral(info.checkpoint_seq).format('0,0');
-        // anchored_block_index is the height being checkpointed on info.chain, which is
-        // NOT the page coin, so it is stated rather than linked (the /block/ route would
-        // resolve it against the wrong network).
-        if(!isNull(info.anchored_block_index))
-            html += ' at block ' + numeral(info.anchored_block_index).format('0,0');
-        // The archive-continuation variants carry no checkpoint of their own.
-        if(!isNull(info.chunk_index) && !isNull(info.total_chunks))
-            html += ' (chunk ' + (Number(info.chunk_index) + 1) + ' of ' + info.total_chunks + ')';
-    }
+    if(action=='ANCHOR') html = actionDetail_anchorSummary(info);
     if(action=='PRICE'){
         if(!isNull(info.batch_first_round) && !isNull(info.batch_last_round)){
             // A validator batch: name the window, not a single round, and say how wide

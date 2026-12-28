@@ -34,6 +34,8 @@
 
 'use strict';
 
+const { isUndecodedAnchor } = require('../../action-detail/shared.js');
+
 function parentLabel(index, encoded, separator){
     if(index === null || index === undefined || encoded === null || encoded === undefined) return null;
     let labels = encoded;
@@ -111,8 +113,11 @@ function betAndRequestRows(info, count_reverse, status, method){
     if(method=='getXcalls')
         info = [count_reverse, info.block_index, info.timestamp, info.contract_index, info.target_chain, info.target_contract_index, info.method, info.request_status, status, info.action_index];
     // ANCHOR checkpoint list page. action_index stays LAST (paging cursor).
-    if(method=='getAnchors')
+    if(method=='getAnchors'){
+        if(isUndecodedAnchor(info.status))
+            info = { ...info, chain: null, network: null, version: '?', checkpoint_seq: null, snapshot_block: null, match_count: null };
         info = [count_reverse, info.block_index, info.timestamp, info.chain, info.network, info.version, info.checkpoint_seq, info.snapshot_block, info.match_count, status, info.action_index];
+    }
     // Cross-chain DEX match (hub-mirrored, id-keyed). id is the paging cursor (LAST);
     // snapshot_block is the BTC-anchored quorum block. No status coloring (status is a
     // word, not 0/1); the render badges it instead.

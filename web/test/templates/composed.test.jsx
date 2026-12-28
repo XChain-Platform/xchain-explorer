@@ -76,7 +76,10 @@ describe('composed page configs', () => {
             expect(client.read).toHaveBeenCalledWith(
                 source.endpoint,
                 { COIN: 'TBTC' },
-                { query: { limit: 25 } },
+                { query: {
+                    limit: source.endpoint === 'mempool' ? 10 : 25,
+                    ...(source.endpoint === 'mempool' ? { view: 'summary' } : {}),
+                } },
             );
         });
     });

@@ -197,6 +197,9 @@ function inflateWithinCeiling(stored, ceiling) {
 
         stream.on('end', () => {
             if (settled) return;
+            // zlib ends cleanly with input left over; browsers refuse those bytes.
+            if (stream.bytesWritten !== stored.length)
+                return finish(asStored(stored, 'INVALID_DEFLATE_STREAM'));
             const bytes = Buffer.concat(chunks, total);
             finish({
                 bytes,
@@ -282,7 +285,9 @@ function inspectStoredInflate(stored, ceiling){
                 finish({ ok: false, error: 'RATIO_GUARD_TRIPPED' });
             }
         });
-        inflater.on('end', () => finish({ ok: true, length }));
+        inflater.on('end', () => finish(inflater.bytesWritten === stored.length
+            ? { ok: true, length }
+            : { ok: false, error: 'INVALID_DEFLATE_STREAM' }));
         inflater.on('error', () => finish({ ok: false, error: 'INVALID_DEFLATE_STREAM' }));
         inflater.on('close', () => finish({ ok: false, error: 'INVALID_DEFLATE_STREAM' }));
         inflater.end(stored);

@@ -5,6 +5,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DetailPage } from '../../../src/templates/DetailPage.jsx';
+import { BlockPending } from '../../../src/templates/details/BlockPending.jsx';
 import { configs } from '../../../src/templates/details/block.js';
 import { schemaFixture } from '../../helpers/schemaFixture.js';
 
@@ -45,6 +46,21 @@ function renderBlock(client, pageConfig = configs[0]) {
 }
 
 describe('block detail config', () => {
+    it('keeps a compact linked transaction hash usable in the pending block table', () => {
+        const hash = '0123456789abcdef'.repeat(4);
+        render(<BlockPending coin="TBTC" record={{
+            transactions: [{ tx_hash: hash, action: 'SEND' }],
+        }} />);
+
+        const link = screen.getByRole('link');
+        expect(link.getAttribute('href')).toBe(`/TBTC/tx/${hash}`);
+        expect(link.getAttribute('title')).toBe(hash);
+        expect(link.textContent).not.toBe(hash);
+        expect(link.textContent).toContain(hash.slice(0, 4));
+        expect(link.textContent).toContain(hash.slice(-4));
+        expect(screen.getByRole('table').className).toContain('pendingTable');
+    });
+
     it('declares the block endpoint, route parameters, and Actions tab', () => {
         expect(configs.map(({ type, endpoint }) => ({ type, endpoint }))).toEqual([
             { type: 'block', endpoint: 'block' },
@@ -212,5 +228,79 @@ describe('block detail config', () => {
         expect(screen.getByText('Header failed')).toBeTruthy();
         expect(unhandled).not.toHaveBeenCalled();
         window.removeEventListener('unhandledrejection', unhandled);
+    });
+
+    it('opens a decoded block, links every transaction, and becomes the indexed view while open', async () => {
+        vi.useFakeTimers();
+        const waiting = {
+            block_index: '163736',
+            timestamp: '1795834344',
+            block_hash: 'block-hash',
+            state: 'confirmed_indexing',
+            indexer: { wait_clears_at: new Date(Date.now() + 180_000).toISOString() },
+            transactions: [
+                { tx_hash: 'tx-one', action: 'SEND', action_index: null },
+                { tx_hash: 'tx-two', action: 'MINT', action_index: null },
+            ],
+        };
+        let indexed = false;
+        const client = {
+            read: vi.fn((endpoint) => {
+                if (endpoint === 'block') return Promise.resolve(indexed ? blockRecord() : waiting);
+                if (endpoint === 'blockHistory') return Promise.resolve({ data: [], total: 0 });
+                throw new Error(`Unexpected read: ${endpoint}`);
+            }),
+        };
+
+        renderBlock(client);
+        await act(async () => {
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        expect(screen.getByRole('heading', { name: 'Block 163,736' })).toBeTruthy();
+        expect(screen.getByText((content, node) => (
+            node.tagName === 'DD'
+            && node.textContent === 'Confirmed in block 163,736, XChain indexing'
+        ))).toBeTruthy();
+        expect(screen.queryByRole('link', { name: '163,736' })).toBeNull();
+        expect(screen.getByText('Clears in about 3 min')).toBeTruthy();
+        expect(screen.getByText('block-hash')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'tx-one' }).getAttribute('href'))
+            .toBe('/TBTC/tx/tx-one');
+        expect(screen.getByRole('link', { name: 'tx-two' }).getAttribute('href'))
+            .toBe('/TBTC/tx/tx-two');
+        expect(client.read.mock.calls.filter(([endpoint]) => endpoint === 'blockHistory'))
+            .toHaveLength(1);
+
+        indexed = true;
+        await act(async () => vi.advanceTimersByTimeAsync(5_000));
+        await act(async () => {
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        expect(screen.getByText('Actions hash')).toBeTruthy();
+        expect(client.read.mock.calls.filter(
+            ([endpoint]) => endpoint === 'blockHistory',
+        )).toHaveLength(2);
+        expect(screen.queryByText(/XChain indexing/)).toBeNull();
+        vi.useRealTimers();
+    });
+
+    it('omits the pending Hash row when the decoder has no block hash', async () => {
+        const client = {
+            read: vi.fn((endpoint) => Promise.resolve(endpoint === 'block'
+                ? {
+                    block_index: '163736', timestamp: '1795834344', block_hash: null,
+                    state: 'confirmed_indexing', transactions: [], indexer: {},
+                }
+                : { data: [], total: 0 })),
+        };
+
+        renderBlock(client);
+        await act(async () => Promise.resolve());
+
+        expect(screen.queryByText('Hash')).toBeNull();
     });
 });

@@ -41,6 +41,12 @@ function actionStatusReason(row) {
         : null;
 }
 
+// The stored verdict on an ANCHOR whose version the indexer refused. It read the
+// remaining bytes under another layout, so the payload columns are not facts.
+function isUndecodedAnchor(status) {
+    return status === 'invalid: VERSION (unknown)';
+}
+
 function applyActionStatusReason(row) {
     if(row && typeof row === 'object')
         row.status_reason = actionStatusReason(row);
@@ -171,7 +177,7 @@ const EFFECT_TABLES = [
     { key: 'escrows', table: 'escrows e1', alias: 'e1' }
 ];
 
-async function attachLedgerEffects(db, config, action_index, data, effects, preloaded) {
+async function attachLedgerEffects(db, config, action_index, data, effects, preloaded, compactStats) {
     let flags = effects || {};
     for(let effect of EFFECT_TABLES){
         if(flags[effect.key] === false) continue;
@@ -186,6 +192,9 @@ async function attachLedgerEffects(db, config, action_index, data, effects, prel
             continue;
         }
         let query = ledgerEffectsQuery(effect);
+        const count = Number(compactStats?.counts?.[effect.key]);
+        if(Number.isFinite(count) && count > 50)
+            query += ' LIMIT 3';
         let results = await db.doQuery(config, query, [action_index]);
         if(results && results.length)
             data[effect.key] = results;
@@ -227,6 +236,7 @@ async function prefetchLedgerEffects(db, config, indexesByEffect) {
 module.exports = {
     actionStatusReason,
     applyActionStatusReason,
+    isUndecodedAnchor,
     applyOfferState,
     applyTerminalOfferState,
     TERMINAL_OFFER_STATUSES,

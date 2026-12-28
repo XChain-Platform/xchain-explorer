@@ -31,7 +31,7 @@ import { SheetRows } from '../../parts/SheetRows.jsx';
 import { TabBar } from '../../parts/TabBar.jsx';
 import { useUrlPage, useUrlTab } from '../../shell/urlState.js';
 import { Tag } from '../../parts/Tag.jsx';
-import { ago, amt, date, int } from '../../parts/format.js';
+import { ago, amt, date, int, shiftDecimal } from '../../parts/format.js';
 import entityStyles from '../../parts/entityHeader.module.css';
 import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
@@ -42,7 +42,8 @@ import { useLiveRefreshPolling } from '../../live/useLiveRefreshPolling.js';
 import { getPreference } from '../../shell/preferences.js';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import addressStyles from '../address/address.module.css';
-import { loadTransaction } from './loadTransaction.js';
+import { loadTransaction, loadTransactionPayload } from './loadTransaction.js';
+import { PendingPayload } from '../mempool/pendingDetails.jsx';
 import { PendingTransaction } from './PendingTransaction.jsx';
 import { actionRows, technicalRows } from './txCards.js';
 import { txHeaderRows } from './txHeaderRows.js';
@@ -76,14 +77,14 @@ function AddressLink({ coin, value }) {
     );
 }
 
-function RowValue({ coin, network, now, row }) {
+function RowValue({ client, coin, network, now, row, tx }) {
     if (row.kind === 'status') return <StatusTag value={row.value} />;
     if (row.kind === 'time') {
         return <>{date(row.value)} <span className={styles.muted}>({ago(row.value, now)})</span></>;
     }
     if (row.kind === 'address') return <AddressLink coin={coin} value={row.value} />;
     if (row.kind === 'fee') return <>{amt(row.value.amount)} {row.value.tick}</>;
-    if (row.kind === 'networkFee') return <>{amt(row.value / 1e8)} {baseOf(coin)}</>;
+    if (row.kind === 'networkFee') return <>{amt(shiftDecimal(row.value, -8))} {baseOf(coin)}</>;
     if (row.kind === 'gas') return <>{int(row.value.used)} of {int(row.value.limit)}</>;
     if (row.kind === 'int') {
         if (row.label === 'Block') {
@@ -101,18 +102,27 @@ function RowValue({ coin, network, now, row }) {
         );
     }
     if (row.kind === 'amount') return amt(row.value);
+    if (row.kind === 'payload') return (
+        <PendingPayload
+            value={row.value}
+            length={tx?.tx_data_length}
+            load={client && tx?.tx_hash
+                ? () => loadTransactionPayload(client, coin, tx.tx_hash)
+                : null}
+        />
+    );
     return String(row.value ?? '');
 }
 
-function renderedRows(rows, coin, network, now) {
-    const context = { coin, network, now };
+function renderedRows(rows, coin, network, now, client = null, tx = null) {
+    const context = { coin, network, now, client, tx };
     return rows.map((row) => ({
         label: row.label,
         value: <RowValue {...context} row={row} />,
     }));
 }
 
-function TransactionHeader({ coin, network, now, primary, tx, confirmations }) {
+function TransactionHeader({ client, coin, network, now, primary, tx, confirmations }) {
     const { left, right } = txHeaderRows(tx, primary, coin);
     const tags = [
         <ChainChip descriptor={chainDescriptor(coin)} key="chain" />,
@@ -134,7 +144,7 @@ function TransactionHeader({ coin, network, now, primary, tx, confirmations }) {
                     />
                     <div className={entityStyles.sheet}>
                         <SheetRows rows={renderedRows(left, coin, network, now)} />
-                        <SheetRows rows={renderedRows(right, coin, network, now)} />
+                        <SheetRows rows={renderedRows(right, coin, network, now, client, tx)} />
                     </div>
                 </div>
             </div>
@@ -196,7 +206,9 @@ function ActionsPanel({ coin, primary, tx }) {
     const columns = [
         {
             label: 'Index', key: 'index', numeric: true, width: '6rem', render: (row) => (
-                <a href={actionHref(coin, row.index)}>{int(row.index)}</a>
+                row.index === null || row.index === undefined || row.index === ''
+                    ? int(row.index)
+                    : <a href={actionHref(coin, row.index)}>{int(row.index)}</a>
             ),
         },
         {
@@ -205,7 +217,7 @@ function ActionsPanel({ coin, primary, tx }) {
             ),
         },
         {
-            label: 'Detail', key: 'detail', wrap: true, render: (row) => (
+            label: 'Detail', key: 'detail', wrap: true, width: '26rem', render: (row) => (
                 <ActionDetails coin={coin} segments={actionDetailSegments(row, coin)} />
             ),
         },
@@ -216,13 +228,17 @@ function ActionsPanel({ coin, primary, tx }) {
         },
         {
             label: 'View', key: 'view', align: 'right', width: '7rem', render: (row) => (
-                <a
-                    aria-label={`View action ${row.index}`}
-                    className={partStyles.viewButton}
-                    href={actionHref(coin, row.index)}
-                >
-                    View
-                </a>
+                row.index === null || row.index === undefined || row.index === ''
+                    ? null
+                    : (
+                        <a
+                            aria-label={`View action ${row.index}`}
+                            className={partStyles.viewButton}
+                            href={actionHref(coin, row.index)}
+                        >
+                            View
+                        </a>
+                    )
             ),
         },
     ];
@@ -243,15 +259,18 @@ function ActionsPanel({ coin, primary, tx }) {
     );
 }
 
-function TechnicalPanel({ coin, network, now, primary, tx }) {
+function TechnicalPanel({ client, coin, network, now, primary, tx }) {
     return (
         <Panel id="tx-panel" labelledBy="tx-tabs" className={styles.technical}>
-            <SheetRows rows={renderedRows(technicalRows(tx, primary), coin, network, now)} />
+            <SheetRows rows={technicalRows(tx, primary).map((row) => ({
+                label: row.label,
+                value: <RowValue client={client} coin={coin} network={network} now={now} row={row} tx={tx} />,
+            }))} />
         </Panel>
     );
 }
 
-function TransactionTabs({ coin, network, now, primary, tx }) {
+function TransactionTabs({ client, coin, network, now, primary, tx }) {
     const [selected, setSelected] = useUrlTab('actions', TABS.map(({ key }) => key));
     const counts = { actions: tx.actions?.length ?? 0 };
     return (
@@ -266,16 +285,17 @@ function TransactionTabs({ coin, network, now, primary, tx }) {
             />
             {selected === 'actions'
                 ? <ActionsPanel coin={coin} primary={primary} tx={tx} />
-                : <TechnicalPanel coin={coin} network={network} now={now} primary={primary} tx={tx} />}
+                : <TechnicalPanel client={client} coin={coin} network={network} now={now} primary={primary} tx={tx} />}
         </>
     );
 }
 
-function TransactionContent({ coin, data, now }) {
+function TransactionContent({ client, coin, data, now }) {
     const { confirmations, network, primary, tx } = data;
     return (
         <>
             <TransactionHeader
+                client={client}
                 coin={coin}
                 network={network}
                 now={now}
@@ -283,7 +303,7 @@ function TransactionContent({ coin, data, now }) {
                 tx={tx}
                 confirmations={confirmations}
             />
-            <TransactionTabs coin={coin} network={network} now={now} primary={primary} tx={tx} />
+            <TransactionTabs client={client} coin={coin} network={network} now={now} primary={primary} tx={tx} />
         </>
     );
 }
@@ -332,14 +352,24 @@ export function TransactionPage({
     const waitClearsAt = lifecycle?.indexer?.wait_clears_at;
     const waitDeadline = waitClearsAt ? new Date(waitClearsAt).getTime() : null;
     const confirmedIndexing = lifecycleState === 'confirmed_indexing';
+    const indexedUnread = lifecycleState === 'indexed' && !state.data?.tx;
+    const recentIndexed = lifecycleState === 'indexed'
+        && state.data?.tx
+        && Number(state.data?.confirmations) <= 6;
+    const retrying = ['dropped', 'unknown', 'unavailable'].includes(lifecycleState);
     useLiveRefreshPolling({
-        active: lifecycleState === 'unconfirmed' || confirmedIndexing,
+        active: lifecycleState === 'unconfirmed' || confirmedIndexing || indexedUnread
+            || recentIndexed || retrying,
         coin,
         feed: liveFeed,
         refresh: scheduleRefresh,
         openAtMs: confirmedIndexing && Number.isFinite(waitDeadline) ? waitDeadline : null,
-        openDelayMs: confirmedIndexing && !Number.isFinite(waitDeadline) ? 30_000 : null,
-        repeatWhenOpen: confirmedIndexing && !Number.isFinite(waitDeadline),
+        openDelayMs: indexedUnread || retrying
+            ? 5_000
+            : recentIndexed ? 30_000
+            : confirmedIndexing && !Number.isFinite(waitDeadline) ? 30_000 : null,
+        repeatWhenOpen: indexedUnread || recentIndexed || retrying
+            || (confirmedIndexing && !Number.isFinite(waitDeadline)),
     });
 
     useEffect(() => {
@@ -361,13 +391,16 @@ export function TransactionPage({
             <PageState
                 loading={state.loading}
                 notFound={state.data?.miss === true}
+                notFoundHeading="No XChain action found"
+                notFoundTitle="XChain has no record of an action in this transaction. It may be an ordinary transaction, or the hash may be mistyped."
                 error={state.error}
             >
                 {state.data && !state.data.miss
                     ? state.data.tx
-                        ? <TransactionContent coin={coin} data={state.data} now={now} />
+                        ? <TransactionContent client={client} coin={coin} data={state.data} now={now} />
                         : (
                             <PendingTransaction
+                                client={client}
                                 coin={coin}
                                 now={now}
                                 state={state.data.lifecycle}

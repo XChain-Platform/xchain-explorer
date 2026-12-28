@@ -36,14 +36,16 @@ const { canonicalTransactionHash } = require('../../../lib/transaction_hash.js')
 
 async function findPendingTransaction(db, config) {
     let search = String(config.data.search).toLowerCase();
-    let feed = await db.getDecoderMempoolFeed(config, 500);
-    if(feed === null)
+    let row;
+    try {
+        row = await db.getDecoderMempoolTransaction(config, search);
+    } catch(_){
         throw new DbQueryError('DECODER_MEMPOOL_UNAVAILABLE: decoder mempool is configured but not answering for ' + config.coin);
-    let row = (feed.rows || []).find((candidate) =>
-        candidate && String(candidate.tx_hash || '').toLowerCase() === search);
-    let decoded = row ? db.decodeMempoolRow(row) : null;
+    }
+    let decoded = row && !row.lookup_incomplete
+        ? db.decodeMempoolRowCached(config, row) : null;
     if(!decoded) return null;
-    return {
+    const result = {
         tx_hash: decoded.tx_hash,
         source: decoded.source,
         tx_index: null,
@@ -53,6 +55,13 @@ async function findPendingTransaction(db, config) {
         tx_data: decoded.data,
         actions: [{ action_index: null, action: decoded.action }]
     };
+    if(config.data.query && config.data.query.view === 'summary'){
+        delete result.tx_data;
+        result.compact = true;
+        result.tx_data_preview = decoded.data == null ? null : String(decoded.data).slice(0, 512);
+        result.tx_data_length = decoded.data == null ? 0 : String(decoded.data).length;
+    }
+    return result;
 }
 
 function primaryAction(actions) {
@@ -75,6 +84,11 @@ async function readTransactionRow(db, config) {
         tx_hash: ' AND t1.hash=?',
         tx_index: ' AND m.tx_index=?'
     }[config.data.type] || '';
+    const compact = config.data.query && config.data.query.view === 'summary';
+    const payloadFields = compact
+        ? `LEFT(m.data, 512) as _transaction_data_preview,
+                        CHAR_LENGTH(m.data) as _transaction_data_length`
+        : 'm.data as _transaction_data';
     const query = `SELECT
                         m.tx_index,
                         t1.hash as tx_hash,
@@ -82,7 +96,7 @@ async function readTransactionRow(db, config) {
                         b1.block_time as timestamp,
                         a1.address as source,
                         m.fee as _transaction_fee,
-                        m.data as _transaction_data
+                        ${payloadFields}
                     FROM
                         transactions m
                         LEFT  JOIN index_transactions t1 ON (t1.id=m.tx_hash_id)
@@ -114,14 +128,42 @@ function attachTransactionRow(data, row) {
     const {
         _transaction_fee: fee,
         _transaction_data: transactionData,
+        _transaction_data_preview: transactionDataPreview,
+        _transaction_data_length: transactionDataLength,
         ...publicRow
     } = row;
     Object.assign(data, publicRow);
-    return { fee, data: transactionData };
+    return {
+        fee,
+        data: transactionData,
+        preview: transactionDataPreview,
+        length: transactionDataLength
+    };
 }
 
-function attachTransactionPayload(db, data, txData) {
-    data.tx_data = (!db.util.isNull(txData)) ? txData.data : null;
+function markedPayloadPreview(value, length){
+    if(value == null) return null;
+    const preview = String(value);
+    if(Number(length) <= preview.length) return preview;
+    const candidate = preview.slice(0, 509);
+    const boundary = candidate.lastIndexOf('|');
+    return `${boundary > 0 ? candidate.slice(0, boundary + 1) : candidate}...`;
+}
+
+function attachTransactionPayload(db, config, data, txData) {
+    const compact = config.data.query && config.data.query.view === 'summary';
+    if(compact){
+        const preview = txData && txData.preview !== undefined
+            ? txData.preview : txData && txData.data;
+        data.compact = true;
+        data.tx_data_length = Number(txData && txData.length);
+        if(!Number.isFinite(data.tx_data_length))
+            data.tx_data_length = db.util.isNull(txData && txData.data) ? 0 : String(txData.data).length;
+        data.tx_data_preview = db.util.isNull(preview)
+            ? null : markedPayloadPreview(String(preview).slice(0, 512), data.tx_data_length);
+    } else {
+        data.tx_data = (!db.util.isNull(txData)) ? txData.data : null;
+    }
     data.network_fee = txData && txData.fee !== null && txData.fee !== undefined
         ? Number(txData.fee)
         : null;
@@ -137,8 +179,11 @@ async function summarizeTransaction(db, config, data) {
     data.actions = includePrimary ? summary.actions : summary;
     if(includePrimary){
         const selected = primaryAction(data.actions);
-        if(selected)
-            data.primary_action = summary.actionData.get(Number(selected.action_index));
+        if(selected){
+            data.primary_action = config.data.query.view === 'summary'
+                ? await db.getCompactActionData(config, selected.action_index)
+                : summary.actionData.get(Number(selected.action_index));
+        }
     }
 }
 
@@ -171,26 +216,9 @@ class EntityActionReaders {
      * /{COIN}/api/token/{QUERY}              getToken        token
      * /{COIN}/api/transaction/{QUERY}/{TYPE} getTransaction  tx_hash, tx_index
      *
-     * -----------------------------------------------------------------
-     * /api/mempool TYPE=address: accepted matching limitations
-     * -----------------------------------------------------------------
-     * The address filter is a LAYOUT-FREE segment scan over the decoded
-     * action string (mempoolRowMatchesAddress), not a per-action-format
-     * parser: only SEND has a documented output layout, and a mempool row is
-     * pre-validation, so there is no format-aware parse to trust here. Two
-     * consequences ship as accepted limitations rather than bugs:
-     *
-     *   - False positives. Any exact pipe-segment equal to the queried
-     *     address matches, including a segment that is not a destination at
-     *     all (a memo whose text happens to be that address).
-     *   - Best-effort non-SEND semantics. For every action family other than
-     *     SEND, a match means "this address appears in this action", not
-     *     "this action pays this address".
-     *
-     * Compacted destinations ARE matched: the SDK writes destinations as
-     * `^<id>` index references by default, so the queried address is
-     * forward-resolved to its index id once per request (cached getAddressId)
-     * and `^<id>` segments count as hits alongside the literal address.
+     * /api/mempool TYPE=address matches a source or a parsed SEND destination.
+     * Compacted SEND destinations are matched by forward-resolving the queried
+     * address to its index id once per request.
      ******************************************************************/
 
     async getAction(config){
@@ -210,7 +238,15 @@ class EntityActionReaders {
         let type = await this.getActionType(config, config.data.search);
         if(this.util.isNull(type))
             return [null];
-        let data = await this.getActionData(config, config.data.search);
+        let view = config.data.query && config.data.query.view;
+        let compact = view === 'summary';
+        let data = view === 'rows'
+            ? await this.getActionRowsData(config)
+            : view === 'payload'
+            ? await this.getActionPayloadData(config, config.data.search)
+            : compact
+            ? await this.getCompactActionData(config, config.data.search)
+            : await this.getActionData(config, config.data.search);
         return [data];
     }
 
@@ -305,14 +341,20 @@ class EntityActionReaders {
         let txData;
         if(row){
             txData = attachTransactionRow(data, row);
+            if(config.data.query && config.data.query.view === 'payload')
+                return [{ tx_data: txData.data == null ? null : txData.data }];
             data.actions = await readTransactionActions(this, config, data.tx_index);
         } else if(config.data.type=='tx_hash'){
             const pending = await findPendingTransaction(this, config);
-            if(pending) return [pending];
+            if(pending){
+                if(config.data.query && config.data.query.view === 'payload')
+                    return [{ tx_data: pending.tx_data ?? pending.tx_data_preview ?? null }];
+                return [pending];
+            }
         }
         if(!row)
             txData = await this.getTransactionData(config, data.tx_hash);
-        attachTransactionPayload(this, data, txData);
+        attachTransactionPayload(this, config, data, txData);
         await summarizeTransaction(this, config, data);
         return [data];
     }

@@ -35,10 +35,12 @@ function completeRecord(chunks, options = {}) {
         name: options.name || 'file.bin',
         type: options.type || 'application/octet-stream',
         gated: Boolean(options.gated),
+        block_index: options.blockIndex || 100,
         data: manifestData(options),
         parts: chunks.map((bytes, position) => ({
             position,
             action_index: 60 + position,
+            block_index: options.partBlockIndexes ? options.partBlockIndexes[position] : 100,
             tx_hash: 'part-' + position,
             byte_length: bytes.length,
             part_digest: digest(bytes),
@@ -63,8 +65,10 @@ function reader(partCount, decoderDb = 'Decoder_RBTC') {
         gated: 0,
         completion_result: 'complete',
         manifest_tx_hash: manifestHash,
+        manifest_block_index: 100,
         position,
         part_action_index: 60 + position,
+        part_block_index: 100,
         part_tx_hash: 'part-hash-' + position,
         byte_length: bytes.length,
         part_digest: digest(bytes)

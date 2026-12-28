@@ -38,7 +38,7 @@ const HUB_OPERATIONAL_METHODS = {
     slash_proposals:        'getslashproposals'
 };
 
-// Longest hub-reported cause echoed into a response body.
+// Longest hub-reported cause carried into the operator log.
 const MAX_CAUSE_CHARS = 200;
 
 // A reachable hub declined the read and nothing fresh enough is cached. Named
@@ -264,8 +264,8 @@ class CheckpointSourceReaders {
     // stale page without one.
     //
     // A hub that ANSWERED with an error (e.g. "slash detector not active" on a hub run
-    // without that subsystem) is not unreachable: the same 503 then names the hub's own
-    // cause, since "restore the hub endpoint" would send the operator after a live hub.
+    // without that subsystem) is not unreachable: the operator log names the hub's own
+    // cause, while the public 503 stays fixed and safe to expose.
     hubOperationalOutage(table){
         let ops     = this.explorer ? this.explorer.hubOperational : null;
         let ceiling = (ops && this.util.isNumeric(ops.staleMaxMs)) ? Math.round(ops.staleMaxMs / 1000) : 600;

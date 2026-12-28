@@ -41,6 +41,12 @@ async function safeRead(read, resource, params, options) {
     }
 }
 
+async function safeSummaryRead(read, resource, params, query = {}) {
+    const first = await safeRead(read, resource, params, { query: { ...query, view: 'summary' } });
+    if (first.ok || (first.error?.status !== 400 && first.error?.status !== 404)) return first;
+    return safeRead(read, resource, params, Object.keys(query).length ? { query } : undefined);
+}
+
 async function loadTokenMatch(read, match) {
     const params = { COIN: match.coin, QUERY: match.row.tick };
     const [token, holders, markets] = await Promise.all([
@@ -58,6 +64,11 @@ async function loadTokenMatch(read, match) {
 }
 
 async function loadMatchDetail(read, match) {
+    if (match.row.action_index === null
+        || match.row.action_index === undefined
+        || match.row.action_index === '') {
+        return { match, result: { ok: false } };
+    }
     if (match.type === 'contract') {
         const result = await safeRead(read, 'contract', {
             COIN: match.coin,
@@ -66,7 +77,7 @@ async function loadMatchDetail(read, match) {
         return { match, result };
     }
     if (match.type === 'broadcast') {
-        const result = await safeRead(read, 'action', {
+        const result = await safeSummaryRead(read, 'action', {
             COIN: match.coin,
             INDEX: match.row.action_index,
         });
@@ -79,11 +90,11 @@ async function loadTyped(read, coin, type, query) {
     const typed = {
         coin,
         type,
-        ...await safeRead(
+        ...await safeSummaryRead(
             read,
             'typedSearch',
             { COIN: coin, QUERY: query, TYPE: type },
-            { query: { limit: SEARCH_RESULT_LIMIT } },
+            { limit: SEARCH_RESULT_LIMIT },
         ),
     };
     const matches = searchMatches([typed]);
@@ -95,7 +106,7 @@ async function loadTyped(read, coin, type, query) {
 async function loadCoin(read, coin, query) {
     const summary = {
         coin,
-        ...await safeRead(read, 'search', { COIN: coin, QUERY: query }),
+        ...await safeSummaryRead(read, 'search', { COIN: coin, QUERY: query }),
     };
     const plans = typedSearchReads([summary]);
     const typed = plans.map((plan) => ({

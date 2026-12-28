@@ -50,13 +50,16 @@ describe('loadToken reads', () => {
             '/TDOGE/api/token/VELVETDUCK',
             '/TDOGE/api/network',
             '/TDOGE/api/markets/VELVETDUCK',
+            '/TDOGE/api/price_snapshots?limit=100',
         ]);
         expect(result).toEqual({
             miss: false,
             token,
             network,
             markets: [market],
+            marketsResponse: { data: [market] },
             market,
+            priceRound: null,
         });
     });
 
@@ -66,7 +69,7 @@ describe('loadToken reads', () => {
 
         expect(checkPageLoad({
             page: 'token',
-            expected: 3,
+            expected: 4,
             small: small.counter.urls(),
             large: large.counter.urls(),
         })).toEqual([]);
@@ -101,7 +104,15 @@ describe('loadToken reads', () => {
             { markets: { status: 404, body: { error: 'not found' } } },
         );
 
-        expect(result).toEqual({ miss: false, token, network, markets: [], market: null });
+        expect(result).toEqual({
+            miss: false,
+            token,
+            network,
+            markets: [],
+            marketsResponse: { data: [], total: 0 },
+            market: null,
+            priceRound: null,
+        });
     });
 
     it('rejects after the token read answers 500 twice', async () => {

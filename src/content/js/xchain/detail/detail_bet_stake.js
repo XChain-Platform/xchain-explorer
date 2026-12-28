@@ -111,8 +111,11 @@ function detailBetStake_renderFeed(data, kind, esc, statusClass){
 
 function detailBetStake_renderAction(data, kind, esc, statusClass){
     // Render wager, cancellation, resolution, and list-edit fields.
+    // The indexer stores feed reference 0 when the real one was refused; it names no action.
+    let feedRef = (isNull(data.feed_ref) || Number(data.feed_ref) === 0) ? '-'
+        : formatLink('/' + XC.coin + '/action/' + data.feed_ref, data.feed_ref);
     if(kind=='bet'){
-        $('#info-bet .bet-feed-ref').html(isNull(data.feed_ref) ? '-' : formatLink('/' + XC.coin + '/action/' + data.feed_ref, data.feed_ref));
+        $('#info-bet .bet-feed-ref').html(feedRef);
         let outcomeLabel = Array.isArray(data.outcome_labels) ? data.outcome_labels[data.outcome] : null;
         $('#info-bet .bet-outcome').text(formatIndexedLabel(data.outcome, outcomeLabel));
         $('#info-bet .bet-amount').html(isNull(data.amount) ? '-' : formatAmount(data.amount));
@@ -123,7 +126,7 @@ function detailBetStake_renderAction(data, kind, esc, statusClass){
     }
 
     if(kind=='cancel' || kind=='resolve'){
-        $('#info-bet .bet-action-feed-ref').html(isNull(data.feed_ref) ? '-' : formatLink('/' + XC.coin + '/action/' + data.feed_ref, data.feed_ref));
+        $('#info-bet .bet-action-feed-ref').html(feedRef);
         let fs = data.feed_status;
         $('#info-bet .bet-action-status').html(isNull(fs) ? '-' : '<span class="badge text-bg-' + statusClass(fs) + '">' + esc(fs) + '</span>');
     }
@@ -148,7 +151,7 @@ function detailBetStake_renderAction(data, kind, esc, statusClass){
             if(/^\d+$/.test(raw)) return formatLink('/' + XC.coin + '/action/' + raw, raw);
             return esc(raw);
         };
-        $('#info-bet .bet-edit-feed-ref').html(isNull(data.feed_ref) ? '-' : formatLink('/' + XC.coin + '/action/' + data.feed_ref, data.feed_ref));
+        $('#info-bet .bet-edit-feed-ref').html(feedRef);
         $('#info-bet .bet-edit-allow-list').html(editRef(data.edit_allow_list));
         $('#info-bet .bet-edit-block-list').html(editRef(data.edit_block_list));
         $('#info-bet .bet-edit-status').html(isNull(data.status) ? '-'

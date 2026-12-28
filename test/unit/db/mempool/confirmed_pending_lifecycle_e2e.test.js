@@ -24,7 +24,7 @@ const HASH = 'a'.repeat(64);
 const SOURCE = 'sourceAddress';
 const DESTINATION = 'destinationAddress';
 const DECODER_ROW = {
-    tx_hash: HASH, block_index: 101, block_time: 1800000000,
+    tx_hash: HASH, block_index: 101, tx_index: 0, block_time: 1800000000,
     source: SOURCE, action: 'SEND', data: `SEND|0|TOK|5|${DESTINATION}|memo`,
     decoder_tip: 101
 };
@@ -60,6 +60,8 @@ function lifecycleFixture(){
         return [DECODER_ROW];
     });
     db.doDecoderQuery = sinon.stub().callsFake(async (_config, query) => {
+        if(/LIMIT 200/.test(query))
+            return decoderHasTransaction && indexerTip >= DECODER_ROW.block_index ? [DECODER_ROW] : [];
         if(!/LIMIT 500/.test(query)) return [];
         if(!decoderHasTransaction || indexerTip >= DECODER_ROW.block_index)
             return [{ decoder_tip: decoderHasTransaction ? 101 : 100, tx_hash: null }];
@@ -95,18 +97,18 @@ describe('confirmed pending REST and detector lifecycle', function () {
         await clock.tickAsync(2100);
         const [confirming] = await fixture.db.getTxState(requestConfig());
         await detector.checkConfirmedForCoin('RBTC');
-        expect(confirming).to.include({ tx_hash: HASH, state: 'confirmed_indexing', block_index: 101 });
+        expect(confirming).to.include({ tx_hash: HASH, state: 'confirmed_indexing', block_index: '101' });
         expect(confirmed.callCount).to.equal(1);
-        expect(confirmed.firstCall.args[1]).to.include({ tx_hash: HASH, block_index: 101 });
+        expect(confirmed.firstCall.args[1]).to.include({ tx_hash: HASH, block_index: '101' });
         expect(indexed.callCount).to.equal(0);
 
         fixture.advanceIndexer();
         await clock.tickAsync(2100);
         const [settled] = await fixture.db.getTxState(requestConfig());
         await detector.checkConfirmedForCoin('RBTC');
-        expect(settled).to.include({ tx_hash: HASH, state: 'indexed', block_index: 101 });
+        expect(settled).to.include({ tx_hash: HASH, state: 'indexed', block_index: '101' });
         expect(confirmed.callCount).to.equal(1);
         expect(indexed.callCount).to.equal(1);
-        expect(indexed.firstCall.args[1]).to.include({ tx_hash: HASH, block_index: 101 });
+        expect(indexed.firstCall.args[1]).to.include({ tx_hash: HASH, block_index: '101' });
     });
 });

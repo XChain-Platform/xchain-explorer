@@ -24,7 +24,7 @@ import { createFetchCounter } from '../helpers/fetchCounter.js';
 const COIN = 'TBTC';
 const HASH = transactionRecord.body.tx_hash;
 const NOW = Number(networkRecord.body.network.time);
-const TRANSACTION_URL = `${transactionRecord.url}?include=primary_action`;
+const TRANSACTION_URL = `${transactionRecord.url}?include=primary_action&view=summary`;
 
 function fixtureData(overrides = {}) {
     const tx = overrides.tx ?? structuredClone(transactionRecord.body);
@@ -67,6 +67,17 @@ describe('TransactionPage', () => {
         expect(screen.getByText('Fee Source')).toBeTruthy();
         expect(screen.getByText('Fee Version')).toBeTruthy();
         expect(screen.queryByRole('columnheader', { name: 'Index' })).toBeNull();
+    });
+
+    it('keeps the mined decoded action closed until it is clicked', () => {
+        const data = fixtureData();
+        data.tx.tx_data = 'SEND|0|TOK|1|destination';
+        render(<TransactionPage coin={COIN} data={data} now={NOW} />);
+
+        expect(screen.getByText('Decoded action')).toBeTruthy();
+        expect(screen.queryByTestId('pending-payload')).toBeNull();
+        fireEvent.click(screen.getByTitle('Show the full text'));
+        const payload = screen.getByTestId('pending-payload');
     });
 
     it.each([
@@ -165,7 +176,7 @@ describe('loadTransaction request scale', () => {
                 { action: 'EXECUTE', action_index: '3' },
             ],
         };
-        const actionUrl = `/${COIN}/api/action/3`;
+        const actionUrl = `/${COIN}/api/action/3?view=summary`;
         const counter = createFetchCounter((url) => {
             if (url === TRANSACTION_URL) return { body: tx };
             if (url === networkRecord.url) return { body: networkRecord.body };

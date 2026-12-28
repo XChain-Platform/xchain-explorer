@@ -34,6 +34,7 @@ const crypto  = require('crypto');
 const { extractMethods } = require('../../../contract/introspect.js');
 const { attachOwnerWithdrawRows, resolveContractNetwork } = require('../../../contract/owner_withdraw.js');
 const { indexPresent } = require('../../schema_probe.js');
+const { DbInputError } = require('../../shared.js');
 
 // The columns the name lane's MATCH names; the FULLTEXT index must cover exactly these.
 const CONTRACT_FT_COLUMNS = ['meta_name', 'meta_description'];
@@ -266,6 +267,46 @@ class ContractDetailReaders {
             data = row;
         }
         return [data];
+    }
+
+    // Report whether the indexer has consumed this source and code-hash group.
+    async getDeployChunkGroup(config){
+        const source = String(config.data.search || '');
+        const codeHash = String((config.data.query || {}).code_hash || '').toLowerCase();
+        if(source === '') throw new DbInputError('A source address is required', 'INVALID_SOURCE');
+        if(!/^[0-9a-f]{64}$/.test(codeHash))
+            throw new DbInputError('code_hash must be 64 hexadecimal characters', 'INVALID_CODE_HASH');
+
+        const consumedSql = `(SELECT ce.action_index AS consuming_action_index,
+                                ce.assembler_action_index
+                              FROM deploy_chunks dc
+                              INNER JOIN index_addresses src ON (src.id=dc.source_id)
+                              INNER JOIN contract_executions ce ON (ce.assembler_action_index=dc.action_index)
+                              WHERE src.address=? AND dc.code_hash=? LIMIT 1)
+                             UNION ALL
+                             (SELECT ce.action_index AS consuming_action_index,
+                                ce.assembler_action_index
+                              FROM contracts pa
+                              INNER JOIN index_addresses src ON (src.id=pa.source_id)
+                              INNER JOIN contract_executions ce ON (ce.assembler_action_index=pa.action_index)
+                              WHERE src.address=? AND pa.code_hash=? LIMIT 1)
+                             LIMIT 1`;
+        const markers = await this.doQuery(config, consumedSql,
+            [source, codeHash, source, codeHash]);
+        const carriers = await this.doQuery(config,
+            `SELECT dc.action_index, dc.chunk_index, dc.total_chunks, s.status
+             FROM deploy_chunks dc
+             INNER JOIN index_addresses src ON (src.id=dc.source_id)
+             LEFT JOIN index_statuses s ON (s.id=dc.status_id)
+             WHERE src.address=? AND dc.code_hash=?
+             ORDER BY dc.action_index ASC`, [source, codeHash]);
+        const marker = markers && markers.length ? markers[0] : null;
+        return [{
+            source, code_hash: codeHash, consumed: !!marker,
+            consuming_action_index: marker ? marker.consuming_action_index : null,
+            assembler_action_index: marker ? marker.assembler_action_index : null,
+            carriers: carriers || []
+        }];
     }
 
     // Turn a contracts row's stored meta_json into the nested `meta` object every

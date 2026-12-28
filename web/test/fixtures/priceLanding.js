@@ -44,6 +44,22 @@ export const ROUND_TDOGE = {
     total: 40,
 };
 
+const RECORDED_PRICES = {
+    BTC: ['49349.00000000', '46122.10000000', '38596.60000000', '7988299.00000000', '329887.04662833', '65779793.63930000', '4716720.50000000', '70867.00000000', '75694.42984664', '42549.42868184', '278840.36560250', '979398.63171733'],
+    LTC: ['42.10000000', '39.29700000', '32.91600000', '6808.00000000', '281.21127379', '56073.67734750', '3906.71990592', '60.41985044', '64.60629019', '36.26994893', '237.78579340', '834.88281747'],
+    DOGE: ['0.04879620', '0.04559165', '0.03812603', '7.90007825', '0.32625231', '65.05377993', '4.51307500', '0.07008100', '0.07481584', '0.04207708', '0.27567581', '0.96860655'],
+};
+
+export const RECORDED_ROUND_28942 = {
+    data: [
+        snapshot('XCHAIN', 'USD', '0.44595610', '28942', '1798332000'),
+        ...Object.entries(RECORDED_PRICES).flatMap(([asset, prices]) => (
+            FIATS.map((fiat, index) => snapshot(asset, fiat, prices[index], '28942', '1798332000'))
+        )),
+    ],
+    total: 54427,
+};
+
 const DAY_START = 1787875200;
 
 function dayPoints(asset) {
@@ -55,7 +71,7 @@ function dayPoints(asset) {
     }[asset];
     return Array.from({ length: 101 }, (_, index) => {
         const t = DAY_START + (index * 86400);
-        return { t, price: values[index] ?? values.default, at: t + 86000 };
+        return { t, price: values[index] ?? values.default, at: t + 86000, round_number: index + 1 };
     });
 }
 
@@ -100,6 +116,7 @@ function hourPoints(asset) {
         t: Math.floor(at / 3600) * 3600,
         price: HOUR_PRICES[asset][index],
         at,
+        round_number: index + 1,
     }));
 }
 
@@ -113,20 +130,23 @@ const EUR_PRICES = {
     DOGE: '0.04121000',
 };
 
-export const HISTORY_DAY_EUR = history('day', 'EUR', Object.entries(EUR_PRICES).map(
-    ([asset, price]) => series(asset, 'EUR', Array.from({ length: 101 }, (_, index) => {
+export const HISTORY_DAY_EUR = history('day', 'EUR', [
+    ...Object.entries(EUR_PRICES).map(([asset, price]) => series(asset, 'EUR', Array.from({ length: 101 }, (_, index) => {
         const t = DAY_START + (index * 86400);
-        return { t, price, at: t + 86000 };
-    })),
-), ['XCHAIN']);
+        return { t, price, at: t + 86000, round_number: index + 1 };
+    }))),
+    ...HISTORY_DAY_USD.series,
+], ['XCHAIN']);
 
-export const HISTORY_HOUR_EUR = history('hour', 'EUR', Object.entries(EUR_PRICES).map(
-    ([asset, price]) => series(asset, 'EUR', HOUR_AT.map((at) => ({
+export const HISTORY_HOUR_EUR = history('hour', 'EUR', [
+    ...Object.entries(EUR_PRICES).map(([asset, price]) => series(asset, 'EUR', HOUR_AT.map((at, index) => ({
         t: Math.floor(at / 3600) * 3600,
         price,
         at,
-    }))),
-), ['XCHAIN']);
+        round_number: index + 1,
+    })))),
+    ...HISTORY_HOUR_USD.series,
+], ['XCHAIN']);
 
 const FEEDS = [
     {

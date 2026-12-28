@@ -16,6 +16,7 @@ import {
 } from '../../pages/checkpoint/checkpointTabs.jsx';
 import { nearbyCheckpointsTab } from '../../pages/checkpoint/nearbyCheckpointsTab.js';
 import { amt, date, int } from '../../parts/format.js';
+import { AnchorDetailHeader } from './AnchorArchiveCard.jsx';
 import { CheckpointHeader } from './CheckpointHeader.jsx';
 
 const DASH = '–';
@@ -131,6 +132,13 @@ function anchorHeader(anchor) {
     };
 }
 
+function AnchorHeader(props) {
+    return createElement(AnchorDetailHeader, {
+        ...props,
+        model: anchorHeader(props.data),
+    });
+}
+
 function attestationHeader(attestation) {
     return {
         icon: BadgeCheck,
@@ -204,6 +212,7 @@ const configsList = [
         endpoint: 'anchor',
         params: (query) => ({ QUERY: query }),
         header: anchorHeader,
+        headerComponent: AnchorHeader,
         tabs: [],
     },
     {

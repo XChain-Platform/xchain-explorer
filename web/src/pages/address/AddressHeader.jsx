@@ -24,6 +24,8 @@ import entityStyles from '../../parts/entityHeader.module.css';
 import { NETWORK_LABELS, baseOf, networkOf } from '../../api/networks.js';
 import { addressSheet } from './addressSheet.js';
 import styles from './address.module.css';
+import { usePreference } from '../../shell/preferences.js';
+import { resolveRoundPrice } from '../prices/priceLanding.js';
 
 const CHAIN_IDS = Object.freeze({
     BTC: 'bitcoin',
@@ -81,33 +83,36 @@ function activityValue(activity, coin) {
     );
 }
 
-function coinValue(value, coin, network) {
-    const dollarText = fiat(value, network?.coin?.price?.usd);
+function coinValue(value, coin, network, priceRound, currency) {
+    const price = resolveRoundPrice(priceRound, baseOf(coin), currency).price
+        ?? (currency === 'USD' ? network?.coin?.price?.usd : null);
+    const fiatText = fiat(value, price, currency);
     return (
         <span className={styles.coinAmount}>
             <span>{amt(value)} {baseOf(coin) ?? coin}</span>
-            {dollarText ? <span className={styles.fiat}>{dollarText}</span> : null}
+            {fiatText ? <span className={styles.fiat}>{fiatText}</span> : null}
         </span>
     );
 }
 
-function rowValue(row, coin, network) {
+function rowValue(row, coin, network, priceRound, currency) {
     if (row.kind === 'chain') return chainValue(coin, network);
-    if (row.kind === 'coin') return coinValue(row.value, coin, network);
+    if (row.kind === 'coin') return coinValue(row.value, coin, network, priceRound, currency);
     if (row.kind === 'int') return int(row.value);
     if (row.kind === 'activity') return activityValue(row.value, coin);
     return row.value ?? amt(null);
 }
 
-function renderedRows(rows, coin, network) {
+function renderedRows(rows, coin, network, priceRound, currency) {
     return rows.map((row) => ({
         key: row.label,
         label: row.label,
-        value: rowValue(row, coin, network),
+        value: rowValue(row, coin, network, priceRound, currency),
     }));
 }
 
-export function AddressHeader({ coin, address, info, network, historyFirst = null }) {
+export function AddressHeader({ coin, address, info, network, historyFirst = null, priceRound = null }) {
+    const currency = usePreference('fiat');
     const sheet = addressSheet(info, historyFirst);
 
     return (
@@ -117,8 +122,8 @@ export function AddressHeader({ coin, address, info, network, historyFirst = nul
                 <div className={entityStyles.main}>
                     <HeaderLine title={address} sub="Address" className={entityStyles.identity} />
                     <div className={entityStyles.sheet}>
-                        <SheetRows rows={renderedRows(sheet.left, coin, network)} />
-                        <SheetRows rows={renderedRows(sheet.right, coin, network)} />
+                        <SheetRows rows={renderedRows(sheet.left, coin, network, priceRound, currency)} />
+                        <SheetRows rows={renderedRows(sheet.right, coin, network, priceRound, currency)} />
                     </div>
                 </div>
             </div>

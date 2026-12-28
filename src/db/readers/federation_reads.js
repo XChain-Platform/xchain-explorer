@@ -33,9 +33,10 @@
 'use strict';
 
 const {
-    CHECKPOINT_VERSIONS, ANCHOR_ACTIONS_SQL, ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL,
+    CHECKPOINT_VERSIONS, ANCHOR_ACTIONS_SQL, ANCHOR_ACTIONS_WITH_MARKERS_SQL, ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL,
     ARCHIVE_ANCHOR_BY_CONTENT_SQL, ARCHIVE_ANCHOR_BY_ROOT_SQL, ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL
 } = require('../federation_sql.js');
+const { markerSectionsArmed } = require('../anchors/marker_sections.js');
 const { getLogger } = require('../../observability');
 
 const log = getLogger();
@@ -131,7 +132,8 @@ class FederationReaders {
     // Candidate anchor rows for one checkpoint identity (see ANCHOR_ACTIONS_SQL for
     // the family-before-recency order the row pick depends on).
     async getAnchorActionCandidates(config, chain, network, blockIndex, checkpointSeq) {
-        return await this.doQuery(config, ANCHOR_ACTIONS_SQL,
+        return await this.doQuery(config, markerSectionsArmed(network)
+            ? ANCHOR_ACTIONS_WITH_MARKERS_SQL : ANCHOR_ACTIONS_SQL,
             [chain, network, blockIndex, checkpointSeq, ...CHECKPOINT_VERSIONS]);
     }
 

@@ -132,7 +132,9 @@ describe("decoder mempool surface", () => {
 
 describe("decoder mempool surface", () => {
     describe('db.getMempool (REST)', () => {
-        const cfg = (search, type) => ({ coin: 'RBTC', data: { search, type } });
+        const cfg = (search, type, view) => ({ coin: 'RBTC', data: {
+            search, type, query: view ? { view } : {}
+        } });
 
         it('address type matches source OR any exact pipe segment (SEND destination)', async () => {
             const db = mkDb([SEND_ROW, MINT_ROW]);
@@ -152,6 +154,29 @@ describe("decoder mempool surface", () => {
             const [data, , total] = await db.getMempool(cfg('tok', 'token'));
             expect(total).to.equal(1);
             expect(data[0].action).to.equal('SEND');
+        });
+
+        it('keeps the full legacy row by default and bounds only the summary opt-in', async () => {
+            const payload = `SEND|0|TOK|5|destAddr1|${'m'.repeat(300_000)}`;
+            const db = mkDb([{ ...SEND_ROW, data: payload }]);
+
+            const [legacy] = await db.getMempool(cfg(null, null));
+            const [summary] = await db.getMempool(cfg(null, null, 'summary'));
+
+            expect(legacy[0]).to.deep.equal({
+                tx_hash: SEND_ROW.tx_hash,
+                source: SEND_ROW.source,
+                action: 'SEND',
+                data: payload,
+                first_seen: null
+            });
+            expect(summary[0].data.length).to.be.at.most(4096);
+            expect(summary[0]).to.include({
+                recipient_count: 1,
+                recipient_total: '5',
+                recipient_tick: 'TOK',
+                recipient_address: 'destAddr1'
+            });
         });
     });
 });
@@ -183,6 +208,47 @@ describe("decoder mempool surface", () => {
             sinon.stub(DecoderConnector.prototype, 'getmempool')
                 .resolves({ node_tx_count: -1, total: 0, rows: [] });
             expect(await db.getNodeMempoolCount({ coin: 'RBTC' })).to.equal(null);
+        });
+
+        it('marks a missed hash retryable when the API window is saturated', async () => {
+            const db = mkApiDb([]);
+            const rows = Array.from({ length: 500 }, (_, index) => ({
+                ...API_ROW,
+                tx_hash: String(index).padStart(64, '0')
+            }));
+            sinon.stub(DecoderConnector.prototype, 'getmempool').resolves({
+                node_tx_count: 800,
+                total: 800,
+                rows
+            });
+
+            const result = await db.getDecoderMempoolTransaction(
+                { coin: 'RBTC' },
+                'f'.repeat(64)
+            );
+
+            expect(result).to.deep.equal({ lookup_incomplete: true });
+        });
+
+        it('parses and summarizes each cached API row once per feed window', async () => {
+            const db = mkApiDb([]);
+            sinon.stub(DecoderConnector.prototype, 'getmempool').resolves({
+                node_tx_count: 1,
+                total: 1,
+                rows: [API_ROW]
+            });
+            const decode = sinon.spy(db, 'decodeMempoolRow');
+            const legs = sinon.spy(db, 'pendingLegs');
+            const cfg = { coin: 'RBTC', type: 'api', data: {
+                search: '', type: '', query: { view: 'summary' }, sql: {}
+            } };
+
+            const first = await db.getMempool(cfg);
+            const second = await db.getMempool(cfg);
+
+            expect(second).to.deep.equal(first);
+            expect(decode.callCount).to.equal(1);
+            expect(legs.callCount).to.equal(1);
         });
 
         it('falls back to the decoder DB path when no endpoint resolves', async () => {

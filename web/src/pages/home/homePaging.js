@@ -45,57 +45,34 @@ export function windowPlan(offset, size, total) {
     };
 }
 
-export function interleaveOffsets(totals, position) {
-    const normalized = totals.map(whole);
-    const target = Math.min(whole(position), homeTotal(normalized));
-    let low = 0;
-    let high = normalized.reduce((maximum, total) => Math.max(maximum, total), 0);
-
-    while (low < high) {
-        const middle = Math.ceil((low + high) / 2);
-        const before = normalized.reduce((sum, total) => sum + Math.min(total, middle), 0);
-        if (before <= target) low = middle;
-        else high = middle - 1;
+function compareHeightDescending(left, right) {
+    try {
+        const leftHeight = BigInt(left.block_index);
+        const rightHeight = BigInt(right.block_index);
+        if (leftHeight !== rightHeight) return leftHeight > rightHeight ? -1 : 1;
+    } catch {
+        const difference = Number(right.block_index) - Number(left.block_index);
+        if (Number.isFinite(difference) && difference !== 0) return difference;
     }
-
-    const offsets = normalized.map((total) => Math.min(total, low));
-    let remaining = target - homeTotal(offsets);
-    for (let index = 0; index < normalized.length && remaining > 0; index += 1) {
-        if (normalized[index] <= low) continue;
-        offsets[index] += 1;
-        remaining -= 1;
-    }
-    return offsets;
+    return 0;
 }
 
-export function blockPagePlan(totals, page, size) {
-    const normalized = totals.map(whole);
-    const normalizedSize = Math.max(1, whole(size));
-    const pages = homePageCount(normalized, normalizedSize);
-    const normalizedPage = Math.min(Math.max(1, whole(page)), pages);
-    const total = homeTotal(normalized);
-    const position = Math.min((normalizedPage - 1) * normalizedSize, total);
-    const count = Math.min(normalizedSize, total - position);
-    const offsets = interleaveOffsets(normalized, position);
-    const cursors = [...offsets];
-    const sequence = [];
+function timestamp(row) {
+    const value = Number(row.timestamp);
+    return Number.isFinite(value) ? value : -Infinity;
+}
 
-    while (sequence.length < count) {
-        let selected = -1;
-        for (let index = 0; index < normalized.length; index += 1) {
-            if (cursors[index] >= normalized[index]) continue;
-            if (selected === -1
-                || cursors[index] < cursors[selected]
-                || (cursors[index] === cursors[selected] && index < selected)) {
-                selected = index;
-            }
-        }
-        if (selected === -1) break;
-        sequence.push(selected);
-        cursors[selected] += 1;
-    }
-
-    return { count, offsets, page: normalizedPage, pages, sequence, total };
+export function newestBlocksAcross(chains, count = homeTotal(
+    chains.map(({ rows }) => (Array.isArray(rows) ? rows.length : 0)),
+)) {
+    return chains.flatMap(({ coin, rows }) => (
+        (Array.isArray(rows) ? rows : []).map((row, order) => ({ coin, order, row }))
+    )).sort((left, right) => (
+        timestamp(right.row) - timestamp(left.row)
+        || left.coin.localeCompare(right.coin)
+        || compareHeightDescending(left.row, right.row)
+        || left.order - right.order
+    )).slice(0, whole(count)).map(({ coin, row }) => ({ ...row, coin }));
 }
 
 export function advanceActionOffsets(coins, offsets, rows) {

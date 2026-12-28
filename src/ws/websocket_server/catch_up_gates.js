@@ -31,6 +31,25 @@
 
 'use strict';
 
+// Return the replay cursor, or null after sending INVALID_PARAMS.
+function catchUpCursor(server, client, sinceActionIndex, requestId) {
+    if (typeof sinceActionIndex === 'number' && !Number.isSafeInteger(sinceActionIndex)) {
+        server.sendError(client, 'INVALID_PARAMS',
+            'since_action_index must be a non-negative integer; send values above 2^53-1 as a decimal string',
+            requestId);
+        return null;
+    }
+    let text = null;
+    try { text = String(sinceActionIndex); } catch (_) { /* refused below */ }
+    if (text === null || !/^[0-9]+$/.test(text)) {
+        server.sendError(client, 'INVALID_PARAMS',
+            'since_action_index must be a non-negative integer', requestId);
+        return null;
+    }
+    // Decimal-string cursors stay exact above 2^53; unsafe numeric cursors are refused.
+    return BigInt(text);
+}
+
 // Module-scope logger, not the server's own log() method (see websocket_server.js).
 const { getLogger } = require('../../observability');
 const log = getLogger();
@@ -172,4 +191,7 @@ async function replayDrained(server, client) {
     return true;
 }
 
-module.exports = { liveDetector, seedGate, reorgGate, replayStartSeq, midReplayReorg, replayBackedUp, replayDrained, replayBatch, DRAIN_POLL_MS };
+module.exports = {
+    catchUpCursor, liveDetector, seedGate, reorgGate, replayStartSeq,
+    midReplayReorg, replayBackedUp, replayDrained, replayBatch, DRAIN_POLL_MS,
+};

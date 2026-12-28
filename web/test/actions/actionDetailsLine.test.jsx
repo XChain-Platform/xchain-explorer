@@ -82,6 +82,15 @@ describe('ActionDetails', () => {
             .toBe('/TBTC/action/3');
     });
 
+    it.each([null, undefined, ''])('does not link a missing action index: %s', (actionIndex) => {
+        const view = render(
+            <ActionDetails coin="TBTC" segments={[{ action_index: actionIndex }]} />,
+        );
+
+        expect(view.queryByRole('link')).toBeNull();
+        expect(view.container.querySelector('a[href*="/action/"]')).toBeNull();
+    });
+
     it('includes badge text in the line text and title', () => {
         const view = render(
             <ActionDetails

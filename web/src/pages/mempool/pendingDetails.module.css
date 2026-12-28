@@ -1,0 +1,99 @@
+/* Copyright © 2025-2026 Dankest, LLC */
+
+.listLine {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fullDetails {
+    display: block;
+    min-width: 0;
+}
+
+.fullDetails :global([data-fit-sentence]) {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+}
+
+.listLine :global([data-fit-sentence]) {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.payload {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Holds a whole send on a phone, where the table already scrolls sideways. */
+@media (max-width: 640px) {
+    col.sentColumn {
+        width: 24rem !important;
+    }
+}
+
+/* Cuts the token name when a row gets tight, never the recipient count. */
+.listLine.bubbleLine :global([data-fit-sentence]) {
+    display: flex;
+    align-items: baseline;
+    white-space: pre;
+}
+
+.bubbleLine :global([data-fit-sentence] > *) {
+    flex: none;
+}
+
+.bubbleLine :global([data-fit-sentence] > a) {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Reads as plain text; the pointer and the focus ring mark it as clickable. */
+.payloadToggle {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: pointer;
+    user-select: text;
+}
+
+/* Keeps a very long opened text in its own scroll area, so the page below stays near. */
+.payloadToggle[aria-expanded='true'] {
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+.payloadToggle:focus-visible {
+    outline: 2px solid var(--xc-accent-text);
+    outline-offset: 2px;
+}
+
+.payloadLine {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.payloadFull {
+    display: block;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}

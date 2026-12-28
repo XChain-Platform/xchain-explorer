@@ -29,6 +29,12 @@ const { getLogger } = require('../../observability');
 const log = getLogger();
 const { logWindowed } = require('../../lib/log_window.js');
 
+// The fixed public answer for each kind of hub outage: message, then code.
+const HUB_ERRORS = {
+    declined:    ['The hub declined this read and no sufficiently fresh cached data is available.', 'HUB_READ_ERROR'],
+    unreachable: ['The hub could not be reached and no sufficiently fresh cached data is available.', 'HUB_UNAVAILABLE']
+};
+
 /**
  * Run the reader this request resolved to, recording either its rows or its failure.
  */
@@ -48,12 +54,13 @@ async function loadData(explorer, req, st){
             response.json = { error: e.message, code: e.code || 'INVALID_PARAMETER' };
         } else if(e && e.name === 'HubUnavailableError'){
             // The configured hub could not be read and nothing fresh enough is cached: the
-            // database is fine (DB-only routes answer), so name the real fault. Matched on
+            // database is fine (DB-only routes answer), so use a stable public fault. Matched on
             // `name` like DbInputError so a stubbed db module behaves the same.
-            // Windowed: a sustained outage fails every request the same way.
+            // The detailed cause stays in the windowed operator log.
             logWindowed(explorer, log, 'error', 'PROCESS_REQUEST_HUB_UNAVAILABLE', { path: req.path, err: e.message });
+            const [error, code] = HUB_ERRORS[e.code === 'HUB_READ_ERROR' ? 'declined' : 'unreachable'];
             response.code = 503;
-            response.json = { error: e.message, code: 'HUB_UNAVAILABLE' };
+            response.json = { error, code };
         } else {
             // A read that genuinely failed (DB outage / rejected query)
             // throws (db/index.js DbQueryError, M-4); answer 5xx instead of a

@@ -119,6 +119,54 @@ describe('token column fields', () => {
         expect(TOKEN_COLUMNS.holders[3].render(row)).toBe('\u2013')
     })
 
+    it.each([
+        ['0.00000001', '<0.01%'],
+        ['0.00000016', '<0.01%'],
+        ['0.69', '<0.01%'],
+        ['0.71', '<0.01%'],
+        ['6999', '<0.01%'],
+        ['7001', '0.01%'],
+        ['14875000', '21.25%'],
+    ])('renders the exact share of holder amount %s', (amount, expected) => {
+        const context = { meta: { supply: '70000000' } }
+        expect(TOKEN_COLUMNS.holders[2].render({ amount }, 0, context)).toBe(expected)
+    })
+
+    it('handles zero, indivisible tokens, huge supplies, and unknown supplies', () => {
+        const percentage = TOKEN_COLUMNS.holders[2]
+        expect(percentage.render({ amount: '0' }, 0, { meta: { supply: '70000000' } })).toBe('0%')
+        expect(percentage.render({ amount: '1' }, 0, { meta: { supply: '1', decimals: 0 } })).toBe('100%')
+        expect(percentage.render({ amount: '1' }, 0, { meta: { supply: '1000000000000000000' } })).toBe('<0.01%')
+        expect(percentage.render({ amount: '1000000000000000000' }, 0, {
+            meta: { supply: '1000000000000000000' },
+        })).toBe('100%')
+        expect(percentage.render({ amount: '1' }, 0, { meta: {} })).toBe('\u2013')
+    })
+
+    it('keeps a large sorted holder column monotonic and within per-row rounding error', () => {
+        const percentage = TOKEN_COLUMNS.holders[2]
+        const count = 5001
+        const amounts = Array.from({ length: count }, (_, index) => BigInt(count * 2 - index))
+        const supply = amounts.reduce((sum, amount) => sum + amount, 0n).toString()
+        const rendered = amounts.map((amount) => (
+            percentage.render({ amount: amount.toString() }, 0, { meta: { supply } })
+        ))
+        const values = rendered.map((value) => Number(value.slice(0, -1)))
+
+        expect(values.every((value, index) => index === 0 || value <= values[index - 1])).toBe(true)
+        expect(Math.abs(values.reduce((sum, value) => sum + value, 0) - 100))
+            .toBeLessThanOrEqual(count * 0.005)
+    })
+
+    it('multiplies holder amounts and prices without floating-point conversion', () => {
+        const value = TOKEN_COLUMNS.holders[3]
+        const context = { coin: 'RBTC', meta: { coin_price: '1' } }
+        expect(value.render({ amount: '0.00000001' }, 0, context)).toBe('0.00000001 BTC')
+        expect(value.render({ amount: '0.00000016' }, 0, {
+            coin: 'RBTC', meta: { coin_price: '250000' },
+        })).toBe('0.04 BTC')
+    })
+
     it('reads every supported lock field and renders lock icons in fixed order', () => {
         const column = TOKEN_COLUMNS.issues.at(-1)
         const fields = [

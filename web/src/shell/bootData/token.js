@@ -27,6 +27,7 @@ export function startTokenData(client, route, _storage) {
         startRead(client.prefetch, requests.network, { cacheMs: NETWORK_CACHE_MS }),
         startRead(client.prefetch, requests.markets),
         startRead(client.prefetch, requests.counts, { cacheMs: TAB_COUNT_CACHE_MS }),
+        startRead(client.prefetch, requests.prices, requests.prices.options),
     ];
     return Promise.allSettled(pending);
 }

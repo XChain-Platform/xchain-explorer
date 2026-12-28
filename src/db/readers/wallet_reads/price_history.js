@@ -41,7 +41,8 @@ function oracleBucketsSql(table, pairCount){
                         g.t,
                         p.id,
                         p.price,
-                        p.block_timestamp
+                        p.block_timestamp,
+                        p.round_number
                     FROM (
                         SELECT
                             m.coin_pair,
@@ -115,7 +116,7 @@ class PriceHistoryReaders {
     /**
      * The last finalized oracle price per `interval` bucket for each pair, over
      * buckets starting at `start` through `lastStart`. Rows: { coin_pair, t,
-     * price, block_timestamp }; a bucket with no round has no row.
+     * price, block_timestamp, round_number }; a bucket with no round has no row.
      */
     async getOraclePriceBuckets(config, pairs, { start, lastStart, interval }){
         if(!pairs.length) return [];

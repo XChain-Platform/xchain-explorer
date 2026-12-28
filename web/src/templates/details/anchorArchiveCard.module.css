@@ -1,0 +1,34 @@
+/* Copyright © 2025-2026 Dankest, LLC */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.card {
+    margin-bottom: var(--xc-space-2);
+}
+
+.title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--xc-space-2);
+}
+
+.title svg {
+    width: 1.1em;
+    height: 1.1em;
+}
+
+.hash {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.note,
+.empty,
+.chunks > p {
+    margin: var(--xc-space-3) 0 0;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+.chunks > div {
+    margin-top: var(--xc-space-1);
+}

@@ -40,6 +40,17 @@
     min-width: 0;
 }
 
+.mempoolTable {
+    min-width: 68rem;
+}
+
+/* Keeps the View button from making the row taller than one text line. */
+.mempoolTable a[aria-label^="View"] {
+    display: flex;
+    width: max-content;
+    margin: -5px 0 -5px auto;
+}
+
 @media (max-width: 720px) {
     .listHeading {
         align-items: flex-start;

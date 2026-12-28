@@ -42,12 +42,23 @@ describe('Security: SSRF: canonical range classifier (ssrf-guard.js)', function 
     it('blocks the unspecified address :: and 0.0.0.0', function () {
         expect(isPrivateAddress('::')).to.be.true;
         expect(isPrivateAddress('0.0.0.0')).to.be.true;
+        for (const ip of ['192.0.0.0', '192.0.0.8', '192.0.0.11', '192.0.0.255',
+                          '192.0.2.1', '192.88.99.1', '198.18.0.0', '198.18.0.10',
+                          '198.19.255.255',
+                          '198.51.100.1', '203.0.113.1', '224.0.0.1', '239.255.255.255',
+                          '240.0.0.1', '255.255.255.255'])
+            expect(isPrivateAddress(ip), ip).to.be.true;
     });
 
     it('blocks the complete ULA fc00::/7 and link-local fe80::/10 ranges', function () {
         for (const ip of ['fc00::1', 'fcff::1', 'fd00::1', 'fdff::1'])
             expect(isPrivateAddress(ip), ip).to.be.true;
         for (const ip of ['fe80::1', 'febf::1'])
+            expect(isPrivateAddress(ip), ip).to.be.true;
+        for (const ip of ['100::1', '100:0:0:1::1', '2001:1::', '2001:1::4',
+                          '2001:2::1', '2001:4:111::1', '2001:4:113::1', '2001:5::1',
+                          '2001:40::1', '2001:100::1', '2001:1ff:ffff::1', '2001:db8::1',
+                          '3fff::1', '5f00::1', 'fec0::1', 'ff02::1'])
             expect(isPrivateAddress(ip), ip).to.be.true;
     });
 
@@ -64,7 +75,8 @@ describe('Security: SSRF: canonical range classifier (ssrf-guard.js)', function 
     // does, and a "::ffff:" prefix strip left it as unmatchable residue.
     it('blocks IPv4-mapped IPv6 in hex-piece form, the spelling a URL emits', function () {
         for (const ip of ['::ffff:7f00:1', '::ffff:a9fe:a9fe', '::ffff:a00:5',
-                          '0:0:0:0:0:ffff:7f00:1', '[::ffff:7f00:1]'])
+                          '0:0:0:0:0:ffff:7f00:1', '[::ffff:7f00:1]',
+                          '::ffff:c612:a', '::ffff:198.18.0.10'])
             expect(isPrivateAddress(ip), ip).to.be.true;
         const host = new URL('http://[::ffff:127.0.0.1]/x.json').hostname.replace(/^\[|\]$/g, '');
         expect(host).to.equal('::ffff:7f00:1');
@@ -79,7 +91,11 @@ describe('Security: SSRF: canonical range classifier (ssrf-guard.js)', function 
     });
 
     it('leaves ordinary public addresses alone', function () {
-        for (const ip of ['8.8.8.8', '1.1.1.1', '93.184.216.34', '172.32.0.1', '2606:4700::1111'])
+        for (const ip of ['8.8.8.8', '1.1.1.1', '93.184.216.34', '172.32.0.1',
+                          '192.0.0.9', '192.0.0.10', '198.17.255.255', '198.20.0.1',
+                          '203.0.114.1', '2001:1::1', '2001:1::2', '2001:1::3',
+                          '2001:3::1', '2001:4:112::1', '2001:20::1', '2001:30::1',
+                          '2001:200::1', '2606:4700::1111'])
             expect(isPrivateAddress(ip), ip).to.be.false;
     });
 
@@ -88,7 +104,8 @@ describe('Security: SSRF: canonical range classifier (ssrf-guard.js)', function 
     it('blocks NAT64 and 6to4 addresses that embed a private IPv4', function () {
         for (const ip of ['64:ff9b::a9fe:a9fe', '64:ff9b::169.254.169.254', '64:ff9b::7f00:1',
                           '64:ff9b::a00:5', '64:ff9b:0:0:0:0:c0a8:101', '[64:ff9b::7f00:1]',
-                          '2002:a9fe:a9fe::', '2002:7f00:1::1', '2002:a00:5:1::1', '2002:c0a8:101::'])
+                          '2002:a9fe:a9fe::', '2002:7f00:1::1', '2002:a00:5:1::1', '2002:c0a8:101::',
+                          '64:ff9b::c612:a', '2002:c612:a::1'])
             expect(isPrivateAddress(ip), ip).to.be.true;
         const host = new URL('http://[64:ff9b::169.254.169.254]/x').hostname.replace(/^\[|\]$/g, '');
         expect(host).to.equal('64:ff9b::a9fe:a9fe');

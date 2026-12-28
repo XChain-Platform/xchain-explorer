@@ -60,7 +60,8 @@ describe('loadHome selected coins', () => {
         const { counter, result } = await run(['TDOGE']);
 
         expect(counter.urls()).toEqual([
-            '/TDOGE/api/home?limit=10',
+            '/TDOGE/api/home?limit=10&view=summary',
+            '/TDOGE/api/price_snapshots?limit=100',
         ]);
         expect(result.chains.map(({ coin }) => coin)).toEqual(['TDOGE']);
         expect(result.xchain).toEqual({ ok: false, skipped: true });
@@ -71,9 +72,10 @@ describe('loadHome selected coins', () => {
 
         expect(result.chains.map(({ coin }) => coin)).toEqual(['TBTC', 'TLTC']);
         expect(counter.urls()).toEqual([
-            '/TBTC/api/home?limit=10',
-            '/TLTC/api/home?limit=10',
+            '/TBTC/api/home?limit=10&view=summary',
+            '/TLTC/api/home?limit=10&view=summary',
             '/TBTC/api/token/XCHAIN',
+            '/TBTC/api/price_snapshots?limit=100',
         ]);
         expect(statCards(result)[1].sub).toBe('Across BTC and LTC');
     });

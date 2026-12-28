@@ -21,6 +21,8 @@
  */
 
 const { expect, mockReq, mockRes, makeExplorer, request, state } = require('./helpers.js');
+const sinon = require('sinon');
+const vmQuery = require('../../../../../../src/contract/vm_query.js');
 
 const BTC_ADDRESS = '1JDogZS6tQcSxwfxhv6XKKjcyicYA4Feev';
 
@@ -99,6 +101,8 @@ describe('tip-freshness gate', function () {
 
 describe('tip-freshness gate: contract simulation', function () {
 
+    afterEach(function () { sinon.restore(); });
+
     // POST /{COIN}/api/contract/{idx}/call is hand-registered ahead of the
     // catch-all, so it never ran processRequest's gate above and answered a
     // current-state question from a frozen replica's contract state.
@@ -136,6 +140,18 @@ describe('tip-freshness gate: contract simulation', function () {
         // The VM is not wired in this unit harness, so the call fails past the
         // gate; what matters is that the freshness gate is not what stopped it.
         expect(res._body && res._body.code).to.not.equal('COIN_DATA_STALE');
+    });
+
+    it('surfaces an activated oversized-return flag without a malformed payload', async function () {
+        sinon.stub(vmQuery, 'simulate').resolves({
+            success: true, error: null, gasUsed: 10, returnValue: null, returnOversize: true,
+            logs: [], stateChanges: [{ key: 'kept', value: 'yes' }],
+            stateDeletes: [], emittedActions: [],
+        });
+        const res = mockRes();
+        await withTip(false).processContractCallRequest(callReq(), res);
+        expect(res._body).to.include({ success: true, returnValue: null, returnOversize: true });
+        expect(res._body.simulation.stateChanges).to.deep.equal([{ key: 'kept', value: 'yes' }]);
     });
 
     it('rejects a malformed contract index before consulting the tip', async function () {

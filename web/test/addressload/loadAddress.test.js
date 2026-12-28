@@ -22,7 +22,8 @@ const URLS = [
     '/TBTC/api/network',
     `/TBTC/api/balances/${ADDRESS}?limit=500`,
     `/TBTC/api/history/${ADDRESS}/address?limit=1`,
-    `/TBTC/api/pending/${ADDRESS}/address`,
+    `/TBTC/api/pending/${ADDRESS}/address?view=summary`,
+    '/TBTC/api/price_snapshots?limit=100',
 ];
 
 function addressLoad({ coin = 'TBTC', balanceRows = 10, historyData = [{ tx_hash: 'first' }], respond } = {}) {
@@ -38,7 +39,7 @@ function addressLoad({ coin = 'TBTC', balanceRows = 10, historyData = [{ tx_hash
 }
 
 describe('loadAddress', () => {
-    it('keeps the five-request budget when balances grow from 10 to 50 rows', async () => {
+    it('keeps the six-request budget when balances grow from 10 to 50 rows', async () => {
         const small = addressLoad({ balanceRows: 10 });
         const large = addressLoad({ balanceRows: 50 });
 
@@ -47,7 +48,7 @@ describe('loadAddress', () => {
         expect(small.counter.urls()).toEqual(URLS);
         expect(large.counter.urls()).toEqual(URLS);
         expect(checkPageLoad({
-            page: 'address', expected: 5, small: small.counter.urls(), large: large.counter.urls(),
+            page: 'address', expected: 6, small: small.counter.urls(), large: large.counter.urls(),
         })).toEqual([]);
     });
 
@@ -95,5 +96,24 @@ describe('loadAddress', () => {
 
         await expect(loaded).rejects.toMatchObject({ status: 500 });
         expect(counter.urls().filter((url) => url === addressUrl)).toHaveLength(2);
+    });
+
+    it('keeps indexed address data when the optional pending read fails', async () => {
+        const pendingUrl = `/TBTC/api/pending/${ADDRESS}/address?view=summary`;
+        const { loaded } = addressLoad({
+            respond: (url) => {
+                if (url.includes('/api/address/')) return { body: { address: ADDRESS } };
+                if (url.endsWith('/api/network')) return { body: { network: 'TBTC' } };
+                if (url.includes('/api/balances/')) return { body: { data: [], total: 0 } };
+                if (url === pendingUrl) return { status: 500, body: { code: 'FAILED' } };
+                return { body: { data: [], total: 0 } };
+            },
+        });
+
+        await expect(loaded).resolves.toMatchObject({
+            miss: false,
+            info: { address: ADDRESS },
+            pending: { data: [], total: 0, totals: [] },
+        });
     });
 });

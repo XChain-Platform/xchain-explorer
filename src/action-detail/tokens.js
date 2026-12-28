@@ -36,16 +36,20 @@ function declareFormats(handler, renderedFormats, unrenderedFormats) {
 // Read every leg of a multi-leg SEND or DESTROY, in wire order when the connected
 // replica records leg_ordinal. A replica without it takes the unsorted read, which
 // is exactly what every replica got before the column existed.
-async function readLegs({ db, config, action_index }, table, legsQuery){
+async function readLegs(ctx, table, legsQuery){
+    const { db, config, action_index, compact, compactStats } = ctx;
     const columns = [sql.LEG_ORDINAL_COLUMN];
     const ordered = await columnsPresent(db, config, table, columns);
+    const count = Number(compactStats?.counts?.[table]);
+    const bounded = compact && Number.isFinite(count) && count > 50;
+    const statement = hasOrdinal => `${legsQuery(hasOrdinal)}${bounded ? ' LIMIT 3' : ''}`;
     try {
-        return await db.doQuery(config, legsQuery(ordered), [action_index]);
+        return await db.doQuery(config, statement(ordered), [action_index]);
     } catch(e) {
         // The net under a probe that answered wrong: record the real shape, read unsorted.
         if(!ordered || !isUnknownColumnError(e)) throw e;
         setColumnsAbsent(db, config, table, columns);
-        return db.doQuery(config, legsQuery(false), [action_index]);
+        return db.doQuery(config, statement(false), [action_index]);
     }
 }
 

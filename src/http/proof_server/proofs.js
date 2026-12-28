@@ -22,6 +22,7 @@ const M   = require('../../consensus/merkle.js');
 const SUB = require('../../consensus/gates/state_subtree_gate.js');   // byte-identical fourth carrier; escrow-leaf liveness only
 const swq = require('../../consensus/stake_weighted_quorum.js');
 const { getLogger } = require('../../observability');
+const { checkpointRangeResponse } = require('./checkpoint_range.js');
 const log = getLogger();
 
 // A sub-root set that cannot even be assembled is the same refusal as one that
@@ -373,7 +374,7 @@ class ProofBuilders {
     // GET /:coin/api/checkpoints/range?from=&to=  (spec §8.1, forward-following)
     async checkpointRange(config, fromH, toH, limit) {
         const rows = await this.db.getCheckpointRange(config, fromH, toH, limit);
-        return { checkpoints: (rows || []).map(r => this.shapeCheckpoint(r)), count: (rows || []).length };
+        return checkpointRangeResponse(this, rows);
     }
 }
 

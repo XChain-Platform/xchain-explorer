@@ -66,7 +66,7 @@ function activityValue(activity, coin) {
 function coinValue(value, coin, network, priceRound, currency) {
     const price = resolveRoundPrice(priceRound, baseOf(coin), currency).price
         ?? (currency === 'USD' ? network?.coin?.price?.usd : null);
-    const fiatText = fiat(value, price, currency);
+    const fiatText = fiat(value, price, currency, { holding: true });
     return (
         <span className={styles.coinAmount}>
             <span>{amt(value)} {baseOf(coin) ?? coin}</span>

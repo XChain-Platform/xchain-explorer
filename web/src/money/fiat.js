@@ -12,12 +12,22 @@
  *
  ********************************************************************/
 
+import { compareDecimal, decimalIsPositive, multiplyDecimal } from '../parts/format.js';
+
+const CENTS = Object.freeze({ minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const TWO_DIGITS = Object.freeze({ minimumSignificantDigits: 2, maximumSignificantDigits: 2 });
+
+// Format in plain decimals, keeping two significant digits below one cent
 function formatValue(value) {
-    return value === 0
-        ? '0.00'
-        : value < 0.01
-            ? value.toPrecision(2)
-            : value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (value === 0) return '0.00';
+    return value.toLocaleString('en-US', value < 0.01 ? TWO_DIGITS : CENTS);
+}
+
+// Compare the exact product, so float noise never moves a value across one cent
+function underOneCent(amount, unitPrice) {
+    const exact = multiplyDecimal(amount, unitPrice);
+    const size = exact?.replace(/^-/, '');
+    return decimalIsPositive(size) && compareDecimal(size, '0.01') < 0;
 }
 
 function currencySymbol(currency) {
@@ -30,8 +40,14 @@ function currencySymbol(currency) {
     }
 }
 
-export function fiat(amount, unitPrice, currency = 'USD') {
+// Format a unit price, or with `holding` the worth of an amount
+export function fiat(amount, unitPrice, currency = 'USD', { holding = false } = {}) {
     const price = unitPrice == null || unitPrice === '' ? NaN : Number(unitPrice);
     if (!Number.isFinite(price) || amount == null || amount === '') return '';
-    return `${currencySymbol(currency)}${formatValue(Number(amount) * price)}`;
+    const value = Number(amount) * price;
+    if (!Number.isFinite(value)) return '';
+    const sign = value < 0 ? '-' : '';
+    const symbol = currencySymbol(currency);
+    if (holding && underOneCent(amount, unitPrice)) return `${sign}<${symbol}0.01`;
+    return `${sign}${symbol}${formatValue(Math.abs(value))}`;
 }

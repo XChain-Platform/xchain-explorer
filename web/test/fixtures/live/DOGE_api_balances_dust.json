@@ -1,0 +1,16 @@
+{
+    "url": "https://explorer.xchain.io/DOGE/api/balances/DAirdrop9CmEXL2YVb8sMxGztswhi51G3h",
+    "body": {
+        "address": "DAirdrop9CmEXL2YVb8sMxGztswhi51G3h",
+        "data": [
+            {
+                "amount": "0.0000287",
+                "coin_price": "0",
+                "decimals": 8,
+                "supply": "10213117.28802248",
+                "tick": "XCHAIN"
+            }
+        ],
+        "total": 1
+    }
+}

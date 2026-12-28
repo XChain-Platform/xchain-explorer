@@ -34,7 +34,6 @@ import {
     int,
     multiplyDecimal,
     percentage,
-    shiftDecimal,
 } from '../../parts/format.js';
 import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
@@ -126,8 +125,8 @@ function balanceRows(rows, coin, network, totalValue, pendingTotals, priceRound,
             amt(balance.coin_price),
             amt(balance.value),
             balance.tick === 'XCHAIN'
-                ? fiat(shiftDecimal(balance.amount, -(balance.decimals ?? 0)), xchainPrice, currency)
-                : fiat(balance.value, nativePrice, currency),
+                ? fiat(balance.amount, xchainPrice, currency, { holding: true })
+                : fiat(balance.value, nativePrice, currency, { holding: true }),
             portfolioCell(balance.value, totalValue),
             <a
                 aria-label={`View ${balance.tick}`}

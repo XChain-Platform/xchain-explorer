@@ -60,8 +60,8 @@ function SupplyLock({ token }) {
     );
 }
 
-function CoinValue({ value, unit, unitPrice, currency, fiatAmount = value }) {
-    const fiatText = fiat(fiatAmount, unitPrice, currency);
+function CoinValue({ value, unit, unitPrice, currency, fiatAmount = value, holding = false }) {
+    const fiatText = fiat(fiatAmount, unitPrice, currency, { holding });
     return (
         <span className={styles.coinValue}>
             <span>{amt(value)} {unit}</span>
@@ -88,7 +88,7 @@ function MarketRows({ token, network, market, priceRound, currency }) {
         : null;
     const marketCap = multiplyDecimals(price, token?.supply?.current);
     return [
-        { label: 'Market cap', value: <CoinValue value={marketCap} unit={unit} unitPrice={xchainPrice ?? nativePrice} currency={currency} fiatAmount={xchainPrice ? token?.supply?.current : marketCap} /> },
+        { label: 'Market cap', value: <CoinValue holding value={marketCap} unit={unit} unitPrice={xchainPrice ?? nativePrice} currency={currency} fiatAmount={xchainPrice ? token?.supply?.current : marketCap} /> },
         { label: 'Price', value: <CoinValue value={price} unit={unit} unitPrice={xchainPrice ?? nativePrice} currency={currency} fiatAmount={xchainPrice ? '1' : price} /> },
         { label: 'Floor', value: <CoinValue value={token?.market?.floor} unit={unit} unitPrice={nativePrice} currency={currency} /> },
         {

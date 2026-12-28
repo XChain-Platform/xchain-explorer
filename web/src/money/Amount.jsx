@@ -22,7 +22,7 @@ const FIAT_STYLE = {
 };
 
 export function Amount({ amount, unit, coin, priceUsd }) {
-    const dollarText = fiat(amount, priceUsd ?? coin?.price?.usd);
+    const dollarText = fiat(amount, priceUsd ?? coin?.price?.usd, 'USD', { holding: true });
     const coinText = unit ? `${amount} ${unit}` : String(amount ?? '');
 
     return (

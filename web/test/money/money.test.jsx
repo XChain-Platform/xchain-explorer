@@ -77,6 +77,12 @@ describe('Amount', () => {
         expect(dollarText.style.marginLeft).toBe('8px');
     });
 
+    it('reads a holding under one cent as under one cent', () => {
+        const view = render(<Amount amount="0.00000001" unit="TBTC" coin={coin} />);
+
+        expect(view.getByText('<$0.01')).toBeTruthy();
+    });
+
     it('omits dollar text when the coin has no price', () => {
         const view = render(<Amount amount="1" unit="TBTC" coin={{}} />);
 

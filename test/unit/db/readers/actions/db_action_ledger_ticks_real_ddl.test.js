@@ -36,15 +36,16 @@ const Database = proxyquire('../../../../../src/db/index.js', {
 const INDEXER_SQL_DIR = path.join(__dirname, '..', '..', '..', '..', '..', '..', 'xchain-indexer', 'src', 'sql');
 const DDL_FILES = ['credits.sql', 'debits.sql', 'escrows.sql', 'index_tickers.sql'];
 
-// Type, engine and index-name syntax only (SQLite index names are per database, not
+// Type, character set, engine and index syntax only (SQLite index names are per database, not
 // per table); the column lists are asserted unchanged below.
 function toSqlite(ddl) {
     return ddl
         .replace(/CREATE (UNIQUE )?INDEX (\w+)\s+on\s+(\w+)/gi, (m, unique, name, table) => `CREATE ${unique || ''}INDEX ${table}_${name} ON ${table}`)
         .replace(/BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY/g, 'INTEGER PRIMARY KEY AUTOINCREMENT')
         .replace(/BIGINT UNSIGNED/g, 'BIGINT')
+        .replace(/CHARACTER SET \w+ COLLATE \w+/g, '')
         .replace(/\) ENGINE=\w+[^;]*;/g, ');')
-        .replace(/\((\w+)\(\d+\)\)/g, '($1)');
+        .replace(/CREATE\s+(?:UNIQUE\s+)?INDEX[^;]*;/gi, index => index.replace(/(\w+)\(\d+\)/g, '$1'));
 }
 
 function columnsOf(ddl, table) {

@@ -3638,6 +3638,38 @@
         "multipart FILE byte stream serves a 206 slice across the 16-part page boundary",
         "multipart FILE byte stream streams 600 parts byte-identically with one decoder page buffered"
       ],
+      "1b4bc0d1a681ca85": [
+        "@p0 @core Address API regression GET /RBTC/api/address/{addr}: returns address summary",
+        "@p0 @core Balances API regression GET /RBTC/api/balances/{address}: returns all token balances",
+        "@p0 @core Balances API regression balance amounts are strings with correct decimal precision",
+        "@p0 @core Balances API regression default sort is ASC on tick",
+        "@p0 @core Block API regression GET /RBTC/api/block/{N}: returns block info",
+        "@p0 @core Block API regression nonexistent block returns 404",
+        "@p0 @core Credits and Debits API regression GET /RBTC/api/credits/{address}/address: returns credits",
+        "@p0 @core Credits and Debits API regression GET /RBTC/api/debits/{address}/address: returns debits",
+        "@p0 @core Holders API regression GET /RBTC/api/holders/{tick}: returns holder list",
+        "@p0 @core Holders API regression default sort is DESC by amount (largest holder first)",
+        "@p0 @core Sends API regression GET /RBTC/api/sends/{address}/address: returns all sends involving address",
+        "@p0 @core Sends API regression GET /RBTC/api/sends/{address}/destination: filters by destination only",
+        "@p0 @core Sends API regression GET /RBTC/api/sends/{address}/source: filters by source only",
+        "@p0 @core Sends API regression GET /RBTC/api/sends/{block}/block: correct count and ordering",
+        "@p0 @core Sends API regression GET /RBTC/api/sends/{tick}/token: filters by token",
+        "@p0 @core Sends API regression limit parameter caps results",
+        "@p0 @core Sends API regression no matching results returns empty collection",
+        "@p0 @core Sends API regression page parameter returns non-overlapping pages",
+        "@p0 @core Sends API regression response fields have correct structure",
+        "@p0 @core Sends API regression sortorder=ASC reverses default order",
+        "@p0 @core Status and Network API regression GET /RBTC/api/network: returns totals, network, fee, coin, xchain",
+        "@p0 @core Status and Network API regression GET /RBTC/api/status: returns supported and available coins",
+        "@p0 @core Status and Network API regression network totals include core action table counts",
+        "@p0 @core Token API regression GET /RBTC/api/token/{tick}: returns full token detail",
+        "@p0 @core Token API regression locks section correctly reflects seed data",
+        "@p0 @core Token API regression nonexistent token returns 404",
+        "@p0 @core Token API regression token with all locks set",
+        "@p0 @core Transaction API regression GET /RBTC/api/transaction/{hash}/tx_hash: returns by hash",
+        "@p0 @core Transaction API regression GET /RBTC/api/transaction/{index}/tx_index: returns by index",
+        "prefers exported CI database settings and falls back to the venue file"
+      ],
       "1b777a38219b5e9a": [
         "Font Awesome icon coverage (self-hosted Free build) every icon class the UI uses resolves in Free, the v4 shims, or xchain.css",
         "Font Awesome icon coverage (self-hosted Free build) links the self-hosted build, not a CDN kit",
@@ -3661,6 +3693,34 @@
         "BET feed lists in force: the statement and the other shapes issues no in-force read and carries no created lists on a wager, edit or cancel",
         "BET feed lists in force: the statement and the other shapes keeps the explorer to one copy of the list rule",
         "BET feed lists in force: the statement and the other shapes reads the lists through the shared latest-valid-edit rule"
+      ],
+      "1bad3e96704848d2": [
+        "@p1 @contract Alphabetical key ordering regression API response top-level keys are sorted (runtime last)",
+        "@p1 @contract Alphabetical key ordering regression each data row has sorted keys",
+        "@p1 @contract Content-Type and headers regression API responses have JSON content-type",
+        "@p1 @contract Content-Type and headers regression Access-Control-Allow-Origin reflects the caller Origin",
+        "@p1 @contract Empty results regression valid query with no matches returns empty array, not error",
+        "@p1 @contract Error responses are JSON envelopes /file/raw returns JSON { error } on a non-numeric action_index (400)",
+        "@p1 @contract Error responses are JSON envelopes /file/raw returns JSON { error } on an unknown coin (404)",
+        "@p1 @contract Error responses are JSON envelopes /relay returns JSON { error } on a blocked destination (403)",
+        "@p1 @contract Error responses are JSON envelopes /relay returns JSON { error } when no url is supplied (503)",
+        "@p1 @contract Explorer DataTables format regression explorer balances return 6-element array rows",
+        "@p1 @contract Explorer DataTables format regression explorer blocks return 4-element array rows",
+        "@p1 @contract Explorer DataTables format regression explorer data rows are arrays not objects",
+        "@p1 @contract Explorer DataTables format regression explorer pagination honours length parameter",
+        "@p1 @contract Explorer DataTables format regression explorer pagination start offset shifts pages",
+        "@p1 @contract Explorer DataTables format regression explorer responses have recordsTotal, recordsFiltered, data",
+        "@p1 @contract Null field handling regression null fields are actual null not string \"null\"",
+        "@p1 @contract Runtime field regression runtime field is a string with digits",
+        "@p1 @contract Special endpoints regression HTML 404 for nonexistent pages",
+        "@p1 @contract Special endpoints regression HTML root page is served",
+        "@p1 @contract Special endpoints regression icon path traversal is blocked",
+        "@p1 @contract Special endpoints regression relay blocks 10.x private range",
+        "@p1 @contract Special endpoints regression relay blocks 192.168.x private range",
+        "@p1 @contract Special endpoints regression relay blocks localhost",
+        "@p1 @contract Special endpoints regression relay blocks non-http protocols",
+        "@p1 @contract Special endpoints regression relay blocks private IPs (SSRF)",
+        "@p1 @contract Special endpoints regression relay without url param returns error"
       ],
       "1c54d02c1619514a": [
         "parseDeclaredIndexes declares the (chain, network, block_index) read index on the state_checkpoints mirror twin",
@@ -10032,6 +10092,11 @@
         "getActionData: ADDRESS v1 controller bind detail @regression the preferences row is joined as OPTIONAL asks address_controllers for the binding, keyed by this action",
         "getActionData: ADDRESS v1 controller bind detail @regression the preferences row is joined as OPTIONAL roots the detail query at actions and LEFT joins addresses"
       ],
+      "8b4d47bf720c94f9": [
+        "federation marker reads with the marker gate off keeps marker sections disabled on both public networks",
+        "federation marker reads with the marker gate off refuses a version 4 request before reading the database",
+        "federation marker reads with the marker gate off uses the origin/develop checkpoint query and arguments"
+      ],
       "8bbbe82f8531cb02": [
         "integration fixture preflight bind-collision detection does not call an unrelated bring-up failure a collision",
         "integration fixture preflight bind-collision detection recognises the docker bind failure the venue produced",
@@ -11021,38 +11086,6 @@
         "Database#getContracts name lane without the meta_search FULLTEXT index keeps the MATCH, bound to the sanitized term, when the index exists",
         "Database#getContracts name lane without the meta_search FULLTEXT index probes the contracts table once per coin, not once per request"
       ],
-      "9c5dfd7e2915588a": [
-        "@p0 @core Address API regression GET /RBTC/api/address/{addr}: returns address summary",
-        "@p0 @core Balances API regression GET /RBTC/api/balances/{address}: returns all token balances",
-        "@p0 @core Balances API regression balance amounts are strings with correct decimal precision",
-        "@p0 @core Balances API regression default sort is ASC on tick",
-        "@p0 @core Block API regression GET /RBTC/api/block/{N}: returns block info",
-        "@p0 @core Block API regression nonexistent block returns 400",
-        "@p0 @core Credits and Debits API regression GET /RBTC/api/credits/{address}/address: returns credits",
-        "@p0 @core Credits and Debits API regression GET /RBTC/api/debits/{address}/address: returns debits",
-        "@p0 @core Holders API regression GET /RBTC/api/holders/{tick}: returns holder list",
-        "@p0 @core Holders API regression default sort is DESC by amount (largest holder first)",
-        "@p0 @core Sends API regression GET /RBTC/api/sends/{address}/address: returns all sends involving address",
-        "@p0 @core Sends API regression GET /RBTC/api/sends/{address}/destination: filters by destination only",
-        "@p0 @core Sends API regression GET /RBTC/api/sends/{address}/source: filters by source only",
-        "@p0 @core Sends API regression GET /RBTC/api/sends/{block}/block: correct count and ordering",
-        "@p0 @core Sends API regression GET /RBTC/api/sends/{tick}/token: filters by token",
-        "@p0 @core Sends API regression limit parameter caps results",
-        "@p0 @core Sends API regression no matching results returns empty collection",
-        "@p0 @core Sends API regression page parameter returns non-overlapping pages",
-        "@p0 @core Sends API regression response fields have correct structure",
-        "@p0 @core Sends API regression sortorder=ASC reverses default order",
-        "@p0 @core Status and Network API regression GET /RBTC/api/network: returns totals, network, fee, coin, xchain",
-        "@p0 @core Status and Network API regression GET /RBTC/api/status: returns supported and available coins",
-        "@p0 @core Status and Network API regression network totals include core action table counts",
-        "@p0 @core Token API regression GET /RBTC/api/token/{tick}: returns full token detail",
-        "@p0 @core Token API regression locks section correctly reflects seed data",
-        "@p0 @core Token API regression nonexistent token returns 400",
-        "@p0 @core Token API regression token with all locks set",
-        "@p0 @core Transaction API regression GET /RBTC/api/transaction/{hash}/tx_hash: returns by hash",
-        "@p0 @core Transaction API regression GET /RBTC/api/transaction/{index}/tx_index: returns by index",
-        "prefers exported CI database settings and falls back to the venue file"
-      ],
       "9c6d4e3138d1115b": [
         "getActions explorer paging against the real indexer DDL first opens at the newest actions, numbered down from the total",
         "getActions explorer paging against the real indexer DDL last holds the oldest remainder the client total leaves",
@@ -11290,34 +11323,6 @@
         "hubFallbackOutcome cold start returns an empty config and clears the timestamp without any cache",
         "hubFallbackOutcome cold start returns the disk copy when no in-memory config exists",
         "hubFallbackOutcome serves an in-memory config without loading disk"
-      ],
-      "a42063184c9478ad": [
-        "@p1 @contract Alphabetical key ordering regression API response top-level keys are sorted (runtime last)",
-        "@p1 @contract Alphabetical key ordering regression each data row has sorted keys",
-        "@p1 @contract Content-Type and headers regression API responses have JSON content-type",
-        "@p1 @contract Content-Type and headers regression Access-Control-Allow-Origin is *",
-        "@p1 @contract Empty results regression valid query with no matches returns empty array, not error",
-        "@p1 @contract Error responses are JSON envelopes /file/raw returns JSON { error } on a non-numeric action_index (400)",
-        "@p1 @contract Error responses are JSON envelopes /file/raw returns JSON { error } on an unknown coin (404)",
-        "@p1 @contract Error responses are JSON envelopes /relay returns JSON { error } on a blocked destination (403)",
-        "@p1 @contract Error responses are JSON envelopes /relay returns JSON { error } when no url is supplied (503)",
-        "@p1 @contract Explorer DataTables format regression explorer balances return 6-element array rows",
-        "@p1 @contract Explorer DataTables format regression explorer blocks return 4-element array rows",
-        "@p1 @contract Explorer DataTables format regression explorer data rows are arrays not objects",
-        "@p1 @contract Explorer DataTables format regression explorer pagination honours length parameter",
-        "@p1 @contract Explorer DataTables format regression explorer pagination start offset shifts pages",
-        "@p1 @contract Explorer DataTables format regression explorer responses have recordsTotal, recordsFiltered, data",
-        "@p1 @contract Null field handling regression null fields are actual null not string \"null\"",
-        "@p1 @contract Runtime field regression runtime field is a string with digits",
-        "@p1 @contract Special endpoints regression HTML 404 for nonexistent pages",
-        "@p1 @contract Special endpoints regression HTML root page is served",
-        "@p1 @contract Special endpoints regression icon path traversal is blocked",
-        "@p1 @contract Special endpoints regression relay blocks 10.x private range",
-        "@p1 @contract Special endpoints regression relay blocks 192.168.x private range",
-        "@p1 @contract Special endpoints regression relay blocks localhost",
-        "@p1 @contract Special endpoints regression relay blocks non-http protocols",
-        "@p1 @contract Special endpoints regression relay blocks private IPs (SSRF)",
-        "@p1 @contract Special endpoints regression relay without url param returns error"
       ],
       "a42b66840d4ff560": [
         "price stats reader availability and schema answers unavailable feed fields after only the batch statement",
@@ -15252,8 +15257,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 686,
-        "titleCount": 10280,
+        "fileCount": 687,
+        "titleCount": 10283,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -15737,6 +15742,7 @@
           "test/unit/federation/federation_coin_routing.test.js": "ede31e64f456f593",
           "test/unit/federation/federation_indexer_parity.test.js": "447c966e7aa93c82",
           "test/unit/federation/federation_public_reads.test.js": "cedff1869b43170c",
+          "test/unit/federation/marker_gate_off.test.js": "8b4d47bf720c94f9",
           "test/unit/federation/price_batches.test.js": "7b73323831ace85a",
           "test/unit/helpers/source_slice.test.js": "4b7b0941e0e9456b",
           "test/unit/http/api_boot/contract_call_body.test.js": "37b3dc4641745cce",
@@ -16151,10 +16157,10 @@
         "titleCount": 154,
         "files": {
           "test/regression/db_vote_ballot_status.test.js": "b1398db22a635cf0",
-          "test/regression/p0_core_api.test.js": "9c5dfd7e2915588a",
+          "test/regression/p0_core_api.test.js": "1b4bc0d1a681ca85",
           "test/regression/p0_core_unit.test.js": "f1a60eeb284390e4",
           "test/regression/p0_security_baseline.test.js": "83a5193730da3433",
-          "test/regression/p1_api_contract.test.js": "a42063184c9478ad",
+          "test/regression/p1_api_contract.test.js": "1bad3e96704848d2",
           "test/regression/p1_markets_dispensers.test.js": "d34efda462f032b1",
           "test/regression/p2_cross_endpoint.test.js": "3e1d8b1e0020be6d"
         }
@@ -16164,10 +16170,10 @@
         "titleCount": 154,
         "files": {
           "test/regression/db_vote_ballot_status.test.js": "b1398db22a635cf0",
-          "test/regression/p0_core_api.test.js": "9c5dfd7e2915588a",
+          "test/regression/p0_core_api.test.js": "1b4bc0d1a681ca85",
           "test/regression/p0_core_unit.test.js": "f1a60eeb284390e4",
           "test/regression/p0_security_baseline.test.js": "83a5193730da3433",
-          "test/regression/p1_api_contract.test.js": "a42063184c9478ad",
+          "test/regression/p1_api_contract.test.js": "1bad3e96704848d2",
           "test/regression/p1_markets_dispensers.test.js": "d34efda462f032b1",
           "test/regression/p2_cross_endpoint.test.js": "3e1d8b1e0020be6d"
         }
@@ -16176,7 +16182,7 @@
         "fileCount": 3,
         "titleCount": 88,
         "files": {
-          "test/regression/p0_core_api.test.js": "9c5dfd7e2915588a",
+          "test/regression/p0_core_api.test.js": "1b4bc0d1a681ca85",
           "test/regression/p0_core_unit.test.js": "f1a60eeb284390e4",
           "test/regression/p0_security_baseline.test.js": "83a5193730da3433"
         }
@@ -16193,10 +16199,10 @@
         "fileCount": 5,
         "titleCount": 135,
         "files": {
-          "test/regression/p0_core_api.test.js": "9c5dfd7e2915588a",
+          "test/regression/p0_core_api.test.js": "1b4bc0d1a681ca85",
           "test/regression/p0_core_unit.test.js": "f1a60eeb284390e4",
           "test/regression/p0_security_baseline.test.js": "83a5193730da3433",
-          "test/regression/p1_api_contract.test.js": "a42063184c9478ad",
+          "test/regression/p1_api_contract.test.js": "1bad3e96704848d2",
           "test/regression/p1_markets_dispensers.test.js": "d34efda462f032b1"
         }
       },

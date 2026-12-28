@@ -34,6 +34,8 @@
 
 'use strict';
 
+const { MARKER_SECTION_SQL } = require('./anchors/marker_sections.js');
+
 // The legacy archive-head version set. Version 1 carries its wrapper checkpoint's
 // identity. A folded version 3 archive row is identified by its row attributes,
 // so it is deliberately absent from this set.
@@ -54,11 +56,13 @@ const CHECKPOINT_SECTION_VERSIONS_SQL = 'IN (' + CHECKPOINT_SECTION_VERSIONS.joi
 // Hard per-response row cap for the checkpoint-identity and txid-keyed anchor reads.
 const ANCHOR_ROW_LIMIT = 20;
 
+const markerOr = (markerSections, sql) => markerSections ? `(${sql} OR ${MARKER_SECTION_SQL})` : sql;
+
 // Candidate anchor rows for one checkpoint identity: sections before archive heads,
 // newest first within each family, each with the DOGE txid it landed in. LEFT JOINs
 // so a row with missing tx linkage still returns (txid null) instead of vanishing
 // into a false "absent". Params: [chain, network, block_index, checkpoint_seq, ...CHECKPOINT_VERSIONS].
-const ANCHOR_ACTIONS_SQL =
+const anchorActionsSql = (markerSections, sectionFirst = markerOr(markerSections, `a.version ${CHECKPOINT_SECTION_VERSIONS_SQL}`)) =>
     `SELECT a.action_index, a.version, a.chain, a.network, a.block_index,
             a.block_hash, a.ledger_hash, a.actions_hash, a.contract_hash,
             a.checkpoint_seq, a.snapshot_block, a.state_root, a.state_root_version,
@@ -70,9 +74,11 @@ const ANCHOR_ACTIONS_SQL =
      LEFT JOIN transactions t        ON t.tx_index      = ac.tx_index
      LEFT JOIN index_transactions it ON it.id           = t.tx_hash_id
      WHERE a.chain = ? AND a.network = ? AND a.block_index = ? AND a.checkpoint_seq = ?
-       AND a.version IN (${CHECKPOINT_VERSIONS.map(() => '?').join(', ')})
-     ORDER BY (a.version ${CHECKPOINT_SECTION_VERSIONS_SQL}) DESC, a.action_index DESC
+       AND ${markerOr(markerSections, `a.version IN (${CHECKPOINT_VERSIONS.map(() => '?').join(', ')})`)}
+     ORDER BY (${sectionFirst}) DESC, a.action_index DESC
      LIMIT ${ANCHOR_ROW_LIMIT}`;
+const ANCHOR_ACTIONS_SQL = anchorActionsSql(false);
+const ANCHOR_ACTIONS_WITH_MARKERS_SQL = anchorActionsSql(true);
 
 // The usable continuation chunks one publisher sent for one archive batch: rejected
 // rows out, 'orphan' rows kept (a chunk can land before its head), ordered so the
@@ -171,7 +177,7 @@ const ANCHOR_BY_TXID_AFTER_SQL =
 module.exports = {
     ARCHIVE_HEAD_VERSIONS, ARCHIVE_HEAD_VERSIONS_SQL,
     CHECKPOINT_VERSIONS, CHECKPOINT_SECTION_VERSIONS, CHECKPOINT_SECTION_VERSIONS_SQL,
-    ANCHOR_ROW_LIMIT, ANCHOR_ACTIONS_SQL,
+    ANCHOR_ROW_LIMIT, ANCHOR_ACTIONS_SQL, ANCHOR_ACTIONS_WITH_MARKERS_SQL,
     ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL,
     ARCHIVE_ANCHOR_ROW_LIMIT, ARCHIVE_ANCHOR_BY_CONTENT_SQL, ARCHIVE_ANCHOR_BY_ROOT_SQL,
     ANCHOR_BY_TXID_COLUMNS, ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL

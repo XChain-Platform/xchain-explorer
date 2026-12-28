@@ -92,10 +92,13 @@ DROP TABLE IF EXISTS index_tickers;
 CREATE TABLE index_tickers (
     id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     tick        TEXT NOT NULL,
-    block_index BIGINT NULL
+    block_index BIGINT NULL,
+    tick_lower  TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin
+                GENERATED ALWAYS AS (LOWER(tick)) VIRTUAL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE UNIQUE INDEX tick on index_tickers (tick(250));
+CREATE INDEX tick_lower on index_tickers (tick_lower(250), id);
 
 DROP TABLE IF EXISTS index_transactions;
 CREATE TABLE index_transactions (
@@ -704,7 +707,8 @@ CREATE TABLE orders (
     block_list       BIGINT UNSIGNED,          -- action_index of a list from the lists table
     memo_id          BIGINT UNSIGNED,          -- id of record in index_memos table
     status_id        BIGINT UNSIGNED,          -- id of record in index_statuses table (status of open order tx)
-    payout_legs      TEXT                      -- programmable policy: JSON [{to,bps}] royalty/fee split of seller proceeds, applied at match (NULL = none)
+    payout_legs      TEXT,                     -- programmable policy: JSON [{to,bps}] royalty/fee split of seller proceeds, applied at match (NULL = none)
+    match_price_key  VARCHAR(320) CHARACTER SET ascii COLLATE ascii_bin NULL -- exact sortable GET_PRICE key for bounded matching pages
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 
 CREATE UNIQUE INDEX action_index   ON orders (action_index);
@@ -719,6 +723,7 @@ CREATE        INDEX block_list     ON orders (block_list);
 CREATE        INDEX get_address_id ON orders (get_address_id);
 CREATE        INDEX memo_id        ON orders (memo_id);
 CREATE        INDEX status_id      ON orders (status_id);
+CREATE        INDEX match_book     ON orders (get_coin_id, get_tick_id, give_coin_id, give_tick_id, match_price_key DESC, action_index ASC);
 
 DROP TABLE IF EXISTS order_cancels;
 CREATE TABLE order_cancels (

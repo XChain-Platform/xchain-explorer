@@ -47,6 +47,8 @@ import {
     loadHomeBlocksPage,
     newestAcross,
 } from './loadHome.js';
+import { PriceAgreement } from '../prices/FeePrice.jsx';
+import { usePriceRound } from '../prices/priceRound.js';
 import { statCards } from './statCards.js';
 import badgeLinkStyles from './actionBadgeLink.module.css';
 import styles from './home.module.css';
@@ -67,8 +69,10 @@ export function pageHref(coin, path) {
     return `/${coin}/${path}`;
 }
 
+const PRICE_LABELS = new Set(['XCHAIN price', 'XCHAIN fee price']);
+
 function StatValue({ card }) {
-    if (card.label === 'XCHAIN price') {
+    if (PRICE_LABELS.has(card.label)) {
         return card.sub?.noTrades ? 'No trades yet' : (card.value ?? amt(null));
     }
     if (card.label === 'Latest blocks') return int(card.value?.height);
@@ -78,9 +82,16 @@ function StatValue({ card }) {
     return int(card.value);
 }
 
-function StatSub({ card }) {
-    if (card.label === 'XCHAIN price') {
-        return card.sub?.floor ? <>Floor {card.sub.floor}</> : null;
+function StatSub({ card, coin }) {
+    if (PRICE_LABELS.has(card.label)) {
+        const floor = card.sub?.floor ? <>Floor {card.sub.floor}</> : null;
+        if (!card.sub?.round) return floor;
+        return (
+            <span className={styles.feePriceSub}>
+                {floor ? <span>{floor}</span> : null}
+                <PriceAgreement round={card.sub.round} coin={coin} />
+            </span>
+        );
     }
     if (Array.isArray(card.sub)) {
         return card.sub.map((item) => (
@@ -94,11 +105,12 @@ function StatSub({ card }) {
     return card.sub;
 }
 
-function HomeStats({ result }) {
+function HomeStats({ result, viewCoin }) {
     const currency = usePreference('fiat');
+    const price = usePriceRound(result);
     return (
         <section className={styles.stats} aria-label="Network statistics">
-            {statCards(result, currency).map((card) => {
+            {statCards({ ...result, ...price }, currency).map((card) => {
                 const hasSub = card.sub !== null && card.sub?.noTrades !== true;
                 return (
                     <StatCard
@@ -107,7 +119,7 @@ function HomeStats({ result }) {
                         label={card.label}
                         value={<StatValue card={card} />}
                         sub={hasSub ? (
-                            <span className={styles.statSub}><StatSub card={card} /></span>
+                            <span className={styles.statSub}><StatSub card={card} coin={viewCoin} /></span>
                         ) : null}
                     />
                 );
@@ -435,7 +447,7 @@ function HomeContent({ client, network, result }) {
                 title={`XChain ${NETWORK_LABELS[network]} Explorer`}
                 sub={chainFilterLine(result.chains)}
             />
-            <HomeStats result={result} />
+            <HomeStats result={result} viewCoin={viewCoin} />
             <section className={styles.lists} aria-label="Latest network activity">
                 <BlockList
                     pageState={blocks}

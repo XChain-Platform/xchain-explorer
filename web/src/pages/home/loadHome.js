@@ -28,7 +28,7 @@ import {
     homePageCount,
     newestBlocksAcross,
 } from './homePaging.js';
-import { readRound } from '../prices/priceLanding.js';
+import { arrivedRound, readPriceRound } from '../prices/priceRound.js';
 
 export {
     homeRowLimit,
@@ -199,16 +199,15 @@ export async function loadHome(client, network, coins, read = client.read, stora
         : Promise.resolve({ ok: false, skipped: true });
 
     const priceCoin = selectedCoins.includes(bitcoinCoin) ? bitcoinCoin : selectedCoins[0];
-    const priceRead = read('priceSnapshots', { COIN: priceCoin }, { query: { limit: 100 } }).then(
-        (body) => readRound(body),
-        () => null,
+    const priceRead = readPriceRound(
+        read('priceSnapshots', { COIN: priceCoin }, { query: { limit: 100 } }),
     );
-    const [chainReads, xchain, priceRound] = await Promise.all([chainsRead, xchainRead, priceRead]);
+    const [chainReads, xchain] = await Promise.all([chainsRead, xchainRead]);
     const chains = chainReads.map(({ coin, ok, data, error }) => (
         ok ? { coin, ok, ...data } : { coin, ok, error }
     ));
 
-    return { chains, xchain, priceRound };
+    return { chains, xchain, ...await arrivedRound(priceRead) };
 }
 
 export const FEE_UNITS = Object.freeze({

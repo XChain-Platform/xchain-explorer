@@ -54,6 +54,21 @@
     font-weight: 500;
 }
 
+.feePrice {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: 10px;
+}
+
+.feePrice small {
+    font-size: var(--xc-text-sm);
+}
+
+.anyBreak {
+    overflow-wrap: anywhere;
+}
+
 .muted {
     color: var(--xc-text-muted);
 }

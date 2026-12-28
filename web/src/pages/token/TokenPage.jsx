@@ -14,6 +14,7 @@ import { baseOf, COINS, networkOf } from '../../api/networks.js';
 import { PageState } from '../../shell/PageState.jsx';
 import { rawFilePathRule } from '../../tis/dataRefs.js';
 import { loadTis } from '../../tis/loadTis.js';
+import { usePriceRound } from '../prices/priceRound.js';
 import { DetailsTab } from './DetailsTab.jsx';
 import { loadToken } from './loadToken.js';
 import { OverviewTab } from './OverviewTab.jsx';
@@ -86,6 +87,7 @@ async function readText(path) {
 function TokenContent({ data, client, coin, tick, overview, readPublishedText }) {
     const rawPath = (fileCoin, index) => filePath(client, fileCoin, index);
     const isFilePath = rawFilePathRule(rawPath, COINS);
+    const price = usePriceRound(data);
     const tabsClient = useMemo(() => (
         typeof client.readCount === 'function'
             ? client
@@ -104,7 +106,8 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
             <TokenHeader
                 token={data.token}
                 network={data.network}
-                priceRound={data.priceRound}
+                priceRound={price.priceRound}
+                priceLoading={price.priceLoading}
                 market={data.market}
                 tis={data.tis}
                 imageUrl={tisIconUrl(data.tis) || iconUrl(client, coin, tick)}
@@ -113,6 +116,7 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
                 <TokenDataTabs
                     coin={coin}
                     tick={tick}
+                    name={data.token?.info?.tick}
                     markets={data.marketsResponse ?? data.markets}
                     client={tabsClient}
                     overview={overviewPanel}

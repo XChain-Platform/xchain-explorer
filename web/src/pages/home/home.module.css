@@ -27,6 +27,12 @@
     content: "·";
 }
 
+.feePriceSub {
+    display: grid;
+    justify-items: start;
+    row-gap: 9px;
+}
+
 .lists {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);

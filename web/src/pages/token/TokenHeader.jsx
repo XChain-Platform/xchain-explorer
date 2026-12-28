@@ -20,9 +20,10 @@ import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { amt } from '../../parts/format.js';
 import { usePreference } from '../../shell/preferences.js';
+import { PriceAgreement } from '../prices/FeePrice.jsx';
 import { resolveRoundPrice } from '../prices/priceLanding.js';
 import entityStyles from '../../parts/entityHeader.module.css';
-import { hasTrades, marketSide, padlock, tokenTitle } from './loadToken.js';
+import { hasTrades, isFeeToken, marketSide, padlock, tokenTitle } from './loadToken.js';
 import styles from './token.module.css';
 
 const CHAIN_NAMES = Object.freeze({ BTC: 'Bitcoin', DOGE: 'Dogecoin', LTC: 'Litecoin' });
@@ -60,8 +61,8 @@ function SupplyLock({ token }) {
     );
 }
 
-function CoinValue({ value, unit, unitPrice, currency, fiatAmount = value, holding = false }) {
-    const fiatText = fiat(fiatAmount, unitPrice, currency, { holding });
+function CoinValue({ value, unit, unitPrice, currency, holding = false }) {
+    const fiatText = fiat(value, unitPrice, currency, { holding });
     return (
         <span className={styles.coinValue}>
             <span>{amt(value)} {unit}</span>
@@ -83,13 +84,10 @@ function MarketRows({ token, network, market, priceRound, currency }) {
     const unit = baseOf(token?.info?.coin);
     const nativePrice = resolveRoundPrice(priceRound, unit, currency).price
         ?? (currency === 'USD' ? network?.coin?.price?.usd : null);
-    const xchainPrice = token?.info?.tick === 'XCHAIN'
-        ? resolveRoundPrice(priceRound, 'XCHAIN', currency).price
-        : null;
     const marketCap = multiplyDecimals(price, token?.supply?.current);
     return [
-        { label: 'Market cap', value: <CoinValue holding value={marketCap} unit={unit} unitPrice={xchainPrice ?? nativePrice} currency={currency} fiatAmount={xchainPrice ? token?.supply?.current : marketCap} /> },
-        { label: 'Price', value: <CoinValue value={price} unit={unit} unitPrice={xchainPrice ?? nativePrice} currency={currency} fiatAmount={xchainPrice ? '1' : price} /> },
+        { label: 'Market cap', value: <CoinValue holding value={marketCap} unit={unit} unitPrice={nativePrice} currency={currency} /> },
+        { label: 'Price', value: <CoinValue value={price} unit={unit} unitPrice={nativePrice} currency={currency} /> },
         { label: 'Floor', value: <CoinValue value={token?.market?.floor} unit={unit} unitPrice={nativePrice} currency={currency} /> },
         {
             label: '24h volume',
@@ -98,7 +96,24 @@ function MarketRows({ token, network, market, priceRound, currency }) {
     ];
 }
 
-export function TokenHeader({ token, network, market = null, tis = null, imageUrl = null, priceRound = null }) {
+function FeePrice({ coin, priceRound, priceLoading, currency }) {
+    const { price } = resolveRoundPrice(priceRound, 'XCHAIN', currency);
+    let missing = null;
+    if (priceLoading) missing = 'Loading';
+    else if (price === null) missing = 'Unavailable right now';
+    if (missing) return <span className={styles.muted}>{missing}</span>;
+
+    return (
+        <span className={styles.feePrice}>
+            <span>{fiat(1, price, currency)}</span>
+            <small><PriceAgreement round={priceRound} coin={coin} /></small>
+        </span>
+    );
+}
+
+export function TokenHeader({
+    token, network, market = null, tis = null, imageUrl = null, priceRound = null, priceLoading = false,
+}) {
     const currency = usePreference('fiat');
     const tick = token?.info?.tick ?? '';
     const owner = token?.info?.owner;
@@ -144,6 +159,21 @@ export function TokenHeader({ token, network, market = null, tis = null, imageUr
         },
     ];
 
+    const rightRows = MarketRows({ token, network, market, priceRound, currency });
+    if (isFeeToken(token)) {
+        rightRows.push({
+            label: 'Fee price',
+            value: (
+                <FeePrice
+                    coin={token.info.coin}
+                    priceRound={priceRound}
+                    priceLoading={priceLoading}
+                    currency={currency}
+                />
+            ),
+        });
+    }
+
     return (
         <Card className={entityStyles.card}>
             <div className={entityStyles.shell}>
@@ -158,7 +188,7 @@ export function TokenHeader({ token, network, market = null, tis = null, imageUr
                     <HeaderLine title={title.title} sub={title.sub} className={entityStyles.identity} />
                     <div className={entityStyles.sheet}>
                         <SheetRows rows={leftRows} />
-                        <SheetRows rows={MarketRows({ token, network, market, priceRound, currency })} />
+                        <SheetRows rows={rightRows} />
                     </div>
                 </div>
             </div>

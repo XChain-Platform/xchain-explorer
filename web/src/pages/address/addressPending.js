@@ -56,15 +56,9 @@ export function balancesWithPending(balances, totals) {
 }
 
 function basePendingRow(row) {
-    const returned = Array.isArray(row.pending?.credits) ? row.pending.credits.length : 0;
-    const total = Number(row.recipient_count) || Number(row.pending_counts?.credits) || returned;
-    const recipientProgress = String(row.action).toUpperCase() === 'SEND' && total > 1
-        ? returned < total ? `${returned} of ${total} recipients` : `${total} recipients`
-        : null;
     return {
         ...row,
         _pending: true,
-        _pending_recipient_progress: recipientProgress,
         action_index: null,
         state: row.state ?? (row.block_index == null ? 'unconfirmed' : 'confirmed_indexing'),
         timestamp: row.block_time ?? row.first_seen,
@@ -90,17 +84,29 @@ function pendingSendRows(pending, address) {
     }).map((row) => {
         const credits = row.pending?.credits ?? [];
         const base = basePendingRow(row);
-        const total = Number(row.pending_counts?.credits) || credits.length;
-        const direct = total === 1
-            ? credits.find((leg) => row.source === address || leg.address === address) ?? credits[0]
-            : null;
-        const exactReturnedTotal = total === credits.length ? sumAmounts(credits) : null;
+        const sender = row.source === address;
+        const relevant = sender ? credits : credits.filter((leg) => leg.address === address);
+        const total = Number(row.recipient_count)
+            || Number(row.pending_counts?.credits) || credits.length;
+        const totals = row.pending_totals?.credits ?? [];
+        const ticks = new Set((totals.length > 0 ? totals : relevant)
+            .map(({ tick }) => String(tick)));
+        const complete = !sender || relevant.length === total;
+        const exactReturnedTotal = complete && relevant.length > 0 && ticks.size === 1
+            ? sumAmounts(relevant) : null;
+        const direct = relevant.length === 1 ? relevant[0] : null;
+        const several = sender && total > 1;
+        // A receiver's legs may be cut short; the server's total covers all of them.
+        const received = !sender && totals.length === 1 ? totals[0].amount : null;
         return {
             ...base,
+            _send_recipient_count: several ? total : null,
             key: `${row.tx_hash}:send`,
-            amount: direct?.amount ?? row.recipient_total ?? exactReturnedTotal,
-            destination: direct?.address ?? null,
-            tick: direct?.tick ?? row.recipient_tick ?? credits[0]?.tick,
+            amount: ticks.size > 1 ? null : several
+                ? row.recipient_total ?? exactReturnedTotal
+                : received ?? direct?.amount ?? exactReturnedTotal,
+            destination: several ? null : direct?.address ?? (sender ? null : address),
+            tick: ticks.size > 1 ? null : direct?.tick ?? row.recipient_tick ?? relevant[0]?.tick,
         };
     });
 }

@@ -150,7 +150,7 @@ function chainLine(coin, network) {
     return `${chain} (${coin}) · ${networkName}`;
 }
 
-function multiChainLine(coins, network) {
+export function multiChainLine(coins, network) {
     const networkName = NETWORK_LABELS[network] ?? network;
     if (coins.length !== 1) return `All chains · ${networkName}`;
 

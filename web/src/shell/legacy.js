@@ -74,7 +74,15 @@ export function resolveLocation({ pathname, search }, ctx) {
         return { kind: 'redirect', to: `/${selectedNetwork(ctx)}` };
     }
 
+    if (routePath === '/mempool') {
+        return { kind: 'redirect', to: `/${selectedNetwork(ctx)}/mempool` };
+    }
+
     const parts = routePath.split('/').slice(1);
+
+    if (parts.length === 2 && NETWORKS.has(parts[0]) && parts[1] === 'mempool') {
+        return { kind: 'page', page: 'composed', network: parts[0], path: 'mempool' };
+    }
 
     if (parts.length === 1 && NETWORKS.has(parts[0])) {
         return { kind: 'page', page: 'home', network: parts[0] };

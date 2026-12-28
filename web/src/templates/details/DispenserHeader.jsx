@@ -1,6 +1,8 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { chainField } from '../../parts/chainField.jsx';
+import { SheetRows } from '../../parts/SheetRows.jsx';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 
@@ -143,6 +145,7 @@ export function DispenserHeader({ data, coin, client }) {
                 aria-label={`Dispenser machine ${data.action_index}`}
             >
                 <div className={styles.offer}>
+                    <SheetRows rows={[{ label: 'Blockchain', value: chainField(coin) }]} />
                     <div className={styles.offerHeading}>
                         <span className={styles.label}>What you get</span>
                         <span className={styles.machineStatus}>

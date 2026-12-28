@@ -22,6 +22,7 @@ import {
 
 import { ListTab } from '../../lists/ListTab.jsx';
 import { columnsFor } from '../../lists/columns.js';
+import { sendRows } from '../../lists/sendRows.js';
 import { useTabCounts } from '../../lists/useTabCounts.js';
 import { TabBar } from '../../parts/TabBar.jsx';
 import { useUrlTab } from '../../shell/urlState.js';
@@ -134,6 +135,7 @@ function dataTab(tab) {
         icon: tab.icon,
         endpoint,
         columns: columnsFor('token', tab.key),
+        mapRows: tab.key === 'sends' ? (rows) => sendRows(rows) : undefined,
         unpaged: tab.key === 'bridge-transfers',
     });
 }
@@ -164,6 +166,7 @@ function selectedPanel({ selected, overview, details, counts, responses, params,
         count: counts[tab.key],
         response: responses[tab.key] ?? null,
         client,
+        mapRows: tab.mapRows,
     });
 }
 

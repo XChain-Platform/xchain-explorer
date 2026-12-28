@@ -4,6 +4,7 @@
 import { createElement } from 'react';
 
 import { Card } from '../parts/Card.jsx';
+import { chainField } from '../parts/chainField.jsx';
 import { HeaderLine } from '../parts/HeaderLine.jsx';
 import { SheetRows } from '../parts/SheetRows.jsx';
 import entityStyles from '../parts/entityHeader.module.css';
@@ -24,7 +25,9 @@ function HeaderArt({ model }) {
     );
 }
 
-export function DetailHeader({ model }) {
+export function DetailHeader({ model, coin }) {
+    const left = model.left ?? model.leftRows ?? [];
+    const rows = coin ? [{ label: 'Blockchain', value: chainField(coin) }, ...left] : left;
     return (
         <Card className={entityStyles.card}>
             <div className={entityStyles.shell}>
@@ -37,7 +40,7 @@ export function DetailHeader({ model }) {
                         className={entityStyles.identity}
                     />
                     <div className={entityStyles.sheet}>
-                        <SheetRows rows={model.left ?? model.leftRows ?? []} />
+                        <SheetRows rows={rows} />
                         <SheetRows rows={model.right ?? model.rightRows ?? []} />
                     </div>
                 </div>

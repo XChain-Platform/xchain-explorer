@@ -16,22 +16,16 @@ import QRCode from 'qrcode';
 
 import { fiat } from '../../money/fiat.js';
 import { Card } from '../../parts/Card.jsx';
-import { ChainChip } from '../../parts/ChainChip.jsx';
+import { chainField } from '../../parts/chainField.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { ago, amt, int } from '../../parts/format.js';
 import entityStyles from '../../parts/entityHeader.module.css';
-import { NETWORK_LABELS, baseOf, networkOf } from '../../api/networks.js';
+import { baseOf } from '../../api/networks.js';
 import { addressSheet } from './addressSheet.js';
 import styles from './address.module.css';
 import { usePreference } from '../../shell/preferences.js';
 import { resolveRoundPrice } from '../prices/priceLanding.js';
-
-const CHAIN_IDS = Object.freeze({
-    BTC: 'bitcoin',
-    DOGE: 'dogecoin',
-    LTC: 'litecoin',
-});
 
 function QrCode({ value }) {
     const modules = QRCode.create(String(value), { errorCorrectionLevel: 'M' }).modules;
@@ -59,20 +53,6 @@ function QrCode({ value }) {
     );
 }
 
-function chainValue(coin, network) {
-    const base = baseOf(coin) ?? coin;
-    const networkName = NETWORK_LABELS[networkOf(coin)] ?? '';
-    const name = network?.coin?.name ?? base;
-    const descriptor = {
-        id: `${CHAIN_IDS[base] ?? base.toLowerCase()}-${networkOf(coin) ?? 'mainnet'}`,
-        coin: base,
-        color: 'var(--xc-brand-blue)',
-        displayName: `${name} ${networkName}`.trim(),
-    };
-
-    return <ChainChip descriptor={descriptor} />;
-}
-
 function activityValue(activity, coin) {
     if (activity === null) return amt(null);
     return (
@@ -96,7 +76,7 @@ function coinValue(value, coin, network, priceRound, currency) {
 }
 
 function rowValue(row, coin, network, priceRound, currency) {
-    if (row.kind === 'chain') return chainValue(coin, network);
+    if (row.kind === 'chain') return chainField(coin, network?.coin?.name ?? baseOf(coin) ?? coin);
     if (row.kind === 'coin') return coinValue(row.value, coin, network, priceRound, currency);
     if (row.kind === 'int') return int(row.value);
     if (row.kind === 'activity') return activityValue(row.value, coin);

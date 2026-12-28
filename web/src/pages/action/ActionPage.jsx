@@ -32,6 +32,7 @@ import { listPageSize } from '../../lists/listPaging.js';
 import { startListTabPrefetch } from '../../lists/listPrefetch.js';
 import { getPreference, usePreference } from '../../shell/preferences.js';
 import { Card } from '../../parts/Card.jsx';
+import { chainField } from '../../parts/chainField.jsx';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { Panel } from '../../parts/Panel.jsx';
@@ -160,7 +161,10 @@ function ActionHeader({ action, client, coin, index, now }) {
                         className={entityStyles.identity}
                     />
                     <div className={entityStyles.sheet}>
-                        <SheetRows rows={renderedRows(sheet.left, coin, now, payload)} />
+                        <SheetRows rows={[
+                            { label: 'Blockchain', value: chainField(coin) },
+                            ...renderedRows(sheet.left, coin, now, payload),
+                        ]} />
                         <SheetRows rows={renderedRows(sheet.right, coin, now, payload)} />
                     </div>
                 </div>

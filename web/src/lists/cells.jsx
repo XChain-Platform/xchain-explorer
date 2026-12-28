@@ -16,6 +16,7 @@ import { actionDetails } from '../actions/details/index.js';
 import { useFitSentence } from '../actions/useFitSentence.js';
 import { ago, amt, date, int } from '../parts/format.js';
 import partStyles from '../parts/parts.module.css';
+import { Tag } from '../parts/Tag.jsx';
 import { addressHref, contractHref } from './addressHref.js';
 import cellStyles from './cells.module.css';
 
@@ -123,6 +124,23 @@ export function addressCell(label, key) {
                     </span>
                 </a>
             );
+        },
+    };
+}
+
+export function sendDestinationCell(label = 'Destination') {
+    const address = addressCell(label, 'destination');
+    return {
+        ...address,
+        width: '11rem',
+        render(row, index, context = {}) {
+            const count = Number(row._send_recipient_count);
+            if (!(count > 1)) return address.render(row, index, context);
+            const coin = encodeURIComponent(context.coin ?? row.coin ?? '');
+            const target = present(row.action_index)
+                ? `/${coin}/action/${encodeURIComponent(row.action_index)}`
+                : `/${coin}/tx/${encodeURIComponent(row.tx_hash)}`;
+            return <a href={target}><Tag>{int(count)} recipients</Tag></a>;
         },
     };
 }

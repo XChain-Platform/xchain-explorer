@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Answer the transaction state API with a new `confirmed` state for a mined transaction that holds no XChain action.
+- Add a `confirmations` field to the transaction state API, set only for the `confirmed` state.
+
 ## [1.0.13] - 2026-12-28
 
 ### Added

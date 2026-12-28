@@ -13,7 +13,7 @@ import { resolve } from 'node:path';
 import { cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { actionCell, addressCell, blockCell } from '../../src/lists/cells.jsx';
+import { actionCell, addressCell, blockCell, sendDestinationCell } from '../../src/lists/cells.jsx';
 import { DataTable } from '../../src/parts/DataTable.jsx';
 
 afterEach(cleanup);
@@ -56,6 +56,22 @@ describe('data table fit', () => {
         expect(link.getAttribute('title')).toBe(address);
         expect(link.textContent).toBe('tb1qab…345678');
         expect(within(link).getByLabelText(address).parentElement.style.display).toBe('block');
+    });
+
+    it('keeps a recipient bubble in one destination cell at phone width', () => {
+        window.innerWidth = 320;
+        const view = render(
+            <DataTable
+                columns={[sendDestinationCell()]}
+                context={{ coin: 'TBTC' }}
+                rows={[{ action_index: '7', _send_recipient_count: 170 }]}
+            />,
+        );
+
+        const link = view.getByRole('link', { name: '170 recipients' });
+        expect(link.getAttribute('href')).toBe('/TBTC/action/7');
+        expect(link.closest('td').childElementCount).toBe(1);
+        expect(link.closest('td').className).not.toContain('details');
     });
 
     it('does not use fixed-length short formatting for table addresses', async () => {

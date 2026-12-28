@@ -18,6 +18,7 @@ import {
     blockCell,
     detailsCell,
     locksCell,
+    sendDestinationCell,
     textCell,
     timeCell,
     tokenCell,
@@ -115,7 +116,7 @@ export const TOKEN_COLUMNS = Object.freeze({
         addressCell('Source', 'source'),
         tokenCell('Token', 'tick'),
         amountCell('Amount', 'amount'),
-        addressCell('Destination', 'destination'),
+        sendDestinationCell(),
     ),
     issues: cells(
         blockCell('Block'),

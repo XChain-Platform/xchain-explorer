@@ -1,6 +1,8 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { chainField } from '../../parts/chainField.jsx';
+import { SheetRows } from '../../parts/SheetRows.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 
@@ -163,6 +165,7 @@ function Header({ coin, address, count }) {
             <div className={styles.headerCopy}>
                 <span className={styles.eyebrow}>VENDING MACHINES AT THIS ADDRESS</span>
                 <h1 id="shop-address">{address}</h1>
+                <SheetRows rows={[{ label: 'Blockchain', value: chainField(coin) }]} />
                 <p>
                     {count} {noun} open · send {coin} to this address to buy · one payment is spent
                     {' '}machine by machine, oldest first

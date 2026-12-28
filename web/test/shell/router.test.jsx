@@ -25,6 +25,7 @@ function RouteView(props) {
 const routes = {
     action: RouteView,
     address: RouteView,
+    composed: RouteView,
     home: RouteView,
     list: RouteView,
     search: RouteView,
@@ -96,6 +97,26 @@ describe('Router', () => {
     it.each(['mainnet', 'testnet', 'regtest'])('renders the %s home route', (network) => {
         open(`/${network}`);
         expect(renderedRoute()).toMatchObject({ page: 'home', network });
+    });
+
+    it('renders the top-level mempool for all chains on the selected network', () => {
+        open('/mempool');
+        expect(window.location.pathname).toBe('/testnet/mempool');
+        expect(renderedRoute()).toMatchObject({
+            page: 'composed',
+            network: 'testnet',
+            path: 'mempool',
+        });
+        expect(renderedRoute()).not.toHaveProperty('coin');
+
+        cleanup();
+        open('/TDOGE/mempool');
+        expect(renderedRoute()).toMatchObject({
+            page: 'composed',
+            coin: 'TDOGE',
+            network: 'testnet',
+            path: 'mempool',
+        });
     });
 
     it('renders flagged lists at the network route and keeps their coin route', () => {

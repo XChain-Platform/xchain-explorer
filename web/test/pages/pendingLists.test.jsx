@@ -87,7 +87,7 @@ describe('pending lists', () => {
                     node.tagName === 'TD' && node.textContent === '570 TOK to 570 recipients'
                 ))).toBeTruthy();
             } else {
-                expect(view.getByRole('link', { name: '10 of 570 recipients' }).getAttribute('href'))
+                expect(view.getByRole('link', { name: '570 recipients' }).getAttribute('href'))
                     .toBe(`/TBTC/tx/${HASH}`);
                 expect(view.getByRole('link', { name: 'TOK' })).toBeTruthy();
                 expect(view.getByText('570')).toBeTruthy();

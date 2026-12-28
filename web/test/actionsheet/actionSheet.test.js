@@ -147,7 +147,7 @@ describe('actionSheet', () => {
             emitted_by: emittedBy,
         });
         expect(emittedHeader.left).toEqual([
-            { label: 'Status', kind: 'status', value: 'valid' },
+            { label: 'Status', kind: 'status', value: 'Status unavailable' },
             { label: 'Source', kind: 'address', value: 'source' },
         ]);
         expect(emittedHeader.right).toEqual([

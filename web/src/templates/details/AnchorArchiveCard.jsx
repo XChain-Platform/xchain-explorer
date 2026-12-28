@@ -206,7 +206,7 @@ export function AnchorArchiveCard({ data, coin }) {
 export function AnchorDetailHeader({ data, coin, model }) {
     return (
         <>
-            <DetailHeader model={model} />
+            <DetailHeader model={model} coin={coin} />
             <AnchorArchiveCard data={data} coin={coin} />
         </>
     );

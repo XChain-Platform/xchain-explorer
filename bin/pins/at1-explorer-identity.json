@@ -2906,6 +2906,13 @@
         "the 404 page answers 404 at its own /404 route",
         "the 404 page answers 404 for a path no route claims"
       ],
+      "070ddd2f486e5302": [
+        "getTxState when a source leaves doubt does not call a mined transaction dropped because it was seen waiting",
+        "getTxState when a source leaves doubt does not claim the mempool misses a transaction it could not search, with no encoder",
+        "getTxState when a source leaves doubt reads unavailable when the exact decoder lookup fails for a mined transaction",
+        "getTxState when a source leaves doubt still reports dropped when the network no longer holds a seen transaction",
+        "getTxState when a source leaves doubt takes the network answer once the indexer has passed the block of a seen transaction"
+      ],
       "07a3ef8959e3e965": [
         "HubDbSync capped root archive snapshot pages capped pages a capped catch-up page leaves the drain uncertified",
         "HubDbSync capped root archive snapshot pages capped pages a capped page of rows the cursor already passed ends the drain uncertified",
@@ -6240,27 +6247,6 @@
         "bridge panel database readers binds, chain-filters, orders, and caps the bridge transfer read",
         "bridge panel database readers reads only the latest locally applied policy with indexed predicates",
         "bridge panel database readers rejects an unsafe mirror identifier before issuing SQL"
-      ],
-      "45b125f8b559fbcb": [
-        "address pending across both decoder stages pages one waiting action per row with exact tab totals",
-        "address pending across both decoder stages summarizes 246 confirmed_indexing SEND rows for sender and recipient",
-        "address pending across both decoder stages summarizes 246 unconfirmed SEND rows for sender and recipient",
-        "confirmed pending SEND legs parses every format 1 amount and destination pair",
-        "confirmed pending SEND legs parses format 0 into one credit and debit",
-        "confirmed pending SEND legs preserves a compact destination for request-level bulk resolution",
-        "confirmed pending SEND legs returns empty effects for non-SEND and malformed rows",
-        "confirmed pending bounded reads keeps address pending reads fixed with 1 confirmed rows",
-        "confirmed pending bounded reads keeps address pending reads fixed with 50 confirmed rows",
-        "confirmed pending bounded reads keeps tx_state reads fixed with 1 confirmed rows",
-        "confirmed pending bounded reads keeps tx_state reads fixed with 50 confirmed rows",
-        "getTxState resolution finds a decoder-gap hash that the existing indexed transaction read misses",
-        "getTxState resolution matches an address resolved only by the decoder bulk lookup",
-        "getTxState resolution prefers indexed over confirmed and mempool matches",
-        "getTxState resolution returns confirmed_indexing before consulting mempool",
-        "getTxState resolution returns dropped after a transaction previously seen waiting disappears",
-        "getTxState resolution returns unconfirmed with first_seen from a direct hash lookup beyond the list window",
-        "getTxState resolution returns unknown with a complete null-shaped body",
-        "getTxState resolution uses an exact decoder transaction read when the confirmed window is full"
       ],
       "460bb59eb2010b28": [
         "client: the LIST page shows a shared-list mirror line hides the line again when a later render has no mirror",
@@ -14437,6 +14423,11 @@
         "Database#getToken surface concurrency keeps statement count flat while reading all five surfaces in one round",
         "Database#getToken surface concurrency preserves surface values and response key order"
       ],
+      "eb153634bf55333d": [
+        "UTXO tracker transaction block connector applies the connector time limit to the one tracker question",
+        "UTXO tracker transaction block connector keeps a block answer in the short bounded cache",
+        "UTXO tracker transaction block connector sheds random hashes through the existing fair-share budget"
+      ],
       "ec1a59ddb85505d4": [
         "getAddressStats cache serves a warm call without statements and invalidates on reorg generation",
         "getAddressStats cache shares one five-statement promise between concurrent cold calls",
@@ -14500,6 +14491,33 @@
         "market readers: a side with no ticker getOrderInfoBatch left-joins the ticker and carries give_coin",
         "market readers: a side with no ticker getOrderbook reads a resting order whose give side is the native coin",
         "market readers: a side with no ticker the market WHERE predicates match on the coin when a side has no ticker"
+      ],
+      "edddaa5d416082da": [
+        "address pending across both decoder stages pages one waiting action per row with exact tab totals",
+        "address pending across both decoder stages summarizes 246 confirmed_indexing SEND rows for sender and recipient",
+        "address pending across both decoder stages summarizes 246 unconfirmed SEND rows for sender and recipient",
+        "confirmed pending SEND legs parses every format 1 amount and destination pair",
+        "confirmed pending SEND legs parses format 0 into one credit and debit",
+        "confirmed pending SEND legs preserves a compact destination for request-level bulk resolution",
+        "confirmed pending SEND legs returns empty effects for non-SEND and malformed rows",
+        "confirmed pending bounded reads keeps address pending reads fixed with 1 confirmed rows",
+        "confirmed pending bounded reads keeps address pending reads fixed with 50 confirmed rows",
+        "confirmed pending bounded reads keeps tx_state reads fixed with 1 confirmed rows",
+        "confirmed pending bounded reads keeps tx_state reads fixed with 50 confirmed rows",
+        "getTxState network fallback keeps a proven tracker and encoder miss unknown",
+        "getTxState network fallback limits asks the encoder once for viewers of the same hash",
+        "getTxState network fallback limits does not call a block action-free before the decoder has read it",
+        "getTxState network fallback limits reports that it cannot tell when the configured tracker does not answer",
+        "getTxState network fallback returns a confirmed action-free transaction with block details from the tracker",
+        "getTxState network fallback uses the encoder to recognize a waiting action-free transaction after one tracker miss",
+        "getTxState resolution finds a decoder-gap hash that the existing indexed transaction read misses",
+        "getTxState resolution matches an address resolved only by the decoder bulk lookup",
+        "getTxState resolution prefers indexed over confirmed and mempool matches",
+        "getTxState resolution returns confirmed_indexing before consulting mempool",
+        "getTxState resolution returns dropped after a transaction previously seen waiting disappears",
+        "getTxState resolution returns unconfirmed with first_seen from a direct hash lookup beyond the list window",
+        "getTxState resolution returns unknown with a complete null-shaped body",
+        "getTxState resolution uses an exact decoder transaction read when the confirmed window is full"
       ],
       "ede31e64f456f593": [
         "federation reads: coin routing refuses getrollcallsigners on TBTC with the indexer's DOGE-only error, reading nothing",
@@ -15257,8 +15275,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 687,
-        "titleCount": 10283,
+        "fileCount": 689,
+        "titleCount": 10297,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -15334,6 +15352,7 @@
           "test/unit/connectors/hub_connector.test.js": "c5072e5965b24015",
           "test/unit/connectors/hub_consensus_hash.test.js": "acafd7633f12616b",
           "test/unit/connectors/hub_consensus_hash_mismatch.test.js": "5aa8107999ed6d0b",
+          "test/unit/connectors/utxo_tracker_tx_block.test.js": "eb153634bf55333d",
           "test/unit/connectors/x_chain_decoder_connector.test.js": "2709cccf5e791788",
           "test/unit/connectors/x_chain_indexer_connector.test.js": "85f3383fd8696d9b",
           "test/unit/consensus/anchor_row_root_vendor.test.js": "35aed65ef565a507",
@@ -15517,12 +15536,13 @@
           "test/unit/db/guards/tip_probe_cost.test.js": "24a1c001c9cad74e",
           "test/unit/db/mempool/confirmed_pending_lifecycle_e2e.test.js": "f5ea4856b0a116d0",
           "test/unit/db/mempool/db_confirmed_pending_reader.test.js": "902c596da3547a2f",
-          "test/unit/db/mempool/db_confirmed_pending_rest.test.js": "45b125f8b559fbcb",
+          "test/unit/db/mempool/db_confirmed_pending_rest.test.js": "edddaa5d416082da",
           "test/unit/db/mempool/db_mempool_address_case.test.js": "9ac8b8de1255f237",
           "test/unit/db/mempool/db_mempool_address_refs.test.js": "c7db41295af50b51",
           "test/unit/db/mempool/db_mempool_listall_paging.test.js": "21dd83888010e79b",
           "test/unit/db/mempool/db_mempool_reader_ownership.test.js": "5dad4b14f0db07c2",
           "test/unit/db/mempool/db_transaction_pending_fallback.test.js": "c8d46024dda3a2d4",
+          "test/unit/db/mempool/db_tx_state_doubt.test.js": "070ddd2f486e5302",
           "test/unit/db/mempool/decoder_mempool_reply_contract.test.js": "afef9ff80c5dd249",
           "test/unit/db/mempool/mempool.test.js": "38725352026364e9",
           "test/unit/db/mempool/mempool_live_cache.test.js": "20d4e2f063a250de",

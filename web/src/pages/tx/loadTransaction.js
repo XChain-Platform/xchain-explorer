@@ -11,6 +11,7 @@
 import { isDetailMiss, missFromError } from '../detailMiss.js';
 import { listPageSize } from '../../lists/listPaging.js';
 import { getPreference } from '../../shell/preferences.js';
+import { withStatus } from '../action/actionStatus.js';
 import { confirmations, primaryAction } from './summary.js';
 
 async function readTransaction(read, coin, hash) {
@@ -81,6 +82,16 @@ async function pendingResult(tx, lifecycle, networkRequest) {
     };
 }
 
+// Gives the header a status even when only the legs, or only the list row, carry one.
+async function primaryWithStatus(read, coin, selected, primary) {
+    const judged = await withStatus(primary, () => read('action', {
+        COIN: coin, INDEX: primary.action_index ?? selected?.action_index,
+    }));
+    if (judged?.status_reason || judged?.status) return judged;
+    const listed = selected?.status_reason ?? selected?.status;
+    return listed ? { ...judged, status: listed } : judged;
+}
+
 async function indexedResult(read, coin, tx, networkRequest) {
     const selected = primaryAction(tx.actions);
     const primaryRequest = Object.hasOwn(tx, 'primary_action')
@@ -99,7 +110,7 @@ async function indexedResult(read, coin, tx, networkRequest) {
         miss: false,
         tx,
         network,
-        primary,
+        primary: await primaryWithStatus(read, coin, selected, primary),
         confirmations: confirmations(network?.network?.block, tx.block_index),
     };
 }
@@ -130,7 +141,7 @@ export async function loadTransaction(client, coin, hash, read = client.read) {
         throw error;
     }
     const states = new Set([
-        'unconfirmed', 'confirmed_indexing', 'indexed', 'dropped', 'unknown', 'unavailable',
+        'unconfirmed', 'confirmed', 'confirmed_indexing', 'indexed', 'dropped', 'unknown', 'unavailable',
     ]);
     if (!states.has(lifecycle?.state)) {
         if (tx?.pending === true) return pendingResult(tx, null, networkRequest);

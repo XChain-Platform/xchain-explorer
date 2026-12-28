@@ -33,14 +33,18 @@ function dataHrefs(links) {
     ];
 }
 
-function expectListHref(href, coin, network) {
+function expectListHref(href, coin, network, allChains = false) {
     const path = href.split('/').at(-1);
+    if (allChains && path === 'mempool') {
+        expect(href).toBe(`/${network}/mempool`);
+        return;
+    }
     const root = listConfig(path)?.multiChain === true ? network : coin;
     expect(href).toBe(`/${root}/${path}`);
 }
 
-function expectInternalHrefs(links, coin, network) {
-    internalHrefs(links).forEach((href) => expectListHref(href, coin, network));
+function expectInternalHrefs(links, coin, network, allChains = false) {
+    internalHrefs(links).forEach((href) => expectListHref(href, coin, network, allChains));
 }
 
 describe('menu links', () => {
@@ -52,7 +56,7 @@ describe('menu links', () => {
 
         expect(menuCoin({ network })).toBe(expectedCoin);
         expect(links.home).toBe(`/${network}`);
-        expectInternalHrefs(links, expectedCoin, network);
+        expectInternalHrefs(links, expectedCoin, network, true);
     });
 
     it.each([
@@ -75,7 +79,7 @@ describe('menu links', () => {
 
         expect(menuCoin({ coin: 'XBTC', network: 'testnet' })).toBe('TBTC');
         expect(links.home).toBe('/testnet');
-        expectInternalHrefs(links, 'TBTC', 'testnet');
+        expectInternalHrefs(links, 'TBTC', 'testnet', true);
     });
 
     it('returns null when neither the coin nor network is known', () => {
@@ -141,9 +145,19 @@ describe('menu links', () => {
             if (itemLabel === 'API') {
                 expect(href).toBe('/api');
             } else {
-                expectListHref(href, 'TDOGE', 'testnet');
+                expectListHref(href, 'TDOGE', 'testnet', true);
             }
         });
+    });
+
+    it('targets all chains only from an all-chains page', () => {
+        const all = menuLinks({ network: 'mainnet' });
+        const bitcoin = menuLinks({ coin: 'BTC', network: 'mainnet' });
+        const mempool = (links) => links.groups.flatMap(({ items }) => items)
+            .find(({ label }) => label === 'Mempool').href;
+
+        expect(mempool(all)).toBe('/mainnet/mempool');
+        expect(mempool(bitcoin)).toBe('/BTC/mempool');
     });
 
     it('links API and About at the new-site root', () => {

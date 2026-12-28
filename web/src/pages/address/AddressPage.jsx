@@ -39,6 +39,7 @@ import {
 import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
 import { listPageSize } from '../../lists/listPaging.js';
+import { sendRows } from '../../lists/sendRows.js';
 import { usePreference } from '../../shell/preferences.js';
 import { resolveRoundPrice } from '../prices/priceLanding.js';
 import { useCoalescedRefresh } from '../../live/useCoalescedRefresh.js';
@@ -249,6 +250,7 @@ function SelectedPanel({ selected, data, pending, counts, responses, coin, addre
             count={counts[tab.key]}
             response={responses[tab.key] ?? null}
             client={client}
+            mapRows={selected === 'sends' ? (rows) => sendRows(rows, address) : undefined}
             {...(pendingRows.length > 0 ? {
                 columns: addressPendingColumns(selected),
                 extraRows: pendingRows,

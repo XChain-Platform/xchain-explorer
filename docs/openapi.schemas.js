@@ -592,10 +592,11 @@ const PENDING_ROW = {
 };
 const TX_STATE = {
     type: 'object',
-    required: ['tx_hash', 'state', 'block_index', 'block_time', 'source', 'action', 'first_seen', 'pending', 'indexer'],
+    required: ['tx_hash', 'state', 'block_index', 'block_time', 'source', 'action', 'first_seen', 'confirmations', 'pending', 'indexer'],
     properties: Object.assign({}, PENDING_ROW.properties, {
-        state: { type: 'string', enum: ['indexed', 'confirmed_indexing', 'unconfirmed', 'dropped', 'unknown', 'unavailable'] },
+        state: { type: 'string', enum: ['indexed', 'confirmed', 'confirmed_indexing', 'unconfirmed', 'dropped', 'unknown', 'unavailable'] },
         first_seen: { type: ['integer', 'null'] }, indexer: PENDING_INDEXER, runtime: RUNTIME,
+        confirmations: { type: ['integer', 'null'], minimum: 1 },
         compact: { type: 'boolean' },
         data_preview: { type: ['string', 'null'], maxLength: 512 },
         data_length: { type: 'integer', minimum: 0 },

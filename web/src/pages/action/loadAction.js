@@ -8,6 +8,8 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { withStatus } from './actionStatus.js';
+
 export async function loadAction(client, coin, index) {
     if (index === null || index === undefined || index === '') return { miss: true };
 
@@ -33,6 +35,9 @@ export async function loadAction(client, coin, index) {
         || action.action_index == null) {
         return { miss: true };
     }
+
+    action = await withStatus(action,
+        () => client.read('action', { COIN: coin, INDEX: index }));
 
     return {
         miss: false,

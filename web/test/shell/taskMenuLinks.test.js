@@ -138,7 +138,7 @@ describe('taskMenuLinks', () => {
         expect(groupItems.length).toBeGreaterThan(0);
         groupItems.forEach(({ href }) => {
             const path = href.split('/').at(-1);
-            expect(href).toBe(listHref('mainnet', 'BTC', path));
+            expect(href).toBe(path === 'mempool' ? '/mainnet/mempool' : listHref('mainnet', 'BTC', path));
         });
     });
 

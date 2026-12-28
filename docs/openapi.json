@@ -26900,6 +26900,7 @@
           "source",
           "action",
           "first_seen",
+          "confirmations",
           "pending",
           "indexer"
         ],
@@ -26956,6 +26957,7 @@
             "type": "string",
             "enum": [
               "indexed",
+              "confirmed",
               "confirmed_indexing",
               "unconfirmed",
               "dropped",
@@ -27079,6 +27081,13 @@
           "runtime": {
             "type": "string",
             "description": "Amount of time to execute and return the data"
+          },
+          "confirmations": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
           },
           "compact": {
             "type": "boolean"

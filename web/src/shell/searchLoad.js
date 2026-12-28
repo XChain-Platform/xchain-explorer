@@ -9,6 +9,8 @@ import {
 } from './searchPlan.js';
 
 const SEARCH_RESULT_LIMIT = 25;
+const TX_HASH_RE = /^[0-9a-f]{64}$/i;
+const NETWORK_TX_STATES = new Set(['indexed', 'confirmed', 'confirmed_indexing', 'unconfirmed']);
 
 export function rowIdentity(match) {
     const { row, type } = match;
@@ -131,6 +133,21 @@ async function loadDetailMap(read, plans, type) {
         ]));
 }
 
+async function networkTransactionMatches(read, network, query, matches) {
+    if (!TX_HASH_RE.test(String(query)) || matches.some(({ type }) => type === 'transaction')) {
+        return [];
+    }
+    const states = await Promise.all((NETWORK_COINS[network] || []).map(async (coin) => ({
+        coin,
+        result: await safeRead(read, 'txState', { COIN: coin, HASH: query }, {
+            query: { view: 'summary', limit: 1 },
+        }),
+    })));
+    return states
+        .filter(({ result }) => result.ok && NETWORK_TX_STATES.has(result.data?.state))
+        .map(({ coin }) => ({ coin, type: 'transaction', row: { hash: query } }));
+}
+
 export async function loadSearch({ client, network, query }) {
     const read = dedupedReader(client);
     const results = await Promise.all((NETWORK_COINS[network] || []).map((coin) => (
@@ -144,6 +161,7 @@ export async function loadSearch({ client, network, query }) {
     ]);
     const details = typed.map(({ typed: result }) => result);
     const matches = typed.flatMap((result) => result.matches);
+    matches.push(...await networkTransactionMatches(read, network, query, matches));
     const chains = typed.flatMap(({ bestMatches }) => bestMatches);
     const failures = [
         ...results.map(({ summary }) => summary).filter((result) => !result.ok),

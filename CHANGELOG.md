@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Show a recipient of a send or airdrop to several addresses its own amount and destination in that address's history.
 - Answer the transaction state API with a new `confirmed` state for a mined transaction that holds no XChain action.
 - Add a `confirmations` field to the transaction state API, set only for the `confirmed` state.
 

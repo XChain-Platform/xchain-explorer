@@ -28,4 +28,4 @@
 
 const { composeReaderParts } = require('../reader_parts.js');
 
-module.exports = composeReaderParts(require('./wallet_reads/address_history.js'), require('./wallet_reads/price_history.js'));
+module.exports = composeReaderParts(require('./wallet_reads/address_history.js'), require('./wallet_reads/price_history.js'), require('./wallet_reads/own_leg_read.js'));

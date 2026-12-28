@@ -34,6 +34,7 @@
 
 const { canonicalCoinAddress } = require('./request/address_shape.js');
 const { coinReadGate } = require('./coin_read_gate.js');
+const { applyOwnLegs } = require('../db/readers/wallet_reads/own_leg.js');
 
 const HISTORY_LIMIT_DEFAULT = 50;
 const HISTORY_LIMIT_MAX     = 100;
@@ -204,8 +205,8 @@ class AddressHistoryBatch {
         return this.sendBatchJson(res, 200, out);
     }
 
-    // The three statements, then the response body. No statement runs per
-    // address or per row: page, rows and effects each cover the whole request.
+    // Three statements, one more for own legs, then the body. No statement runs
+    // per address or per row: each covers the whole request.
     async readAddressHistory(dbConfig, addresses, options){
         const include = options.include || [];
         const page    = await this.db.getAddressHistoryPage(dbConfig, addresses, options);
@@ -214,6 +215,8 @@ class AddressHistoryBatch {
         const effects = await this.db.getAddressHistoryEffects(dbConfig, indexes, addresses);
         if(include.length)
             await this.db.getActionSummaryData(dbConfig, rows, { bulkReads: true });
+        // Details of a send to several name what the asked addresses got, unless one sent it.
+        if(include.includes('details')) await applyOwnLegs(this.db, dbConfig, rows, addresses);
         const rowByIndex = new Map(rows.map((row) => [Number(row.action_index), row]));
         const folded  = foldEffects(this.util, effects, addresses);
         return {

@@ -2337,7 +2337,7 @@
     "mirror_agrees": true
   },
   "prototype": {
-    "count": 387,
+    "count": 388,
     "enumerable_keys": 0,
     "names": [
       "actionDestinationSql",
@@ -2603,6 +2603,7 @@
       "getOrderStats",
       "getOrderbook",
       "getOrders",
+      "getOwnLegs",
       "getPeers",
       "getPending",
       "getPendingIndexerSummary",
@@ -10285,6 +10286,10 @@
         "getContractStats statement plan and cache uses the fixed bulk statement plan for a large cold load",
         "getContractStats statement plan and cache uses the fixed bulk statement plan for a small cold load"
       ],
+      "8d89ef483bd02f66": [
+        "own-leg read against the indexer DDL asks nothing for a page with no many-leg action",
+        "own-leg read against the indexer DDL returns valid own legs in wire order and airdrop credits, in one statement"
+      ],
       "8e37884a9d16ffee": [
         "XBRIDGE user leg state from the hub-mirrored transfer @regression ends the in-flight state once the transfer is finalized, and names it",
         "XBRIDGE user leg state from the hub-mirrored transfer @regression reads the co-located hub DB by source ref, never the replica own copy",
@@ -10502,6 +10507,29 @@
         "xchain-ws.js catch-up cursor precision replays the cursor byte-for-byte as since_action_index",
         "xchain_ws.js CLIENT_WS_SCHEMA_VERSION conformance matches src/ws/schema_version.js WS_SCHEMA_VERSION",
         "xchain_ws.js CLIENT_WS_SCHEMA_VERSION conformance resets _schemaWarned in _onOpen and declares it in the state block (SDK parity)"
+      ],
+      "92942d80db1b61b9": [
+        "an address reads its own leg of a send to several address feed leaves the sender as before",
+        "an address reads its own leg of a send to several address feed never states another address amount when nothing was credited",
+        "an address reads its own leg of a send to several address feed states what this address got and its own destination",
+        "an address reads its own leg of a send to several address feed sums one token and names the first own leg of two tokens",
+        "an address reads its own leg of a send to several batch history leaves the sender as before",
+        "an address reads its own leg of a send to several batch history never states another address amount when nothing was credited",
+        "an address reads its own leg of a send to several batch history states what this address got and its own destination",
+        "an address reads its own leg of a send to several batch history sums one token and names the first own leg of two tokens",
+        "an address reads its own leg of a send to several compares addresses exactly, bech32 without case",
+        "an address reads its own leg of a send to several leaves a single send and the global feed as before",
+        "an address reads its own leg of a send to several reads no leg when only status is asked for",
+        "an address reads its own leg of a send to several reads the same number of times at 2 and 100 rows, however many recipients",
+        "own-leg figures are the net amount the address got reads a bech32 recipient asked for in upper case",
+        "own-leg figures are the net amount the address got restates a many-leg airdrop from the ledger",
+        "own-leg figures are the net amount the address got takes the fee donation out of an airdrop credit",
+        "own-leg figures are the net amount the address got writes a sum of very small amounts as a plain decimal",
+        "own-leg figures are the net amount the address got writes the total of very small legs as a plain decimal",
+        "several addresses asked at once read one row per send keeps the row as it was when any asked address sent it",
+        "several addresses asked at once read one row per send leaves an own send that pays a second address of the wallet as sent",
+        "several addresses asked at once read one row per send states only the first leg token when two asked recipients got different ones",
+        "several addresses asked at once read one row per send sums two asked recipients into one row, naming the first of them"
       ],
       "92bf2c864c50c869": [
         "catch-up in-progress latch refuses a second catch-up that arrives while the first waits on getMaxActionIndex",
@@ -15275,8 +15303,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 689,
-        "titleCount": 10297,
+        "fileCount": 691,
+        "titleCount": 10320,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -15613,6 +15641,7 @@
           "test/unit/db/readers/db_contract_meta.test.js": "da4e55b1318bd44f",
           "test/unit/db/readers/db_expire_count_join_table.test.js": "0e5834c6c5a78468",
           "test/unit/db/readers/db_list_edit_resolution.test.js": "e574898387876cff",
+          "test/unit/db/readers/db_own_leg_real_ddl.test.js": "8d89ef483bd02f66",
           "test/unit/db/readers/db_token_bridge_schema_shapes.test.js": "302896c799e03ce8",
           "test/unit/db/readers/dispenser/db_dispenser_edit_escrow.test.js": "8b154c932c941166",
           "test/unit/db/readers/dispenser/db_dispenser_escrow.test.js": "91f3e4eebb1ece3d",
@@ -15755,6 +15784,7 @@
           "test/unit/explorer/supersede_suffix_bytes.test.js": "519bea532fb2d794",
           "test/unit/explorer/wallet_reads/address_history_batch.test.js": "d44a38b8b91d39d3",
           "test/unit/explorer/wallet_reads/address_history_include.test.js": "adf159b33b5d5852",
+          "test/unit/explorer/wallet_reads/address_history_own_leg.test.js": "92942d80db1b61b9",
           "test/unit/explorer/wallet_reads/native_history_pass_through.test.js": "302ddf935f26213f",
           "test/unit/explorer/wallet_reads/price_history.test.js": "850b981bed3a9af2",
           "test/unit/explorer/wallet_reads/wallet_reads_bucket.test.js": "ca5ee796f968a933",

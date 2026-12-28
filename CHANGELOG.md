@@ -6,6 +6,51 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.13] - 2026-12-28
+
+### Added
+
+- The web app shows a transaction that is waiting, or mined but not yet read, on its own page.
+
+### Changed
+
+- Armed ATTEST_CHAIN_RESPONSE_END on BTC:testnet at 169121.
+- Armed METERED_SIZE_LIMIT_ACTIVATION on BTC:mainnet at 982272.
+- Armed METERED_SIZE_LIMIT_ACTIVATION on LTC:mainnet at 3238988.
+- Armed METERED_SIZE_LIMIT_ACTIVATION on DOGE:mainnet at 6520420.
+- Armed METERED_SIZE_LIMIT_ACTIVATION on BTC:testnet at 169121.
+- Armed METERED_SIZE_LIMIT_ACTIVATION on LTC:testnet at 5206175.
+- Armed METERED_SIZE_LIMIT_ACTIVATION on DOGE:testnet at 68219171.
+- Armed VM_ALLOCATION_METER_ACTIVATION on BTC:mainnet at 982272.
+- Armed VM_ALLOCATION_METER_ACTIVATION on LTC:mainnet at 3238988.
+- Armed VM_ALLOCATION_METER_ACTIVATION on DOGE:mainnet at 6520420.
+- Armed VM_ALLOCATION_METER_ACTIVATION on BTC:testnet at 169121.
+- Armed VM_ALLOCATION_METER_ACTIVATION on LTC:testnet at 5206175.
+- Armed VM_ALLOCATION_METER_ACTIVATION on DOGE:testnet at 68219171.
+- Armed VM_NATIVE_DEPTH_ACTIVATION on BTC:mainnet at 982272.
+- Armed VM_NATIVE_DEPTH_ACTIVATION on LTC:mainnet at 3238988.
+- Armed VM_NATIVE_DEPTH_ACTIVATION on DOGE:mainnet at 6520420.
+- Armed VM_NATIVE_DEPTH_ACTIVATION on BTC:testnet at 169121.
+- Armed VM_NATIVE_DEPTH_ACTIVATION on LTC:testnet at 5206175.
+- Armed VM_NATIVE_DEPTH_ACTIVATION on DOGE:testnet at 68219171.
+- Armed ATOMIC_FEE_RATE_POLICY_ACTIVATION on BTC:mainnet at 982272.
+- Armed ATOMIC_FEE_RATE_POLICY_ACTIVATION on LTC:mainnet at 3238988.
+- Armed ATOMIC_FEE_RATE_POLICY_ACTIVATION on DOGE:mainnet at 6520420.
+- Armed ATOMIC_FEE_RATE_POLICY_ACTIVATION on BTC:testnet at 169121.
+- Armed ATOMIC_FEE_RATE_POLICY_ACTIVATION on LTC:testnet at 5206175.
+- Armed ATOMIC_FEE_RATE_POLICY_ACTIVATION on DOGE:testnet at 68219171.
+- Armed CHUNK_REVEAL_POLICY_ACTIVATION on BTC:mainnet at 982272.
+- Armed CHUNK_REVEAL_POLICY_ACTIVATION on LTC:mainnet at 3238988.
+- Armed CHUNK_REVEAL_POLICY_ACTIVATION on DOGE:mainnet at 6520420.
+- Armed CHUNK_REVEAL_POLICY_ACTIVATION on BTC:testnet at 169121.
+- Armed CHUNK_REVEAL_POLICY_ACTIVATION on LTC:testnet at 5206175.
+- Armed CHUNK_REVEAL_POLICY_ACTIVATION on DOGE:testnet at 68219171.
+- Armed CPFP_DESCRIPTOR_PARITY_ACTIVATION on BTC:mainnet at 982272.
+- Armed CPFP_DESCRIPTOR_PARITY_ACTIVATION on LTC:mainnet at 3238988.
+- Armed CPFP_DESCRIPTOR_PARITY_ACTIVATION on DOGE:mainnet at 6520420.
+- Armed CPFP_DESCRIPTOR_PARITY_ACTIVATION on BTC:testnet at 169121.
+- Armed CPFP_DESCRIPTOR_PARITY_ACTIVATION on LTC:testnet at 5206175.
+- Armed CPFP_DESCRIPTOR_PARITY_ACTIVATION on DOGE:testnet at 68219171.
 - Keep the header search box usable at every window width, opened by its glass on phones.
 - Show a transaction from broadcast until it is indexed, with its decoded action and recipients.
 - Show a page for a block that is mined but not indexed yet.

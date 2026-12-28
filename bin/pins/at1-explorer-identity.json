@@ -14100,6 +14100,28 @@
         "content viewer origin is empty when EXPLORER_CONTENT_VIEWER_ORIGIN is absent or is not an HTTPS origin",
         "content viewer origin normalizes a configured HTTPS origin"
       ],
+      "e2b37417683b98dd": [
+        "getTxState reads each coin address by its full setting name asks the encoder named by ENCODER_STATUS_URL_BTC",
+        "getTxState reads each coin address by its full setting name asks the encoder named by ENCODER_STATUS_URL_DOGE",
+        "getTxState reads each coin address by its full setting name asks the encoder named by ENCODER_STATUS_URL_LTC",
+        "getTxState reads each coin address by its full setting name asks the encoder named by ENCODER_STATUS_URL_RBTC",
+        "getTxState reads each coin address by its full setting name asks the encoder named by ENCODER_STATUS_URL_RDOGE",
+        "getTxState reads each coin address by its full setting name asks the encoder named by ENCODER_STATUS_URL_RLTC",
+        "getTxState reads each coin address by its full setting name asks the encoder named by ENCODER_STATUS_URL_TBTC",
+        "getTxState reads each coin address by its full setting name asks the encoder named by ENCODER_STATUS_URL_TDOGE",
+        "getTxState reads each coin address by its full setting name asks the encoder named by ENCODER_STATUS_URL_TLTC",
+        "getTxState reads each coin address by its full setting name asks the tracker named by UTXO_TRACKER_URL_BTC",
+        "getTxState reads each coin address by its full setting name asks the tracker named by UTXO_TRACKER_URL_DOGE",
+        "getTxState reads each coin address by its full setting name asks the tracker named by UTXO_TRACKER_URL_LTC",
+        "getTxState reads each coin address by its full setting name asks the tracker named by UTXO_TRACKER_URL_RBTC",
+        "getTxState reads each coin address by its full setting name asks the tracker named by UTXO_TRACKER_URL_RDOGE",
+        "getTxState reads each coin address by its full setting name asks the tracker named by UTXO_TRACKER_URL_RLTC",
+        "getTxState reads each coin address by its full setting name asks the tracker named by UTXO_TRACKER_URL_TBTC",
+        "getTxState reads each coin address by its full setting name asks the tracker named by UTXO_TRACKER_URL_TDOGE",
+        "getTxState reads each coin address by its full setting name asks the tracker named by UTXO_TRACKER_URL_TLTC",
+        "getTxState reads each coin address by its full setting name covers three coins on three networks",
+        "getTxState reads each coin address by its full setting name falls back to the shared tracker and asks no encoder when a coin names neither"
+      ],
       "e35204f18d2f2219": [
         "hub DB sync live row events applies a cross-chain match anchor event through the mirror writer",
         "hub DB sync live row events refuses an event from a different hub schema version and owes every table a re-page",
@@ -15303,8 +15325,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 691,
-        "titleCount": 10320,
+        "fileCount": 692,
+        "titleCount": 10340,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -15571,6 +15593,7 @@
           "test/unit/db/mempool/db_mempool_reader_ownership.test.js": "5dad4b14f0db07c2",
           "test/unit/db/mempool/db_transaction_pending_fallback.test.js": "c8d46024dda3a2d4",
           "test/unit/db/mempool/db_tx_state_doubt.test.js": "070ddd2f486e5302",
+          "test/unit/db/mempool/db_tx_state_setting_names.test.js": "e2b37417683b98dd",
           "test/unit/db/mempool/decoder_mempool_reply_contract.test.js": "afef9ff80c5dd249",
           "test/unit/db/mempool/mempool.test.js": "38725352026364e9",
           "test/unit/db/mempool/mempool_live_cache.test.js": "20d4e2f063a250de",

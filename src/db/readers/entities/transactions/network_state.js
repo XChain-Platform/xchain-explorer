@@ -12,14 +12,43 @@
 const { readTrackerTxBlock } = require('../../../../connectors/utxo_tracker.js');
 const { readEncoderTxStatus } = require('../../../../connectors/encoder.js');
 
+// Each coin's setting is read by its full name, so a search for the name finds it.
+function trackerUrls(env){
+    return {
+        BTC:   env.UTXO_TRACKER_URL_BTC,
+        TBTC:  env.UTXO_TRACKER_URL_TBTC,
+        RBTC:  env.UTXO_TRACKER_URL_RBTC,
+        LTC:   env.UTXO_TRACKER_URL_LTC,
+        TLTC:  env.UTXO_TRACKER_URL_TLTC,
+        RLTC:  env.UTXO_TRACKER_URL_RLTC,
+        DOGE:  env.UTXO_TRACKER_URL_DOGE,
+        TDOGE: env.UTXO_TRACKER_URL_TDOGE,
+        RDOGE: env.UTXO_TRACKER_URL_RDOGE
+    };
+}
+
+function statusEncoderUrls(env){
+    return {
+        BTC:   env.ENCODER_STATUS_URL_BTC,
+        TBTC:  env.ENCODER_STATUS_URL_TBTC,
+        RBTC:  env.ENCODER_STATUS_URL_RBTC,
+        LTC:   env.ENCODER_STATUS_URL_LTC,
+        TLTC:  env.ENCODER_STATUS_URL_TLTC,
+        RLTC:  env.ENCODER_STATUS_URL_RLTC,
+        DOGE:  env.ENCODER_STATUS_URL_DOGE,
+        TDOGE: env.ENCODER_STATUS_URL_TDOGE,
+        RDOGE: env.ENCODER_STATUS_URL_RDOGE
+    };
+}
+
 function trackerBase(env, coin){
-    return env && (env['UTXO_TRACKER_URL_' + coin] || env.UTXO_TRACKER_URL) || null;
+    return env && (trackerUrls(env)[coin] || env.UTXO_TRACKER_URL) || null;
 }
 
 // Names one coin's own encoder. The shared ENCODER_URL is not used here: it is
 // one address for every coin and may be the rate-limited public one.
 function statusEncoderBase(env, coin){
-    return env['ENCODER_STATUS_URL_' + coin] || null;
+    return statusEncoderUrls(env)[coin] || null;
 }
 
 function confirmations(block){

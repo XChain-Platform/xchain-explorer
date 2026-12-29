@@ -8,6 +8,12 @@
     color: var(--xc-text-muted);
 }
 
+.plainDescription {
+    margin-bottom: var(--xc-space-3);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 .p-info-block {
     margin-top: var(--xc-space-3);
     padding-top: var(--xc-space-3);

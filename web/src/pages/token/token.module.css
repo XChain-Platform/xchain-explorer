@@ -85,6 +85,11 @@
     max-width: 880px;
 }
 
+.description {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 @media (max-width: 720px) {
     .page {
         padding-block: var(--xc-space-2) var(--xc-space-2);

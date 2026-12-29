@@ -23,6 +23,9 @@ function displayValue(row) {
     if (row.kind === 'int') return int(row.value);
     if (row.kind === 'amount') return amt(row.value, row.decimals);
     if (row.kind === 'list') return row.value.length ? row.value.join(', ') : amt(null);
+    if (row.multiline && row.value != null && row.value !== '') {
+        return <span className={styles.description}>{String(row.value)}</span>;
+    }
     return row.value == null || row.value === '' ? amt(null) : String(row.value);
 }
 

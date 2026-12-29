@@ -18,8 +18,15 @@ import { PublishedPlaceholder } from './EmptyOverview.jsx';
 import { publishedInfo } from './publishedInfo.js';
 import styles from './publishedInfo.module.css';
 
-export function PublishedInfo({ tis, isFilePath }) {
+export function PublishedInfo({
+    tis, isFilePath, plainDescription = null, metadataFailed = false,
+}) {
     const info = publishedInfo(tis, isFilePath);
+    const description = tis == null ? plainDescription : info.description;
+    const descriptionClass = [
+        styles['p-description'],
+        tis == null ? styles.plainDescription : '',
+    ].filter(Boolean).join(' ');
     const isEmpty = info.description === null
         && info.website === null
         && info.categories.length === 0
@@ -28,10 +35,15 @@ export function PublishedInfo({ tis, isFilePath }) {
     return (
         <Card title="Published information">
             <h3 className={styles['p-published-name']}>{info.name}</h3>
-            {isEmpty ? <PublishedPlaceholder /> : null}
-            {info.description !== null
-                ? <p className={styles['p-description']}>{info.description}</p>
+            {description !== null
+                ? <p className={descriptionClass}>{description}</p>
                 : null}
+            {isEmpty ? (
+                <PublishedPlaceholder
+                    hasDescription={description !== null}
+                    metadataFailed={tis == null && metadataFailed}
+                />
+            ) : null}
             {info.website !== null ? (
                 <div className={styles['p-info-block']}>
                     <div>Website</div>

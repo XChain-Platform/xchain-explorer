@@ -41,7 +41,7 @@ export function tokenDetailRows(token) {
         { label: 'Tick ID', kind: 'int', value: valueOrNull(info?.tick_id) },
         { label: 'Owner', kind: 'address', value: valueOrNull(info?.owner) },
         { label: 'Decimals', kind: 'int', value: valueOrNull(info?.decimals) },
-        { label: 'Description', kind: 'text', value: valueOrNull(info?.description) },
+        { label: 'Description', kind: 'text', value: valueOrNull(info?.description), multiline: true },
     ];
 
     for (const [name, locked] of Object.entries(token?.locks ?? {})) {

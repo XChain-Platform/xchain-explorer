@@ -13,7 +13,8 @@ import { apiClient } from '../../api/client.js';
 import { baseOf, COINS, networkOf } from '../../api/networks.js';
 import { PageState } from '../../shell/PageState.jsx';
 import { rawFilePathRule } from '../../tis/dataRefs.js';
-import { loadTis } from '../../tis/loadTis.js';
+import { createMetadataReader, loadTis } from '../../tis/loadTis.js';
+import { isLinkedDescription } from '../../tis/metadataUrl.js';
 import { usePriceRound } from '../prices/priceRound.js';
 import { DetailsTab } from './DetailsTab.jsx';
 import { loadToken } from './loadToken.js';
@@ -31,15 +32,30 @@ function filePath(client, coin, index) {
 
 async function loadPageData(client, coin, tick, providedTis, readMetadata) {
     const data = await loadToken(client, coin, tick);
-    if (data.miss || providedTis !== undefined) return { ...data, tis: providedTis ?? null };
-    const published = await loadTis(data.token?.info?.description, {
-        client,
-        coin,
-        tick,
-        rawPath: (fileCoin, index) => filePath(client, fileCoin, index),
-        readMetadata,
-    });
-    return { ...data, tis: published.tis };
+    if (data.miss) return { ...data, tis: null };
+    const description = data.token?.info?.description;
+    let metadataAttempted = false;
+    const metadataReader = readMetadata || createMetadataReader({ client });
+    const published = providedTis !== undefined
+        ? { tis: providedTis, state: providedTis === null ? 'none' : 'ok' }
+        : await loadTis(description, {
+            client,
+            coin,
+            tick,
+            rawPath: (fileCoin, index) => filePath(client, fileCoin ?? coin, index),
+            readMetadata: (request) => {
+                metadataAttempted = true;
+                return metadataReader(request);
+            },
+        });
+    const linked = isLinkedDescription(description);
+    const metadataFailed = linked && metadataAttempted
+        && (published.state === 'error' || published.state === 'unverified');
+    const plainDescription = published.tis == null && !linked
+        && typeof description === 'string' && description.trim() !== ''
+        ? description
+        : null;
+    return { ...data, tis: published.tis, plainDescription, metadataFailed };
 }
 
 function useTokenData(client, coin, tick, tis, readMetadata) {
@@ -96,6 +112,8 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
     const overviewPanel = overview ?? (
         <OverviewTab
             tis={data.tis}
+            plainDescription={data.plainDescription}
+            metadataFailed={data.metadataFailed}
             isFilePath={isFilePath}
             readText={readPublishedText}
         />

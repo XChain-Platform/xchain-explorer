@@ -16,6 +16,8 @@ import styles from './overview.module.css';
 
 export function OverviewTab({
     tis,
+    plainDescription = null,
+    metadataFailed = false,
     isFilePath,
     readText,
     id = 'token-panel',
@@ -30,7 +32,12 @@ export function OverviewTab({
         >
             <div className={styles.overview}>
                 <Stage tis={tis} isFilePath={isFilePath} readText={readText} />
-                <PublishedInfo tis={tis} isFilePath={isFilePath} />
+                <PublishedInfo
+                    tis={tis}
+                    isFilePath={isFilePath}
+                    plainDescription={plainDescription}
+                    metadataFailed={metadataFailed}
+                />
             </div>
         </Panel>
     );

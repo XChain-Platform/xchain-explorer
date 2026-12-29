@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it, vi } from 'vitest';
 
-import { expectedHash, JSON_PATTERN, metadataUrl } from '../../src/tis/metadataUrl.js';
+import { expectedHash, isLinkedDescription, JSON_PATTERN, metadataUrl } from '../../src/tis/metadataUrl.js';
 
 const require = createRequire(import.meta.url);
 const {
@@ -28,6 +28,34 @@ const {
 } = require('../../../src/content/js/xchain/token_info.js');
 
 const HASH = 'ABCDEF0123456789'.repeat(4);
+describe('description display classification', () => {
+    it.each([
+        'https://example.com is our site, come and visit',
+        'ar: the noble gas',
+        'https://example.test/token.json is our site',
+        'ipfs://cid is our file',
+        'ord:AQID is our inscription',
+    ])('keeps sentences visible: %s', (description) => {
+        expect(isLinkedDescription(description)).toBe(false);
+    });
+
+    it.each([
+        'https://example.test/image.png',
+        ' HTTPS://example.test/movie.mp4 ',
+        'action:7',
+        'action:DOGE:7',
+        'ar:document',
+        'ipfs://cid',
+        'ord:AQID',
+        `https://example.test/token.json;${HASH}`,
+        `https://arweave.net/document/x.json;${HASH}`,
+        'https://example.test/token.json;official parts',
+        'https://arweave.net/document;official parts',
+    ])('keeps links and metadata suffixes hidden: %s', (description) => {
+        expect(isLinkedDescription(description)).toBe(true);
+    });
+});
+
 const parityDescriptions = [
     'https://example.test/token.json',
     `https://example.test/token.json;${HASH}`,

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Address pages show correct XCHAIN dollar values and write small values without exponents.
 - Show how many validators agreed on the XCHAIN fee price and when, and explain an empty Prices tab.
+- Address pages show a dash instead of 0 for a token without a market price.
 - Show a recipient of a send or airdrop to several addresses its own amount and destination in that address's history.
 - Answer the transaction state API with a new `confirmed` state for a mined transaction that holds no XChain action.
 - Add a `confirmations` field to the transaction state API, set only for the `confirmed` state.

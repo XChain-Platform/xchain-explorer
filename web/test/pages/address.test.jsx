@@ -229,6 +229,55 @@ describe('BalancesPanel', () => {
         expect(amountCell.children).toHaveLength(1);
         expect(amountCell.firstElementChild.tagName).toBe('SPAN');
     });
+
+    it.each([undefined, null, '', 0, '0', '0.00000000'])(
+        'shows dashes for an unpriced token with coin_price %j while keeping sorting and shares',
+        (price) => {
+            const live = liveBalances('whole');
+            const view = render(
+                <BalancesPanel
+                    balances={{
+                        ...live,
+                        data: [
+                            { ...live.data[0], tick: 'UNPRICED', coin_price: price },
+                            { tick: 'TINY', amount: '1', coin_price: '0.00000001', decimals: 8 },
+                        ],
+                        total: 2,
+                    }}
+                    coin="DOGE"
+                    network={mainnet}
+                    priceRound={{ prices: { 'DOGE/USD': '100' } }}
+                    pending={{ totals: [{ tick: 'UNPRICED', credit: '2', debit: '0' }] }}
+                />,
+            );
+            const rows = view.getAllByRole('row').slice(1);
+            const tiny = within(rows[0]).getAllByRole('cell').map((cell) => cell.textContent);
+            const unpriced = within(rows[1]).getAllByRole('cell').map((cell) => cell.textContent);
+
+            expect(tiny.slice(0, 6)).toEqual([
+                'TINY', '1', '0.00000001', '0.00000001', '<$0.01', '100.00%',
+            ]);
+            expect(unpriced.slice(0, 6)).toEqual([
+                'UNPRICED', '620,467.0076529 (+2 pending)', '–', '–', '–', '0.00%',
+            ]);
+        },
+    );
+
+    it('shows dashes for a pending-only token without changing its amount or portfolio share', () => {
+        const view = render(
+            <BalancesPanel
+                balances={liveBalances('dust')}
+                coin="DOGE"
+                network={mainnet}
+                pending={{ totals: [{ tick: 'WAITING', credit: '2', debit: '0' }] }}
+            />,
+        );
+        const cells = within(view.getAllByRole('row')[1]).getAllByRole('cell');
+
+        expect(cells.slice(0, 6).map((cell) => cell.textContent)).toEqual([
+            'WAITING', '0 (+2 pending)', '–', '–', '–', '–',
+        ]);
+    });
 });
 
 describe('XCHAIN holding value', () => {
@@ -247,7 +296,10 @@ describe('XCHAIN holding value', () => {
         const cells = within(view.getAllByRole('row')[1]).getAllByRole('cell');
 
         expect(cells[1].textContent).toBe(amount);
+        expect(cells[2].textContent).toBe('–');
+        expect(cells[3].textContent).toBe('–');
         expect(cells[4].textContent).toBe(value);
+        expect(cells[5].textContent).toBe('–');
     });
 
     it('reads a header coin balance under one cent as under one cent', () => {

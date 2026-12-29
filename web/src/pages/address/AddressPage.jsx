@@ -30,6 +30,7 @@ import {
     addDecimal,
     amt,
     compareDecimal,
+    decimalIsPositive,
     formatPercentage,
     int,
     multiplyDecimal,
@@ -113,6 +114,7 @@ function balanceRows(rows, coin, network, totalValue, pendingTotals, priceRound,
     return rows.map((balance) => {
         const href = `/${coin}/token/${encodeURIComponent(balance.tick)}`;
         const pending = pendingAmount(pendingTotals.get(String(balance.tick)));
+        const hasPrice = decimalIsPositive(balance.coin_price);
         return [
             <a className={styles.token} href={href} title={balance.tick} key="token">
                 <TokenIcon coin={coin} tick={balance.tick} />
@@ -122,11 +124,11 @@ function balanceRows(rows, coin, network, totalValue, pendingTotals, priceRound,
                 <span>{amt(balance.amount, balance.decimals)}</span>
                 {pending ? <small>{pending}</small> : null}
             </span>,
-            amt(balance.coin_price),
-            amt(balance.value),
+            hasPrice ? amt(balance.coin_price) : DASH,
+            hasPrice ? amt(balance.value) : DASH,
             balance.tick === 'XCHAIN'
                 ? fiat(balance.amount, xchainPrice, currency, { holding: true })
-                : fiat(balance.value, nativePrice, currency, { holding: true }),
+                : hasPrice ? fiat(balance.value, nativePrice, currency, { holding: true }) : DASH,
             portfolioCell(balance.value, totalValue),
             <a
                 aria-label={`View ${balance.tick}`}

@@ -27,6 +27,10 @@ const database       = require('./db/index.js');
 const IconDownloader = require('./icons/downloader.js');
 const HubOperationalCache = require('./mirror/operational_cache.js');
 const HubMirrorSyncManager = require('./mirror/sync_manager.js');
+const DisplayMirrorView  = require('./display/mirror_view.js');
+const { DataAge }        = require('./display/data_age.js');
+const { isDisplayOnly }  = require('./display/mode.js');
+const mariadb            = require('mariadb');
 const ProofServer      = require('./http/proof_server.js');
 const rateLimit        = require('express-rate-limit');
 const { limitedHandler } = require('./http/rate_limit_log.js');   // limiter counter line, shared with api.js's app-wide limiter
@@ -141,6 +145,13 @@ class XChainExplorer {
         // endpoint is configured; db/index.js then falls back to the legacy co-located
         // hub schema read.
         this.hubOperational = new HubOperationalCache(this);
+        // A display-only copy reads what another explorer writes: no mirror client, no icon worker.
+        if(isDisplayOnly(this.configInfo && this.configInfo.env)){
+            this.hubMirrorSync = new DisplayMirrorView(this);
+            this.dataAge = new DataAge(this.db, { createPool: mariadb.createPool });
+            await Promise.all([this.hubMirrorSync.start(), this.dataAge.start()]);
+            return;
+        }
         // Self-synced hub-DB mirror: populates the local
         // checkpoint schema from the hub's snapshot+subscribe feed for every
         // coin/network whose database.checkpoint block sets self_sync. No-op

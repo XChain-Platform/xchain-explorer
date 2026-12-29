@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Answer the transaction state API with a new `confirmed` state for a mined transaction that holds no XChain action.
 - Add a `confirmations` field to the transaction state API, set only for the `confirmed` state.
 - Allow more live connections from one address.
+- Add a setting that runs the explorer as a display-only copy on a read-only database replica.
 
 ## [1.0.13] - 2026-12-28
 

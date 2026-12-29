@@ -187,6 +187,9 @@ function createExplorerDrain(runtime){
         await guard('closing the HTTP listener',  () => closeServer(state.httpServer));
         await guard('closing the HTTPS listener', () => closeServer(state.httpsServer));
 
+        if(explorer && explorer.dataAge)
+            await guard('stopping the data age readings', () => explorer.dataAge.stop());
+
         if(vmQuery && typeof vmQuery.shutdown === 'function')
             await guard('shutting down the VM worker', () => vmQuery.shutdown());
 

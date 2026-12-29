@@ -73,6 +73,8 @@ class WebSocketServer {
     constructor(options) {
         this.explorer    = options.explorer;
         this.broadcaster = options.broadcaster;
+        // Whether new clients are accepted; set only by a display-only copy.
+        this.isServing   = options.isServing || null;
 
         // Configuration
         this.pingInterval    = options.pingInterval    || 30000;
@@ -140,6 +142,13 @@ class WebSocketServer {
             this.wss.close();
             this.terminateAfterGrace(closing);
         }
+    }
+
+    // Close every open client while the server itself stays up.
+    closeClients(code, reason) {
+        const closing = [...this.clients.values()].map((client) => client.ws);
+        for (const ws of closing) ws.close(code, reason);
+        this.terminateAfterGrace(closing);
     }
 
     // A peer that never answers the close frame would otherwise hold its socket,

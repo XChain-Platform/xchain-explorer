@@ -101,6 +101,13 @@ class WebSocketConnection {
             return;
         }
 
+        // Refused before it opens, so the client's next attempt can reach another copy.
+        if (this.isServing && !this.isServing()) {
+            socket.write('HTTP/1.1 503 Service Unavailable\r\n\r\n');
+            socket.destroy();
+            return;
+        }
+
         if (this.maxConnections > 0 && this.clients.size >= this.maxConnections) {
             this.connectionShed++;
             socket.write('HTTP/1.1 503 Service Unavailable\r\n\r\n');

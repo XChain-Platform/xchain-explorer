@@ -34,7 +34,13 @@
 
 const poolSizing = require('../../mirror/pool_sizing');
 const { instrumentPool, serverTimingEnabled } = require('../../observability/request_timing.js');
+const { isDisplayOnly, READ_ONLY_SESSION_SQL } = require('../../display/mode.js');
 const SESSION_INIT_SQL = "SET SESSION sql_mode='STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'";
+
+// A display-only copy's sessions refuse writes themselves, whatever the account may do.
+function sessionInitSql(db){
+    return isDisplayOnly(db.configInfo && db.configInfo.env) ? SESSION_INIT_SQL + READ_ONLY_SESSION_SQL : SESSION_INIT_SQL;
+}
 
 // The driver's timezone option only issues SET time_zone for the session; it
 // still builds DATE and DATETIME values with the host's local zone. Columns
@@ -130,7 +136,7 @@ function setNetworkPools(db, mariadb, info, coin, net){
 }
 
 // Build the connection options for one indexer database.
-function indexerPoolConfig(cfg){
+function indexerPoolConfig(cfg, initSql){
     let queryTimeout = poolSizing.resolveQueryTimeout('indexer');
     return {
         host:     cfg.db_host,
@@ -154,7 +160,7 @@ function indexerPoolConfig(cfg){
         // frozen server cannot strand callers before or during a statement.
         acquireTimeout:   queryTimeout,
         insertIdAsNumber: true,
-        initSql:          SESSION_INIT_SQL,
+        initSql,
         queryTimeout,
         // Run the session at +00:00 like the indexer and decoder writers, so
         // UNIX_TIMESTAMP() and NOW() agree with their UTC-literal DATETIME columns
@@ -201,7 +207,7 @@ function requestTimedPool(db, pool){
 // The indexer pool for one key: reuse a pool another key already opened on the
 // same server, credentials and database, otherwise open a new one.
 function setIndexerPool(db, mariadb, cfg, key){
-    db.pools[key] = { "config": indexerPoolConfig(cfg) };
+    db.pools[key] = { "config": indexerPoolConfig(cfg, sessionInitSql(db)) };
     let pool = existingIndexerPool(db, cfg);
     if(!pool)
         pool = requestTimedPool(db, mariadb.createPool(db.pools[key].config));
@@ -240,7 +246,7 @@ function setDecoderPool(db, mariadb, dcfg, cfg, key){
                     connectionLimit:  poolSizing.resolvePoolSize('decoder'),
                     acquireTimeout:   queryTimeout,
                     insertIdAsNumber: true,
-                    initSql:          SESSION_INIT_SQL,
+                    initSql:          sessionInitSql(db),
                     queryTimeout,
                     // Session at +00:00: mempool first_seen is a UTC-literal DATETIME
                     timezone:         'Z',

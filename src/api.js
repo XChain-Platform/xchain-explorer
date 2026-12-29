@@ -46,6 +46,8 @@ const { mountJsonRpc }       = require('./http/api_boot/json_rpc.js');
 const { startWebsockets }    = require('./http/api_boot/websocket.js');
 const { createBridgePanelHandlers, mountBridgePanelRoutes, bridgeHubEndpoints } = require('./http/bridge_panel_routes.js');
 const { mountConnectDemoRoutes } = require('./http/connect_demo_routes.js');
+const { displayHealth, mountDisplayHealth } = require('./http/display_health.js');
+const displayMode = require('./display/mode.js');
 const { applyServerTiming } = require('./observability/request_timing.js');
 
 // Read the .env file before anything below reads an environment variable.
@@ -111,11 +113,13 @@ function createJsonRpcController(getExplorer, requestGate){
             // request_gate exposes the global concurrency cap plus how many
             // requests it has shed; a climbing shed count is the only
             // outward sign that a distinct-IP stampede is being refused.
+            const display = displayHealth(configInfo, getExplorer());
             const base = {
                 slowRequests: XChainExplorer.getSlowRequests(),
                 ...XChainExplorer.getLatencyStats(),
                 request_gate: requestGate.getStats(),
-                websocket: runtime.wsServer ? runtime.wsServer.getStats() : null
+                websocket: runtime.wsServer ? runtime.wsServer.getStats() : null,
+                ...(display ? display.fields : {})
             };
             // Try a SELECT 1 against the first available DB pool. This catches the
             // case where the process is up but MariaDB is unreachable.
@@ -138,6 +142,10 @@ function createJsonRpcController(getExplorer, requestGate){
                     db.pingPool({ coin, data: {} }),
                     new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), DB_PROBE_TIMEOUT_MS))
                 ]);
+                if(display && !display.healthy){
+                    res.status(503);
+                    return { status: 'degraded', db: true, ...base };
+                }
                 return { status: 'success', db: true, ...base };
             } catch(err) {
                 res.status(503);
@@ -163,12 +171,13 @@ function createApp(options = {}){
     applyCacheControl(app);
     applySecurityHeaders(app, appConfigInfo);
     applyCors(app, appConfigInfo);
+    let explorer = null;
+    mountDisplayHealth(app, appConfigInfo, () => explorer);
     const requestGate = applyRateLimits(app, appConfigInfo, isStaticAsset);
     applyObservability(app, appConfigInfo);
     applyJsonBody(app, XChainExplorer);
     applyProxyTrust(app);
 
-    let explorer = null;
     const jsonRpcController = createJsonRpcController(() => explorer, requestGate);
     const bridgeHub = bridgeHubEndpoints(hubEndpoints, appConfigInfo.env);
     mountBridgePanelRoutes(app, () => explorer,
@@ -186,6 +195,10 @@ function createApp(options = {}){
 // Brings the whole service up in order: consensus pin, config, guards, routes,
 // listeners, then the live feed.
 async function startApi(){
+    // A malformed display-only setting stops the start: guessing could run a second writer.
+    if(displayMode.isDisplayOnly(configInfo.env))
+        log.info('DISPLAY_ONLY_COPY', { max_data_age_seconds: displayMode.maxDataAgeSeconds(configInfo.env) });
+
     // Verify the bundled coin files against CONSENSUS_CONFIG_PIN before the hub
     // config fetch, the DB pool, the proof server or any route exists. The
     // explorer answers proof-liveness questions and serves burn/gas/protocol

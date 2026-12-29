@@ -253,7 +253,7 @@ class DatabaseConnection {
             log.info('DB_POOL_UNAVAILABLE', { coin: config && config.coin });
             throw new DbQueryError('No database connection pool for ' + (config && config.coin));
         }
-        let timeoutMs = queryDeadlineMs(this, config, poolOverride);
+        let timeoutMs = options.timeoutMs || queryDeadlineMs(this, config, poolOverride);
         let deadlineAt = Date.now() + timeoutMs;
         let db = null,
             retryCount = 0,
@@ -273,7 +273,8 @@ class DatabaseConnection {
                     retryCount++;
                     log.info('DB_CONNECT_RETRY', { coin: config && config.coin, attempt: retryCount });
                     await this.util.sleep(1000);
-                    pool = poolOverride ? ((this.decoderPools && this.decoderPools[config.coin]) || pool) :
+                    // A pinned pool stays: its caller asks about that very account.
+                    if(!options.pinPool) pool = poolOverride ? ((this.decoderPools && this.decoderPools[config.coin]) || pool) :
                         ((this.pools[config.coin]) ? this.pools[config.coin].pool : pool);
                 } else {
                     log.info('DB_CONNECT_FAILED', { coin: config && config.coin, attempts: maxRetrys, err: e && e.message ? e.message : e });

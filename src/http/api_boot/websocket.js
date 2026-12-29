@@ -118,6 +118,9 @@ function startWebsockets(deps){
         return;
     }
 
+    // Set on a display-only copy alone: its verdict on its own data.
+    const dataAge = explorer.dataAge;
+
     // Built first because the ChannelManager the pieces below need lives inside it.
     const wsServer = new WebSocketServer({
         explorer:         explorer,
@@ -128,8 +131,11 @@ function startWebsockets(deps){
         maxConnections:   ws.WS_MAX_CONNECTIONS,
         maxConcurrentReads: ws.WS_MAX_CONCURRENT_READS,
         maxSubscriptions: ws.WS_MAX_SUBS,
-        trustProxyHops:   ws.WS_TRUST_PROXY_HOPS
+        trustProxyHops:   ws.WS_TRUST_PROXY_HOPS,
+        ...(dataAge ? { isServing: () => dataAge.health().healthy } : {})
     });
+    // 1013 asks for another try later; the clients reconnect after any close they did not ask for.
+    if (dataAge) dataAge.whileUnhealthy = () => wsServer.closeClients(1013, 'Data too old or unknown');
 
     // Polls the database for new data and hands what changed to that channel manager.
     const changeDetector = new ChangeDetector({

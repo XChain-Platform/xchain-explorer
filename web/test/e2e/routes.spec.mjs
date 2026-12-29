@@ -129,7 +129,7 @@ const ROUTES = [
             },
             {
                 selector: 'dt',
-                labels: ['Status', 'Block', 'Time', 'Source', 'Actions', 'Protocol fee', 'Network fee'],
+                labels: ['Blockchain', 'Status', 'Block', 'Time', 'Source', 'Actions', 'Protocol fee', 'Network fee'],
             },
         ],
     },
@@ -144,7 +144,7 @@ assert.deepStrictEqual(
         },
         {
             selector: 'dt',
-            labels: ['Status', 'Block', 'Time', 'Source', 'Actions', 'Protocol fee', 'Network fee'],
+            labels: ['Blockchain', 'Status', 'Block', 'Time', 'Source', 'Actions', 'Protocol fee', 'Network fee'],
         },
     ],
 );

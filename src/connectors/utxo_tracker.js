@@ -125,6 +125,16 @@ async function fetchTxBlock(base, txid){
     throw new Error('malformed get_tx_block response');
 }
 
+// The tracker's block with its height as a plain whole number. The tracker sends an
+// unsigned JSON number; any other form is refused, as an answer without a height is.
+function checkedTxBlock(block){
+    if(block === null) return null;
+    const height = block && block.block_height;
+    if(!Number.isSafeInteger(height) || height < 0) throw new Error('malformed get_tx_block result');
+    // Adding 0 turns -0 into 0.
+    return { ...block, block_height: height + 0 };
+}
+
 // One exact tracker question, sharing the address/history fair-share budget and
 // timeout. `available` distinguishes a real null answer from a shed or failed read.
 async function readTrackerTxBlock({ base, txid, client, coin, env }){
@@ -143,9 +153,7 @@ async function readTrackerTxBlock({ base, txid, client, coin, env }){
     }
     budget.record(key, now);
     try {
-        const block = await fetchTxBlock(base, txid);
-        if(block !== null && (!block || !Number.isSafeInteger(Number(block.block_height))))
-            throw new Error('malformed get_tx_block result');
+        const block = checkedTxBlock(await fetchTxBlock(base, txid));
         rememberTxBlock(cached.key, block, now);
         return { available: true, block };
     } catch(e){

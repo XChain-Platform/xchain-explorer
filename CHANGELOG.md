@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Add a `confirmations` field to the transaction state API, set only for the `confirmed` state.
 - Allow more live connections from one address.
 - Add a setting that runs the explorer as a display-only copy on a read-only database replica.
+- Refuse a block height from the address tracker unless it is a whole number of zero or more.
 
 ## [1.0.13] - 2026-12-28
 

@@ -68,3 +68,62 @@ describe('UTXO tracker transaction block connector', function () {
         expect(answers.filter(answer => !answer.available)).to.have.length(6);
     });
 });
+
+describe('UTXO tracker transaction block height', function () {
+    afterEach(() => sinon.restore());
+
+    const UNAVAILABLE = { available: false, block: null };
+
+    // Answers every question with one block whose height is the given JSON text.
+    function trackerSending(heightJson){
+        const height = heightJson === undefined ? '' : ',"block_height":' + heightJson;
+        const body = '{"jsonrpc":"2.0","id":1,"result":{"block_hash":"' + 'b'.repeat(64) + '"' + height +
+            ',"sync":{"committed_height":4294967295,"committed_hash":"' + 'c'.repeat(64) + '"}}}';
+        return sinon.stub(global, 'fetch').callsFake(async () => new Response(body));
+    }
+
+    const REFUSED = [
+        ['a missing height', undefined], ['null', 'null'], ['an empty string', '""'],
+        ['a decimal string', '"7"'], ['a hex string', '"0x10"'], ['true', 'true'], ['false', 'false'],
+        ['an empty list', '[]'], ['a list holding a number', '[7]'], ['an object', '{"height":7}'],
+        ['a negative number', '-1'], ['a fraction', '1.5'], ['a number past the exact range', '9007199254740992'],
+        ['a number too large to hold', '1e400']
+    ];
+    for(const [index, [name, json]] of REFUSED.entries())
+        it('refuses ' + name + ' and does not keep the answer', async function () {
+            const fetchStub = trackerSending(json);
+            const api = connector();
+            const base = BASE + '/refused' + index;
+
+            expect(await read(api, TXID, {}, base)).to.deep.equal(UNAVAILABLE);
+            expect(await read(api, TXID, {}, base)).to.deep.equal(UNAVAILABLE);
+            expect(fetchStub.callCount).to.equal(2);
+        });
+
+    it('passes the numbers the tracker sends, from 0 to its largest', async function () {
+        for(const height of [0, 1, 6516380, 4294967295]){
+            const fetchStub = trackerSending(String(height));
+            const api = connector();
+            const base = BASE + '/passed' + height;
+            const expected = { available: true, block: {
+                block_hash: 'b'.repeat(64), block_height: height,
+                sync: { committed_height: 4294967295, committed_hash: 'c'.repeat(64) }
+            } };
+
+            expect(await read(api, TXID, {}, base)).to.deep.equal(expected);
+            expect(await read(api, TXID, {}, base)).to.deep.equal(expected);
+            expect(fetchStub.callCount).to.equal(1);
+            fetchStub.restore();
+        }
+    });
+
+    it('keeps one form of the same height', async function () {
+        for(const [json, height] of [['-0', 0], ['7.0', 7], ['1e3', 1000]]){
+            const fetchStub = trackerSending(json);
+            const { block } = await read(connector(), TXID, {}, BASE + '/form' + json);
+
+            expect(Object.is(block.block_height, height), json).to.equal(true);
+            fetchStub.restore();
+        }
+    });
+});

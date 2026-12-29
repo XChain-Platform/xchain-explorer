@@ -9130,6 +9130,27 @@
         "Security: Rate Limiting: pinned drop-in matches source defaults (rows 32, 33) reads back every pinned name in the source (row 33: no orphaned pin)",
         "Security: Rate Limiting: pinned drop-in matches source defaults (rows 32, 33) sees thirteen limiter env vars on each side today (sanity: the parsers matched something)"
       ],
+      "7cc09866c1fc70ad": [
+        "UTXO tracker transaction block connector applies the connector time limit to the one tracker question",
+        "UTXO tracker transaction block connector keeps a block answer in the short bounded cache",
+        "UTXO tracker transaction block connector sheds random hashes through the existing fair-share budget",
+        "UTXO tracker transaction block height keeps one form of the same height",
+        "UTXO tracker transaction block height passes the numbers the tracker sends, from 0 to its largest",
+        "UTXO tracker transaction block height refuses a decimal string and does not keep the answer",
+        "UTXO tracker transaction block height refuses a fraction and does not keep the answer",
+        "UTXO tracker transaction block height refuses a hex string and does not keep the answer",
+        "UTXO tracker transaction block height refuses a list holding a number and does not keep the answer",
+        "UTXO tracker transaction block height refuses a missing height and does not keep the answer",
+        "UTXO tracker transaction block height refuses a negative number and does not keep the answer",
+        "UTXO tracker transaction block height refuses a number past the exact range and does not keep the answer",
+        "UTXO tracker transaction block height refuses a number too large to hold and does not keep the answer",
+        "UTXO tracker transaction block height refuses an empty list and does not keep the answer",
+        "UTXO tracker transaction block height refuses an empty string and does not keep the answer",
+        "UTXO tracker transaction block height refuses an object and does not keep the answer",
+        "UTXO tracker transaction block height refuses false and does not keep the answer",
+        "UTXO tracker transaction block height refuses null and does not keep the answer",
+        "UTXO tracker transaction block height refuses true and does not keep the answer"
+      ],
       "7cec30338161fbc6": [
         "XChainExplorer#ssrfSafeLookup shared guard delegates to ssrf_guard.makeSafeLookup built from the host dns binding",
         "XChainExplorer#ssrfSafeLookup shared guard refuses to install without a dns binding instead of falling back to the real module"
@@ -14549,11 +14570,6 @@
         "Database#getToken surface concurrency keeps statement count flat while reading all five surfaces in one round",
         "Database#getToken surface concurrency preserves surface values and response key order"
       ],
-      "eb153634bf55333d": [
-        "UTXO tracker transaction block connector applies the connector time limit to the one tracker question",
-        "UTXO tracker transaction block connector keeps a block answer in the short bounded cache",
-        "UTXO tracker transaction block connector sheds random hashes through the existing fair-share budget"
-      ],
       "ec1a59ddb85505d4": [
         "getAddressStats cache serves a warm call without statements and invalidates on reorg generation",
         "getAddressStats cache shares one five-statement promise between concurrent cold calls",
@@ -15402,7 +15418,7 @@
       },
       "test": {
         "fileCount": 695,
-        "titleCount": 10410,
+        "titleCount": 10426,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -15478,7 +15494,7 @@
           "test/unit/connectors/hub_connector.test.js": "c5072e5965b24015",
           "test/unit/connectors/hub_consensus_hash.test.js": "acafd7633f12616b",
           "test/unit/connectors/hub_consensus_hash_mismatch.test.js": "5aa8107999ed6d0b",
-          "test/unit/connectors/utxo_tracker_tx_block.test.js": "eb153634bf55333d",
+          "test/unit/connectors/utxo_tracker_tx_block.test.js": "7cc09866c1fc70ad",
           "test/unit/connectors/x_chain_decoder_connector.test.js": "2709cccf5e791788",
           "test/unit/connectors/x_chain_indexer_connector.test.js": "85f3383fd8696d9b",
           "test/unit/consensus/anchor_row_root_vendor.test.js": "35aed65ef565a507",

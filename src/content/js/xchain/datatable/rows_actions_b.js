@@ -59,7 +59,8 @@ function xcDatatableRenderHolderRow(context){
     $('td', row).eq(2).html(formatAmount(amount));
     $('td', row).eq(3).html(numeral(percent).format(fmtCoin) + '%');
     let html  = numeral(value).format(fmtCoin) + ' ' + XC.coin;
-    html += ' <span class="badge text-bg-info text-white">$' + numeral(value * XC.coin_price).format(fmtCurrency) + '</span>';
+    if(!isNull(XC.coin_price))
+        html += ' <span class="badge text-bg-info text-white">$' + numeral(value * XC.coin_price).format(fmtCurrency) + '</span>';
     $('td', row).eq(4).html(html);
     $('td', row).eq(5).html(formatLink('/' + coin + '/address/' + address, 'view', null, true));
 

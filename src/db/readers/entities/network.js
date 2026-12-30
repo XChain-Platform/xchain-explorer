@@ -87,7 +87,7 @@ function buildNetworkState(block, blockTime, unconfirmed, unconfirmedNode){
 
 function buildCoinState(coinName, coinTick, coinPriceUsd){
     // Read coin identity from the per-coin chain config.
-    // Use live USD prices for mainnet coins and $0.00 for testnet/regtest,
+    // Leave usd out when no current price is known, and on testnet/regtest,
     // where no market price exists.
 
     // Keep price.btc at 1.0 until a coin/BTC cross is available.
@@ -96,7 +96,7 @@ function buildCoinState(coinName, coinTick, coinPriceUsd){
         symbol: coinTick,
         price: {
             btc: '1.00000000',
-            usd: coinPriceUsd != null ? coinPriceUsd : '0.00'
+            ...(coinPriceUsd != null && { usd: coinPriceUsd })
         }
     };
 }

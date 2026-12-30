@@ -40,6 +40,7 @@ const Database = proxyquire('../../../../src/db/index.js', {
 });
 
 const ORACLE_BTC_USD = '100000.00000000';   // shape: 8-dp string, as the oracle publishes
+const roundTime = () => Math.floor(Date.now() / 1000) - 300;   // a round's own time, well inside the age limit
 
 // A throwaway hub JSON-RPC server. `respond(coinPair)` returns the `result` for a
 // getprice call; tests swap it to simulate finalized / no-round / malformed. Every
@@ -47,7 +48,7 @@ const ORACLE_BTC_USD = '100000.00000000';   // shape: 8-dp string, as the oracle
 function startStubHub() {
     const state = {
         hits: 0,
-        respond: (coinPair) => ({ coin_pair: coinPair, price: ORACLE_BTC_USD, status: 'finalized', round_number: 42 })
+        respond: (coinPair) => ({ coin_pair: coinPair, price: ORACLE_BTC_USD, status: 'finalized', round_number: 42, block_timestamp: roundTime() })
     };
     const server = http.createServer((req, res) => {
         let body = '';
@@ -110,7 +111,7 @@ describe('Database#getCoinPriceUsd: oracle -> Explorer USD', function () {
     it('queries the hub for the correct {BASE}/USD pair', async function () {
         const db = makeDb();
         let seenPair = null;
-        hub.respond = (coinPair) => { seenPair = coinPair; return { coin_pair: coinPair, price: '85.00000000', status: 'finalized', round_number: 7 }; };
+        hub.respond = (coinPair) => { seenPair = coinPair; return { coin_pair: coinPair, price: '85.00000000', status: 'finalized', round_number: 7, block_timestamp: roundTime() }; };
         const usd = await db.getCoinPriceUsd({ coin: 'LTC' });
         expect(seenPair).to.equal('LTC/USD');
         expect(usd).to.equal('85.00000000');
@@ -161,7 +162,7 @@ describe('Database#getCoinPriceUsd: oracle -> Explorer USD', function () {
 
     it('returns null for a non-positive / malformed price (rejects bad oracle data)', async function () {
         const db = makeDb();
-        hub.respond = (coinPair) => ({ coin_pair: coinPair, price: '0', status: 'finalized' });
+        hub.respond = (coinPair) => ({ coin_pair: coinPair, price: '0', status: 'finalized', block_timestamp: roundTime() });
         const usd = await db.getCoinPriceUsd({ coin: 'BTC' });
         expect(usd).to.equal(null);
     });
@@ -271,7 +272,7 @@ describe('Database#getCoinPriceUsd: oracle -> Explorer USD', function () {
             const db = makeDb();
             hub.respond = (coinPair) => ({ error: 'oracle price for ' + coinPair + ' is stale (age 2000s exceeds max 1800s)' });
             expect(await db.getCoinPriceUsd({ coin: 'BTC' })).to.equal(null);   // nothing cached yet
-            hub.respond = (coinPair) => ({ coin_pair: coinPair, price: ORACLE_BTC_USD, status: 'finalized', round_number: 43 });
+            hub.respond = (coinPair) => ({ coin_pair: coinPair, price: ORACLE_BTC_USD, status: 'finalized', round_number: 43, block_timestamp: roundTime() });
             db._priceCache.BTC = { t: 0, v: 'expired' };
             expect(await db.getCoinPriceUsd({ coin: 'BTC' })).to.equal(ORACLE_BTC_USD);
             hub.respond = (coinPair) => ({ error: 'oracle price for ' + coinPair + ' is stale (age 1900s exceeds max 1800s)' });

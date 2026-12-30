@@ -12,6 +12,7 @@ function initSharedCaches(db){
     db._feeCache              = {};
     db._priceCache            = {};
     db._priceStaleSince       = {};
+    db._priceTableCache       = {};
     db._mempoolCountCache     = {};
     db._mempoolApiCache       = {};
     db._tipStaleCache         = {};

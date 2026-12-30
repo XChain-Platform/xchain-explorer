@@ -1015,9 +1015,9 @@ const spec = {
                         type: 'object',
                         properties: {
                             btc: { type: 'string', description: 'Price in BTC, 8dp decimal string' },
-                            usd: { type: 'string', description: 'Price in USD, decimal string ("0.00" when no market)' },
+                            usd: { type: 'string', description: 'Price in USD, decimal string. Absent for a coin with no current price; "0.00" for XCHAIN' },
                         },
-                        required: ['btc', 'usd'],
+                        required: ['btc'],
                     },
                 },
                 required: ['name', 'symbol', 'price'],

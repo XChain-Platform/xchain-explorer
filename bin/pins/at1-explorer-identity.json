@@ -2816,6 +2816,12 @@
         "blocks last page: heights missing from the table holds exactly total - start rows ending at the lowest block, length 10",
         "blocks last page: heights missing from the table holds exactly total - start rows ending at the lowest block, length 25"
       ],
+      "0393218312278954": [
+        "client: a missing USD coin price leaves the dollar figure out of the home page fees",
+        "client: a missing USD coin price leaves the value badge out of a balance row until a price is known",
+        "client: a missing USD coin price leaves the value badge out of a holder row until a price is known",
+        "client: a missing USD coin price shows a dash for the dollar values of a traded token until a price is known"
+      ],
       "03b500abda6fe6ea": [
         "client: action proof button is gated on the block being checkpointed offers the button on a checkpointed block, and the click spends the proof request",
         "client: action proof button is gated on the block being checkpointed removes the button on an uncheckpointed block and says why, spending no proof request",
@@ -6081,6 +6087,28 @@
         "websocket.md wire contract matches ChannelManager (api-contracts) the WELCOME example lists every channel and the entity table keys every entity channel",
         "websocket.md wire contract matches ChannelManager (api-contracts) the types-filter table lists exactly the names VALID_TYPES accepts"
       ],
+      "3f9c30fe8ec02b70": [
+        "Database#getCoinPriceUsd: a failed table read falls back to the hub when the read fails, without repeating it per request",
+        "Database#getCoinPriceUsd: a failed table read keeps the last rounds through a failed read, up to the age limit",
+        "Database#getCoinPriceUsd: no price and the cost of a refresh leaves the price out of the network response when the table and the hub have none",
+        "Database#getCoinPriceUsd: no price and the cost of a refresh reads nothing for a testnet or regtest coin",
+        "Database#getCoinPriceUsd: no price and the cost of a refresh reads once per refresh for all coins and requests, from price_snapshots alone",
+        "Database#getCoinPriceUsd: the age limit asks the hub when the table is stale, and drops its answer at the same limit",
+        "Database#getCoinPriceUsd: the age limit drops the price once its round passes the age limit and the hub refuses",
+        "Database#getCoinPriceUsd: the age limit returns to the table when it is current again",
+        "Database#getCoinPriceUsd: the price table gives a display-only copy and a full explorer the same price",
+        "Database#getCoinPriceUsd: the price table ignores a round without a positive price",
+        "Database#getCoinPriceUsd: the price table needs no hub endpoint",
+        "Database#getCoinPriceUsd: the price table serves the newest finalized round from the first request while the hub refuses",
+        "Database#getCoinPriceUsd: the round time of a hub price keeps a price that is still current when the next answer has no round time",
+        "Database#getCoinPriceUsd: the round time of a hub price serves a kept price up to the age limit and not past it, inside its cache lifetime",
+        "Database#getCoinPriceUsd: the round time of a hub price takes a fresh answer at the age limit and not past it",
+        "Database#getCoinPriceUsd: the round time of a hub price takes no price from an answer without a usable round time",
+        "Database#getCoinPriceUsd: which round counts never takes a skipped or disputed round",
+        "Database#getCoinPriceUsd: which round counts skips a price that is not a finite number",
+        "Database#getCoinPriceUsd: which round counts skips a round dated further ahead than clock drift explains",
+        "Database#getCoinPriceUsd: which round counts takes the higher round when two rounds carry the same time"
+      ],
       "3fe2198241ca51fc": [
         "detail pages with nonexistent entities action.html maps null success bodies and HTTP failures to that state",
         "detail pages with nonexistent entities action.html replaces placeholders with an explicit not-found state",
@@ -9011,13 +9039,6 @@
         "the catch-up ahead-of-tip gate refuses a cursor above the tip with CATCH_UP_AHEAD_OF_TIP and no COMPLETE",
         "the catch-up ahead-of-tip gate refuses an above-2^53 cursor one past the tip with CATCH_UP_AHEAD_OF_TIP and no COMPLETE",
         "the catch-up ahead-of-tip gate still completes a cursor equal to the tip"
-      ],
-      "793e6681c7c1eb6f": [
-        "/{COIN}/api/network response contract a nulled network.block fails the contract",
-        "/{COIN}/api/network response contract a renamed network.block fails the contract instead of passing silently",
-        "/{COIN}/api/network response contract the operation is typed, not left on the property-less ObjectResponse",
-        "/{COIN}/api/network response contract the schema constrains the fields the dashboard monitor actually reads",
-        "/{COIN}/api/network response contract the shipped producer output validates against the published schema"
       ],
       "7975492c73fc9bf2": [
         "Security: a concurrency gate shed leaves a log line carries the coalesced count on the next window's line",
@@ -15279,6 +15300,14 @@
         "collectibles gallery (M5.1) what a card claims renders a TIS description as text, never as a link",
         "collectibles gallery (M5.1) what a card claims renders supply as a COUNT of an edition, not as a divisible amount"
       ],
+      "fe52367787972f82": [
+        "/{COIN}/api/network response contract a nulled network.block fails the contract",
+        "/{COIN}/api/network response contract a renamed network.block fails the contract instead of passing silently",
+        "/{COIN}/api/network response contract the operation is typed, not left on the property-less ObjectResponse",
+        "/{COIN}/api/network response contract the response without a USD price validates too",
+        "/{COIN}/api/network response contract the schema constrains the fields the dashboard monitor actually reads",
+        "/{COIN}/api/network response contract the shipped producer output validates against the published schema"
+      ],
       "fe65ce37de9b0b0a": [
         "ADDRESS_PARAMS parity with the consensus-pinned coins registry BTC/mainnet base58 prefixes + HRP equal the canonical net object",
         "ADDRESS_PARAMS parity with the consensus-pinned coins registry BTC/regtest base58 prefixes + HRP equal the canonical net object",
@@ -15417,8 +15446,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 695,
-        "titleCount": 10426,
+        "fileCount": 697,
+        "titleCount": 10451,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -15613,6 +15642,7 @@
           "test/unit/content/pages/client/content_client_freshness_banner.test.js": "586ed27aa32de1c4",
           "test/unit/content/pages/client/content_client_label_guards.test.js": "0b5e38955e43ca9e",
           "test/unit/content/pages/client/content_client_market_pair.test.js": "3a23bc4c98e3e8d5",
+          "test/unit/content/pages/client/content_client_missing_coin_price.test.js": "0393218312278954",
           "test/unit/content/pages/client/content_client_network_info_recovery.test.js": "d6a32a1468e9c9ee",
           "test/unit/content/pages/client/content_client_oracle_price_record.test.js": "722fe65d2b44f89e",
           "test/unit/content/pages/client/content_client_renderer_action_parity.test.js": "651cadfb95cbbd2c",
@@ -15752,6 +15782,7 @@
           "test/unit/db/readers/db_attest_batch_probe.test.js": "fce077957ca91145",
           "test/unit/db/readers/db_block_counts_cache.test.js": "99823bd0c742d8bd",
           "test/unit/db/readers/db_checkpoint_hub_url_invariant.test.js": "296dd0840e4efd5d",
+          "test/unit/db/readers/db_coin_price_table.test.js": "3f9c30fe8ec02b70",
           "test/unit/db/readers/db_coin_price_usd.test.js": "6b3ae77833b6e51f",
           "test/unit/db/readers/db_contract_meta.test.js": "da4e55b1318bd44f",
           "test/unit/db/readers/db_expire_count_join_table.test.js": "0e5834c6c5a78468",
@@ -15937,7 +15968,7 @@
           "test/unit/http/jsonrpc_batch_cap.test.js": "1d256439195d248d",
           "test/unit/http/jsonrpc_body_guard.test.js": "58706b2a54fa0008",
           "test/unit/http/locked_balance_proof.test.js": "9ffe5cf1a49bc945",
-          "test/unit/http/network_response_contract.test.js": "793e6681c7c1eb6f",
+          "test/unit/http/network_response_contract.test.js": "fe52367787972f82",
           "test/unit/http/openapi_contract_body.test.js": "654785edd4509e0c",
           "test/unit/http/openapi_coverage.test.js": "c6acb9b19da28242",
           "test/unit/http/openapi_response_schemas.test.js": "aab15b91e5ebf99f",

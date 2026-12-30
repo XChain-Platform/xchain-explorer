@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Token pages keep the line breaks of a description and show a plain text description on Overview.
 - Overview loads a token file that the description links on the same chain, such as action:7.
 - Long names, links and texts stay inside the token page at every screen size.
+- Read the dollar price of BTC, LTC and DOGE from the newest price round, and leave it out when no current price is known.
 
 ## [1.0.13] - 2026-12-28
 

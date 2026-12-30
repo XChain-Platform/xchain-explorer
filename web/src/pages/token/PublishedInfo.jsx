@@ -13,6 +13,7 @@
  *********************************************************************/
 
 import { Card } from '../../parts/Card.jsx';
+import { EllipsisText } from '../../parts/EllipsisText.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { PublishedPlaceholder } from './EmptyOverview.jsx';
 import { publishedInfo } from './publishedInfo.js';
@@ -34,7 +35,7 @@ export function PublishedInfo({
 
     return (
         <Card title="Published information">
-            <h3 className={styles['p-published-name']}>{info.name}</h3>
+            <EllipsisText as="h3" className={styles['p-published-name']}>{info.name}</EllipsisText>
             {description !== null
                 ? <p className={descriptionClass}>{description}</p>
                 : null}
@@ -49,8 +50,8 @@ export function PublishedInfo({
                     <div>Website</div>
                     <div className={styles['p-info-link']}>
                         {info.website.href !== null
-                            ? <a href={info.website.href}>{info.website.text}</a>
-                            : info.website.text}
+                            ? <EllipsisText as="a" href={info.website.href}>{info.website.text}</EllipsisText>
+                            : <EllipsisText>{info.website.text}</EllipsisText>}
                     </div>
                 </div>
             ) : null}
@@ -60,7 +61,7 @@ export function PublishedInfo({
                     <div className={styles['p-categories']}>
                         {info.categories.map((category, index) => (
                             <Tag key={`${category.type}:${category.data}:${index}`}>
-                                {category.type}: {category.data}
+                                <EllipsisText>{`${category.type}: ${category.data}`}</EllipsisText>
                             </Tag>
                         ))}
                     </div>
@@ -72,9 +73,9 @@ export function PublishedInfo({
                     <ul className={styles['p-files']}>
                         {info.files.map((file, index) => (
                             <li key={`${file.name}:${file.type}:${index}`}>
-                                <strong>{file.title}</strong>
-                                <span>{file.name}</span>
-                                <span>{file.type}</span>
+                                <EllipsisText as="strong">{file.title}</EllipsisText>
+                                <EllipsisText>{file.name}</EllipsisText>
+                                <EllipsisText>{file.type}</EllipsisText>
                             </li>
                         ))}
                     </ul>

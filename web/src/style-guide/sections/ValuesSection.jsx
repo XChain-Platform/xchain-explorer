@@ -14,6 +14,7 @@ import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { TokenIcon } from '../../actions/TokenIcon.jsx';
 import { Amount } from '../../money/Amount.jsx';
 import { ChainChip } from '../../parts/ChainChip.jsx';
+import { EllipsisText } from '../../parts/EllipsisText.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import {
     Guidance, LiveExample, Markup, Section,
@@ -29,6 +30,7 @@ export const sections = Object.freeze([
     { id: 'chain-badge', title: 'Chain badge' },
     { id: 'asset-mark', title: 'Asset mark' },
     { id: 'tag', title: 'Tag' },
+    { id: 'ellipsis-text', title: 'Ellipsis text' },
 ]);
 
 const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
@@ -309,6 +311,35 @@ function TagSection() {
     );
 }
 
+function EllipsisTextSection() {
+    return (
+        <Section
+            id="ellipsis-text"
+            title="Ellipsis text"
+            tag="CANONICAL · EllipsisText"
+            kicker="Keep a standalone text value inside the available width."
+        >
+            <Guidance
+                what="A single line of text with an ellipsis when its complete value cannot fit."
+                when="Use for standalone token names, websites and published file metadata."
+                whenNot="Let numbers and running descriptions wrap so their values remain visible."
+                sizing="Inherit the surrounding type and constrain the available inline width."
+                variants="Plain text, headings and links; empty values render nothing."
+                doRule="Keep the full text and link target. Clipped text gains a keyboard stop and expands on focus; fitting text adds no stop."
+                dontRule="Do not shorten the source value or apply ellipsis to a supply, balance, price or amount."
+            />
+            <Markup>{'<EllipsisText>{name}</EllipsisText>\n<EllipsisText as="a" href={website}>{website}</EllipsisText>'}</Markup>
+            <LiveExample label="Standalone text containment">
+                <div data-style-guide-component="ellipsis-text" style={{ ...stackStyle, maxInlineSize: '20ch' }}>
+                    <EllipsisText>Short name</EllipsisText>
+                    <EllipsisText>{'Published name '.repeat(12)}</EllipsisText>
+                    <EllipsisText as="a" href="https://example.com/project">https://example.com/project</EllipsisText>
+                </div>
+            </LiveExample>
+        </Section>
+    );
+}
+
 export default function ValuesSection() {
     return (
         <>
@@ -319,6 +350,7 @@ export default function ValuesSection() {
             <ChainBadgeSection />
             <AssetMarkSection />
             <TagSection />
+            <EllipsisTextSection />
         </>
     );
 }

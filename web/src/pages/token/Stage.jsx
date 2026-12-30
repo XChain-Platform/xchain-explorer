@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@xchain-wallet/core/ui/Button.jsx';
 
 import { Card } from '../../parts/Card.jsx';
+import { EllipsisText } from '../../parts/EllipsisText.jsx';
 import { usePreference } from '../../shell/preferences.js';
 import { safeUrl } from '../../tis/safeUrl.js';
 import {
@@ -27,6 +28,10 @@ import {
 import { StagePlaceholder } from './EmptyOverview.jsx';
 import { pickStage } from './stagePick.js';
 import styles from './stage.module.css';
+
+function StageHeading(props) {
+    return <EllipsisText as="h2" {...props} />;
+}
 
 function itemLabel(item) {
     return item?.title || item?.name || '';
@@ -123,7 +128,7 @@ function HtmlStage({ item, poster, isFilePath, readText, media }) {
         return <div className={styles['p-stage-frame']}><SandboxedFrame source={loadState.source} /></div>;
     }
     if (loadState.status === 'error') return <p>Interactive content could not be loaded</p>;
-    if (loadState.status === 'refused') return <p>{itemLabel(item)}</p>;
+    if (loadState.status === 'refused') return <EllipsisText as="p">{itemLabel(item)}</EllipsisText>;
     if (media === 'always') {
         return (
             <div className={styles['p-stage-frame']}>
@@ -160,7 +165,7 @@ function MediaStage({ kind, item, poster, isFilePath, media }) {
     }
 
     const source = safeUrl(item?.data, isFilePath);
-    if (!source) return <p>{itemLabel(item)}</p>;
+    if (!source) return <EllipsisText as="p">{itemLabel(item)}</EllipsisText>;
     const posterUrl = safeUrl(poster?.data, isFilePath);
 
     if (kind === 'video') return <video controls src={source} poster={posterUrl || undefined} />;
@@ -177,7 +182,7 @@ function Thumbnails({ items, isFilePath }) {
                 return (
                     <div className={styles['p-thumb']} key={`${itemLabel(item)}-${index}`}>
                         {source ? <img src={source} alt="" /> : null}
-                        <span>{itemLabel(item)}</span>
+                        <EllipsisText>{itemLabel(item)}</EllipsisText>
                     </div>
                 );
             })}
@@ -195,7 +200,7 @@ export function Stage({ tis, isFilePath, readText, media: mediaOverride }) {
     const title = isHtmlFile ? itemLabel(stage.item) || 'Published media' : 'Published media';
 
     return (
-        <Card title={title}>
+        <Card title={title} titleAs={StageHeading}>
             {stage.kind === 'html' ? (
                 <HtmlStage
                     item={stage.item}

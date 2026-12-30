@@ -23,6 +23,13 @@ const GUIDANCE_TERMS = [
 const TEST_ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
 
 const COMPONENT_ASSERTIONS = {
+    'ellipsis-text': (root) => {
+        const value = within(root).getByTitle('Short name');
+        expect(value.textContent).toBe('Short name');
+        expect(value.className).toContain('ellipsis');
+        expect(within(root).getByRole('link').getAttribute('href'))
+            .toBe('https://example.com/project');
+    },
     amount: (root) => {
         expect(root.querySelector('.xe-amount')).not.toBeNull();
     },
@@ -89,6 +96,7 @@ describe('ValuesSection', () => {
             { id: 'chain-badge', title: 'Chain badge' },
             { id: 'asset-mark', title: 'Asset mark' },
             { id: 'tag', title: 'Tag' },
+            { id: 'ellipsis-text', title: 'Ellipsis text' },
         ]);
     });
 

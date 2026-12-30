@@ -10,10 +10,10 @@
 
 import styles from './parts.module.css';
 
-export function Card({ title = null, children, className = '', as: Element = 'section' }) {
+export function Card({ title = null, titleAs: Title = 'h2', children, className = '', as: Element = 'section' }) {
     return (
         <Element className={`${styles.card} ${className}`.trim()}>
-            {title !== null && title !== '' ? <h2 className={styles.cardTitle}>{title}</h2> : null}
+            {title !== null && title !== '' ? <Title className={styles.cardTitle}>{title}</Title> : null}
             {children}
         </Element>
     );

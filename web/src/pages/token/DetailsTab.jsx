@@ -10,6 +10,7 @@
 
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { Card } from '../../parts/Card.jsx';
+import { EllipsisText } from '../../parts/EllipsisText.jsx';
 import { Panel } from '../../parts/Panel.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { amt, int } from '../../parts/format.js';
@@ -33,7 +34,9 @@ export function DetailsTab({ token, id = 'token-panel' }) {
     const rows = tokenDetailRows(token).map((row) => ({
         key: row.label,
         label: row.label,
-        value: displayValue(row),
+        value: row.multiline || ['address', 'int', 'amount'].includes(row.kind)
+            ? displayValue(row)
+            : <EllipsisText>{displayValue(row)}</EllipsisText>,
     }));
     return (
         <Panel id={id} className={styles.detailsPanel}>

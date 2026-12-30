@@ -16,6 +16,7 @@ import { baseOf, NETWORK_LABELS, networkOf } from '../../api/networks.js';
 import { multiplyDecimals } from '../../money/decimal.js';
 import { fiat } from '../../money/fiat.js';
 import { Card } from '../../parts/Card.jsx';
+import { EllipsisText } from '../../parts/EllipsisText.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { amt } from '../../parts/format.js';
@@ -59,6 +60,10 @@ function SupplyLock({ token }) {
             {status.label}
         </span>
     );
+}
+
+function TokenHeading(props) {
+    return <EllipsisText as="h1" {...props} />;
 }
 
 function CoinValue({ value, unit, unitPrice, currency, holding = false }) {
@@ -185,7 +190,12 @@ export function TokenHeader({
                     />
                 </div>
                 <div className={entityStyles.main}>
-                    <HeaderLine title={title.title} sub={title.sub} className={entityStyles.identity} />
+                    <HeaderLine
+                        title={title.title}
+                        titleAs={TokenHeading}
+                        sub={title.sub ? <EllipsisText>{title.sub}</EllipsisText> : null}
+                        className={entityStyles.identity}
+                    />
                     <div className={entityStyles.sheet}>
                         <SheetRows rows={leftRows} />
                         <SheetRows rows={rightRows} />

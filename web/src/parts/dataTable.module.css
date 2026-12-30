@@ -13,11 +13,25 @@
     table-layout: fixed;
 }
 
+.ellipsis {
+    display: block;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+}
+
+.ellipsis,
 .fixed th,
 .fixed td {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.ellipsis:focus-visible {
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .fixed .details {

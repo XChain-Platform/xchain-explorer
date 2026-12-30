@@ -65,7 +65,7 @@ export function resolveTisDataRefs(tis, { pageCoin, rawPath } = {}) {
 export function rawFilePathRule(rawPath, coins) {
     if (typeof rawPath !== 'function' || !Array.isArray(coins)) return () => false;
 
-    const marker = '\u0000';
+    const marker = 'FILEINDEX';
     const patterns = [];
     try {
         for (const coin of coins) {

@@ -8,11 +8,14 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { cleanup, render, within } from '@testing-library/react';
+import { act, cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PublishedInfo } from '../../src/pages/token/PublishedInfo.jsx';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+});
 
 describe('PublishedInfo', () => {
     it('renders the full published object in source order', () => {
@@ -88,6 +91,28 @@ describe('PublishedInfo', () => {
 
 
 describe('PublishedInfo text containment', () => {
+    it('keeps a cut website link complete with safe relationship attributes', () => {
+        const website = 'https://example.com/' + 'x'.repeat(200);
+        let width = 80;
+        vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+        vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(800);
+        const view = render(<PublishedInfo tis={{ website }} />);
+        const link = view.getByRole('link', { name: website });
+
+        expect(link.className).toContain('ellipsis');
+        expect(link.getAttribute('tabindex')).toBe('0');
+        expect(link.getAttribute('title')).toBe(website);
+        expect(link.textContent).toBe(website);
+        expect(link.getAttribute('href')).toBe(website);
+        expect(link.getAttribute('rel')).toBe('noopener noreferrer nofollow');
+        expect(view.container.querySelectorAll('a')).toHaveLength(1);
+
+        act(() => { width = 900; window.dispatchEvent(new Event('resize')); });
+        expect(link.hasAttribute('tabindex')).toBe(false);
+        expect(link.getAttribute('href')).toBe(website);
+        expect(link.getAttribute('rel')).toBe('noopener noreferrer nofollow');
+    });
+
     it.each([['short', 'ltr'], ['x'.repeat(200), 'ltr'], ['ش'.repeat(200), 'rtl']])(
         'keeps standalone values complete without unmeasured tab stops: %s', (piece, direction) => {
             const website = 'https://example.com/' + piece;

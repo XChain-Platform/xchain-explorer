@@ -28,7 +28,7 @@ export function OverviewTab({
         <Panel
             id={id}
             headLeft="Creator overview"
-            headRight={`${files.count} ${files.unit}`}
+            headRight={files.notice ? `first ${files.count} ${files.unit} shown` : `${files.count} ${files.unit}`}
         >
             <div className={styles.overview}>
                 <Stage tis={tis} isFilePath={isFilePath} readText={readText} />

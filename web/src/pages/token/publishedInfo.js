@@ -13,6 +13,7 @@
  **********************************************************************/
 
 import { safeUrl } from '../../tis/safeUrl.js';
+import { MAX_CATEGORIES, MAX_FILES, textValue, tisEntries, tisListNotice } from '../../tis/tisFields.js';
 
 function tisObject(tis) {
     return tis && typeof tis === 'object' && !Array.isArray(tis) ? tis : {};
@@ -20,29 +21,21 @@ function tisObject(tis) {
 
 export function publishedInfo(tis, isFilePath) {
     const source = tisObject(tis);
-    const website = source.website === undefined
+    const websiteText = textValue(source.website, true);
+    const website = websiteText === undefined
         ? null
         : {
-            text: source.website,
-            href: safeUrl(source.website, isFilePath),
+            text: websiteText,
+            href: safeUrl(websiteText, isFilePath),
         };
-    const categories = Array.isArray(source.categories)
-        ? source.categories
-            .filter((entry) => entry &&
-                typeof entry.type === 'string' &&
-                typeof entry.data === 'string')
-            .map(({ type, data }) => ({ type, data }))
-        : [];
-    const files = Array.isArray(source.files)
-        ? source.files.map((entry) => {
-            const file = entry && typeof entry === 'object' ? entry : {};
-            return {
-                title: file.title || file.name,
-                name: file.name,
-                type: file.type,
-            };
-        })
-        : [];
+    const categories = tisEntries(source.categories, MAX_CATEGORIES)
+        .filter((entry) => typeof entry.type === 'string' && typeof entry.data === 'string')
+        .map(({ type, data }) => ({ type, data }));
+    const files = tisEntries(source.files, MAX_FILES).map((file) => ({
+        title: textValue(file.title, true) || textValue(file.name, true),
+        name: textValue(file.name, true),
+        type: textValue(file.type, true),
+    }));
 
     return {
         name: typeof source.name === 'string' ? source.name : '',
@@ -55,10 +48,12 @@ export function publishedInfo(tis, isFilePath) {
 
 export function fileCountLabel(tis) {
     const files = tisObject(tis).files;
-    const count = Array.isArray(files) ? files.length : 0;
+    const count = tisEntries(files, MAX_FILES).length;
+    const notice = tisListNotice(tis, 'files');
 
     return {
         count,
         unit: count === 1 ? 'file' : 'files',
+        ...(notice ? { notice } : {}),
     };
 }

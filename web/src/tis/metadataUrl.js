@@ -12,9 +12,12 @@
  *
  **********************************************************************/
 
+import { actionRefTarget } from './dataRefs.js';
+
 export const JSON_PATTERN = /\.json($|;|\?|#)/i;
 
 function parseDescription(desc) {
+    if (typeof desc !== 'string') desc = '';
     const http = /^http:\/\//i;
     const https = /^https:\/\//i;
     const ord = /^ord:/i;
@@ -48,13 +51,13 @@ function base64ToHex(value) {
     return result;
 }
 
-function getJsonUrl(info, rawPath, ordUrl) {
+function getJsonUrl(info, rawPath, ordUrl, pageCoin) {
     const { desc, ord, ipfs, ar, arweave, action, parts } = info;
 
     if (action.test(desc)) {
         if (typeof rawPath !== 'function') return null;
-        const match = desc.match(action);
-        return rawPath(match[1] ? match[1].toUpperCase() : null, match[2]);
+        const target = actionRefTarget(desc, pageCoin);
+        return rawPath(target.coin ?? null, target.index);
     }
 
     if (!(JSON_PATTERN.test(desc) || ipfs.test(desc) || ord.test(desc)
@@ -82,8 +85,8 @@ function getJsonUrl(info, rawPath, ordUrl) {
     return `https://${parts[0].replace(/^https?:\/\//i, '')}`;
 }
 
-export function metadataUrl(desc, { rawPath, ordUrl } = {}) {
-    return getJsonUrl(parseDescription(desc), rawPath, ordUrl);
+export function metadataUrl(desc, { rawPath, ordUrl, pageCoin } = {}) {
+    return getJsonUrl(parseDescription(desc), rawPath, ordUrl, pageCoin);
 }
 
 export function isLinkedDescription(description) {

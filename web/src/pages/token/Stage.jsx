@@ -19,6 +19,7 @@ import { Card } from '../../parts/Card.jsx';
 import { EllipsisText } from '../../parts/EllipsisText.jsx';
 import { usePreference } from '../../shell/preferences.js';
 import { safeUrl } from '../../tis/safeUrl.js';
+import { mediaLabel, tisListNotice } from '../../tis/tisFields.js';
 import {
     FRAME_SANDBOX,
     buildSandboxedContentDoc,
@@ -34,7 +35,7 @@ function StageHeading(props) {
 }
 
 function itemLabel(item) {
-    return item?.title || item?.name || '';
+    return mediaLabel(item);
 }
 
 function SandboxedFrame({ source }) {
@@ -220,6 +221,11 @@ export function Stage({ tis, isFilePath, readText, media: mediaOverride }) {
                     />
                 </div>
             )}
+            {['images', 'audio', 'video'].map((key) => {
+                const notice = tisListNotice(tis, key);
+                const label = key === 'images' ? 'Images' : key === 'audio' ? 'Audio' : 'Video';
+                return notice ? <div key={key} className={styles['p-stage-notice']}>{`${label} (${notice})`}</div> : null;
+            })}
             <Thumbnails items={stage.thumbnails} isFilePath={isFilePath} />
         </Card>
     );

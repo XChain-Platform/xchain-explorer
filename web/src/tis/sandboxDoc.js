@@ -12,7 +12,7 @@
  *
  **********************************************************************/
 
-export const FRAME_SANDBOX = 'allow-scripts allow-popups allow-forms allow-modals allow-presentation';
+export const FRAME_SANDBOX = 'allow-scripts allow-popups allow-forms allow-presentation';
 export const MIN_HEIGHT = 50;
 export const MAX_HEIGHT = 20000;
 export const MAX_RESIZES = 25;

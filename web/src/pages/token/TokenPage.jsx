@@ -13,7 +13,9 @@ import { apiClient } from '../../api/client.js';
 import { baseOf, COINS, networkOf } from '../../api/networks.js';
 import { PageState } from '../../shell/PageState.jsx';
 import { rawFilePathRule } from '../../tis/dataRefs.js';
-import { createMetadataReader, loadTis } from '../../tis/loadTis.js';
+import { createMetadataReader, loadTis, readBoundedText } from '../../tis/loadTis.js';
+import { safeUrl } from '../../tis/safeUrl.js';
+import { textValue, tisEntries } from '../../tis/tisFields.js';
 import { isLinkedDescription } from '../../tis/metadataUrl.js';
 import { usePriceRound } from '../prices/priceRound.js';
 import { DetailsTab } from './DetailsTab.jsx';
@@ -86,18 +88,18 @@ function iconUrl(client, coin, tick) {
     });
 }
 
-function tisIconUrl(tis) {
-    const images = Array.isArray(tis?.images) ? tis.images : [];
+function tisIconUrl(tis, isFilePath) {
+    const images = tisEntries(tis?.images);
     const icon = images.find((image) => (
-        image && /icon/i.test(`${image.name ?? ''} ${image.role ?? ''}`)
+        /icon/i.test(`${textValue(image.name, true) ?? ''} ${textValue(image.role, true) ?? ''}`)
     )) ?? images[0];
-    return icon?.data || null;
+    return safeUrl(icon?.data, isFilePath);
 }
 
 async function readText(path) {
     const response = await globalThis.fetch(path, { signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error(`${path} returned ${response.status}`);
-    return response.text();
+    return readBoundedText(response);
 }
 
 function TokenContent({ data, client, coin, tick, overview, readPublishedText }) {
@@ -128,7 +130,7 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
                 priceLoading={price.priceLoading}
                 market={data.market}
                 tis={data.tis}
-                imageUrl={tisIconUrl(data.tis) || iconUrl(client, coin, tick)}
+                imageUrl={tisIconUrl(data.tis, isFilePath) || iconUrl(client, coin, tick)}
             />
             <div className={styles.tabs}>
                 <TokenDataTabs

@@ -15,6 +15,7 @@
 import { Card } from '../../parts/Card.jsx';
 import { EllipsisText } from '../../parts/EllipsisText.jsx';
 import { Tag } from '../../parts/Tag.jsx';
+import { tisListNotice } from '../../tis/tisFields.js';
 import { PublishedPlaceholder } from './EmptyOverview.jsx';
 import { publishedInfo } from './publishedInfo.js';
 import styles from './publishedInfo.module.css';
@@ -23,6 +24,8 @@ export function PublishedInfo({
     tis, isFilePath, plainDescription = null, metadataFailed = false,
 }) {
     const info = publishedInfo(tis, isFilePath);
+    const categoryNotice = tisListNotice(tis, 'categories');
+    const fileNotice = tisListNotice(tis, 'files');
     const description = tis == null ? plainDescription : info.description;
     const descriptionClass = [
         styles['p-description'],
@@ -50,14 +53,14 @@ export function PublishedInfo({
                     <div>Website</div>
                     <div className={styles['p-info-link']}>
                         {info.website.href !== null
-                            ? <EllipsisText as="a" href={info.website.href}>{info.website.text}</EllipsisText>
+                            ? <EllipsisText as="a" href={info.website.href} rel="noopener noreferrer nofollow">{info.website.text}</EllipsisText>
                             : <EllipsisText>{info.website.text}</EllipsisText>}
                     </div>
                 </div>
             ) : null}
             {info.categories.length > 0 ? (
                 <div className={styles['p-info-block']}>
-                    <div>Categories</div>
+                    <div>{categoryNotice ? `Categories (${categoryNotice})` : 'Categories'}</div>
                     <div className={styles['p-categories']}>
                         {info.categories.map((category, index) => (
                             <Tag key={`${category.type}:${category.data}:${index}`}>
@@ -69,7 +72,7 @@ export function PublishedInfo({
             ) : null}
             {info.files.length > 0 ? (
                 <div className={styles['p-info-block']}>
-                    <div>Files</div>
+                    <div>{fileNotice ? `Files (${fileNotice})` : 'Files'}</div>
                     <ul className={styles['p-files']}>
                         {info.files.map((file, index) => (
                             <li key={`${file.name}:${file.type}:${index}`}>

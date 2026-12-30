@@ -12,15 +12,17 @@
  *
  **********************************************************************/
 
-function unlockedEntries(value) {
-  return Array.isArray(value) ? value.filter((entry) => entry && !entry.locked) : [];
+import { MAX_FILES, textValue, tisEntries } from '../../tis/tisFields.js';
+
+function unlockedEntries(value, limit) {
+  return tisEntries(value, limit).filter((entry) => !entry.locked);
 }
 
 export function pickStage(tis) {
   const source = tis && typeof tis === 'object' ? tis : {};
   const images = unlockedEntries(source.images);
   const preferredPosterIndex = images.findIndex(
-    (image) => !/icon/i.test(`${image.name ?? ''} ${image.title ?? ''}`),
+    (image) => !/icon/i.test(`${textValue(image.name, true) ?? ''} ${textValue(image.title, true) ?? ''}`),
   );
   const posterIndex = preferredPosterIndex === -1 && images.length > 0 ? 0 : preferredPosterIndex;
   const poster = posterIndex === -1 ? null : images[posterIndex];
@@ -35,7 +37,7 @@ export function pickStage(tis) {
     };
   }
 
-  const htmlFile = unlockedEntries(source.files).find((file) => file.type === 'text/html');
+  const htmlFile = unlockedEntries(source.files, MAX_FILES).find((file) => file.type === 'text/html');
   if (htmlFile) {
     return { kind: 'html', item: htmlFile, poster, thumbnails };
   }

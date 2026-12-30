@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A malformed or oversized token file no longer breaks or slows its token page, and token icons and media stored on the chain show again.
 - The page of a file upload has a File tab that shows and downloads the file.
 - The raw file API answers `FILE_NO_CONTENT` for a file published without any content.
+- The Validators page leaves the full node capability out of its coverage card for now.
 
 ## [1.0.13] - 2026-12-28
 

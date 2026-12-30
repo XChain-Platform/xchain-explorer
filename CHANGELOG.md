@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The page of a file upload has a File tab that shows and downloads the file.
 - The raw file API answers `FILE_NO_CONTENT` for a file published without any content.
 - The Validators page leaves the full node capability out of its coverage card for now.
+- Raise ws to 8.23.4 and js-yaml to 4.3.3 for their security repairs.
 
 ## [1.0.13] - 2026-12-28
 

@@ -66,7 +66,8 @@ const lock = require(path.join(root, 'package-lock.json'));
 // js-yaml <4.3.1: merge-key ("<<") chains expand quadratically, so a small
 // document forces unbounded CPU. Dev-only here, via mocha's config loader.
 // 4.3.0 fixed the plain-mapping case and left the same blowup reachable
-// through an !!omap, so the floor is 4.3.1 rather than 4.3.0.
+// through an !!omap. 4.3.3 is the floor because it also bounds the length of
+// a list used as a mapping key (GHSA-2xrw-5p2q-h55j).
 //
 // serialize-javascript <=7.0.4: RCE via RegExp.flags and
 // Date.prototype.toISOString, plus CPU exhaustion on crafted array-likes.
@@ -107,6 +108,10 @@ const lock = require(path.join(root, 'package-lock.json'));
 // range. 3.5.3 is the patch, and it also moves the driver's own lru-cache
 // onto the 11.x line, so a splice that bumps mariadb and leaves lru-cache
 // at 10.4.3 has not actually installed the fixed driver.
+//
+// ws <8.23.4: one peer can stall the event loop with tiny frame chunks
+// (GHSA-25qv-j4h4-x525) or with inflation past the payload limit
+// (GHSA-8862-65x6-997w). It is a runtime reach: the live feed is public.
 const advisories = [
     { name: 'fast-uri', minSafe: [3, 1, 5], majorSeries: 3 },
     { name: 'brace-expansion', minSafe: [5, 0, 9], majorSeries: 5 },
@@ -116,13 +121,14 @@ const advisories = [
     // apart into a tree that installs but throws on first glob match.
     { name: 'minimatch', minSafe: [11, 0, 10], majorSeries: 11 },
     { name: 'axios', minSafe: [1, 22, 0], majorSeries: 1 },
-    { name: 'js-yaml', minSafe: [4, 3, 1], majorSeries: 4 },
+    { name: 'js-yaml', minSafe: [4, 3, 3], majorSeries: 4 },
     { name: 'serialize-javascript', minSafe: [7, 0, 5], majorSeries: 7 },
     { name: 'shell-quote', minSafe: [1, 9, 0], majorSeries: 1 },
     { name: 'form-data', minSafe: [4, 0, 6], majorSeries: 4 },
     { name: 'tmp', minSafe: [0, 2, 6], majorSeries: 0 },
     { name: 'ip-address', minSafe: [10, 3, 1], majorSeries: 10 },
-    { name: 'mariadb', minSafe: [3, 5, 3], majorSeries: 3 }
+    { name: 'mariadb', minSafe: [3, 5, 3], majorSeries: 3 },
+    { name: 'ws', minSafe: [8, 23, 4], majorSeries: 8 }
 ];
 
 // Compares dotted numeric version triples without pulling in semver.

@@ -192,9 +192,15 @@ class FileRoutes {
         }
         const rows = await this.db.getGatedFileRaw(config, actionIndex);
         const raw = rows && rows.length > 0 ? rows[0].raw_data : null;
-        const file = raw ? null : await this.db.getFileRaw(config, actionIndex);
+        const file = raw ? null : await this.db.getFileRaw(config, actionIndex, { includeNoContent: true });
         if(!raw && !file)
             return res.status(404).json({ error: 'Not found', code: 'NOT_FOUND' });
+        if(file && file.noContent) {
+            res.set('Cache-Control', 'no-store');
+            return res.status(404).json({
+                error: 'This file was published without any content.', code: 'FILE_NO_CONTENT'
+            });
+        }
         await setFileCacheClass(this.db, config, res, [raw ? rows[0].block_index : file.block_index]);
         res.set('X-Content-Type-Options', 'nosniff');
         if(raw){

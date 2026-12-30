@@ -292,7 +292,7 @@
     "/{COIN}/api/feequote": "93a60fe40c7f86daf5bdc0d2b710aaf6fb99f0a9fc82e9d9ae6c56a53b58dfc1",
     "/{COIN}/api/fees": "129ae98a3d79912f9a5b7cc1e46e89757f6f1a1bb53b8c8215427f2d90e83402",
     "/{COIN}/api/fees/{QUERY}/{TYPE}": "bf286f36df44e04574938640b2053ae18dbd6c3c71ec7e15fad3b83d7bf60930",
-    "/{COIN}/api/file/{ACTION_INDEX}/raw": "be2d7e20d6add3d0c8d4fe06d6159eb74acc70a825d61c8b4acb133e7604a9e4",
+    "/{COIN}/api/file/{ACTION_INDEX}/raw": "052d3df660eda8d2bc1cc157b4f3d7cfc4152d6e1f46732e350ff57e8a597199",
     "/{COIN}/api/files": "03589758eeaa633be8717977ed29c82c3b46b2f36845c7f4c534e3bcb5cb5b63",
     "/{COIN}/api/files/{QUERY}/{TYPE}": "03e8e2f37b3784d066c38ca2733b8deadda7608025cfcfdf3c1c37af9bc16534",
     "/{COIN}/api/full_node_verifications": "ff4dfbfb0dd42b323a24f45374d4960fb791c0a45172e8f722398e8961b69583",

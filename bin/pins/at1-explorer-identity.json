@@ -6448,6 +6448,13 @@
         "consensus action status through getActionData and the summary rows carries the derived status onto the transaction and history summary rows",
         "consensus action status through getActionData and the summary rows serves valid for stored NODEPROOF and ROLLCALL rows and no status without a row"
       ],
+      "47fed78371d9e08f": [
+        "FILE raw content availability bytes: 200, no error code",
+        "FILE raw content availability decoder unavailable or missing: 404 NOT_FOUND",
+        "FILE raw content availability existing readers retain null and zero-length byte behavior",
+        "FILE raw content availability no content: 404 FILE_NO_CONTENT",
+        "FILE raw content availability unknown action: 404 NOT_FOUND"
+      ],
       "4878e1f6cfdcaf1c": [
         "BET action detail without bet_edits does not retry a handler without optional tables",
         "BET action detail without bet_edits rethrows a missing-table error from the retry",
@@ -15446,8 +15453,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 697,
-        "titleCount": 10451,
+        "fileCount": 698,
+        "titleCount": 10456,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -15917,6 +15924,7 @@
           "test/unit/explorer/routes/explorer_bridge_invariant_states.test.js": "c19ffd76bd341bb5",
           "test/unit/explorer/routes/explorer_bridge_panel_routes.test.js": "f31587786e59373d",
           "test/unit/explorer/routes/explorer_bridge_routes.test.js": "fc44bc8438865649",
+          "test/unit/explorer/routes/explorer_file_no_content.test.js": "47fed78371d9e08f",
           "test/unit/explorer/routes/explorer_file_raw_and_action_miss.test.js": "4c7acedecd9510d1",
           "test/unit/explorer/routes/explorer_file_raw_multipart.test.js": "d0981d13b2be8cea",
           "test/unit/explorer/routes/explorer_file_raw_schema_fallback.test.js": "e665da3bb1ce28ab",

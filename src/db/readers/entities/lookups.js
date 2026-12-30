@@ -104,8 +104,8 @@ class EntityLookupReaders {
     // and identifier guard as getDecoderTip. The decoder row is matched by tx HASH
     // (each DB numbers tx_index/tx_hash_id independently, so ids can't be joined
     // across them). Returns null when the FILE is unknown, has no stored bytes,
-    // or the decoder DB isn't reachable from this server.
-    async getFileRaw(config, actionIndex) {
+    // or the decoder DB isn't reachable from this server. includeNoContent names a row without bytes.
+    async getFileRaw(config, actionIndex, { includeNoContent = false } = {}) {
         // Resolve the FILE's tx hash, MIME type, and rank among transaction FILEs.
         let meta = `SELECT
                         t2.hash,
@@ -144,6 +144,7 @@ class EntityLookupReaders {
                         'INNER JOIN `' + dbName + '`.index_transactions t2 ON (t2.id=t1.tx_hash_id) ' +
                         'WHERE t2.hash=? LIMIT 1';
             let results = await this.doDecoderQuery(config, query, [rows[0].hash]);
+            if(includeNoContent && results?.length && this.util.isNull(results[0].raw_data)) return { noContent: true };
             if(results && results.length && !this.util.isNull(results[0].raw_data))
                 return { raw_data: results[0].raw_data, type: rows[0].type, data: results[0].data, block_index: this.util.isNull(rows[0].block_index) ? null : Number(rows[0].block_index),
                     fileOrdinal: this.util.isNull(rows[0].file_ordinal) ? null : Number(rows[0].file_ordinal),

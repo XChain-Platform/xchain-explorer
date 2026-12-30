@@ -104,6 +104,11 @@ function assertMultipartRawFileRefusals() {
         expect(responses).to.have.property(status);
         expect(responses[status].description).to.include(code);
     }
+    for (const code of ['NOT_FOUND', 'UNKNOWN_COIN', 'FILE_NO_CONTENT']) {
+        expect(responses['404'].description).to.include(code);
+    }
+    expect(responses['404'].description).to.include('This file was published without any content.');
+    expect(responses['404'].description).to.include('Cache-Control: no-store');
     const incomplete = responses['409'].content['application/json'].schema.allOf[1];
     expect(incomplete.required).to.have.members(['parts_received', 'total_parts']);
     expect(incomplete.properties).to.have.all.keys('parts_received', 'total_parts');

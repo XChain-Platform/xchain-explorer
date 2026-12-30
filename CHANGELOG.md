@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Long names, links and texts stay inside the token page at every screen size.
 - Read the dollar price of BTC, LTC and DOGE from the newest price round, and leave it out when no current price is known.
 - A malformed or oversized token file no longer breaks or slows its token page, and token icons and media stored on the chain show again.
+- The page of a file upload has a File tab that shows and downloads the file.
+- The raw file API answers `FILE_NO_CONTENT` for a file published without any content.
 
 ## [1.0.13] - 2026-12-28
 

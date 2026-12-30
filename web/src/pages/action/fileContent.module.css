@@ -1,0 +1,91 @@
+/* Copyright © 2025-2026 Dankest, LLC */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+section.file {
+    padding-top: var(--xc-space-4);
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin-bottom: var(--xc-space-3);
+}
+
+.name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.name svg {
+    flex: none;
+}
+
+.name h2 {
+    margin: 0;
+}
+
+.head .meta {
+    flex: none;
+    max-width: 40%;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+.file .button {
+    flex: none;
+    gap: 6px;
+    height: 32px;
+}
+
+.head .button {
+    margin-left: auto;
+}
+
+.file p {
+    margin: 0 0 var(--xc-space-2);
+}
+
+.text {
+    max-height: 220px;
+    margin: 0;
+    padding: var(--xc-space-3);
+    overflow: auto;
+    border: 1px solid var(--xc-border);
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-surface-raised);
+    font-family: var(--xc-font-mono);
+    font-size: var(--xc-text-sm);
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    unicode-bidi: plaintext;
+}
+
+.text span {
+    display: block;
+    unicode-bidi: plaintext;
+}
+
+.media {
+    display: block;
+    max-width: 100%;
+    max-height: 32rem;
+}
+
+@media (max-width: 720px) {
+    .head {
+        flex-wrap: wrap;
+    }
+
+    .name {
+        flex: 1 1 100%;
+    }
+
+    .head .meta {
+        max-width: 100%;
+    }
+}

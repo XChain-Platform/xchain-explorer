@@ -411,7 +411,9 @@ const SPECIAL = [
             },
             responses: {
                 404: {
-                    description: 'Unknown action index (NOT_FOUND), unknown coin (UNKNOWN_COIN), '
+                    description: 'Unknown action index or unavailable, unconfigured or missing decoder row (NOT_FOUND), '
+                        + 'unknown coin (UNKNOWN_COIN), '
+                        + 'a FILE whose decoder row has null raw_data (FILE_NO_CONTENT: This file was published without any content.; Cache-Control: no-store), '
                         + 'or a multipart FILE part requested directly (FILE_PART)',
                     content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
                 },

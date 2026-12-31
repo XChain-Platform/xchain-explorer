@@ -23,9 +23,11 @@ import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 import { StatusMessage } from '@xchain-wallet/core/ui/StatusMessage.jsx';
 import { apiClient } from '../../api/client.js';
 import { ActionIcon } from '../../actions/ActionIcon.jsx';
+import { TokenIcon } from '../../actions/TokenIcon.jsx';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
 import { actionDetails } from '../../actions/details/index.js';
 import { addressHref } from '../../lists/addressHref.js';
+import { fileLabel } from './fileContent.js';
 import { tokenCell } from '../../lists/cells.jsx';
 import cellStyles from '../../lists/cells.module.css';
 import { ListTab } from '../../lists/ListTab.jsx';
@@ -145,6 +147,37 @@ function renderedRows(rows, coin, now, payload) {
     }));
 }
 
+// The ticker is the only label shown: a name a token gives itself can imitate another token.
+function linkedTokenRows(action, coin) {
+    if (action.action !== 'FILE' || Number(action.action_format) === 2 || action.file_part
+        || !Array.isArray(action.linked_tokens)) return [];
+    const tokens = action.linked_tokens;
+    const more = action.linked_tokens_more === true;
+    const values = tokens.map(({ tick }) => {
+        const label = fileLabel(tick);
+        return {
+            key: `linked-token:${tick}`,
+            value: (
+                <a className={styles.linkedToken}
+                    href={`/${encodeURIComponent(coin)}/token/${encodeURIComponent(tick)}`}
+                    title={label}>
+                    <TokenIcon coin={coin} tick={tick} />
+                    <span>{label}</span>
+                </a>
+            ),
+        };
+    });
+    if (!values.length) values.push({ key: 'linked-token-none', value: <span className={styles.muted}>None</span> });
+    if (more) {
+        values.push({
+            key: 'linked-token-more',
+            value: <span className={styles.muted}>More than {tokens.length} tokens</span>,
+        });
+    }
+    const heading = tokens.length > 1 || more ? 'Linked Tokens' : 'Linked Token';
+    return values.map((row, index) => ({ ...row, label: index === 0 ? heading : '' }));
+}
+
 function ActionHeader({ action, client, coin, index, now }) {
     const summary = recipientSummary(action);
     const sheet = actionHeader(action, summaryRows(summary && pendingActionDetails(summary, coin)));
@@ -171,7 +204,10 @@ function ActionHeader({ action, client, coin, index, now }) {
                             { label: 'Blockchain', value: chainField(coin) },
                             ...renderedRows(sheet.left, coin, now, payload),
                         ]} />
-                        <SheetRows rows={renderedRows(sheet.right, coin, now, payload)} />
+                        <SheetRows rows={[
+                            ...renderedRows(sheet.right, coin, now, payload),
+                            ...linkedTokenRows(action, coin),
+                        ]} />
                     </div>
                 </div>
             </div>

@@ -32,6 +32,7 @@
 'use strict';
 
 const { DbInputError, DbQueryError } = require('../../shared.js');
+const { withLinkedTokens } = require('../action_detail_io/file_links.js');
 const { canonicalTransactionHash } = require('../../../lib/transaction_hash.js');
 
 async function findPendingTransaction(db, config) {
@@ -247,7 +248,7 @@ class EntityActionReaders {
             : compact
             ? await this.getCompactActionData(config, config.data.search)
             : await this.getActionData(config, config.data.search);
-        return [data];
+        return [await withLinkedTokens(this, config, view, data)];
     }
 
     // The RAW action feed: one row per row of `actions`, which is the only surface

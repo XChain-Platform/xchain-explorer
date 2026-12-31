@@ -9341,6 +9341,22 @@
         "anchor archive publisher electorate selects archive_publish for a v1 archive head above the gate",
         "anchor archive publisher electorate selects archive_publish for a v3 fold wrapper with an archive row above the gate"
       ],
+      "83841e049e398d2c": [
+        "FILE detail linked tokens adds the fields to the compact detail read",
+        "FILE detail linked tokens agrees with the token page Files tab on the same data",
+        "FILE detail linked tokens answers an empty set when no token links the file",
+        "FILE detail linked tokens answers distinct tickers sorted by ticker",
+        "FILE detail linked tokens answers the same under mainnet, testnet and regtest coin names",
+        "FILE detail linked tokens answers the ticker alone, never a name the token gives itself",
+        "FILE detail linked tokens caps the set at the token file cap and flags more only above it",
+        "FILE detail linked tokens excludes invalid files, other mapping kinds and mappings of other files",
+        "FILE detail linked tokens leaves payloads, rows, file parts and other actions unchanged without extra queries",
+        "FILE detail linked tokens omits the fields without an error when a joined table is missing",
+        "FILE detail linked tokens omits the fields without an error when the table or its index is missing",
+        "FILE detail linked tokens reads the same number of times at 1 and 1,000 tokens",
+        "FILE detail linked tokens reflects a changed mapping on the next read without mutating the shared cached FILE",
+        "FILE detail linked tokens rethrows other database failures"
+      ],
       "83a5193730da3433": [
         "@p0 @security LIKE wildcard escaping regression escapes % wildcard",
         "@p0 @security LIKE wildcard escaping regression escapes _ wildcard",
@@ -15455,8 +15471,8 @@
         "not_a_test_script": true
       },
       "test": {
-        "fileCount": 698,
-        "titleCount": 10458,
+        "fileCount": 699,
+        "titleCount": 10472,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -15816,6 +15832,7 @@
           "test/unit/db/readers/entities/blocks_file_part_counts.test.js": "e15db38a5cbd7726",
           "test/unit/db/readers/entities/blocks_speed.test.js": "1218584f25c1481f",
           "test/unit/db/readers/entities/compactable_address_id_case.test.js": "2188448afc7121ea",
+          "test/unit/db/readers/entities/file_linked_tokens.test.js": "83841e049e398d2c",
           "test/unit/db/readers/entities/file_part_block_counts.test.js": "c829b81a27c9c3ac",
           "test/unit/db/readers/entities/home.test.js": "41d3216dd9d51a84",
           "test/unit/db/readers/entities/token_stats.test.js": "c669c8fd703d2f70",

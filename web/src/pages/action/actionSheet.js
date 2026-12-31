@@ -35,6 +35,8 @@ const TAB_FIELDS = new Set([
     'escrows',
     'fee',
     'sends',
+    'linked_tokens',
+    'linked_tokens_more',
 ]);
 
 const INTERNAL_SUMMARY_FIELDS = new Set([

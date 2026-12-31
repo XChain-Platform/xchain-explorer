@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- File upload pages list the tickers of their linked tokens in the top details box.
 - Address pages show correct XCHAIN dollar values and write small values without exponents.
 - Show how many validators agreed on the XCHAIN fee price and when, and explain an empty Prices tab.
 - Address pages show a dash instead of 0 for a token without a market price.

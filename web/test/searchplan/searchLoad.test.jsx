@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-    cleanup, render, screen, within,
+    cleanup, render, screen, waitFor, within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { matchHref, SearchResults } from '../../src/shell/SearchResults.jsx';
@@ -187,6 +187,23 @@ describe('pipelined search loading', () => {
         expect(await screen.findByText('“waiting broadcast”')).toBeTruthy();
         expect(navigate).not.toHaveBeenCalled();
         expect(screen.queryByRole('link', { name: '“waiting broadcast”' })).toBeNull();
+    });
+
+    it('opens an action-free transaction hash found by one chain tracker', async () => {
+        const hash = 'a'.repeat(64);
+        const read = vi.fn(async (resource, params) => {
+            if (resource === 'search') return { totals: {} };
+            if (resource === 'txState') {
+                return { state: params.COIN === 'TDOGE' ? 'confirmed' : 'unknown' };
+            }
+            throw new Error(`Unexpected read ${resource}`);
+        });
+        const navigate = vi.fn();
+
+        render(<SearchResults network="testnet" query={hash} client={{ read }} navigate={navigate} />);
+
+        await waitFor(() => expect(navigate).toHaveBeenCalledWith(`/TDOGE/tx/${hash}`));
+        expect(read.mock.calls.filter(([resource]) => resource === 'txState')).toHaveLength(3);
     });
 
     it('deduplicates identical reads within one page load', async () => {

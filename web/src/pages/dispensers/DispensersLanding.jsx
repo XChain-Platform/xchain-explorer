@@ -11,13 +11,12 @@
 import { Children, cloneElement } from 'react';
 import { Clock3 } from 'lucide-react';
 import { Card } from '../../parts/Card.jsx';
-import { ChainPills } from '../../parts/landing/ChainPills.jsx';
 import { PageState } from '../../shell/PageState.jsx';
 import { DispenserCharts } from './DispenserCharts.jsx';
 import { DispenserLeaderboard } from './DispenserLeaderboard.jsx';
-import { DispenserNetworkCards } from './DispenserNetworkCards.jsx';
 import { DispenserRecords } from './DispenserRecords.jsx';
-import { mergeSummaries } from './dispenserSummary.js';
+import { DispenserTotals } from './DispenserTotals.jsx';
+import { mergeSummaries, sectionReady } from './dispenserSummary.js';
 import styles from './dispensersLanding.module.css';
 
 const CHART_SECTIONS = Object.freeze([
@@ -25,20 +24,6 @@ const CHART_SECTIONS = Object.freeze([
     ['dispensers', 'Status'],
     ['runway', 'Expiry runway'],
 ]);
-const SECTION_FAMILIES = Object.freeze({
-    dispensers: ['dispenser'],
-    dispenses: ['dispense_week'],
-    runway: ['dispenser'],
-    leaderboard: ['dispenser', 'dispense_week'],
-    records: ['dispenser', 'dispense_week'],
-});
-
-function sectionReady(summary, section) {
-    const counting = summary?.counting ?? [];
-    return summary?.[section] != null
-        && !counting.includes(section)
-        && !(SECTION_FAMILIES[section] ?? []).some((family) => counting.includes(family));
-}
 
 function CountingSection({ title }) {
     return (
@@ -80,33 +65,16 @@ export async function loadDispensersLanding({ client, coins }) {
     };
 }
 
-export function DispensersActions({ data, network, coin }) {
-    const counts = coin ? undefined : Object.fromEntries(
-        (data?.chains ?? []).flatMap((chain) => (
-            typeof chain.summary?.dispensers?.total === 'number'
-                ? [[chain.coin, chain.summary.dispensers.total]]
-                : []
-        )),
-    );
-
-    return (
-        <ChainPills
-            network={network}
-            coin={coin}
-            counts={counts}
-            path="dispensers"
-        />
-    );
-}
-
 export function DispensersBody({ data, error }) {
     if (data === null) return <PageState loading={error == null} error={error} />;
-    if (data.merged === null) return <p className={styles.unavailable}>Dispenser summary unavailable.</p>;
+    if (data.merged === null) {
+        return <Card><p className={styles.unavailable}>Dispenser summary unavailable.</p></Card>;
+    }
 
     const { merged } = data;
     return (
         <div className={styles.stack}>
-            <DispenserNetworkCards chains={data.chains} />
+            <DispenserTotals chains={data.chains} merged={merged} />
             <DispenserChartSections summary={merged} />
             {sectionReady(merged, 'leaderboard')
                 ? <DispenserLeaderboard leaderboard={merged.leaderboard} />
@@ -118,7 +86,7 @@ export function DispensersBody({ data, error }) {
     );
 }
 
-export function dispensersSub({ coin, data }) {
+export function dispensersSub({ coins = [], data }) {
     const chains = data?.chains ?? [];
     const hasCount = data !== null
         && chains.length > 0
@@ -130,7 +98,5 @@ export function dispensersSub({ coin, data }) {
             .toLocaleString('en-US')} dispensers, newest first`
         : 'Newest first';
 
-    return coin
-        ? prefix
-        : `${prefix}, every chain merged; the chain filter above narrows it`;
+    return coins.length > 1 ? `${prefix}, all networks together` : prefix;
 }

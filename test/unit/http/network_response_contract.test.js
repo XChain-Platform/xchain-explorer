@@ -98,7 +98,7 @@ function networkSchema() {
 // The real producer with only its DB / network reads stubbed. Everything the
 // schema describes is built by the shipped getNetwork(), including the coin
 // identity and the finality map, which come from config and the coin registry.
-async function producedNetworkBody() {
+async function producedNetworkBody(price = '64000.00') {
     const configInfo = createConfigInfoStub();
     const db = new Database({ configInfo, util: new Utility(configInfo) });
 
@@ -106,7 +106,7 @@ async function producedNetworkBody() {
     sinon.stub(db, 'getMaxBlockTime').resolves(1743638400);
     sinon.stub(db, 'getDecoderMempoolCount').resolves(7);
     sinon.stub(db, 'getFeeEstimate').resolves({ low: 1, medium: 2, high: 3 });
-    sinon.stub(db, 'getCoinPriceUsd').resolves('64000.00');
+    sinon.stub(db, 'getCoinPriceUsd').resolves(price);
     sinon.stub(db, 'getActionTotals').resolves({ sends: 10, tokens: 2 });
 
     const [body] = await db.getNetwork(makeConfig({ coin: 'BTC' }));
@@ -139,6 +139,12 @@ describe('/{COIN}/api/network response contract', function () {
     it('the shipped producer output validates against the published schema', async function () {
         const errs = validate(networkSchema(), await producedNetworkBody());
         expect(errs, errs.join('; ')).to.deep.equal([]);
+    });
+
+    it('the response without a USD price validates too', async function () {
+        const body = await producedNetworkBody(null);
+        expect(body.coin.price).to.not.have.property('usd');
+        expect(validate(networkSchema(), body)).to.deep.equal([]);
     });
 
     it('a renamed network.block fails the contract instead of passing silently', async function () {

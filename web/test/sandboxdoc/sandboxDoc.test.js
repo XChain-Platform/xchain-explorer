@@ -73,7 +73,7 @@ describe('sandbox document legacy parity', () => {
 
 describe('sandbox document framing', () => {
     it('uses an opaque-origin sandbox', () => {
-        expect(FRAME_SANDBOX).toBe('allow-scripts allow-popups allow-forms allow-modals allow-presentation');
+        expect(FRAME_SANDBOX).toBe('allow-scripts allow-popups allow-forms allow-presentation');
         expect(FRAME_SANDBOX).not.toContain('allow-same-origin');
     });
 

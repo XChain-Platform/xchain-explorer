@@ -66,15 +66,21 @@ export function StagePlaceholder() {
     );
 }
 
-export function PublishedPlaceholder() {
+export function PublishedPlaceholder({ hasDescription = false, metadataFailed = false }) {
     return (
         <div className={styles['published-placeholder']}>
-            <p>
+            {metadataFailed ? <p>
+                The linked file could not be read. Link a Token Information Standard (TIS) file
+                {' '}to add a website, categories and files.
+            </p> : hasDescription ? <p>
+                No file is linked yet. Link a Token Information Standard (TIS) file to add a website,
+                {' '}categories and files.
+            </p> : <p>
                 Nothing published yet. Is this your token? Publish a Token Information Standard
                 {' '}(TIS) file and link it from the token&apos;s description, and this card fills in.
-            </p>
+            </p>}
             <div className={styles.hints}>
-                {hints.map(({ Icon, label, text }) => (
+                {hints.filter(({ Icon }) => !hasDescription || Icon !== FileText).map(({ Icon, label, text }) => (
                     <div className={styles.hint} key={label}>
                         <Icon aria-hidden="true" size={18} />
                         <div>

@@ -229,11 +229,11 @@ class ActionSummaryReaders {
         details.mixed_tokens = totals.length > 1 || (totals.length === 0 && Array.isArray(legs)
             && legs.some((leg) => String(leg.tick) !== String(legs[0]?.tick)));
         if(!details.mixed_tokens){
-            if(totals.length === 1) details.leg_total = String(totals[0].amount);
+            if(totals.length === 1) details.leg_total = String(this.util.plainDecimal(totals[0].amount));
             else {
                 let total = '0';
                 for(let leg of (legs || [])) total = this.util.bcadd(total, leg.amount, 18);
-                details.leg_total = String(total);
+                details.leg_total = String(this.util.plainDecimal(total));
             }
         } else delete details.leg_total;
         return details;
@@ -265,6 +265,9 @@ class ActionSummaryReaders {
             data.status  = status;
             data.status_reason = status_reason;
             data.details = details;
+            // Carry a many-leg row's sender for the address feeds, outside the response body.
+            if(Number(details?.leg_count) > 1)
+                Object.defineProperty(data, 'legSender', { value: info.source, writable: true, configurable: true });
         }
         // Slow-page observability (Fix B): warn when first-load latency is still high after
         // the batched concurrent fetch (#3841), so any residual slow path stays visible.

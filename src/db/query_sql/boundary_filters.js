@@ -22,6 +22,7 @@
 'use strict';
 
 const { TWO_PARTY_ADDRESS_METHODS, TWO_PARTY_BOUNDARY_SQL, placeholderCount } = require('./where_source_lanes.js');
+const { LINK_TOKEN_BOUNDARY_SQL, linkTokenArgs } = require('./link_token_lane.js');
 
 function addressBoundaryWhere(method, id){
     let where     = '';
@@ -80,7 +81,7 @@ function addressBoundaryWhere(method, id){
     return { where, whereArgs };
 }
 
-function tokenBoundaryWhere(method, id){
+function tokenBoundaryWhere(method, id, coin){
     let where     = '';
     let whereArgs = [];
     if(method=='getOrderMatches'){
@@ -98,12 +99,8 @@ function tokenBoundaryWhere(method, id){
         )`;
         whereArgs.push(id, id);
     } else if(method=='getLinks'){
-        where = ` AND m.action_index IN (
-            SELECT action_index FROM links WHERE coin1_id=?
-            UNION
-            SELECT action_index FROM links WHERE coin2_id=?
-        )`;
-        whereArgs.push(id, id);
+        where = LINK_TOKEN_BOUNDARY_SQL;
+        whereArgs.push(...linkTokenArgs(id, coin));
     } else if(['getOrders','getSwaps'].includes(method)){
         where = ` AND (m.get_tick_id=? OR m.give_tick_id=?)`;
         whereArgs.push(id, id);

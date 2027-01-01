@@ -79,7 +79,21 @@ const ROWS = [
             + '"0" once the dispenser is closed, cancelled or expired; null when it cannot be derived',
           current_status: 'The dispenser\'s lifecycle status from its latest status row; `status` is the validity of the creating action only',
           oracle_address: 'The ORACLE_ADDRESS a Mode B dispenser prices against; null otherwise' },
-        { price_stale: { type: 'boolean', description: 'True when an open fiat-priced dispenser has no settlement-usable price at the current indexed tip' } }],
+        { price_stale: { type: 'boolean', description: 'True when a fiat-priced dispenser that still takes payments (open or cancelling) has no settlement-usable price at the current indexed tip' },
+          current_expiration: { type: ['string', 'integer', 'null'], description: 'Unix time the dispenser expires, its valid edits included; a dispenser with none or 0 sells nothing. Null as well once the dispenser takes no payments' },
+          payment_limits: { type: ['object', 'null'],
+            description: 'What the allow and block lists of the token sold, the token paid and the dispenser mean for a payment now; null when the dispenser takes no payments or the answer cannot be known',
+            properties: {
+                blocked_by: { type: ['string', 'null'], enum: ['give_tick', 'get_tick', 'dispenser', 'ownership', null],
+                    description: 'Why every payment is refused: a list of that token or of the dispenser refuses the payment address, or the dispenser no longer holds the ownership it sells; null when none does' },
+                changing: { type: 'boolean', description: 'True when a list edit that is not in force yet changes whether the payment address is refused' },
+                buyers: { type: 'array', items: { type: 'string', enum: ['give_tick', 'get_tick', 'dispenser'] },
+                    description: 'Whose lists can refuse a buyer, edits not in force yet included' } } },
+          closing: { type: ['object', 'null'],
+            description: 'When a dispenser whose current_status is cancelling closes; null in every other state',
+            properties: {
+                since: { type: 'integer', description: 'Time of the block that holds the cancel, in Unix seconds; on testnet the median time of the 11 blocks before it' },
+                closes_after: { type: 'integer', description: 'The first block whose time, counted the same way, is later than this closes the dispenser; a payment confirmed in that block still buys' } } } }],
     ['DispenserCancel', 'getDispenserCancels', 'DISPENSER_CANCEL action data',
         ACTION_HEAD + ' dispenser_action_index:d memo:s status:s ' + TX_TAIL],
     ['DispenserClose', 'getDispenserCloses', 'DISPENSER_CLOSE action data (system-injected, so no transaction fields)',
@@ -592,10 +606,11 @@ const PENDING_ROW = {
 };
 const TX_STATE = {
     type: 'object',
-    required: ['tx_hash', 'state', 'block_index', 'block_time', 'source', 'action', 'first_seen', 'pending', 'indexer'],
+    required: ['tx_hash', 'state', 'block_index', 'block_time', 'source', 'action', 'first_seen', 'confirmations', 'pending', 'indexer'],
     properties: Object.assign({}, PENDING_ROW.properties, {
-        state: { type: 'string', enum: ['indexed', 'confirmed_indexing', 'unconfirmed', 'dropped', 'unknown', 'unavailable'] },
+        state: { type: 'string', enum: ['indexed', 'confirmed', 'confirmed_indexing', 'unconfirmed', 'dropped', 'unknown', 'unavailable'] },
         first_seen: { type: ['integer', 'null'] }, indexer: PENDING_INDEXER, runtime: RUNTIME,
+        confirmations: { type: ['integer', 'null'], minimum: 1 },
         compact: { type: 'boolean' },
         data_preview: { type: ['string', 'null'], maxLength: 512 },
         data_length: { type: 'integer', minimum: 0 },
@@ -972,7 +987,7 @@ const OPTIONAL_COLUMNS = { getLists: ['name', 'description'] };
 
 const POST_PASS_COLUMNS = {
     getContracts: ['meta', 'owner_withdraw'],
-    getDispensers: ['escrow_remaining', 'current_status', 'price_stale'],
+    getDispensers: ['escrow_remaining', 'current_status', 'price_stale', 'current_expiration', 'payment_limits', 'closing'],
     getDispenses: ['status_reason'],
 };
 

@@ -33,6 +33,7 @@ const { optionalTransactionSql } = require('../txless_actions.js');
 const { historyPageRows } = require('./history_page.js');
 
 const actionDetail = require('../../../action-detail');
+const { applyOwnLegs } = require('../wallet_reads/own_leg.js');
 
 // Which table the feed reads, and the paging column and FROM clause that go with it.
 function historyFeedShape(type){
@@ -160,6 +161,8 @@ class ActionHistoryReaders {
             bulkReads: true,
             concurrency: config.actionSummaryConcurrency
         });
+        // One address's feed states that address's own leg of a many-leg action.
+        if(type=='address') await applyOwnLegs(this, config, data, [config.data.search]);
         return [data, total];
     }
 

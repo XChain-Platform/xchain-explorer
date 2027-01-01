@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { detailConfig } from '../templates/detailRegistry.js';
+import { isAddressText } from './addressText.js';
 import { listConfig } from '../templates/listRegistry.js';
 
 const NETWORKS = new Set(['mainnet', 'testnet', 'regtest']);
@@ -74,7 +75,15 @@ export function resolveLocation({ pathname, search }, ctx) {
         return { kind: 'redirect', to: `/${selectedNetwork(ctx)}` };
     }
 
+    if (routePath === '/mempool') {
+        return { kind: 'redirect', to: `/${selectedNetwork(ctx)}/mempool` };
+    }
+
     const parts = routePath.split('/').slice(1);
+
+    if (parts.length === 2 && NETWORKS.has(parts[0]) && parts[1] === 'mempool') {
+        return { kind: 'page', page: 'composed', network: parts[0], path: 'mempool' };
+    }
 
     if (parts.length === 1 && NETWORKS.has(parts[0])) {
         return { kind: 'page', page: 'home', network: parts[0] };
@@ -155,6 +164,12 @@ export function resolveLocation({ pathname, search }, ctx) {
             network,
             id: parts[2],
         };
+    }
+
+    // An address names no single dispenser, so it opens everything for sale there.
+    if (network !== null && parts.length === 3 && parts[1] === 'dispenser'
+        && isAddressText(parts[2])) {
+        return { kind: 'redirect', to: `/${coin}/shop/${parts[2]}` };
     }
 
     const registeredDetail = ctx.detailConfig ?? detailConfig;

@@ -150,6 +150,109 @@ describe('getTxState resolution', function () {
     registerLaterStateCases();
 });
 
+describe('getTxState network fallback', function () {
+    afterEach(() => sinon.restore());
+
+    it('returns a confirmed action-free transaction with block details from the tracker', async function () {
+        const db = makeDb();
+        db.configInfo.env.UTXO_TRACKER_URL_RBTC = 'http://tracker.test';
+        db.getDecoderBlockTime.resolves(1800000000);
+        db.getDecoderConfirmedPending.resolves({ rows: [], last_block: 6516389, decoder_tip: 6516389 });
+        const fetchStub = sinon.stub(global, 'fetch').resolves(new Response(JSON.stringify({
+            jsonrpc: '2.0', id: 1, result: {
+                block_hash: 'b'.repeat(64), block_height: 6516380,
+                sync: { committed_height: 6516389, committed_hash: 'c'.repeat(64) }
+            }
+        }), { status: 200 }));
+
+        const [state] = await db.getTxState(config());
+
+        expect(state).to.include({
+            state: 'confirmed', block_index: '6516380', block_time: '1800000000', confirmations: 10
+        });
+        expect(JSON.parse(fetchStub.firstCall.args[1].body)).to.include({ method: 'get_tx_block' });
+        sinon.assert.calledOnceWithExactly(db.getDecoderBlockTime, config(), 6516380);
+    });
+
+    it('uses the encoder to recognize a waiting action-free transaction after one tracker miss', async function () {
+        const db = makeDb();
+        Object.assign(db.configInfo.env, {
+            UTXO_TRACKER_URL_RBTC: 'http://tracker-wait.test',
+            ENCODER_STATUS_URL_RBTC: 'http://encoder.test'
+        });
+        const fetchStub = sinon.stub(global, 'fetch');
+        fetchStub.onFirstCall().resolves(new Response('{"jsonrpc":"2.0","id":1,"result":null}'));
+        fetchStub.onSecondCall().resolves(new Response('{"jsonrpc":"2.0","id":1,"result":{"status":"mempool"}}'));
+
+        const [state] = await db.getTxState(config(OTHER_HASH));
+
+        expect(state).to.include({ state: 'unconfirmed', tx_hash: OTHER_HASH });
+        expect(fetchStub.callCount).to.equal(2);
+        expect(JSON.parse(fetchStub.firstCall.args[1].body).method).to.equal('get_tx_block');
+        expect(JSON.parse(fetchStub.secondCall.args[1].body).method).to.equal('get_tx_status');
+    });
+
+    it('keeps a proven tracker and encoder miss unknown', async function () {
+        const db = makeDb();
+        Object.assign(db.configInfo.env, {
+            UTXO_TRACKER_URL_RBTC: 'http://tracker-miss.test',
+            ENCODER_STATUS_URL_RBTC: 'http://encoder-miss.test'
+        });
+        const fetchStub = sinon.stub(global, 'fetch');
+        fetchStub.onFirstCall().resolves(new Response('{"jsonrpc":"2.0","id":1,"result":null}'));
+        fetchStub.onSecondCall().resolves(new Response('{"jsonrpc":"2.0","id":1,"result":{"status":"unknown"}}'));
+
+        const [state] = await db.getTxState(config('c'.repeat(64)));
+
+        expect(state.state).to.equal('unknown');
+    });
+});
+
+describe('getTxState network fallback limits', function () {
+    afterEach(() => sinon.restore());
+
+    it('reports that it cannot tell when the configured tracker does not answer', async function () {
+        const db = makeDb();
+        db.configInfo.env.UTXO_TRACKER_URL_RBTC = 'http://tracker-down.test';
+        db.configInfo.env.ENCODER_STATUS_URL_RBTC = 'http://encoder-unused.test';
+        const fetchStub = sinon.stub(global, 'fetch').resolves(new Response('{}', { status: 503 }));
+
+        const [state] = await db.getTxState(config('d'.repeat(64)));
+
+        expect(state.state).to.equal('unavailable');
+        expect(fetchStub.callCount).to.equal(1);
+    });
+
+    it('does not call a block action-free before the decoder has read it', async function () {
+        const db = makeDb();
+        db.configInfo.env.UTXO_TRACKER_URL_RBTC = 'http://tracker-ahead.test';
+        db.getDecoderConfirmedPending.resolves({ rows: [], last_block: 101, decoder_tip: 101 });
+        sinon.stub(global, 'fetch').resolves(new Response(
+            '{"jsonrpc":"2.0","id":1,"result":{"block_height":102,"sync":{"committed_height":102}}}'));
+
+        const [state] = await db.getTxState(config('e'.repeat(64)));
+
+        expect(state).to.include({ state: 'confirmed_indexing', block_index: '102' });
+    });
+
+    it('asks the encoder once for viewers of the same hash', async function () {
+        const db = makeDb();
+        Object.assign(db.configInfo.env, {
+            UTXO_TRACKER_URL_RBTC: 'http://tracker-repeat.test',
+            ENCODER_STATUS_URL_RBTC: 'http://encoder-repeat.test'
+        });
+        const fetchStub = sinon.stub(global, 'fetch').callsFake(async (url, options) => new Response(
+            JSON.parse(options.body).method === 'get_tx_block'
+                ? '{"result":null}' : '{"result":{"status":"mempool"}}'));
+
+        await db.getTxState(config('f'.repeat(64)));
+        await db.getTxState(config('f'.repeat(64)));
+
+        const asked = fetchStub.getCalls().filter((call) => call.args[0].includes('encoder'));
+        expect(asked).to.have.length(1);
+    });
+});
+
 describe('confirmed pending bounded reads', function () {
     for(const count of [1, 50]){
         it(`keeps tx_state reads fixed with ${count} confirmed rows`, async function () {

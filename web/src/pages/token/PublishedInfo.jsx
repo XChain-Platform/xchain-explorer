@@ -13,13 +13,25 @@
  *********************************************************************/
 
 import { Card } from '../../parts/Card.jsx';
+import { EllipsisText } from '../../parts/EllipsisText.jsx';
 import { Tag } from '../../parts/Tag.jsx';
+import { tisListNotice } from '../../tis/tisFields.js';
 import { PublishedPlaceholder } from './EmptyOverview.jsx';
+import { PublishedDescription } from './PublishedDescription.jsx';
 import { publishedInfo } from './publishedInfo.js';
 import styles from './publishedInfo.module.css';
 
-export function PublishedInfo({ tis, isFilePath }) {
+export function PublishedInfo({
+    tis, isFilePath, plainDescription = null, metadataFailed = false,
+}) {
     const info = publishedInfo(tis, isFilePath);
+    const categoryNotice = tisListNotice(tis, 'categories');
+    const fileNotice = tisListNotice(tis, 'files');
+    const description = tis == null ? plainDescription : info.description;
+    const descriptionClass = [
+        styles['p-description'],
+        tis == null ? styles.plainDescription : '',
+    ].filter(Boolean).join(' ');
     const isEmpty = info.description === null
         && info.website === null
         && info.categories.length === 0
@@ -27,28 +39,33 @@ export function PublishedInfo({ tis, isFilePath }) {
 
     return (
         <Card title="Published information">
-            <h3 className={styles['p-published-name']}>{info.name}</h3>
-            {isEmpty ? <PublishedPlaceholder /> : null}
-            {info.description !== null
-                ? <p className={styles['p-description']}>{info.description}</p>
+            <EllipsisText as="h3" className={styles['p-published-name']}>{info.name}</EllipsisText>
+            {description !== null
+                ? <PublishedDescription key={description} text={description} className={descriptionClass} />
                 : null}
+            {isEmpty ? (
+                <PublishedPlaceholder
+                    hasDescription={description !== null}
+                    metadataFailed={tis == null && metadataFailed}
+                />
+            ) : null}
             {info.website !== null ? (
                 <div className={styles['p-info-block']}>
                     <div>Website</div>
                     <div className={styles['p-info-link']}>
                         {info.website.href !== null
-                            ? <a href={info.website.href}>{info.website.text}</a>
-                            : info.website.text}
+                            ? <EllipsisText as="a" href={info.website.href} rel="noopener noreferrer nofollow">{info.website.text}</EllipsisText>
+                            : <EllipsisText>{info.website.text}</EllipsisText>}
                     </div>
                 </div>
             ) : null}
             {info.categories.length > 0 ? (
                 <div className={styles['p-info-block']}>
-                    <div>Categories</div>
+                    <div>{categoryNotice ? `Categories (${categoryNotice})` : 'Categories'}</div>
                     <div className={styles['p-categories']}>
                         {info.categories.map((category, index) => (
                             <Tag key={`${category.type}:${category.data}:${index}`}>
-                                {category.type}: {category.data}
+                                <EllipsisText>{`${category.type}: ${category.data}`}</EllipsisText>
                             </Tag>
                         ))}
                     </div>
@@ -56,13 +73,13 @@ export function PublishedInfo({ tis, isFilePath }) {
             ) : null}
             {info.files.length > 0 ? (
                 <div className={styles['p-info-block']}>
-                    <div>Files</div>
+                    <div>{fileNotice ? `Files (${fileNotice})` : 'Files'}</div>
                     <ul className={styles['p-files']}>
                         {info.files.map((file, index) => (
                             <li key={`${file.name}:${file.type}:${index}`}>
-                                <strong>{file.title}</strong>
-                                <span>{file.name}</span>
-                                <span>{file.type}</span>
+                                <EllipsisText as="strong">{file.title}</EllipsisText>
+                                <EllipsisText>{file.name}</EllipsisText>
+                                <EllipsisText>{file.type}</EllipsisText>
                             </li>
                         ))}
                     </ul>

@@ -91,9 +91,6 @@ getGovernanceProposals status row - unjudged | the probe value matches no seeded
 getHome all count actions scan | an unfiltered count covers every actions row
 getIssues all count actions scan | an unfiltered count covers every actions row
 getLinks all count links scan | an unfiltered count covers every links row
-getLinks token count links dependent-count | the count runs a correlated subquery on links once per counted row
-getLinks token count links scan | the optimizer reads all of links although action_index exist
-getLinks token row links scan | the token filter walks links in index order because no index drives it
 getLists all count lists scan | an unfiltered count covers every lists row
 getMessages all count messages scan | an unfiltered count covers every messages row
 getMints all count mints scan | an unfiltered count covers every mints row

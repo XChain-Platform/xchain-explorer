@@ -80,7 +80,8 @@ const ROUTES = [
         labelRules: [
             {
                 selector: 'section[aria-label="Network statistics"] > section > div:first-child',
-                labels: ['XCHAIN price', 'Actions', 'Tokens', 'Latest blocks', 'Fees'],
+                // The first card is named for the price it could read
+                labels: [/^XCHAIN (fee )?price$/, 'Actions', 'Tokens', 'Latest blocks', 'Fees'],
                 exact: true,
             },
             {
@@ -109,7 +110,7 @@ const ROUTES = [
         name: 'XCHAIN token', path: '/TBTC/token/XCHAIN', ready: 'XCHAIN',
         labelRules: [{
             selector: 'dt', exact: true,
-            labels: ['Blockchain', 'Current supply', 'Max supply', 'Owner', 'Market cap', 'Price', 'Floor', '24h volume'],
+            labels: ['Blockchain', 'Current supply', 'Max supply', 'Owner', 'Market cap', 'Price', 'Floor', '24h volume', 'Fee price'],
         }],
     },
     {
@@ -128,7 +129,7 @@ const ROUTES = [
             },
             {
                 selector: 'dt',
-                labels: ['Status', 'Block', 'Time', 'Source', 'Actions', 'Protocol fee', 'Network fee'],
+                labels: ['Blockchain', 'Status', 'Block', 'Time', 'Source', 'Actions', 'Protocol fee', 'Network fee'],
             },
         ],
     },
@@ -143,7 +144,7 @@ assert.deepStrictEqual(
         },
         {
             selector: 'dt',
-            labels: ['Status', 'Block', 'Time', 'Source', 'Actions', 'Protocol fee', 'Network fee'],
+            labels: ['Blockchain', 'Status', 'Block', 'Time', 'Source', 'Actions', 'Protocol fee', 'Network fee'],
         },
     ],
 );

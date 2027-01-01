@@ -14,6 +14,7 @@ import styles from './parts.module.css';
 export function HeaderLine({
     mark = null,
     title,
+    titleAs: Title = 'h1',
     tags = [],
     sub = null,
     subtitle = null,
@@ -25,14 +26,13 @@ export function HeaderLine({
         <header className={`${styles.headerLine} ${className}`.trim()}>
             {mark}
             <div className={styles.headerText}>
-                <h1 className={styles.headerTitle}>
-                    {title}
-                    {tags.map((tag, index) => (
+                <Title className={styles.headerTitle}>
+                    {tags.length ? <>{title}{tags.map((tag, index) => (
                         typeof tag === 'string'
                             ? <Tag key={`${tag}-${index}`}>{tag}</Tag>
                             : tag
-                    ))}
-                </h1>
+                    ))}</> : title}
+                </Title>
                 {detail !== null && detail !== '' ? (
                     <div className={styles.headerSub}>{detail}</div>
                 ) : null}

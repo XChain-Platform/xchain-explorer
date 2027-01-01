@@ -133,6 +133,7 @@ describe('API client', () => {
             destroys: '/{COIN}/api/destroys',
             dividends: '/{COIN}/api/dividends',
             dispensers: '/{COIN}/api/dispensers',
+            dispensersAccepted: '/{COIN}/api/dispensers/accepted',
             dispenserStats: '/{COIN}/api/stats/dispensers',
             dispenses: '/{COIN}/api/dispenses',
             dispenserDispenses: '/{COIN}/api/dispenses/{QUERY}/dispenser',

@@ -41,7 +41,9 @@ const HUB_ERRORS = {
 async function loadData(explorer, req, st){
     let response = st.response;
     try {
+        st.cfg.readFreshness = st.freshness;
         [st.data, st.total] = await explorer.db.getData(st.cfg);
+        st.freshness = st.cfg.readFreshness;
     } catch(e){
         if(e && e.name === 'DbInputError'){
             // The CALLER's parameter was malformed, not the service: a

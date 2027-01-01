@@ -353,7 +353,7 @@ describe('Database#getCoinPriceUsd', () => {
 
     it('fetches getprice for the mainnet coin and returns the price string', async () => {
         process.env.HUB_URL = 'http://hub.example';
-        global.fetch = sinon.stub().resolves({ ok: true, json: async () => ({ result: { coin_pair: 'BTC/USD', price: '62807.00000000' } }) });
+        global.fetch = sinon.stub().resolves({ ok: true, json: async () => ({ result: { coin_pair: 'BTC/USD', price: '62807.00000000', block_timestamp: Math.floor(Date.now() / 1000) } }) });
         const v = await db.getCoinPriceUsd(cfg());                       // coin: 'BTC'
         expect(v).to.equal('62807.00000000');
         const body = JSON.parse(global.fetch.firstCall.args[1].body);
@@ -371,7 +371,7 @@ describe('Database#getCoinPriceUsd', () => {
 
     it('caches within the TTL (two calls trigger one fetch)', async () => {
         process.env.HUB_URL = 'http://hub.example';
-        global.fetch = sinon.stub().resolves({ ok: true, json: async () => ({ result: { price: '100.00000000' } }) });
+        global.fetch = sinon.stub().resolves({ ok: true, json: async () => ({ result: { price: '100.00000000', block_timestamp: Math.floor(Date.now() / 1000) } }) });
         await db.getCoinPriceUsd(cfg());
         await db.getCoinPriceUsd(cfg());
         expect(global.fetch.callCount).to.equal(1);

@@ -55,6 +55,15 @@ describe('DispenserCharts', () => {
         expect(view.getByText('8 close on Dec 24; 3 within 7 days')).toBeTruthy();
     });
 
+    it('says so instead of an empty ring when there is no dispenser', () => {
+        const summary = mergeSummaries(ENTRIES);
+        const none = { ...summary, dispensers: { ...summary.dispensers, total: 0, by_status: {} } };
+        const view = render(<DispenserCharts summary={none} />);
+
+        expect(view.getByText('No dispensers yet')).toBeTruthy();
+        expect(view.queryByRole('img', { name: 'Dispenser status' })).toBeNull();
+    });
+
     it('shows the runway empty caption when no open dispenser expires soon', () => {
         const summary = mergeSummaries(ENTRIES);
         const emptyRunway = {

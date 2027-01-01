@@ -35,6 +35,11 @@ const history = body('TBTC_api_history_tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nn
 const testnet = body('TBTC_api_network-8f71a6037d55.json');
 const mainnet = body('BTC_api_network-03cd34cea6e8.json');
 
+// Real mainnet answers from the balances API: amounts arrive in whole tokens
+function liveBalances(name) {
+    return JSON.parse(readFileSync(join(FIXTURES, `../live/DOGE_api_balances_${name}.json`), 'utf8')).body;
+}
+
 function pageClient({ miss = false, balanceResponse = balances } = {}) {
     return {
         read: vi.fn((endpoint) => {
@@ -210,19 +215,129 @@ describe('BalancesPanel', () => {
         const view = render(
             <BalancesPanel
                 balances={{
-                    data: [{ tick: 'XCHAIN', amount: '50000000', coin_price: '0', decimals: 8 }],
+                    data: [{ tick: 'XCHAIN', amount: '620467.0076529', coin_price: '0', decimals: 8 }],
                     total: 1,
                 }}
                 coin="TBTC"
                 network={testnet}
-                pending={{ totals: [{ tick: 'XCHAIN', credit: '50000000', debit: '0' }] }}
+                pending={{ totals: [{ tick: 'XCHAIN', credit: '620467.0076529', debit: '0' }] }}
             />,
         );
         const amountCell = within(view.getAllByRole('row')[1]).getAllByRole('cell')[1];
 
-        expect(amountCell.textContent).toBe('50,000,000 (+50,000,000 pending)');
+        expect(amountCell.textContent).toBe('620,467.0076529 (+620,467.0076529 pending)');
         expect(amountCell.children).toHaveLength(1);
         expect(amountCell.firstElementChild.tagName).toBe('SPAN');
+    });
+
+    it.each([undefined, null, '', 0, '0', '0.00000000'])(
+        'shows dashes for an unpriced token with coin_price %j while keeping sorting and shares',
+        (price) => {
+            const live = liveBalances('whole');
+            const view = render(
+                <BalancesPanel
+                    balances={{
+                        ...live,
+                        data: [
+                            { ...live.data[0], tick: 'UNPRICED', coin_price: price },
+                            { tick: 'TINY', amount: '1', coin_price: '0.00000001', decimals: 8 },
+                        ],
+                        total: 2,
+                    }}
+                    coin="DOGE"
+                    network={mainnet}
+                    priceRound={{ prices: { 'DOGE/USD': '100' } }}
+                    pending={{ totals: [{ tick: 'UNPRICED', credit: '2', debit: '0' }] }}
+                />,
+            );
+            const rows = view.getAllByRole('row').slice(1);
+            const tiny = within(rows[0]).getAllByRole('cell').map((cell) => cell.textContent);
+            const unpriced = within(rows[1]).getAllByRole('cell').map((cell) => cell.textContent);
+
+            expect(tiny.slice(0, 6)).toEqual([
+                'TINY', '1', '0.00000001', '0.00000001', '<$0.01', '100.00%',
+            ]);
+            expect(unpriced.slice(0, 6)).toEqual([
+                'UNPRICED', '620,467.0076529 (+2 pending)', '–', '–', '–', '0.00%',
+            ]);
+        },
+    );
+
+    it('shows dashes for a pending-only token without changing its amount or portfolio share', () => {
+        const view = render(
+            <BalancesPanel
+                balances={liveBalances('dust')}
+                coin="DOGE"
+                network={mainnet}
+                pending={{ totals: [{ tick: 'WAITING', credit: '2', debit: '0' }] }}
+            />,
+        );
+        const cells = within(view.getAllByRole('row')[1]).getAllByRole('cell');
+
+        expect(cells.slice(0, 6).map((cell) => cell.textContent)).toEqual([
+            'WAITING', '0 (+2 pending)', '–', '–', '–', '–',
+        ]);
+    });
+});
+
+describe('XCHAIN holding value', () => {
+    it.each([
+        ['whole', '620,467.0076529', '$276,701.05'],
+        ['dust', '0.0000287', '<$0.01'],
+    ])('values the live %s balance without dividing it', (name, amount, value) => {
+        const view = render(
+            <BalancesPanel
+                balances={liveBalances(name)}
+                coin="DOGE"
+                network={mainnet}
+                priceRound={{ prices: { 'XCHAIN/USD': '0.4459561' } }}
+            />,
+        );
+        const cells = within(view.getAllByRole('row')[1]).getAllByRole('cell');
+
+        expect(cells[1].textContent).toBe(amount);
+        expect(cells[2].textContent).toBe('–');
+        expect(cells[3].textContent).toBe('–');
+        expect(cells[4].textContent).toBe(value);
+        expect(cells[5].textContent).toBe('–');
+    });
+
+    it('reads a header coin balance under one cent as under one cent', () => {
+        const dust = { ...info, balances: { ...info.balances, confirmed: '0.00000001' } };
+        const view = render(<AddressHeader coin="BTC" address={ADDRESS} info={dust} network={mainnet} />);
+
+        expect(view.getByText('<$0.01')).toBeTruthy();
+    });
+});
+
+describe('signed and non-XCHAIN holding values', () => {
+    it('puts the sign of a negative Pending amount in front of the dollars', () => {
+        const waiting = { ...info, balances: { ...info.balances, pending: '-0.5' } };
+        const view = render(
+            <AddressHeader
+                coin="BTC"
+                address={ADDRESS}
+                info={waiting}
+                network={mainnet}
+                priceRound={{ prices: { 'BTC/USD': '61234' } }}
+            />,
+        );
+        const row = view.getByText('Pending', { selector: 'dt' }).parentElement;
+
+        expect(row.querySelector('dd').textContent).toBe('-0.5 BTC-$30,617.00');
+    });
+
+    it('reads another token holding under one cent as under one cent', () => {
+        const view = render(
+            <BalancesPanel
+                balances={{ data: [{ tick: 'TOK', amount: '1', coin_price: '0.00000001', decimals: 8 }], total: 1 }}
+                coin="BTC"
+                network={mainnet}
+                priceRound={{ prices: { 'BTC/USD': '100' } }}
+            />,
+        );
+
+        expect(within(view.getAllByRole('row')[1]).getAllByRole('cell')[4].textContent).toBe('<$0.01');
     });
 });
 
@@ -242,6 +357,11 @@ describe('AddressPage', () => {
             ],
             ['addressPending', { COIN: 'TBTC', ADDRESS }, { query: { view: 'summary' } }],
             ['priceSnapshots', { COIN: 'TBTC' }, { query: { limit: 100 } }],
+            [
+                'addressDispensers',
+                { COIN: 'TBTC', QUERY: ADDRESS },
+                { query: { open: 1, sortorder: 'asc', limit: 100 } },
+            ],
         ]);
         expect(client.readNetwork.mock.calls).toEqual([['TBTC']]);
         expect(client.readCount).toHaveBeenNthCalledWith(

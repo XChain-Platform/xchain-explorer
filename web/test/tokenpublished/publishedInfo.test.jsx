@@ -8,11 +8,14 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { cleanup, render, within } from '@testing-library/react';
+import { act, cleanup, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PublishedInfo } from '../../src/pages/token/PublishedInfo.jsx';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+});
 
 describe('PublishedInfo', () => {
     it('renders the full published object in source order', () => {
@@ -33,7 +36,7 @@ describe('PublishedInfo', () => {
         expect(view.getByRole('heading', { level: 2, name: 'Published information' }))
             .toBeTruthy();
         expect(view.getByRole('heading', { level: 3, name: 'Velvet Duck' })).toBeTruthy();
-        expect(view.getByText('A tiny on-chain world.')).toBeTruthy();
+        expect(view.getByText((_, element) => element.tagName === 'P' && element.textContent === 'A tiny on-chain world.')).toBeTruthy();
         expect(view.getByRole('link', { name: 'https://example.com/project' }).href)
             .toBe('https://example.com/project');
         expect(view.getAllByText(/^(genre: arcade|platform: web)$/).map((tag) => tag.textContent))
@@ -83,5 +86,72 @@ describe('PublishedInfo', () => {
         expect(view.queryByText('Website')).toBeNull();
         expect(view.queryByText('Categories')).toBeNull();
         expect(view.queryByText('Files')).toBeNull();
+    });
+});
+
+
+describe('PublishedInfo text containment', () => {
+    it('keeps a cut website link complete with safe relationship attributes', () => {
+        const website = 'https://example.com/' + 'x'.repeat(200);
+        let width = 80;
+        vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+        vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(800);
+        const view = render(<PublishedInfo tis={{ website }} />);
+        const link = view.getByRole('link', { name: website });
+
+        expect(link.className).toContain('ellipsis');
+        expect(link.getAttribute('tabindex')).toBe('0');
+        expect(link.getAttribute('title')).toBe(website);
+        expect(link.textContent).toBe(website);
+        expect(link.getAttribute('href')).toBe(website);
+        expect(link.getAttribute('rel')).toBe('noopener noreferrer nofollow');
+        expect(view.container.querySelectorAll('a')).toHaveLength(1);
+
+        act(() => { width = 900; window.dispatchEvent(new Event('resize')); });
+        expect(link.hasAttribute('tabindex')).toBe(false);
+        expect(link.getAttribute('href')).toBe(website);
+        expect(link.getAttribute('rel')).toBe('noopener noreferrer nofollow');
+    });
+
+    it.each([['short', 'ltr'], ['x'.repeat(200), 'ltr'], ['ش'.repeat(200), 'rtl']])(
+        'keeps standalone values complete without unmeasured tab stops: %s', (piece, direction) => {
+            const website = 'https://example.com/' + piece;
+            const category = 'genre: ' + piece;
+            const view = render(<div dir={direction}><PublishedInfo tis={{
+                name: piece,
+                website,
+                categories: [{ type: 'genre', data: piece }],
+                files: [{ title: 'Title ' + piece, name: 'File ' + piece, type: 'Type ' + piece }],
+            }} /></div>);
+            for (const value of [piece, website, category, 'Title ' + piece, 'File ' + piece, 'Type ' + piece]) {
+                const element = view.getByTitle(value);
+                expect(element.textContent).toBe(value);
+                expect(element.className).toContain('ellipsis');
+                expect(element.hasAttribute('tabindex')).toBe(false);
+            }
+            expect(view.getByRole('link', { name: website }).getAttribute('href')).toBe(new URL(website).href);
+        },
+    );
+
+    it.each([undefined, '', null])('omits an empty published name: %s', (name) => {
+        const view = render(<PublishedInfo tis={{ name, website: 'https://example.com' }} />);
+        expect(view.queryByRole('heading', { level: 3 })).toBeNull();
+        expect(view.container.querySelector('[tabindex]')).toBeNull();
+        expect(view.getByRole('link').textContent).toBe('https://example.com');
+    });
+
+    it.each([false, true])('keeps the full paragraph without tooltips, plain=%s', (plain) => {
+        const piece = 'https://example.com/' + 'x'.repeat(200);
+        const description = 'Words before ' + piece + ' words after\nNext line stays.';
+        const view = render(<PublishedInfo
+            tis={plain ? null : { description }}
+            plainDescription={plain ? description : null}
+        />);
+        const element = view.container.querySelector('p');
+        expect(element.textContent).toBe(description);
+        expect(element.hasAttribute('title')).toBe(false);
+        expect(element.querySelector('[title]')).toBeNull();
+        expect(element.childElementCount).toBe(0);
+        expect(element.className).not.toContain('ellipsis');
     });
 });

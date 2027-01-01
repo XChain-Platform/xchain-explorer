@@ -196,6 +196,91 @@ margins globally with
 `_<COIN>` suffix. Empty, stale, and unavailable judged sources set the top-level
 `health` to `degraded`; `none` does not.
 
+## Display-only copies
+
+Several explorers can serve the same data beside each other. One explorer keeps
+the writing jobs and uses the master database; every other one runs as a
+display-only copy on a read-only replica of it. Set `EXPLORER_DISPLAY_ONLY=1`
+on each copy. It is off by default, and any value other than `1`, `true`,
+`0` or `false` stops the start.
+
+A display-only copy:
+
+- starts no hub mirror client, creates no schema or table, runs no column
+  migration and no icon download, whatever `config.json` says;
+- opens every database session read-only;
+- answers `GET /health` with its kind (`copy`), the age of its data
+  (`data_age_seconds`) and the limit (`max_data_age_seconds`), and adds the
+  same fields to the `ping` method;
+- answers both with status 503 and a `reason` while it is not healthy, so a load
+  balancer can take it out. Its pages keep answering;
+- closes its live connections with code 1013 while it is not healthy and refuses
+  new ones with 503, so clients reconnect to another copy.
+
+A copy is healthy while all of this holds:
+
+- the replication connection named by `EXPLORER_DISPLAY_REPLICATION_CONNECTION`
+  exists, runs and has brought an event or a heartbeat since the copy started, which
+  takes at most one heartbeat period. Empty means the unnamed connection. Other
+  connections of the same database server have no influence;
+- its data is at most `EXPLORER_DISPLAY_MAX_DATA_AGE_S` seconds old (default 60,
+  at least 20);
+- every database the pages read answers a one-row read with the account that
+  serves it, and no replication filter leaves it or a part of it out, except the
+  table `configs` named exactly in `replicate_ignore_table`. One or two tables
+  per database are read, so a right missing on another table is not noticed;
+- a hub mirror with `self_sync` holds rows;
+- the replication heartbeat (`MASTER_HEARTBEAT_PERIOD`) is on and at least 15
+  seconds shorter than the age limit. Without it, a master that hangs with its
+  connection open is noticed too late or never. The answer names the longest
+  period that works in `max_heartbeat_period_seconds`.
+
+The data age is how far the replica trails its master, not the age of the newest
+block. All of this is read every 5 seconds over connections of its own, up to four
+per database account, each reading within 4 seconds. A database counts as lost once
+its last good reading is 15 seconds old. A request to `/health` reads nothing.
+
+A healthy answer contains `"check":"xchain-explorer-copy-ok"`, and no other
+answer does. Let the load balancer require that text as well as status 200, and
+forward `/health` to the explorer: a web server that answers unknown paths with
+the start page would otherwise pass for a healthy copy. An explorer without the
+setting has no `/health`; ask it for `/{COIN}/api/status`.
+
+Setting up a copy:
+
+1. Replicate every schema `config.json` names, the `checkpoint` schema and any
+   `validators_name` or `telemetry_name` schema included.
+2. Give the copy a database account with `SELECT` on those schemas and
+   `SLAVE MONITOR` (`GRANT SLAVE MONITOR ON *.* TO ...`). Without the second
+   grant the copy reports `REPLICATION_STATE_NOT_READABLE`.
+3. Use the same `config.json` with the replica as database host, and endpoints
+   for the decoder, indexer, encoder and tracker APIs the copy can reach.
+4. Keep the age limit well above `MASTER_CONNECT_RETRY` (60 seconds by default).
+   A replica that loses its master waits that long before it tries again, so a short
+   restart of the master would otherwise take out every copy at once.
+   Leave room above the heartbeat period too: on a quiet master every replica that
+   connects starts the wait for a heartbeat anew for all others, so one that keeps
+   reconnecting can silence them.
+
+A copy never reads the hub table `configs`, so the replica need not have it.
+`/{COIN}/api/configs` and `/{COIN}/explorer/configs` answer 503 with
+`HUB_TABLE_NOT_ON_COPY` there.
+
+Three things stay with one process and need a rule in front of the copies:
+
+- `/connect-demo/*` keeps its requests in memory, so send that path to one
+  explorer only;
+- icon files (`src/content/icons`) exist only where the icon download runs, so
+  send `/icon/*` there or copy the files;
+- rate limits and connection limits count per process, so a visitor spread over
+  several copies gets the allowance of each. Each copy also needs the visitor
+  address from its proxy, or all visitors share one allowance.
+
+A copy reports `mirror_lag_seconds` as `null`, because the position in the hub
+stream is known only to the explorer that writes the mirror. Leave
+`MIRROR_MAX_LAG_S` and `MIRROR_LAG_FAIL_CLOSED` unset on a copy: with both set, a
+copy refuses the hub-mirrored routes.
+
 ## Database schema note: ownership-trading columns
 
 The order-book, swaps, market, and detail endpoints read the `give_ownership`

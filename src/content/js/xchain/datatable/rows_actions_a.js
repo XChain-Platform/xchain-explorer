@@ -59,7 +59,8 @@ function xcDatatableRenderBalanceRow(context){
     $('td', row).eq(2).html(formatAmount(amount));
     $('td', row).eq(3).html(numeral(percent).format(fmtCoin) + '%');
     let html  = numeral(value).format(fmtCoin) + ' ' + XC.coin;
-    html += ' <span class="badge text-bg-info text-white">$' + numeral(bcmul(value, XC.coin_price, 8)).format('0,0.00') + '</span>';
+    if(!isNull(XC.coin_price))
+        html += ' <span class="badge text-bg-info text-white">$' + numeral(bcmul(value, XC.coin_price, 8)).format('0,0.00') + '</span>';
     $('td', row).eq(4).html(html);
     $('td', row).eq(5).html(formatLink(tokenUrl(coin, token), 'view', null, true));
 

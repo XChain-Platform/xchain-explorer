@@ -90,15 +90,15 @@ describe('DispenserLeaderboard', () => {
         expect(selectedWindow(view).textContent).toBe('7 days');
     });
 
-    it('links each dispenser to its chain action', () => {
+    it('links each dispenser to its own page', () => {
         const view = renderBoard();
 
         expect(within(view.getByRole('tabpanel')).getByRole('link', { name: 'FAIRYWINK' })
-            .getAttribute('href')).toBe('/TDOGE/action/4301');
+            .getAttribute('href')).toBe('/TDOGE/dispenser/4301');
 
         fireEvent.click(view.getByRole('tab', { name: 'Nearly sold out' }));
         expect(within(view.getByRole('tabpanel')).getByRole('link', { name: 'D0R1T0S' })
-            .getAttribute('href')).toBe('/TDOGE/action/4302');
+            .getAttribute('href')).toBe('/TDOGE/dispenser/4302');
     });
 
     it('marks only the non-phone columns as desktop-only on every board', () => {
@@ -129,5 +129,29 @@ describe('DispenserLeaderboard', () => {
                             : ['#', 'Dispenser', 'Left', 'Status'],
             );
         }
+    });
+
+    it('opens the first tab that has rows', () => {
+        const none = { '24h': [], '7d': [], all: [] };
+        const empty = { trending: none, new: none, expiring_soon: [], nearly_sold_out: [] };
+        const cases = [
+            [{}, 'Trending'],
+            [{ new: leaderboard.new }, 'New'],
+            [{ expiring_soon: leaderboard.expiring_soon }, 'Expiring soon'],
+            [{ nearly_sold_out: leaderboard.nearly_sold_out }, 'Nearly sold out'],
+        ];
+
+        for (const [rows, name] of cases) {
+            const view = render(<DispenserLeaderboard leaderboard={{ ...empty, ...rows }} />);
+            expect(view.getByRole('tab', { selected: true }).textContent).toBe(name);
+            view.unmount();
+        }
+    });
+
+    it('puts the window control in the panel and names the board only on its tab', () => {
+        const panel = renderBoard().getByRole('tabpanel');
+
+        expect(within(panel).getByRole('group', { name: 'Leaderboard window' })).toBeTruthy();
+        expect(within(panel).queryByRole('heading')).toBeNull();
     });
 });

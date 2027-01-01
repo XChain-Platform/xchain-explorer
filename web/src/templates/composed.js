@@ -3,16 +3,8 @@
 
 import { createElement, useCallback, useEffect, useRef, useState } from 'react';
 
-import { apiClient, createClient } from '../api/client.js';
-import endpoints from '../api/endpoints.json';
-import { baseOf, CHAIN_LABELS, isCoin, NETWORK_LABELS } from '../api/networks.js';
-import {
-    actionCell,
-    addressCell,
-    textCell,
-    timeCell,
-    viewCell,
-} from '../lists/cells.jsx';
+import { apiClient } from '../api/client.js';
+import { baseOf, CHAIN_LABELS, NETWORK_LABELS } from '../api/networks.js';
 import { listPageSize, pagerState } from '../lists/listPaging.js';
 import listStyles from '../lists/listTab.module.css';
 import { PagingBar } from '../lists/PagingBar.jsx';
@@ -28,8 +20,9 @@ import { useCoalescedRefresh } from '../live/useCoalescedRefresh.js';
 import { useLiveChannel } from '../live/useLiveChannel.js';
 import { useLiveRefreshPolling } from '../live/useLiveRefreshPolling.js';
 import homeStyles from '../pages/home/home.module.css';
-import { loadPending } from '../pages/mempool/loadPending.js';
-import { pendingDetailsCell } from '../pages/mempool/pendingDetails.jsx';
+import { AllChainsMempoolPage } from '../pages/mempool/AllChainsMempoolPage.jsx';
+import { MEMPOOL_DESCRIPTION, MEMPOOL_SOURCE } from '../pages/mempool/mempoolConfig.jsx';
+import { defaultMempoolClient, mempoolPage } from '../pages/mempool/mempoolData.js';
 import { GovernanceLanding } from '../pages/governance/GovernanceLanding.jsx';
 import { chainName } from '../pages/governance/governanceStats.js';
 import { loadGovernanceStats } from '../pages/governance/loadGovernanceStats.js';
@@ -49,61 +42,7 @@ const governanceSources = GOVERNANCE_LISTS.map((config) => Object.freeze({
     columns: Object.freeze(tableColumns(config.columns)),
 }));
 
-// Keeps the whole hash on hover when the cell cuts it.
-function titledHash(row) {
-    return row.tx_hash ? createElement('span', { title: row.tx_hash }, row.tx_hash) : '–';
-}
-
-function mempoolStatusCell() {
-    return {
-        label: 'Status',
-        key: 'state',
-        width: '10rem',
-        render(row, index, { coin } = {}) {
-            if (row.state !== 'confirmed_indexing') return 'Unconfirmed';
-            return createElement(
-                'a',
-                {
-                    href: `/${coin}/block/${encodeURIComponent(row.block_index)}`,
-                },
-                `Block ${int(row.block_index)}`,
-            );
-        },
-    };
-}
-
-function mergeMempoolResponses(mempool, pending) {
-    const confirmed = rowsFromResponse(pending).map((row) => ({
-        ...row,
-        state: 'confirmed_indexing',
-        first_seen: row.block_time,
-    }));
-    const unconfirmed = rowsFromResponse(mempool).map((row) => ({
-        ...row,
-        state: 'unconfirmed',
-    }));
-    return {
-        data: [...confirmed, ...unconfirmed],
-        total: countFromResponse(pending) + countFromResponse(mempool),
-    };
-}
-
-const mempoolSources = [Object.freeze({
-    key: 'mempool',
-    endpoint: 'mempool',
-    pending: true,
-    title: 'Unconfirmed Actions',
-    columns: Object.freeze([
-        mempoolStatusCell(),
-        timeCell('Time', 'first_seen'),
-        { ...actionCell('Action'), width: '8rem' },
-        { ...addressCell('Source', 'source'), width: '14rem' },
-        // Takes the width the other columns leave.
-        { ...pendingDetailsCell('Details'), width: undefined },
-        { ...textCell('Transaction', 'tx_hash'), width: '9rem', render: titledHash },
-        { ...viewCell(), width: '6rem' },
-    ]),
-})];
+const mempoolSources = Object.freeze([MEMPOOL_SOURCE]);
 
 export const configs = Object.freeze([
     Object.freeze({
@@ -121,7 +60,7 @@ export const configs = Object.freeze([
     Object.freeze({
         path: 'mempool',
         title: 'Mempool',
-        description: 'Unconfirmed actions read from this coin\'s mempool before indexer validation.',
+        description: MEMPOOL_DESCRIPTION,
         sources: Object.freeze(mempoolSources),
     }),
 ]);
@@ -130,18 +69,9 @@ export function composedConfig(path, pageConfigs = configs) {
     return pageConfigs.find((config) => config.path === path) ?? null;
 }
 
-const mempoolClient = createClient({
-    templates: { mempool: endpoints.mempool },
-    isCoin,
-    fetch: (...args) => globalThis.fetch(...args),
-    sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
-    now: () => Date.now(),
-    timeoutMs: 10000,
-});
-
 const defaultClient = Object.freeze({
     read(endpoint, params, options) {
-        return (endpoint === 'mempool' ? mempoolClient : apiClient).read(
+        return (endpoint === 'mempool' ? defaultMempoolClient : apiClient).read(
             endpoint,
             params,
             options,
@@ -157,51 +87,8 @@ function initialSources(pageConfig) {
     }]));
 }
 
-// Reads one page of the mempool, without the compact view where a server lacks it.
-function readMempool(client, coin, page, size) {
-    const query = page > 1 ? { limit: size, page } : { limit: size };
-    return client.read('mempool', { COIN: coin }, { query: { ...query, view: 'summary' } })
-        .catch((error) => {
-            if (error?.status !== 400 && error?.status !== 404) throw error;
-            return client.read('mempool', { COIN: coin }, { query });
-        });
-}
-
-// Reads the unconfirmed rows left over once a page has shown its block rows.
-async function mempoolWindow(client, coin, size, offset, count, page, first) {
-    if (count <= 0) return [];
-    const from = Math.floor(offset / size) + 1;
-    const skip = offset % size;
-    const numbers = skip + count > size ? [from, from + 1] : [from];
-    const bodies = await Promise.all(numbers.map((number) => (
-        number === page ? first : readMempool(client, coin, number, size)
-    )));
-    return bodies.flatMap(rowsFromResponse).slice(skip, skip + count);
-}
-
-// One page of the merged list: rows already in a block first, then the unconfirmed ones.
-async function mempoolPage(source, client, coin, page, size) {
-    const results = await Promise.allSettled([
-        readMempool(client, coin, page, size),
-        source.pending ? loadPending(client, coin) : { data: [], total: 0 },
-    ]);
-    if (results.every(({ status }) => status === 'rejected')) throw results[0].reason;
-    const [mempool, pending] = results.map((result) => (
-        result.status === 'fulfilled' ? result.value : { data: [], total: 0 }
-    ));
-    const blockRows = rowsFromResponse(pending);
-    const start = (page - 1) * size;
-    const shown = blockRows.slice(start, start + size);
-    const rows = results[0].status === 'fulfilled' ? await mempoolWindow(client, coin, size,
-        Math.max(0, start - blockRows.length), size - shown.length, page, mempool) : [];
-    return mergeMempoolResponses(
-        { data: rows, total: countFromResponse(mempool) },
-        { data: shown, total: countFromResponse(pending) },
-    );
-}
-
 function sourceRequest(source, client, coin, page, size) {
-    if (source.endpoint === 'mempool') return mempoolPage(source, client, coin, page, size);
+    if (source.endpoint === 'mempool') return mempoolPage(client, coin, page, size);
     return client.read(source.endpoint, { COIN: coin }, { query: { limit: PAGE_SIZE } });
 }
 
@@ -304,7 +191,7 @@ function SourceTable({ coin, source, result, paging }) {
     );
 }
 
-export function ComposedPage({
+function SingleChainComposedPage({
     client = defaultClient,
     coin,
     network,
@@ -430,4 +317,11 @@ export function ComposedPage({
             })),
         ),
     );
+}
+
+export function ComposedPage(props) {
+    if (props.path === 'mempool' && !props.coin) {
+        return createElement(AllChainsMempoolPage, props);
+    }
+    return createElement(SingleChainComposedPage, props);
 }

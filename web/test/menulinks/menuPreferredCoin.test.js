@@ -23,9 +23,13 @@ function internalHrefs(links) {
     ];
 }
 
-function expectInternalHrefs(links, coin, network) {
+function expectInternalHrefs(links, coin, network, allChains = true) {
     internalHrefs(links).forEach((href) => {
         const path = href.split('/').at(-1);
+        if (allChains && path === 'mempool') {
+            expect(href).toBe(`/${network}/mempool`);
+            return;
+        }
         const root = listConfig(path)?.multiChain === true ? network : coin;
         expect(href).toBe(`/${root}/${path}`);
     });
@@ -68,7 +72,7 @@ describe('preferred menu coin', () => {
             preferredCoin: 'TDOGE',
         });
 
-        expectInternalHrefs(links, 'TLTC', 'testnet');
+        expectInternalHrefs(links, 'TLTC', 'testnet', false);
     });
 
     it('selects a preferred coin directly', () => {

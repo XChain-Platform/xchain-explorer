@@ -81,15 +81,15 @@ describe('action status and send source', () => {
         ))).toBe(true);
     });
 
-    it('renders a valid status and the recorded send source for action 567', () => {
+    it('renders no invented status and the recorded send source for action 567', () => {
         render(<ActionPage coin={COIN} index={INDEX} data={pageData()} now={1795834404} />);
 
         const statusLabel = screen.getByText('Status', { selector: 'dt' });
         const leftColumn = statusLabel.closest('dl');
         expect([...leftColumn.querySelectorAll('dt')].map((label) => label.textContent)).toEqual([
-            'Status', 'Block', 'Time', 'Source',
+            'Blockchain', 'Status', 'Block', 'Time', 'Source',
         ]);
-        expect(within(statusLabel.parentElement).getByText('Valid')).toBeTruthy();
+        expect(within(statusLabel.parentElement).getByText('Status unavailable')).toBeTruthy();
 
         expect(screen.queryByRole('table')).toBeNull();
     });

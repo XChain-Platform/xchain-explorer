@@ -36,6 +36,7 @@
 'use strict';
 
 const { resolveHubMode } = require('../../mirror/url.js');
+const { isDisplayOnly } = require('../../display/mode.js');
 
 // Structured logging. Cached at require time on purpose: getLogger() resolves
 // lazily on every call, so this reaches the real shipper once api.js has run
@@ -142,10 +143,12 @@ class DatabasePools {
         // mismatch cost one startup warning. Checked here, at the same fatal tier and
         // behind the same opt-out, so the pairing cannot silently half-exist.
         let unwritable = [];
+        // A display-only copy never writes the mirror, so it needs no hub endpoint for it.
+        const writesMirror = !isDisplayOnly(this.configInfo && this.configInfo.env);
         for(let key in this.pools){
             let kcfg = this.checkpointDb[key];
             if(!kcfg){ missing.push(key); continue; }
-            if(kcfg.selfSync && resolveHubMode(kcfg) === 'none') unwritable.push(key);
+            if(writesMirror && kcfg.selfSync && resolveHubMode(kcfg) === 'none') unwritable.push(key);
         }
         if(unwritable.length){
             let msg = 'Self-synced checkpoint schema has no hub endpoint for serving coin(s): ' +

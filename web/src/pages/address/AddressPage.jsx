@@ -21,6 +21,7 @@ import { ListTab } from '../../lists/ListTab.jsx';
 import { PagingBar } from '../../lists/PagingBar.jsx';
 import { useTabCounts } from '../../lists/useTabCounts.js';
 import listStyles from '../../lists/listTab.module.css';
+import { useSellsHere } from '../../dispenser/useAddressDispensers.js';
 import { fiat } from '../../money/fiat.js';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { Panel } from '../../parts/Panel.jsx';
@@ -30,15 +31,16 @@ import {
     addDecimal,
     amt,
     compareDecimal,
+    decimalIsPositive,
     formatPercentage,
     int,
     multiplyDecimal,
     percentage,
-    shiftDecimal,
 } from '../../parts/format.js';
 import partStyles from '../../parts/parts.module.css';
 import { PageState } from '../../shell/PageState.jsx';
 import { listPageSize } from '../../lists/listPaging.js';
+import { sendRows } from '../../lists/sendRows.js';
 import { usePreference } from '../../shell/preferences.js';
 import { resolveRoundPrice } from '../prices/priceLanding.js';
 import { useCoalescedRefresh } from '../../live/useCoalescedRefresh.js';
@@ -113,6 +115,7 @@ function balanceRows(rows, coin, network, totalValue, pendingTotals, priceRound,
     return rows.map((balance) => {
         const href = `/${coin}/token/${encodeURIComponent(balance.tick)}`;
         const pending = pendingAmount(pendingTotals.get(String(balance.tick)));
+        const hasPrice = decimalIsPositive(balance.coin_price);
         return [
             <a className={styles.token} href={href} title={balance.tick} key="token">
                 <TokenIcon coin={coin} tick={balance.tick} />
@@ -122,11 +125,11 @@ function balanceRows(rows, coin, network, totalValue, pendingTotals, priceRound,
                 <span>{amt(balance.amount, balance.decimals)}</span>
                 {pending ? <small>{pending}</small> : null}
             </span>,
-            amt(balance.coin_price),
-            amt(balance.value),
+            hasPrice ? amt(balance.coin_price) : DASH,
+            hasPrice ? amt(balance.value) : DASH,
             balance.tick === 'XCHAIN'
-                ? fiat(shiftDecimal(balance.amount, -(balance.decimals ?? 0)), xchainPrice, currency)
-                : fiat(balance.value, nativePrice, currency),
+                ? fiat(balance.amount, xchainPrice, currency, { holding: true })
+                : hasPrice ? fiat(balance.value, nativePrice, currency, { holding: true }) : DASH,
             portfolioCell(balance.value, totalValue),
             <a
                 aria-label={`View ${balance.tick}`}
@@ -249,6 +252,7 @@ function SelectedPanel({ selected, data, pending, counts, responses, coin, addre
             count={counts[tab.key]}
             response={responses[tab.key] ?? null}
             client={client}
+            mapRows={selected === 'sends' ? (rows) => sendRows(rows, address) : undefined}
             {...(pendingRows.length > 0 ? {
                 columns: addressPendingColumns(selected),
                 extraRows: pendingRows,
@@ -301,6 +305,7 @@ export function AddressView({ coin, address, data, client = apiClient }) {
         client,
     });
     const counts = countState.counts;
+    const sellsHere = useSellsHere(client, coin, address);
 
     return (
         <main className={styles.page}>
@@ -311,6 +316,7 @@ export function AddressView({ coin, address, data, client = apiClient }) {
                 network={data.network}
                 priceRound={data.priceRound}
                 historyFirst={data.historyFirst}
+                sellsHere={sellsHere}
             />
             <TabBar
                 id="address-tabs"

@@ -182,7 +182,7 @@ async function assertSharedTotalsAndPriceCaches(){
         priceFetches++;
         return {
             ok: true,
-            json: async () => ({ result: { price: '65000.00000000' } })
+            json: async () => ({ result: { price: '65000.00000000', block_timestamp: Math.floor(Date.now() / 1000) } })
         };
     };
     try {

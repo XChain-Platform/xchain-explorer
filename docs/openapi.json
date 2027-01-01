@@ -791,7 +791,7 @@
         "tags": [
           "Dispensers"
         ],
-        "summary": "DISPENSER actions (vending machines)",
+        "summary": "DISPENSER actions",
         "parameters": [
           {
             "$ref": "#/components/parameters/coin"
@@ -830,6 +830,9 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/open"
           },
           {
             "$ref": "#/components/parameters/before"
@@ -1305,7 +1308,7 @@
         "tags": [
           "Dispensers"
         ],
-        "summary": "Dispenses (vending events: coin in, tokens out)",
+        "summary": "Dispenses (coin in, tokens out)",
         "parameters": [
           {
             "$ref": "#/components/parameters/coin"
@@ -1818,7 +1821,8 @@
           "503": {
             "$ref": "#/components/responses/CoinUnavailable"
           }
-        }
+        },
+        "description": "With {TYPE} token: every LINK, valid or not, that has an ISSUE of exactly this token on this chain as action 1 or action 2. Links of a parent or sub-token are not included."
       }
     },
     "/{COIN}/api/lists/{QUERY}/{TYPE}": {
@@ -13922,6 +13926,50 @@
         }
       }
     },
+    "/{COIN}/api/dispensers/accepted": {
+      "get": {
+        "operationId": "dispensers_accepted",
+        "tags": [
+          "Dispensers"
+        ],
+        "summary": "The coin and the tokens that the open dispensers at one address take as payment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/coin"
+          },
+          {
+            "in": "query",
+            "name": "address",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only dispensers that take payments at this address; one the address merely created is left out. A malformed address answers 400 INVALID_ADDRESS",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispensersAcceptedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/CoinUnavailable"
+          }
+        }
+      }
+    },
     "/{COIN}/api/stats/executions": {
       "get": {
         "operationId": "stats_executions",
@@ -14733,7 +14781,7 @@
         "tags": [
           "Dispensers"
         ],
-        "summary": "DISPENSER actions (vending machines), unfiltered",
+        "summary": "DISPENSER actions, unfiltered",
         "parameters": [
           {
             "$ref": "#/components/parameters/coin"
@@ -14746,6 +14794,49 @@
           },
           {
             "$ref": "#/components/parameters/sortorder"
+          },
+          {
+            "$ref": "#/components/parameters/open"
+          },
+          {
+            "name": "address",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only dispensers that take payments at this address; one the address merely created is left out. A malformed address answers 400 INVALID_ADDRESS"
+          },
+          {
+            "name": "accepts",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 250
+            },
+            "description": "With ?address=, only dispensers that take exactly this: `coin` in small letters for the coin of the chain, else the name of a token in any spelling (a token itself named coin is reached as COIN). A name no dispenser here takes answers an empty list; a malformed one 400 INVALID_ACCEPTS"
+          },
+          {
+            "name": "sells",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 250
+            },
+            "description": "With ?address=, only dispensers that sell a token whose name begins with this, in upper or lower case. A malformed value answers 400 INVALID_SELLS"
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "oldest",
+                "newest",
+                "price",
+                "left"
+              ]
+            },
+            "description": "With ?address=: `oldest` is the order in which the chain serves a payment; `price` puts the smallest payment per purchase first and prices in another currency last, and needs accepts; `left` puts the most purchases left first and needs open=1. Equal ones are listed oldest first. Page by `page`; not combinable with sortorder, before or after. Any other use answers 400 INVALID_ORDER"
           },
           {
             "$ref": "#/components/parameters/before"
@@ -15133,7 +15224,7 @@
         "tags": [
           "Dispensers"
         ],
-        "summary": "Dispenses (vending events: coin in, tokens out), unfiltered",
+        "summary": "Dispenses (coin in, tokens out), unfiltered",
         "parameters": [
           {
             "$ref": "#/components/parameters/coin"
@@ -18048,7 +18139,7 @@
             "$ref": "#/components/responses/BadRequest"
           },
           "404": {
-            "description": "Unknown action index (NOT_FOUND), unknown coin (UNKNOWN_COIN), or a multipart FILE part requested directly (FILE_PART)",
+            "description": "Unknown action index or unavailable, unconfigured or missing decoder row (NOT_FOUND), unknown coin (UNKNOWN_COIN), a FILE whose decoder row has null raw_data (FILE_NO_CONTENT: This file was published without any content.; Cache-Control: no-store), or a multipart FILE part requested directly (FILE_PART)",
             "content": {
               "application/json": {
                 "schema": {
@@ -18668,7 +18759,16 @@
                 "native"
               ]
             },
-            "description": "How the transaction being composed will settle the protocol fee. The verdict differs: `xchain` debits the payer XCHAIN balance, `native` pays a coin output to the fee destination. Omit it to get the chain default (native on LTC/DOGE, the XCHAIN debit on BTC)."
+            "description": "How the transaction being composed will settle the protocol fee. The verdict differs: `xchain` debits the payer XCHAIN balance, `native` pays a coin output to the fee destination. Omit it to get the chain default (native on LTC/DOGE, the XCHAIN debit on BTC). Off BTC, from the `feeModeRequiredHeight` of /feeschedule on, a caller that sends neither this nor `feeOutputs` is refused with `feeModeNeeded` where XCHAIN would be taken."
+          },
+          {
+            "in": "query",
+            "name": "feeOutputs",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The outputs of the transaction being composed, as JSON text: `[{\"address\":\"...\",\"value\":\"0.5\"}]`, value in coins, at most 100. Off BTC, from the `feeModeRequiredHeight` of /feeschedule on, they decide how the fee is paid, before `feeMode`; elsewhere they are ignored. An empty list says that no output pays the fee."
           }
         ],
         "responses": {
@@ -18748,6 +18848,34 @@
                       "native"
                     ],
                     "description": "How the real transaction will settle the protocol fee; omit for the chain default"
+                  },
+                  "feeOutputs": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "description": "The outputs of the transaction being composed; see the GET parameter of the same name",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "value"
+                      ],
+                      "properties": {
+                        "address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 128,
+                          "description": "Address the output pays; null for one that pays nobody"
+                        },
+                        "value": {
+                          "type": [
+                            "string",
+                            "number"
+                          ],
+                          "description": "Amount in coins, a plain decimal"
+                        }
+                      }
+                    }
                   }
                 },
                 "required": [
@@ -20068,6 +20196,18 @@
         },
         "description": "Return every matching leg of each SEND action. Omit to cap each action at its first 10 legs; each row reports the uncapped legs_total"
       },
+      "open": {
+        "name": "open",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "0",
+            "1"
+          ]
+        },
+        "description": "With {TYPE} address or ?address=, 1 returns only dispensers that still take payments (open or cancelling), in the rows and in the total. Any other value or {TYPE} answers 400 INVALID_OPEN"
+      },
       "before": {
         "name": "before",
         "in": "query",
@@ -20145,12 +20285,11 @@
               },
               "usd": {
                 "type": "string",
-                "description": "Price in USD, decimal string (\"0.00\" when no market)"
+                "description": "Price in USD, decimal string. Absent for a coin with no current price; \"0.00\" for XCHAIN"
               }
             },
             "required": [
-              "btc",
-              "usd"
+              "btc"
             ]
           }
         },
@@ -20662,6 +20801,14 @@
               "native"
             ],
             "description": "Fee settlement mode the verdict was computed under"
+          },
+          "feeModeNeeded": {
+            "type": "boolean",
+            "description": "The caller named neither feeMode nor feeOutputs, and XCHAIN would be taken from its balance; ask again with one of them"
+          },
+          "xchainFeeStartHeight": {
+            "type": "integer",
+            "description": "Set shortly before the height from which XCHAIN pays the fee on this chain: that height"
           },
           "feeTick": {
             "type": "string",
@@ -21373,6 +21520,31 @@
             "type": "string",
             "pattern": "^[0-9]+$"
           },
+          "closing": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "When a dispenser whose current_status is cancelling closes; null in every other state",
+            "properties": {
+              "since": {
+                "type": "integer",
+                "description": "Time of the block that holds the cancel, in Unix seconds; on testnet the median time of the 11 blocks before it"
+              },
+              "closes_after": {
+                "type": "integer",
+                "description": "The first block whose time, counted the same way, is later than this closes the dispenser; a payment confirmed in that block still buys"
+              }
+            }
+          },
+          "current_expiration": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "Unix time the dispenser expires, its valid edits included; a dispenser with none or 0 sells nothing. Null as well once the dispenser takes no payments"
+          },
           "current_status": {
             "type": [
               "string",
@@ -21461,9 +21633,48 @@
             ],
             "description": "The ORACLE_ADDRESS a Mode B dispenser prices against; null otherwise"
           },
+          "payment_limits": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "What the allow and block lists of the token sold, the token paid and the dispenser mean for a payment now; null when the dispenser takes no payments or the answer cannot be known",
+            "properties": {
+              "blocked_by": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "give_tick",
+                  "get_tick",
+                  "dispenser",
+                  "ownership",
+                  null
+                ],
+                "description": "Why every payment is refused: a list of that token or of the dispenser refuses the payment address, or the dispenser no longer holds the ownership it sells; null when none does"
+              },
+              "changing": {
+                "type": "boolean",
+                "description": "True when a list edit that is not in force yet changes whether the payment address is refused"
+              },
+              "buyers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "give_tick",
+                    "get_tick",
+                    "dispenser"
+                  ]
+                },
+                "description": "Whose lists can refuse a buyer, edits not in force yet included"
+              }
+            }
+          },
           "price_stale": {
             "type": "boolean",
-            "description": "True when an open fiat-priced dispenser has no settlement-usable price at the current indexed tip"
+            "description": "True when a fiat-priced dispenser that still takes payments (open or cancelling) has no settlement-usable price at the current indexed tip"
           },
           "source": {
             "type": [
@@ -26900,6 +27111,7 @@
           "source",
           "action",
           "first_seen",
+          "confirmations",
           "pending",
           "indexer"
         ],
@@ -26956,6 +27168,7 @@
             "type": "string",
             "enum": [
               "indexed",
+              "confirmed",
               "confirmed_indexing",
               "unconfirmed",
               "dropped",
@@ -27079,6 +27292,13 @@
           "runtime": {
             "type": "string",
             "description": "Amount of time to execute and return the data"
+          },
+          "confirmations": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
           },
           "compact": {
             "type": "boolean"
@@ -28666,6 +28886,66 @@
           "leaderboard",
           "records",
           "counting"
+        ]
+      },
+      "DispensersAcceptedResponse": {
+        "type": "object",
+        "description": "What the open dispensers that take payments at one address accept.",
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "The coin first, then the tokens by number of dispensers and by name; at most 1000 entries",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tick": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The token, or null for the coin of the chain"
+                },
+                "decimals": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Decimal places, or null when unknown"
+                },
+                "dispensers": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Open dispensers that take it at this address"
+                }
+              },
+              "required": [
+                "tick",
+                "decimals",
+                "dispensers"
+              ]
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many different ones are accepted, the coin included"
+          },
+          "sells": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many different tokens these dispensers sell"
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Amount of time to execute and return the data"
+          }
+        },
+        "required": [
+          "data",
+          "total",
+          "sells"
         ]
       },
       "ExecutionStatsResponse": {

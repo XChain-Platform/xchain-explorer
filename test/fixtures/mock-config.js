@@ -43,6 +43,7 @@ function getFullConfig() {
             RBTC: 'BTC (regtest)'
         },
         DISPENSER_LIST_DELAY: 3600,
+        DISPENSER_CLOSE_DELAY: 3600,
         API: {
             host: '127.0.0.1',
             user: false,

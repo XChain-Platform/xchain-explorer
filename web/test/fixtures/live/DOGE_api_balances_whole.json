@@ -1,0 +1,16 @@
+{
+    "url": "https://explorer.xchain.io/DOGE/api/balances/DGkhmh1mzXNBsWf37riAVtCbGwtep1xbPc",
+    "body": {
+        "address": "DGkhmh1mzXNBsWf37riAVtCbGwtep1xbPc",
+        "data": [
+            {
+                "amount": "620467.0076529",
+                "coin_price": "0",
+                "decimals": 8,
+                "supply": "10213117.28802248",
+                "tick": "XCHAIN"
+            }
+        ],
+        "total": 1
+    }
+}

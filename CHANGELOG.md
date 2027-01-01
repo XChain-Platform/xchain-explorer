@@ -6,6 +6,131 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.14] - 2027-01-01
+
+- The Links tab of a token lists the links of that token, and `/api/links/{token}/token` answers them.
+- The overview of an address shows what to send, a receipt and the payment box side by side, and its dispensers below over the full width.
+- The overview works for an address with any number of dispensers, coins and tokens.
+- A drop-down with a search chooses the coin or token to send on the overview, also with the keyboard alone.
+- The receipt of the overview adds up every token a payment buys and keeps the total in view.
+- The list of dispensers on the overview has a search, a filter by what they take, an order and pages.
+- "Choose this one" sets the coin or token and the amount, and brings the page back to the payment box.
+- The overview opens with the lowest price at which something sells, or with the price in dollars where no price is fixed.
+- An amount without a sure result keeps the QR code and the address of the overview, after a sentence that says so and offers the largest amount that is sure.
+- The overview shows the whole address in every state.
+- The overview says above the QR code when a dispenser that the payment buys from expires within a day.
+- A phone shows what of a payment is lost before the QR code of the overview.
+- A dispenser of the overview that is not for sale now shows no price.
+- Each dispenser that is closing says since when and after which time it closes, in `closing`.
+- A dispenser that is closing says in about how many minutes and blocks, and around what time, it closes.
+- The page of a closing dispenser whose time is over no longer shows how to pay and says that it can close with any of the next blocks.
+- The dispenser page names no exact amount while an older dispenser may take the payment, and says so before the QR code.
+- The dispensers page opens with one wide box: the totals of every network, and a small entry per network below.
+- The dispensers page says which network did not answer and shows no total while a network is still counting.
+- The dispensers page opens the first leaderboard tab that has dispensers, and its leaderboards fill the width on a phone.
+- The list of all dispensers no longer cuts block numbers, token names and prices.
+- A dispenser page no longer shows "0 purchases left" in green.
+- The leaderboards of the dispensers and tokens pages have their tabs directly on the page, like an address or token page.
+- The dispensers and tokens pages no longer have their own chain switch; the chain setting in the gear menu decides.
+- An address such as /BTC/dispensers or /BTC/tokens opens the page with every chain.
+- The leaderboard of the tokens page has a tab "Tokens by chain" with the number of tokens, the most held and the newest token of each chain.
+- The button that leads to a dispenser says "View dispenser".
+- The chart "Dispenses per week" stays inside its card with two years of weeks.
+- Token artwork fills the width of its card, opens in a full screen view and shows "Loading artwork" until it is there.
+- The list of dispensers takes `address`, `accepts`, `sells` and `order` to read the dispensers that take payments at one address.
+- A new read at `/api/dispensers/accepted` counts the open dispensers of an address for each coin or token they accept.
+- The published description of a token keeps its line breaks, and a very long one opens with "Show all".
+- The details of a token link the JSON file that its description names.
+- Keep dispenser list pages complete with a 20 MB cache and sequential retries after shared failures.
+
+- Reduce dispenser read load with bounded caching, direct status filtering and shared request deadlines.
+
+- The dispenser page shows the payment on the right, starting with the QR code, and its warnings on the left under the details.
+- The QR code of a dispenser holds the address and the exact amount, or only the address when the visitor chooses so.
+- The QR code of a dispenser without an exact coin amount holds only the address.
+- The QR code of a dispenser stays dark on light in the dark theme, so that scanners can read it.
+- A warning on the dispenser page no longer moves the amount, the address or the QR code on a wide screen.
+- The dispenser page shows the QR code, the amount and the address only while its own answer and the list of the address both say that it can be bought.
+- The dispenser page and the overview of an address check again every minute while they are seen, and show nothing to pay after three minutes without a new answer.
+- The overview of an address keeps what the visitor typed and chose over every new check, and counts an amount only in the currency it was typed for.
+- The overview says above the QR code when a dispenser that the payment buys from is closing.
+- The page of a dispenser that is newer than the oldest 100 open ones at its address says that it is not checked there, without a button to try again.
+- The QR code, its choice and the address to copy look and work the same on the page of a dispenser and on the overview.
+- The note about the exact rate of a dollar price stands with the other warnings under the details.
+- A very long amount no longer breaks the overview of an address.
+- An address such as /BTC/dispensers keeps its query and its anchor when it opens the page with every chain.
+- The dispenser page shows a larger QR code, and its two boxes stand below each other on narrow screens.
+- The dispenser page and the overview use each new answer as soon as it arrives, so a closed dispenser shows nothing to pay at once.
+- The checks of the dispenser page and the overview end after 20 seconds and when the page is left, and only one round runs at a time.
+- The dispenser page and the overview call a dispenser unchecked when the answer about its limits, its price or its currency is incomplete.
+- The dispenser page keeps a warning that only one of its two answers holds.
+- The overview reads how many decimals a token has, takes no amount with more, and shows nothing to pay while it does not know them.
+- The overview counts at most 9,007,199,254,740,991 purchases at one dispenser for one payment, as the chain does, and shows what is left over.
+- The overview finds the smallest payment for a chosen dispenser at once, whatever the stock of older ones.
+- The page of all dispensers of an address shows the payment on the right, starting with the QR code, and its warnings on the left under the details.
+- The QR code on that page holds the address and the amount from the calculator, or only the address when no certain amount is entered.
+- The page of all dispensers of an address starts with what the visitor sends and how much, and shows right below what exactly that payment buys.
+- Where an address takes several currencies, each can be chosen with its icon, and the result, the QR code and the amount follow.
+- A click on a dispenser there sets the smallest amount that reaches it, or says what the payment buys instead.
+- Badges on each dispenser there replace its warnings: limited buyers, closing, expires soon, price in dollars and few left.
+- Whoever pays with a token reads beside the address to send that token and not the coin.
+- The page of a dispenser that shares its address leads to the overview when an older one may take the payment first.
+- A click on the address under the QR code of a dispenser or of an address copies it.
+- A dispenser paid in coin says that waiting coin payments are not shown, and warns when five or fewer purchases are left.
+- Waiting payments sent by the dispenser's own address no longer raise a warning.
+- The overview names no price or payment address for dispensers that take payments at another address.
+- The overview of an address that only owns dispensers says when only the oldest 100 were checked.
+- Dispenser pages show no payment details when the age of the newest block is unknown.
+- A dispenser waiting for a new price says that a payment may buy nothing.
+- The calculator says in plain words what a payment buys from.
+- Dispenser pages warn when a list decides who may buy, and say "Not for sale" when a list blocks the payment address.
+- Dispenser pages show payment details only after every check has answered, and offer to try again after a failed one.
+- The overview calculates in the order the chain serves and says when a payment cannot be calculated.
+- The overview leaves out expired dispensers and warns shortly before one expires.
+- The overview and the dispenser page read only the open dispensers of an address.
+- Dispenser pages warn when the newest known block is hours old or the page has been open for ten minutes.
+- Dispenser lists and the dispenser read return the expiration in force and who may pay.
+- The dispenser list of an address accepts `open=1` for dispensers that are open or being cancelled.
+- The overview no longer suggests a higher amount to include another dispenser.
+- The overview warns that an overpayment is not returned, and lists show a dollar-priced dispenser's price instead of "0 BTC".
+- View in every list of dispensers opens the dispenser's own page, and lists of dispenser events link their dispenser to it.
+- The dispenser page has a button to its transaction, and the transaction of a valid dispenser has a button to its page.
+- An address that takes payments for dispensers has a button to everything for sale there.
+- The overview of an address that only owns dispensers links them and no longer asks for a payment to that address.
+- The overview and the dispenser page count only the dispensers that take payments at the address.
+- A dispenser link that ends in an address opens everything for sale at that address.
+- A dispenser that takes no payments says so and no longer shows a QR code or an amount to send.
+- A dispenser paid in a token names that token as its price instead of the coin.
+- The overview counts a dispenser that sells a token's ownership as one purchase.
+- Dispenser pages speak of dispensers and purchases everywhere.
+- A dispenser priced in dollars shows its dollars and about how much coin that is, and no longer "0 BTC" or an exact amount.
+- A dispenser page counts the open dispensers of its address and says when there are none.
+- A dispenser page warns when older dispensers, a buyer list, a cancellation or waiting payments can leave a payment without effect.
+- A dispenser link that names another action no longer asks for a payment.
+- Pages say when an address has more dispensers than they read.
+- The price check covers dispensers whose cancellation still waits.
+- Landing page leaderboards fit a phone.
+- File upload pages list the tickers of their linked tokens in the top details box.
+- Address pages show correct XCHAIN dollar values and write small values without exponents.
+- Show how many validators agreed on the XCHAIN fee price and when, and explain an empty Prices tab.
+- Address pages show a dash instead of 0 for a token without a market price.
+- Show a recipient of a send or airdrop to several addresses its own amount and destination in that address's history.
+- Answer the transaction state API with a new `confirmed` state for a mined transaction that holds no XChain action.
+- Add a `confirmations` field to the transaction state API, set only for the `confirmed` state.
+- Allow more live connections from one address.
+- Add a setting that runs the explorer as a display-only copy on a read-only database replica.
+- Refuse a block height from the address tracker unless it is a whole number of zero or more.
+- The preflight route takes the transaction's outputs as `feeOutputs` and passes them to the indexer.
+- Token pages keep the line breaks of a description and show a plain text description on Overview.
+- Overview loads a token file that the description links on the same chain, such as action:7.
+- Long names, links and texts stay inside the token page at every screen size.
+- Read the dollar price of BTC, LTC and DOGE from the newest price round, and leave it out when no current price is known.
+- A malformed or oversized token file no longer breaks or slows its token page, and token icons and media stored on the chain show again.
+- The page of a file upload has a File tab that shows and downloads the file.
+- The raw file API answers `FILE_NO_CONTENT` for a file published without any content.
+- The Validators page leaves the full node capability out of its coverage card for now.
+- Raise ws to 8.23.4 and js-yaml to 4.3.3 for their security repairs.
+
 ## [1.0.13] - 2026-12-28
 
 ### Added

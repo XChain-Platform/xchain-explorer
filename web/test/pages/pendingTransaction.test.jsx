@@ -228,7 +228,41 @@ describe('pending transaction states', () => {
         expect(indexing.textContent).toBe('Usually done within about 6 minutes');
         expect(screen.getByRole('columnheader', { name: 'From' })).toBeTruthy();
         expect(screen.getByText('50,000,000 XCHAIN')).toBeTruthy();
-        expect(screen.getAllByText('Pending')).toHaveLength(2);
+        expect(screen.getAllByText('Pending')).toHaveLength(1);
+    });
+
+    it('renders basic details for a confirmed transaction with no XChain action', () => {
+        render(<TransactionPage coin="DOGE" data={{
+            miss: false,
+            lifecycle: lifecycle('confirmed', {
+                tx_hash: 'd929b086', block_index: '6516380', block_time: 1_799_999_999,
+                confirmations: 10, source: null, action: null, data: null,
+                pending: { credits: [], debits: [] },
+            }),
+            network: {},
+        }} />);
+
+        expect(screen.getByRole('heading', { level: 1 }).parentElement.textContent)
+            .not.toContain('Confirmed');
+        expect(screen.getByText('Status').nextElementSibling.textContent)
+            .toContain('Confirmed in block 6,516,380');
+        expect(screen.getAllByRole('link', { name: '6,516,380' })
+            .every((link) => link.getAttribute('href') === '/DOGE/block/6516380')).toBe(true);
+        expect(screen.getByText('10 confirmations')).toBeTruthy();
+        expect(screen.getByText(/This transaction holds no XChain action itself/)).toBeTruthy();
+        expect(screen.getByText(/It may be an ordinary payment/)).toBeTruthy();
+        expect(screen.getByText('d929b086')).toBeTruthy();
+    });
+
+    it('does not claim a configured network source has missed a transaction when it is unavailable', () => {
+        render(<TransactionPage coin={COIN} data={{
+            miss: false,
+            lifecycle: lifecycle('unavailable'),
+            network: {},
+        }} />);
+
+        expect(screen.getByText('This explorer cannot tell right now. We will keep looking.')).toBeTruthy();
+        expect(screen.queryByText(/does not see this transaction/)).toBeNull();
     });
 
     it('shows the estimated clearing time on its own indexing row', () => {

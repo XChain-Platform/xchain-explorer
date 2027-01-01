@@ -202,6 +202,53 @@ describe('processPreflightRequest', function () {
     });
 });
 
+describe('processPreflightRequest: the outputs of the transaction', function () {
+    let stub;
+    beforeEach(() => {
+        sinon.stub(IndexerConnector, 'resolveIndexerUrl').returns('http://x:1');
+        stub = sinon.stub(IndexerConnector.prototype, 'preflight').resolves({ supported: true, valid: true });
+    });
+    afterEach(() => sinon.restore());
+    const paying = [{ address: 'feeAddress', value: '0.5' }];
+
+    it('forwards the same outputs from a POST body and from a GET query', async function () {
+        expect((await post(fakeThis(), { action: 'ISSUE', feeOutputs: paying }))._status).to.equal(200);
+        expect((await call(fakeThis(), { action: 'ISSUE', feeOutputs: JSON.stringify(paying) }))._status).to.equal(200);
+        expect(stub.args.map((args) => args[0].feeOutputs)).to.deep.equal([paying, paying]);
+    });
+
+    it('keeps an empty list, which says that no output pays the fee', async function () {
+        await post(fakeThis(), { action: 'ISSUE', feeOutputs: [] });
+        await call(fakeThis(), { action: 'ISSUE', feeOutputs: '[]' });
+        expect(stub.args.map((args) => args[0].feeOutputs)).to.deep.equal([[], []]);
+    });
+
+    it('sends no such field for a caller that gave none', async function () {
+        for (const feeOutputs of [undefined, null, '']) await post(fakeThis(), { action: 'ISSUE', feeOutputs });
+        await call(fakeThis(), { action: 'ISSUE' });
+        expect(stub.args.every((args) => !('feeOutputs' in args[0]))).to.equal(true);
+    });
+
+    it('reduces an output to address and value, and keeps one without an address', async function () {
+        await post(fakeThis(), { action: 'ISSUE', feeOutputs: [{ address: 'a', value: 0.5, vout: 3 }, { value: '0' }, { address: null, value: 0 }] });
+        expect(stub.args[0][0].feeOutputs).to.deep.equal([{ address: 'a', value: '0.5' }, { address: null, value: '0' }, { address: null, value: '0' }]);
+    });
+
+    it('400 on anything else, before the indexer is asked', async function () {
+        const ok = paying[0];
+        const bad = [{}, 7, true, 'x', '{}', '[', Array(101).fill(ok), [null], ['x'], [[ok]], [{ address: 7, value: '1' }],
+            [{ address: 'x'.repeat(129), value: '1' }], [{ address: 'a' }], [{ address: 'a', value: -1 }], [{ address: 'a', value: '1e8' }],
+            [{ address: 'a', value: '1'.repeat(33) }], [{ address: 'a', value: ' 1' }]];
+        for (const feeOutputs of bad) {
+            const res = await post(fakeThis(), { action: 'ISSUE', feeOutputs });
+            expect([res._status, res._json.code], JSON.stringify(feeOutputs)).to.deep.equal([400, 'INVALID_PARAMETER']);
+        }
+        const repeated = await call(fakeThis(), { action: 'ISSUE', feeOutputs: ['[]', '[]'] });
+        expect([repeated._status, repeated._json.code]).to.deep.equal([400, 'INVALID_PARAMETER']);
+        expect(stub.callCount).to.equal(0);
+    });
+});
+
 // The regression this cap change exists for: the endpoint used to refuse, on LENGTH,
 // exactly the batches the BATCH issuance rework shipped to make possible. A 250-command
 // batch is the consensus maximum, and it is the one a client is most likely to want a

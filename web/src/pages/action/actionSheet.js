@@ -12,6 +12,7 @@
  *
  ********************************************************************/
 
+import { NO_STATUS } from './actionStatus.js';
 import { feeKind, feeLabel } from '../tx/txCards.js';
 
 import { decodedActionRow } from '../mempool/decodedAction.js';
@@ -34,6 +35,8 @@ const TAB_FIELDS = new Set([
     'escrows',
     'fee',
     'sends',
+    'linked_tokens',
+    'linked_tokens_more',
 ]);
 
 const INTERNAL_SUMMARY_FIELDS = new Set([
@@ -100,7 +103,7 @@ export function recipientSummary(action) {
 
 // Orders the header as the waiting transaction's header is ordered.
 export function actionHeader(action, summary = []) {
-    const status = action?.status_reason ?? action?.status ?? 'valid';
+    const status = action?.status_reason ?? action?.status ?? NO_STATUS;
     const left = [
         { label: 'Status', kind: 'status', value: status },
         { label: 'Block', kind: 'int', value: action?.block_index },

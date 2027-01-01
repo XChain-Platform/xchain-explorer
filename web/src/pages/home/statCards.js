@@ -41,7 +41,8 @@ function feeEntry(chains, index, base = BASES[index]) {
     };
 }
 
-function priceCard(chains, xchain, dynamic, priceRound, currency) {
+function priceCard(chains, xchain, dynamic, { priceRound, priceLoading }, currency) {
+    if (priceLoading) return { label: 'XCHAIN price', value: null, sub: null };
     const btc = dynamic
         ? chains.find((chain) => baseOf(chain.coin) === 'BTC')
         : chainAt(chains, 0);
@@ -53,11 +54,10 @@ function priceCard(chains, xchain, dynamic, priceRound, currency) {
     }
     const nativePrice = resolveRoundPrice(priceRound, 'BTC', currency).price
         ?? (currency === 'USD' ? btc?.network?.coin?.price?.usd : null);
-    return {
-        label: 'XCHAIN price',
-        value: xchainPrice === null ? fiat(market.price, nativePrice, currency) : fiat(1, xchainPrice, currency),
-        sub: { floor: fiat(market?.floor, nativePrice, currency) },
-    };
+    const floor = fiat(market?.floor, nativePrice, currency);
+    return xchainPrice === null
+        ? { label: 'XCHAIN price', value: fiat(market.price, nativePrice, currency), sub: { floor } }
+        : { label: 'XCHAIN fee price', value: fiat(1, xchainPrice, currency), sub: { floor, round: priceRound } };
 }
 
 function actionsSub(bases) {
@@ -66,7 +66,9 @@ function actionsSub(bases) {
     return `Across ${bases.slice(0, -1).join(', ')} and ${bases.at(-1)}`;
 }
 
-export function statCards({ chains = [], xchain = {}, priceRound = null } = {}, currency = 'USD') {
+export function statCards({
+    chains = [], xchain = {}, priceRound = null, priceLoading = false,
+} = {}, currency = 'USD') {
     const successful = Array.isArray(chains) ? chains.filter((chain) => chain?.ok) : [];
     const dynamic = Array.isArray(chains)
         && chains.length > 0
@@ -76,7 +78,7 @@ export function statCards({ chains = [], xchain = {}, priceRound = null } = {}, 
     const fees = bases.map((base, index) => feeEntry(chains, index, base));
 
     return [
-        priceCard(chains, xchain, dynamic, priceRound, currency),
+        priceCard(chains, xchain, dynamic, { priceRound, priceLoading }, currency),
         {
             label: 'Actions',
             value: sumTotals(successful.map((chain) => chain.actionsTotal)),

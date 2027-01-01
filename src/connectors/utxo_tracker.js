@@ -51,12 +51,16 @@ const FETCH_TIMEOUT_MS    = 6000;
 const COOLDOWN_MIN_MS     = 1000;
 const COOLDOWN_MAX_MS     = 60 * 1000;
 const WARN_WINDOW_MS      = 60 * 1000;
+const TX_BLOCK_CACHE_MS   = 5000;
+const TX_BLOCK_TIMEOUT_MS = 2500;
+const TX_BLOCK_CACHE_MAX  = 1000;
 
-// Every map below is keyed by tracker base URL, which comes from configuration,
-// so each holds one entry per configured tracker and cannot grow with traffic.
+// Control maps are keyed by configured tracker URL. The response cache also uses
+// the txid, so it has its own hard limit below.
 const egressBudgets = new Map();   // tracker base -> EgressBudget
 const cooldownUntil = new Map();   // tracker base -> epoch ms the 429 pause ends
 const warnState     = new Map();   // tracker base -> counts since the last line
+const txBlockCache  = new Map();   // tracker base + txid -> short confirmed/miss answer
 
 function egressLimit(env){
     let n = parseInt(env && env.EXPLORER_TRACKER_EGRESS_RPM, 10);
@@ -76,15 +80,86 @@ function cooldownMs(retryAfter){
 // counts since the last: `failed` (the tracker was asked and did not answer) and
 // `shed` (not asked: over the client's share, or inside a 429 pause). Returns null,
 // the reader's "no tracker figures" answer.
-function noteUnavailable(base, coin, kind, err){
+function noteUnavailable(base, coin, kind, err, method = 'getAddressTrackerInfo'){
     let s = warnState.get(base);
     if(!s){ s = { lastAt: null, failed: 0, shed: 0 }; warnState.set(base, s); }
     s[kind]++;
     const now = Date.now();
     if(s.lastAt !== null && now - s.lastAt < WARN_WINDOW_MS) return null;
-    log.warn('UTXO_TRACKER_UNAVAILABLE', { method: 'getAddressTrackerInfo', code: coin, err, failed: s.failed, shed: s.shed });
+    log.warn('UTXO_TRACKER_UNAVAILABLE', { method, code: coin, err, failed: s.failed, shed: s.shed });
     Object.assign(s, { lastAt: now, failed: 0, shed: 0 });
     return null;
+}
+
+function cachedTxBlock(base, txid, now){
+    const key = base + '|' + txid;
+    const hit = txBlockCache.get(key);
+    if(!hit || now - hit.at >= TX_BLOCK_CACHE_MS){
+        if(hit) txBlockCache.delete(key);
+        return { key, hit: false, value: null };
+    }
+    txBlockCache.delete(key);
+    txBlockCache.set(key, hit);
+    return { key, hit: true, value: hit.value };
+}
+
+function rememberTxBlock(key, value, now){
+    txBlockCache.set(key, { at: now, value });
+    while(txBlockCache.size > TX_BLOCK_CACHE_MAX)
+        txBlockCache.delete(txBlockCache.keys().next().value);
+}
+
+function trackerRpcUrl(base){ return base.replace(/\/+$/, '') + '/'; }
+
+async function fetchTxBlock(base, txid){
+    const res = await fetch(trackerRpcUrl(base), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', method: 'get_tx_block', params: { txid }, id: 1 }),
+        signal: AbortSignal.timeout(TX_BLOCK_TIMEOUT_MS)
+    });
+    if(res.status === 429)
+        cooldownUntil.set(base, Date.now() + cooldownMs(res.headers && res.headers.get('retry-after')));
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if(json && Object.prototype.hasOwnProperty.call(json, 'result')) return json.result;
+    throw new Error('malformed get_tx_block response');
+}
+
+// The tracker's block with its height as a plain whole number. The tracker sends an
+// unsigned JSON number; any other form is refused, as an answer without a height is.
+function checkedTxBlock(block){
+    if(block === null) return null;
+    const height = block && block.block_height;
+    if(!Number.isSafeInteger(height) || height < 0) throw new Error('malformed get_tx_block result');
+    // Adding 0 turns -0 into 0.
+    return { ...block, block_height: height + 0 };
+}
+
+// One exact tracker question, sharing the address/history fair-share budget and
+// timeout. `available` distinguishes a real null answer from a shed or failed read.
+async function readTrackerTxBlock({ base, txid, client, coin, env }){
+    const now = Date.now();
+    const cached = cachedTxBlock(base, txid, now);
+    if(cached.hit) return { available: true, block: cached.value };
+    if(now < (cooldownUntil.get(base) || 0)){
+        noteUnavailable(base, coin, 'shed', 'HTTP 429 (paused for Retry-After)', 'getTxBlock');
+        return { available: false, block: null };
+    }
+    const key = String(client || INTERNAL_CLIENT);
+    const budget = budgetIn(egressBudgets, base);
+    if(!budget.admits(key, now, egressLimit(env))){
+        noteUnavailable(base, coin, 'shed', 'tracker egress budget (client over its fair share)', 'getTxBlock');
+        return { available: false, block: null };
+    }
+    budget.record(key, now);
+    try {
+        const block = checkedTxBlock(await fetchTxBlock(base, txid));
+        rememberTxBlock(cached.key, block, now);
+        return { available: true, block };
+    } catch(e){
+        noteUnavailable(base, coin, 'failed', e && e.message ? e.message : e, 'getTxBlock');
+        return { available: false, block: null };
+    }
 }
 
 async function fetchInfo(base, address){
@@ -177,4 +252,4 @@ async function postTrackerHistory({ base, body, client, coin, env }){
     }
 }
 
-module.exports = { readTrackerInfo, postTrackerHistory };
+module.exports = { readTrackerInfo, readTrackerTxBlock, postTrackerHistory };

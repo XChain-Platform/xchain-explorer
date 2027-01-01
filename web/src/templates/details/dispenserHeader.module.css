@@ -10,7 +10,8 @@
 
 .ticket {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(16rem, 1fr);
+    grid-template-columns: minmax(0, 3fr) minmax(21.25rem, 1fr);
+    min-height: 27rem;
     overflow: hidden;
     border: var(--xc-card-border);
     border-radius: var(--xc-card-radius);
@@ -21,6 +22,22 @@
 .purchase {
     min-width: 0;
     padding: var(--xc-space-4);
+}
+
+/* Leaves a gap between all facts and shares out the rest of the height evenly. */
+.offer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--xc-space-2);
+}
+
+.offer > * {
+    margin-block: auto 0;
+}
+
+.offer > :first-child,
+.offer > .stockCaption {
+    margin-top: 0;
 }
 
 .purchase {
@@ -61,6 +78,12 @@
     font-size: var(--xc-text-sm);
 }
 
+.number {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+}
+
 .status,
 .chip {
     display: inline-flex;
@@ -83,15 +106,21 @@
     color: var(--xc-success);
 }
 
+/* Gives height to the messages by drawing the picture smaller. */
 .identity {
+    min-height: min-content;
+    max-height: 120px;
+    flex: 1 1 56px;
     gap: var(--xc-space-3);
-    margin: var(--xc-space-4) 0;
 }
 
 .tokenArt {
-    width: 120px;
-    height: 120px;
-    flex: 0 0 120px;
+    width: auto;
+    height: 100%;
+    min-height: 56px;
+    max-height: 120px;
+    aspect-ratio: 1;
+    flex: none;
     border-radius: var(--xc-radius-lg);
     background: var(--xc-bg-muted);
     object-fit: contain;
@@ -99,28 +128,20 @@
 
 .identityText {
     min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
-.tokenTitle {
-    margin: 0;
-    font-size: inherit;
-}
-
+/* Cuts a name that is longer than two lines. The line below it holds the whole name. */
 .tokenLink {
-    display: block;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow-wrap: anywhere;
     font-size: var(--xc-text-xl);
     font-weight: 700;
-}
-
-.srOnly {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    clip-path: inset(50%);
 }
 
 .perVend,
@@ -134,6 +155,15 @@
 
 .perVend {
     margin-top: var(--xc-space-1);
+}
+
+.longName .tokenLink {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+}
+
+.longName .perVend {
+    font-size: var(--xc-text-xs);
 }
 
 .stockBar {
@@ -153,48 +183,35 @@
 .stockCaption {
     justify-content: space-between;
     gap: var(--xc-space-2);
-    margin-top: var(--xc-space-2);
     font-size: var(--xc-text-sm);
 }
 
 .chips {
     flex-wrap: wrap;
     gap: var(--xc-space-2);
-    margin-top: var(--xc-space-3);
 }
 
 .chip {
     padding: var(--xc-space-1) var(--xc-space-2);
 }
 
+.waiting {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}
+
 .details {
-    margin-top: var(--xc-space-3);
     overflow-wrap: anywhere;
     font-size: var(--xc-text-sm);
 }
 
-.purchase .label {
-    margin-bottom: var(--xc-space-3);
-}
-
-.qr {
-    display: block;
-    width: 160px;
-    max-width: 100%;
-    height: auto;
-    border-radius: var(--xc-radius-lg);
-}
-
-.qrBackground {
-    fill: var(--xc-surface);
-}
-
-.qr path {
-    fill: var(--xc-text);
+/* Stands under the code, or first in the box where there is nothing to pay to. */
+.purchase > svg ~ .label {
+    margin-top: var(--xc-space-2);
 }
 
 .sendExactly {
-    margin-top: var(--xc-space-3);
+    margin-top: var(--xc-space-2);
     font-size: var(--xc-text-sm);
 }
 
@@ -205,6 +222,50 @@
     gap: var(--xc-space-1);
     margin-top: var(--xc-space-1);
     font-variant-numeric: tabular-nums;
+}
+
+.noPayment {
+    display: flex;
+    max-width: 20rem;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--xc-space-1);
+}
+
+.noSale {
+    color: var(--xc-text);
+    font-size: var(--xc-text-xl);
+}
+
+.notForSale {
+    margin: 0;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+.actions {
+    margin-top: var(--xc-space-3);
+}
+
+.others {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--xc-space-2) var(--xc-space-3);
+    border: 1px solid var(--xc-border);
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-bg-muted);
+    gap: var(--xc-space-2) var(--xc-space-3);
+}
+
+.others p {
+    min-width: 0;
+    flex: 1 1 18rem;
+    margin: 0;
+    font-size: var(--xc-text-sm);
 }
 
 .price strong {
@@ -236,15 +297,6 @@
 }
 
 @media (max-width: 390px) {
-    .ticket {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .purchase {
-        border-top: 2px dashed var(--xc-border-strong, var(--xc-border));
-        border-left: 0;
-    }
-
     .offer,
     .purchase {
         padding: var(--xc-space-3);
@@ -254,13 +306,25 @@
         align-items: flex-start;
         flex-direction: column;
     }
+}
+
+@media (max-width: 1023px) {
+    .ticket {
+        min-height: 0;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .purchase {
+        border-top: 2px dashed var(--xc-border-strong, var(--xc-border));
+        border-left: 0;
+    }
 
     .identity {
-        align-items: flex-start;
-        flex-direction: column;
+        flex-basis: auto;
     }
 
     .tokenArt {
-        align-self: center;
+        width: 64px;
+        height: 64px;
     }
 }

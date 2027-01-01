@@ -13,6 +13,7 @@ import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import * as Lucide from 'lucide-react';
 import { Flame } from 'lucide-react';
 import { TokenIcon } from '../../actions/TokenIcon.jsx';
+import { dispenserRowPath } from '../../dispenser/dispenser.js';
 import { ago, date, int } from '../../parts/format.js';
 import { Leaderboard } from '../../parts/landing/Leaderboard.jsx';
 import { Tag } from '../../parts/Tag.jsx';
@@ -29,17 +30,13 @@ import styles from './dispenserLeaderboard.module.css';
 
 const { BatteryLow, Hourglass, Sparkles } = Lucide;
 
-function dispenserPath(row) {
-    return `/${row.coin}/action/${row.action_index}`;
-}
-
 function DispenserIdentity({ row }) {
     const tick = row.give_tick || row.give_coin;
     return (
         <span className={styles.dispenserIdentity}>
             <ChainBadge descriptor={chainDescriptor(row.coin)} size="sm" />
             <TokenIcon coin={row.coin} tick={row.give_tick} />
-            <a className={styles.dispenserLink} href={dispenserPath(row)}>{tick}</a>
+            <a className={styles.dispenserLink} href={dispenserRowPath(row.coin, row)}>{tick}</a>
         </span>
     );
 }
@@ -114,7 +111,6 @@ function windowedTabs(leaderboard, windows) {
             id: 'trending',
             label: 'Trending',
             icon: Flame,
-            title: 'Trending',
             definition: `Most valid dispenses. Window: ${windowLabel(trendingWindow)}`
                 + fallbackClause(trending, trendingWindow),
             rows: trending[trendingWindow] || [],
@@ -150,7 +146,6 @@ function windowedTabs(leaderboard, windows) {
             id: 'new',
             label: 'New',
             icon: Sparkles,
-            title: 'New',
             definition: `Newest dispensers. Window: ${windowLabel(newWindow)}`
                 + fallbackClause(newest, newWindow),
             rows: newest[newWindow] || [],
@@ -175,7 +170,6 @@ function fixedTabs(leaderboard) {
             id: 'expiring',
             label: 'Expiring soon',
             icon: Hourglass,
-            title: 'Expiring soon',
             definition: 'Open dispensers closest to expiry',
             rows: leaderboard?.expiring_soon || [],
             columns: [
@@ -194,7 +188,6 @@ function fixedTabs(leaderboard) {
             id: 'soldout',
             label: 'Nearly sold out',
             icon: BatteryLow,
-            title: 'Nearly sold out',
             definition: 'Open dispensers with the least stock left',
             rows: leaderboard?.nearly_sold_out || [],
             columns: [
@@ -213,44 +206,57 @@ function fixedTabs(leaderboard) {
     ];
 }
 
-export function DispenserLeaderboard({ leaderboard }) {
-    const [activeTab, setActiveTab] = useState('trending');
-    const [windows, setWindows] = useState(() => ({
+function firstWindows(leaderboard) {
+    return {
         trending: defaultWindow(leaderboard?.trending),
         new: defaultWindow(leaderboard?.new),
-    }));
+    };
+}
+
+function boardTabs(leaderboard, windows) {
+    return [...windowedTabs(leaderboard, windows), ...fixedTabs(leaderboard)];
+}
+
+function firstTab(leaderboard) {
+    const tabs = boardTabs(leaderboard, firstWindows(leaderboard));
+    return (tabs.find(({ rows }) => rows.length > 0) ?? tabs[0]).id;
+}
+
+export function DispenserLeaderboard({ leaderboard }) {
+    const [activeTab, setActiveTab] = useState(() => firstTab(leaderboard));
+    const [windows, setWindows] = useState(() => firstWindows(leaderboard));
     const showWindowControl = activeTab === 'trending' || activeTab === 'new';
-    const tabs = [...windowedTabs(leaderboard, windows), ...fixedTabs(leaderboard)];
+    const tabs = boardTabs(leaderboard, windows);
 
     const setWindow = (windowKey) => {
         setWindows((current) => ({ ...current, [activeTab]: windowKey }));
     };
 
+    const windowControl = showWindowControl ? (
+        <div className={styles.windows} role="group" aria-label="Leaderboard window">
+            {WINDOWS.map(({ key, label }) => (
+                <button
+                    className={styles.window}
+                    type="button"
+                    aria-pressed={windows[activeTab] === key}
+                    onClick={() => setWindow(key)}
+                    key={key}
+                >
+                    {label}
+                </button>
+            ))}
+        </div>
+    ) : null;
+
     return (
         <section className={styles.root}>
-            <div className={styles.headingRow}>
-                <h2>Leaderboard</h2>
-                {showWindowControl ? (
-                    <div className={styles.windows} role="group" aria-label="Leaderboard window">
-                        {WINDOWS.map(({ key, label }) => (
-                            <button
-                                className={styles.window}
-                                type="button"
-                                aria-pressed={windows[activeTab] === key}
-                                onClick={() => setWindow(key)}
-                                key={key}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                ) : null}
-            </div>
+            <h2 className={styles.heading}>Leaderboard</h2>
             <Leaderboard
                 label="Dispenser leaderboards"
                 tabs={tabs}
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
+                control={windowControl}
                 emptyText="No dispensers in this window"
                 rowKey={(row) => `${row.coin}:${row.action_index}`}
             />

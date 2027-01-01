@@ -59,6 +59,33 @@ const MAX_PROXY_ACTION_LENGTH = 256;
 const ORACLE_ESCROW_TEXT = /^[0-9]+(\.[0-9]*)?$/;
 const MAX_ORACLE_ESCROW_LENGTH = 80;
 
+// Bounds on the outputs a pre-flight caller may name; the indexer applies the same ones.
+const MAX_FEE_OUTPUTS = 100;
+const MAX_FEE_OUTPUTS_TEXT = 32768;
+const MAX_FEE_OUTPUT_ADDRESS = 128;
+const MAX_FEE_OUTPUT_VALUE = 32;
+
+// The transaction outputs of a pre-flight: a list in a POST body, the same list as JSON text in
+// a query. Answers undefined when none were given and null when they cannot be read.
+function readFeeOutputs(value){
+    if(value === undefined || value === null || value === '') return undefined;
+    if(typeof value === 'string'){
+        if(value.length > MAX_FEE_OUTPUTS_TEXT) return null;
+        try { value = JSON.parse(value); } catch(e){ return null; }
+    }
+    if(!Array.isArray(value) || value.length > MAX_FEE_OUTPUTS) return null;
+    let outputs = [];
+    for(let output of value){
+        if(output === null || typeof output !== 'object' || Array.isArray(output)) return null;
+        let address = output.address === undefined ? null : output.address;
+        let amount  = ['string', 'number'].includes(typeof output.value) ? String(output.value) : '';
+        if(address !== null && (typeof address !== 'string' || address.length > MAX_FEE_OUTPUT_ADDRESS)) return null;
+        if(amount.length > MAX_FEE_OUTPUT_VALUE || !/^\d+(\.\d+)?$/.test(amount)) return null;
+        outputs.push({ address, value: amount });
+    }
+    return outputs;
+}
+
 // Validate the normalized name but retain the raw wire value: BATCH parses its literal prefix.
 function validProxyAction(action){
     let raw = String(action);
@@ -314,8 +341,14 @@ class FeesPreflight {
             } else {
                 feeMode = undefined;
             }
+            let feeOutputs = readFeeOutputs(input.feeOutputs);
+            if(feeOutputs === null)
+                return res.status(400).json({ error: 'invalid feeOutputs (expected at most ' + MAX_FEE_OUTPUTS +
+                    ' { address, value } objects, value a decimal amount in coins)', code: 'INVALID_PARAMETER' });
+            let request = { action, params, source, feeMode };
+            if(feeOutputs !== undefined) request.feeOutputs = feeOutputs;
             let connector = new IndexerConnector(url);
-            let result = await connector.preflight({ action, params, source, feeMode });
+            let result = await connector.preflight(request);
             let outage = indexerOutage(result);
             if(outage) return sendUpstreamError(res, outage, 'pre-flight upstream error');
             return res.json(result);

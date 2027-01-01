@@ -148,8 +148,8 @@ XC = {
     // Placeholder for xchain-explorer status
     status:  null,
 
-    // Default coin price to 0.00 (USD)
-    coin_price: 0.00,
+    // Coin price in USD, null until one is known
+    coin_price: null,
     
     // Placeholer object to track datatables info
     datatables: {},

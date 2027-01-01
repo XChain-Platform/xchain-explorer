@@ -18,8 +18,30 @@
 .card {
     display: grid;
     min-width: 0;
-    align-content: start;
+    grid-template-rows: auto minmax(0, 1fr);
     gap: var(--xc-space-3);
+}
+
+.card > section {
+    display: grid;
+    min-height: 96px;
+    align-content: center;
+}
+
+.card > section:has(> p:only-child) {
+    justify-content: center;
+}
+
+.ring {
+    display: grid;
+    min-width: 0;
+    place-content: center;
+}
+
+.empty {
+    margin: 0;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
 }
 
 .header {
@@ -84,6 +106,21 @@
 
 .caption {
     line-height: 1.4;
+}
+
+/* Below this width the card has no room for the legend beside the ring. */
+@media (max-width: 1099px) {
+    .ring > div {
+        align-items: center;
+        flex-direction: column;
+        gap: var(--xc-space-2);
+    }
+
+    .ring ul {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
 }
 
 @media (max-width: 767px) {

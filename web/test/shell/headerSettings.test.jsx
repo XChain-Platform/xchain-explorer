@@ -69,7 +69,8 @@ describe('header settings design', () => {
             const match = link.getAttribute('href').match(/^\/([^/]+)\/([^/]+)$/);
             if (!match) return;
             const [, root, path] = match;
-            expect(root).toBe(listConfig(path)?.multiChain === true ? 'testnet' : 'TDOGE');
+            const allChains = path === 'mempool' || listConfig(path)?.multiChain === true;
+            expect(root).toBe(allChains ? 'testnet' : 'TDOGE');
         });
     });
 

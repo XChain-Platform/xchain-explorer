@@ -199,6 +199,22 @@ describe('BarChart', () => {
         expect(geometry()).toEqual(expectedGeometry);
     });
 
+    it.each(['stacked', 'grouped'])('keeps two years of weeks inside the plot and readable when %s', (layout) => {
+        const weeks = Array.from({ length: 104 }, (_, index) => ({
+            key: `week-${index}`, label: 'Dec 28', values: { valid: 12, failed: 1 },
+        }));
+        const view = renderChart({ bars: weeks, layout, tickEvery: 4 });
+        const rects = [...view.container.querySelectorAll('rect[data-series-key]')];
+        const left = rects.map((rect) => Number(rect.getAttribute('x')));
+        const right = rects.map((rect, index) => left[index] + Number(rect.getAttribute('width')));
+        expect(Math.min(...left)).toBeGreaterThanOrEqual(40);
+        expect(Math.max(...right)).toBeLessThanOrEqual(632);
+        const ticks = [...view.container.querySelectorAll('[data-tick-index]')].map((node) => Number(node.getAttribute('x')));
+        expect(ticks.length).toBeGreaterThan(6);
+        ticks.slice(1).forEach((x, index) => expect(x - ticks[index]).toBeGreaterThanOrEqual(44));
+        expect(view.container.querySelectorAll('[data-total], [data-value]')).toHaveLength(0);
+    });
+
     it('keeps at least eight units between neighboring slots', () => {
         const denseBars = Array.from({ length: 40 }, (_, index) => ({
             key: `slot-${index}`,

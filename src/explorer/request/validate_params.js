@@ -28,6 +28,7 @@
 'use strict';
 
 const { canonicalAnyCoinAddress, canonicalCoinAddress } = require('./address_shape.js');
+const { paidAtRefusal } = require('./paid_at_params.js');
 const { canonicalTransactionHash } = require('../../lib/transaction_hash.js');
 
 const TICK_PATH_TYPES = new Set(['token', 'tick', 'gate']);
@@ -175,7 +176,8 @@ function validateParams(explorer, st){
     // same gate.
     st.mirrorGate = mirrorGateFor(explorer, cfg);
     let mirrorGate = st.mirrorGate;
-    let refusal    = integerPathRefusal(explorer, cfg) || slashFilterRefusal(cfg) || lookupPathRefusal(explorer, st);
+    let refusal    = integerPathRefusal(explorer, cfg) || slashFilterRefusal(cfg) || lookupPathRefusal(explorer, st) ||
+        paidAtRefusal(st);
     // /{COIN}/api/action/{QUERY} binds its path segment against the BIGINT
     // action_index column, and MariaDB coerces the string, so `/api/action/7junk`
     // answered 200 with action 7 and `/api/action/junk` with action 0. Reject the

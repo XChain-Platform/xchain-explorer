@@ -10,7 +10,7 @@
 
 import { ADDRESS_COLUMNS } from './addressColumns.js'
 import { TOKEN_COLUMNS } from './tokenColumns.js'
-import { viewCell } from './cells.jsx'
+import { listViewCell } from './cells.jsx'
 import { VIEW_LISTS, hasViewColumn } from './viewLists.js'
 
 export { ADDRESS_COLUMNS, TOKEN_COLUMNS, VIEW_LISTS }
@@ -25,7 +25,7 @@ const COLUMNS_WITH_VIEW = Object.fromEntries(
         subject,
         Object.fromEntries(Object.keys(registry)
             .filter((list) => hasViewColumn(subject, list))
-            .map((list) => [list, [...registry[list], viewCell()]])),
+            .map((list) => [list, [...registry[list], listViewCell(list)]])),
     ]),
 )
 

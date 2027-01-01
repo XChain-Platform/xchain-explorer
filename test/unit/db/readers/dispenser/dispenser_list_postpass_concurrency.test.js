@@ -43,6 +43,9 @@ function queryResult(sql, rows){
         return rows.map((row) => ({ dispenser_action_index: row.action_index,
             action_index: row.action_index, status: 'open' }));
     if(/FROM\s+dispenser_edits/i.test(sql) || /FROM\s+dispenses/i.test(sql)) return [];
+    if(/g\.tick_id AS give_token/i.test(sql))
+        return rows.map((row) => ({ action_index: row.action_index, expiration: TIP + 500,
+            get_address_id: 7, give_token: 3 }));
     if(/FROM\s+dispensers\s+d/i.test(sql))
         return rows.map((row) => ({ action_index: row.action_index, give_escrow: row.give_escrow }));
     if(/FROM\s+blocks/i.test(sql)) return [{ block_time: TIP }];
@@ -75,7 +78,8 @@ async function runRoute(size){
 
 function expectedResult(rows){
     return [rows.map((row) => ({ ...row, escrow_remaining: '100', current_status: 'open',
-        price_stale: false })), rows.length];
+        price_stale: false, current_expiration: TIP + 500,
+        payment_limits: { blocked_by: null, changing: false, buyers: [] }, closing: null })), rows.length];
 }
 
 describe('/dispensers bulk post-pass', function () {
@@ -85,7 +89,7 @@ describe('/dispensers bulk post-pass', function () {
 
         expect(JSON.stringify(five.result)).to.equal(JSON.stringify(expectedResult(five.sourceRows)));
         expect(JSON.stringify(fifty.result)).to.equal(JSON.stringify(expectedResult(fifty.sourceRows)));
-        expect(five.metrics.statements).to.equal(9);
+        expect(five.metrics.statements).to.equal(12);
         expect(fifty.metrics.statements).to.equal(five.metrics.statements);
         expect(five.metrics.maxActive).to.be.greaterThan(1).and.at.most(3);
         expect(fifty.metrics.maxActive).to.be.greaterThan(1).and.at.most(3);

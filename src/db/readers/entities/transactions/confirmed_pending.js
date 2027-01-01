@@ -20,6 +20,7 @@
 
 const { deriveIndexerStatus } = require('../status_indexer_health.js');
 const { chainIndex } = require('../../../../lib/chain_index.js');
+const { readNetworkTxState, goneFromMempool, passedByIndexer, unseenState } = require('./network_state.js');
 
 const PENDING_PAGE_SIZE = 50;
 const PAYLOAD_PREVIEW_LENGTH = 512;
@@ -126,6 +127,7 @@ function txStateBody(hash, state, row, indexer, pending){
         action: row && row.action || null,
         data: row && row.data != null ? row.data : null,
         first_seen: row && row.first_seen != null ? Number(row.first_seen) : null,
+        confirmations: row && row.confirmations != null ? Number(row.confirmations) : null,
         pending: pending || emptyPending(), indexer
     };
 }
@@ -343,9 +345,10 @@ class ConfirmedPendingReaders {
         }
 
         let confirmed = reading && reading.rows.find(row => String(row.tx_hash).toLowerCase() === hash);
+        let unread = false;
         if(!confirmed && reading && reading.saturated){
             try { confirmed = await this.getDecoderConfirmedTransaction(config, hash); }
-            catch(_){ confirmed = null; }
+            catch(_){ confirmed = null; unread = true; }
         }
         if(confirmed){
             const [row] = await attachPending(this, config, [confirmed]);
@@ -363,13 +366,13 @@ class ConfirmedPendingReaders {
             return [compactTxState(this, config,
                 txStateBody(hash, 'unconfirmed', row, indexer, row.pending))];
         }
-        if(seen.has(hash)){
-            const row = seen.get(hash);
-            return [compactTxState(this, config,
-                txStateBody(hash, 'dropped', row, indexer, row.pending))];
+        const network = await readNetworkTxState(this, config, hash, indexer && indexer.decoder_tip);
+        if(seen.has(hash) && !passedByIndexer(indexer, network)){
+            const gone = goneFromMempool(seen.get(hash), network);
+            return [compactTxState(this, config, txStateBody(hash, gone.state, gone.row, indexer, gone.row.pending))];
         }
-        const state = incomplete || (reading && reading.saturated) ? 'unavailable' : 'unknown';
-        return [compactTxState(this, config, txStateBody(hash, state, null, indexer))];
+        const state = unseenState(network, incomplete || (reading && reading.saturated), unread);
+        return [compactTxState(this, config, txStateBody(hash, state, state === 'unavailable' ? null : network, indexer))];
     }
 
     async getPending(config){

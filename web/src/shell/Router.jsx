@@ -23,6 +23,10 @@ import { LoadingState, PageState } from './PageState.jsx';
 
 export const NETWORK_STORAGE_KEY = 'xchain-explorer-network';
 const PRELOAD_RELOAD_KEY = 'xchain-explorer-preload-reload';
+// Pages that always show every chain; only the chain setting narrows them.
+const ALL_CHAIN_PAGES = new Set(['dispensers', 'tokens']);
+// What a list keeps in its address to name one of its pages.
+const LIST_PAGE_PARAMS = new Set(['page', 'rows', 'at', 'cursor']);
 
 class RouteErrorBoundary extends Component {
     constructor(props) {
@@ -177,6 +181,13 @@ function forgetPreloadUrl(storage) {
     return true;
 }
 
+// Names everything after the path except a list page, which another list does not have.
+function addressRest({ search = '', hash = '' }) {
+    const kept = search.replace(/^\?/, '').split('&')
+        .filter((pair) => pair !== '' && !LIST_PAGE_PARAMS.has(pair.split('=')[0]));
+    return `${kept.length > 0 ? `?${kept.join('&')}` : ''}${hash}`;
+}
+
 function currentRoute(location, config, storage) {
     const routePath = location.pathname.length > 1
         ? location.pathname.replace(/\/$/, '')
@@ -187,6 +198,10 @@ function currentRoute(location, config, storage) {
         : null;
     if (networkList?.multiChain === true) {
         return { kind: 'page', page: 'list', network, path };
+    }
+    const coinNetwork = extra === undefined && ALL_CHAIN_PAGES.has(path) ? networkOf(network) : null;
+    if (coinNetwork !== null) {
+        return { kind: 'redirect', to: `/${coinNetwork}/${path}${addressRest(location)}` };
     }
 
     return resolveLocation(location, {

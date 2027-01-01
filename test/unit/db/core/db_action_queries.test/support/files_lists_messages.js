@@ -177,9 +177,10 @@ describe('Database#getLinks', () => {
         expect(count).to.include(WHERE_DATA);
     });
 
-    it('binds the token once for each LINK coin leg', async () => {
-        const [, args] = await db.getLinks(makeActionConfig('getLinks', 'token'));
-        expect(args).to.deep.equal([SEARCH_ADDR, SEARCH_ADDR]);
+    it('binds the token and the chain coin once for each side of a LINK', async () => {
+        const config = makeActionConfig('getLinks', 'token');
+        const [, args] = await db.getLinks(config);
+        expect(args).to.deep.equal([SEARCH_ADDR, config.coin, SEARCH_ADDR, config.coin]);
     });
 });
 

@@ -150,6 +150,60 @@ describe('loadTokenStats', () => {
             counts: { TBTC: null, TDOGE: null, TLTC: null },
             failed: COINS,
             boards: { held: [], new: [], trending: [], dispensed: [], supply: [] },
+            chains: COINS.map((coin) => ({
+                coin,
+                failed: true,
+                tokens: null,
+                held: null,
+                heldCounting: false,
+                newest: null,
+                newestCounting: false,
+            })),
         });
+    });
+
+    it.each([2, 200])('lists each chain with its own first tokens from %i rows in one read', async (rows) => {
+        const bodies = bodiesWithRows(rows);
+        // Keeps the last chain off the merged boards, which stop at ten rows.
+        bodies.get('TLTC').top_by_holders.forEach((row) => { row.holders = 0; });
+        const readOne = vi.fn((coin) => bodies.get(coin));
+
+        const { chains } = await loadTokenStats({ network: 'testnet', coins: COINS, readOne });
+
+        expectOneReadPerCoin(readOne);
+        expect(chains.map(({ coin, tokens, held, newest }) => [coin, tokens, held.tick, newest.tick]))
+            .toEqual([
+                ['TLTC', 59, 'TLTC.held.1', 'TLTC.new.1'],
+                ['TDOGE', 46, 'TDOGE.held.1', 'TDOGE.new.1'],
+                ['TBTC', 33, 'TBTC.held.1', 'TBTC.new.1'],
+            ]);
+    });
+
+    it('sorts chains by count, then network order, with unknown counts last', async () => {
+        const bodies = bodiesWithRows(1);
+        bodies.get('TDOGE').tokens_total = 33;
+        const tied = await loadTokenStats({
+            network: 'testnet', coins: COINS, readOne: (coin) => bodies.get(coin),
+        });
+        expect(tied.chains.map(({ coin }) => coin)).toEqual(['TLTC', 'TBTC', 'TDOGE']);
+
+        bodies.get('TLTC').tokens_total = null;
+        bodies.get('TLTC').top_by_holders = null;
+        bodies.get('TDOGE').tokens_total = 0;
+        const mixed = await loadTokenStats({
+            network: 'testnet',
+            coins: COINS,
+            readOne: (coin) => {
+                if (coin === 'TBTC') throw new Error('unavailable');
+                return bodies.get(coin);
+            },
+        });
+        expect(mixed.chains.map(({ coin, failed, tokens, heldCounting }) => (
+            [coin, failed, tokens, heldCounting]
+        ))).toEqual([
+            ['TDOGE', false, 0, false],
+            ['TBTC', true, null, false],
+            ['TLTC', false, null, true],
+        ]);
     });
 });

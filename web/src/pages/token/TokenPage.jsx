@@ -13,8 +13,13 @@ import { apiClient } from '../../api/client.js';
 import { baseOf, COINS, networkOf } from '../../api/networks.js';
 import { PageState } from '../../shell/PageState.jsx';
 import { rawFilePathRule } from '../../tis/dataRefs.js';
-import { loadTis } from '../../tis/loadTis.js';
+import { createMetadataReader, loadTis, readBoundedText } from '../../tis/loadTis.js';
+import { safeUrl } from '../../tis/safeUrl.js';
+import { textValue, tisEntries } from '../../tis/tisFields.js';
+import { isLinkedDescription } from '../../tis/metadataUrl.js';
+import { usePriceRound } from '../prices/priceRound.js';
 import { DetailsTab } from './DetailsTab.jsx';
+import { fileNameReader } from './fileName.js';
 import { loadToken } from './loadToken.js';
 import { OverviewTab } from './OverviewTab.jsx';
 import { TokenHeader } from './TokenHeader.jsx';
@@ -30,15 +35,30 @@ function filePath(client, coin, index) {
 
 async function loadPageData(client, coin, tick, providedTis, readMetadata) {
     const data = await loadToken(client, coin, tick);
-    if (data.miss || providedTis !== undefined) return { ...data, tis: providedTis ?? null };
-    const published = await loadTis(data.token?.info?.description, {
-        client,
-        coin,
-        tick,
-        rawPath: (fileCoin, index) => filePath(client, fileCoin, index),
-        readMetadata,
-    });
-    return { ...data, tis: published.tis };
+    if (data.miss) return { ...data, tis: null };
+    const description = data.token?.info?.description;
+    let metadataAttempted = false;
+    const metadataReader = readMetadata || createMetadataReader({ client });
+    const published = providedTis !== undefined
+        ? { tis: providedTis, state: providedTis === null ? 'none' : 'ok' }
+        : await loadTis(description, {
+            client,
+            coin,
+            tick,
+            rawPath: (fileCoin, index) => filePath(client, fileCoin ?? coin, index),
+            readMetadata: (request) => {
+                metadataAttempted = true;
+                return metadataReader(request);
+            },
+        });
+    const linked = isLinkedDescription(description);
+    const metadataFailed = linked && metadataAttempted
+        && (published.state === 'error' || published.state === 'unverified');
+    const plainDescription = published.tis == null && !linked
+        && typeof description === 'string' && description.trim() !== ''
+        ? description
+        : null;
+    return { ...data, tis: published.tis, plainDescription, metadataFailed };
 }
 
 function useTokenData(client, coin, tick, tis, readMetadata) {
@@ -69,31 +89,35 @@ function iconUrl(client, coin, tick) {
     });
 }
 
-function tisIconUrl(tis) {
-    const images = Array.isArray(tis?.images) ? tis.images : [];
+function tisIconUrl(tis, isFilePath) {
+    const images = tisEntries(tis?.images);
     const icon = images.find((image) => (
-        image && /icon/i.test(`${image.name ?? ''} ${image.role ?? ''}`)
+        /icon/i.test(`${textValue(image.name, true) ?? ''} ${textValue(image.role, true) ?? ''}`)
     )) ?? images[0];
-    return icon?.data || null;
+    return safeUrl(icon?.data, isFilePath);
 }
 
 async function readText(path) {
     const response = await globalThis.fetch(path, { signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error(`${path} returned ${response.status}`);
-    return response.text();
+    return readBoundedText(response);
 }
 
 function TokenContent({ data, client, coin, tick, overview, readPublishedText }) {
     const rawPath = (fileCoin, index) => filePath(client, fileCoin, index);
     const isFilePath = rawFilePathRule(rawPath, COINS);
+    const price = usePriceRound(data);
     const tabsClient = useMemo(() => (
         typeof client.readCount === 'function'
             ? client
             : { ...client, readCount: async () => ({ total: 0, data: [] }) }
     ), [client]);
+    const readFileName = useMemo(() => fileNameReader(client), [client]);
     const overviewPanel = overview ?? (
         <OverviewTab
             tis={data.tis}
+            plainDescription={data.plainDescription}
+            metadataFailed={data.metadataFailed}
             isFilePath={isFilePath}
             readText={readPublishedText}
         />
@@ -104,19 +128,21 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
             <TokenHeader
                 token={data.token}
                 network={data.network}
-                priceRound={data.priceRound}
+                priceRound={price.priceRound}
+                priceLoading={price.priceLoading}
                 market={data.market}
                 tis={data.tis}
-                imageUrl={tisIconUrl(data.tis) || iconUrl(client, coin, tick)}
+                imageUrl={tisIconUrl(data.tis, isFilePath) || iconUrl(client, coin, tick)}
             />
             <div className={styles.tabs}>
                 <TokenDataTabs
                     coin={coin}
                     tick={tick}
+                    name={data.token?.info?.tick}
                     markets={data.marketsResponse ?? data.markets}
                     client={tabsClient}
                     overview={overviewPanel}
-                    details={<DetailsTab token={data.token} />}
+                    details={<DetailsTab token={data.token} coin={coin} readFileName={readFileName} />}
                 />
             </div>
         </>

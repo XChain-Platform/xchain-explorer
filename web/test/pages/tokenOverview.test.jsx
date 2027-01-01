@@ -80,7 +80,7 @@ describe('Token Overview layout 23', () => {
         expect(view.getByRole('heading', { name: 'Published media' })).toBeTruthy();
         expect(view.getByRole('heading', { name: 'Published information' })).toBeTruthy();
         expect(view.getByRole('heading', { name: 'Velvet Duck' })).toBeTruthy();
-        expect(view.getByText('A tiny on-chain world.')).toBeTruthy();
+        expect(view.getByText((_, element) => element.tagName === 'P' && element.textContent === 'A tiny on-chain world.')).toBeTruthy();
     });
 
     it('keeps the ruled two-column layout and mobile collapse in CSS', async () => {

@@ -136,11 +136,12 @@ describe('genericClause entity lanes', function(){
         assert.strictEqual((swapSql.match(/\?/g) || []).length, 2);
     });
 
-    it('filters either LINK coin leg through indexed UNION lookups', function(){
+    it('reaches the links of a token through its ISSUEs on either side', function(){
         const sql = build('getLinks', 'token');
 
-        assert.match(sql, /links lm\s+WHERE lm\.coin1_id=.*UNION\s+SELECT lm\.action_index FROM links lm\s+WHERE lm\.coin2_id=/s);
-        assert.strictEqual((sql.match(/\?/g) || []).length, 2);
+        assert.match(sql, /FROM issues li\s+INNER JOIN links lx ON \(lx\.coin1_action_index=li\.action_index\).*UNION.*FROM issues li\s+INNER JOIN links lx ON \(lx\.coin2_action_index=li\.action_index\)/s);
+        assert.strictEqual((sql.match(/lx\.coin[12]_id=\(SELECT lc\.id FROM index_coins lc WHERE lc\.coin=\?\)/g) || []).length, 2);
+        assert.strictEqual((sql.match(/\?/g) || []).length, 4);
     });
 
     it('limits the gate predicate to files', function(){

@@ -12,19 +12,23 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     ArrowDownToLine,
     ArrowUpFromLine,
+    FileText,
     List,
     LockKeyhole,
     ReceiptText,
     ShieldCheck,
+    Store,
 } from 'lucide-react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
 import { StatusMessage } from '@xchain-wallet/core/ui/StatusMessage.jsx';
 import { apiClient } from '../../api/client.js';
 import { ActionIcon } from '../../actions/ActionIcon.jsx';
+import { TokenIcon } from '../../actions/TokenIcon.jsx';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
 import { actionDetails } from '../../actions/details/index.js';
 import { addressHref } from '../../lists/addressHref.js';
+import { fileLabel } from './fileContent.js';
 import { tokenCell } from '../../lists/cells.jsx';
 import cellStyles from '../../lists/cells.module.css';
 import { ListTab } from '../../lists/ListTab.jsx';
@@ -32,6 +36,7 @@ import { listPageSize } from '../../lists/listPaging.js';
 import { startListTabPrefetch } from '../../lists/listPrefetch.js';
 import { getPreference, usePreference } from '../../shell/preferences.js';
 import { Card } from '../../parts/Card.jsx';
+import { chainField } from '../../parts/chainField.jsx';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { Panel } from '../../parts/Panel.jsx';
@@ -43,6 +48,8 @@ import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, date, int } from '../../parts/format.js';
 import entityStyles from '../../parts/entityHeader.module.css';
 import { PageState } from '../../shell/PageState.jsx';
+import { dispenserPath } from '../../dispenser/dispenser.js';
+import { LinkButton } from '../../parts/LinkButton.jsx';
 import {
     actionHeader,
     actionTitle,
@@ -53,6 +60,7 @@ import {
     recipientSummary,
 } from './actionSheet.js';
 import { summaryRows } from '../mempool/decodedAction.js';
+import { FileContent } from './FileContent.jsx';
 import { loadAction, loadActionPayload, loadActionProof } from './loadAction.js';
 import { NestedSections, StructuredValue } from './nestedSections.jsx';
 import { proofRefusal } from './proofRefusal.js';
@@ -65,6 +73,10 @@ const TABS = Object.freeze([
     { key: 'escrows', label: 'Escrows', icon: LockKeyhole },
     { key: 'fees', label: 'Fees', icon: ReceiptText },
     { key: 'proof', label: 'Proof', icon: ShieldCheck },
+]);
+// A file upload also shows the file itself, beside its details.
+const FILE_TABS = Object.freeze([
+    TABS[0], { key: 'file', label: 'File', icon: FileText }, ...TABS.slice(1),
 ]);
 const ROW_ENDPOINTS = Object.freeze({
     credits: 'actionCredits',
@@ -138,6 +150,47 @@ function renderedRows(rows, coin, now, payload) {
     }));
 }
 
+// The ticker is the only label shown: a name a token gives itself can imitate another token.
+function linkedTokenRows(action, coin) {
+    if (action.action !== 'FILE' || Number(action.action_format) === 2 || action.file_part
+        || !Array.isArray(action.linked_tokens)) return [];
+    const tokens = action.linked_tokens;
+    const more = action.linked_tokens_more === true;
+    const values = tokens.map(({ tick }) => {
+        const label = fileLabel(tick);
+        return {
+            key: `linked-token:${tick}`,
+            value: (
+                <a className={styles.linkedToken}
+                    href={`/${encodeURIComponent(coin)}/token/${encodeURIComponent(tick)}`}
+                    title={label}>
+                    <TokenIcon coin={coin} tick={tick} />
+                    <span>{label}</span>
+                </a>
+            ),
+        };
+    });
+    if (!values.length) values.push({ key: 'linked-token-none', value: <span className={styles.muted}>None</span> });
+    if (more) {
+        values.push({
+            key: 'linked-token-more',
+            value: <span className={styles.muted}>More than {tokens.length} tokens</span>,
+        });
+    }
+    const heading = tokens.length > 1 || more ? 'Linked Tokens' : 'Linked Token';
+    return values.map((row, index) => ({ ...row, label: index === 0 ? heading : '' }));
+}
+
+// Offers the dispenser a valid create opened.
+function dispenserActions(action, coin) {
+    if (action.action !== 'DISPENSER' || action.status !== 'valid') return [];
+    return [
+        <LinkButton key="dispenser" primary icon={Store} href={dispenserPath(coin, action.action_index)}>
+            View dispenser
+        </LinkButton>,
+    ];
+}
+
 function ActionHeader({ action, client, coin, index, now }) {
     const summary = recipientSummary(action);
     const sheet = actionHeader(action, summaryRows(summary && pendingActionDetails(summary, coin)));
@@ -145,6 +198,7 @@ function ActionHeader({ action, client, coin, index, now }) {
         length: action.tx_data_length,
         load: () => loadActionPayload(client, coin, index),
     };
+    const actions = dispenserActions(action, coin);
     return (
         <Card className={entityStyles.card}>
             <div className={entityStyles.shell}>
@@ -157,11 +211,18 @@ function ActionHeader({ action, client, coin, index, now }) {
                         sub={action.action === 'ANCHOR'
                             ? <ActionDetails coin={coin} segments={actionDetails('ANCHOR', action, coin)} />
                             : 'Action'}
-                        className={entityStyles.identity}
+                        actions={actions}
+                        className={`${entityStyles.identity} ${actions.length > 0 ? entityStyles.identityWithAction : ''}`.trim()}
                     />
                     <div className={entityStyles.sheet}>
-                        <SheetRows rows={renderedRows(sheet.left, coin, now, payload)} />
-                        <SheetRows rows={renderedRows(sheet.right, coin, now, payload)} />
+                        <SheetRows rows={[
+                            { label: 'Blockchain', value: chainField(coin) },
+                            ...renderedRows(sheet.left, coin, now, payload),
+                        ]} />
+                        <SheetRows rows={[
+                            ...renderedRows(sheet.right, coin, now, payload),
+                            ...linkedTokenRows(action, coin),
+                        ]} />
                     </div>
                 </div>
             </div>
@@ -334,7 +395,12 @@ function moveRecipientLink(action) {
 
 function ActionTabs({ action, client, coin, index, now, early }) {
     useState(() => moveRecipientLink(action));
-    const [selected, selectTab] = useUrlTab('details', TABS.map(({ key }) => key));
+    const tabs = action.action === 'FILE' ? FILE_TABS : TABS;
+    const [selected, selectTab] = useUrlTab('details', tabs.map(({ key }) => key));
+    const showsFile = selected === 'file';
+    // The file is read when its tab first opens, never before.
+    const [fileOpened, setFileOpened] = useState(showsFile);
+    if (showsFile && !fileOpened) setFileOpened(true);
     const lists = Object.fromEntries(Object.keys(ROW_ENDPOINTS)
         .map((kind) => [kind, rowCount(action, kind)]));
     // Dims an empty tab; no number is printed on a tab or in the all-tabs panel.
@@ -342,13 +408,13 @@ function ActionTabs({ action, client, coin, index, now, early }) {
         ...lists,
         fees: feeRows(action.fee).length,
     };
-    let panel;
+    let panel = null;
     if (selected === 'details') panel = <DetailsPanel action={action} client={client} coin={coin}
         index={index} now={now} />;
     else if (selected === 'fees') panel = <FeesPanel action={action} coin={coin} now={now} />;
     else if (selected === 'proof') {
         panel = <ProofPanel client={client} coin={coin} index={index} />;
-    } else {
+    } else if (!showsFile) {
         panel = <BalanceList key={selected} client={client} coin={coin} index={index}
             kind={selected} count={lists[selected]} rows={action[selected]} counted={Boolean(action.counts)} prefetch={early.current} />;
     }
@@ -357,13 +423,14 @@ function ActionTabs({ action, client, coin, index, now, early }) {
             <TabBar
                 id="action-tabs"
                 panelId="action-panel"
-                items={TABS}
+                items={tabs}
                 value={selected}
                 onChange={selectTab}
                 counts={counts}
                 moreCounts={false}
             />
             {panel}
+            {fileOpened ? <FileContent action={action} client={client} coin={coin} hidden={!showsFile} /> : null}
         </div>
     );
 }

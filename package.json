@@ -2,7 +2,7 @@
   "name": "xchain-explorer",
   "private": true,
   "description": "xchain-explorer is a free open source token platform explorer and set of APIs to pull data from the XChain platform supported blockchains",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "license": "AGPL-3.0-or-later",
   "repository": {
     "type": "git",
@@ -22,7 +22,7 @@
     "lru-cache": "^11.5.3",
     "mariadb": "3.5.5",
     "mathjs": "15.2.0",
-    "ws": "^8.23.0"
+    "ws": "^8.23.4"
   },
   "optionalDependencies": {
     "xchain-vm": "file:./xchain-vm"
@@ -110,7 +110,7 @@
     "fast-uri": "^3.1.5",
     "hyperid": "^4.0.0",
     "ip-address": "^10.3.1",
-    "js-yaml": "^4.3.1",
+    "js-yaml": "^4.3.3",
     "undici": "^7.29.0",
     "form-data": "^4.0.6",
     "tmp": "^0.2.7"

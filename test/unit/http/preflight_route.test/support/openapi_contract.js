@@ -33,7 +33,7 @@ describe('preflight OpenAPI contract', function () {
     const names = op.parameters.map((p) => p.name).filter(Boolean);
 
     it('documents the query parameters the route actually reads', function () {
-        expect(names).to.have.members(['action', 'params', 'source', 'feeMode']);
+        expect(names).to.have.members(['action', 'params', 'source', 'feeMode', 'feeOutputs']);
         const feeMode = op.parameters.find((p) => p.name === 'feeMode');
         expect(feeMode.required).to.equal(false);
         expect(feeMode.schema.enum).to.have.members(['xchain', 'native']);
@@ -99,7 +99,7 @@ describe('preflight OpenAPI contract', function () {
         const post = spec.paths['/{COIN}/api/preflight'].post;
         expect(post, 'the POST operation must be documented').to.be.an('object');
         const body = post.requestBody.content['application/json'].schema;
-        expect(Object.keys(body.properties).sort()).to.deep.equal(['action', 'feeMode', 'params', 'source']);
+        expect(Object.keys(body.properties).sort()).to.deep.equal(['action', 'feeMode', 'feeOutputs', 'params', 'source']);
         expect(body.required).to.deep.equal(['action']);
         expect(body.properties.params.maxLength).to.equal(XChainExplorer.MAX_PREFLIGHT_PARAMS_LENGTH);
         // Same verdict, same schema: two transports, one endpoint.

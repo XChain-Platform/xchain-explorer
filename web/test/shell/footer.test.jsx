@@ -93,7 +93,7 @@ describe('footer', () => {
             + 'Litecoin and Dogecoin, with no sidechains and native cross-chain swaps.',
         )).toBeTruthy();
         expect(screen.getByText(
-            '© 2025–2026 Dankest, LLC.',
+            '© 2025–2027 Dankest, LLC.',
         )).toBeTruthy();
     });
 
@@ -126,8 +126,8 @@ describe('footer', () => {
     it('renders the exact copyright at the right', () => {
         render(<Footer network="testnet" />);
 
-        expect(screen.getByText('© 2025–2026 Dankest, LLC.').textContent)
-            .toBe('© 2025–2026 Dankest, LLC.');
+        expect(screen.getByText('© 2025–2027 Dankest, LLC.').textContent)
+            .toBe('© 2025–2027 Dankest, LLC.');
     });
 
     it('pins the ruled desktop and phone layouts', () => {

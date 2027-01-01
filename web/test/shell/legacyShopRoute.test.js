@@ -65,13 +65,27 @@ describe('legacy shop route', () => {
             config: { defaultNetwork: 'testnet', legacyBase: 'https://legacy.example' },
         }));
 
-        expect(await screen.findByRole('heading', { name: 'No open vending machines' }))
+        expect(await screen.findByRole('heading', { name: 'No open dispensers' }))
             .toBeTruthy();
         expect(client.read).toHaveBeenCalledWith(
             'addressDispensers',
             { COIN: 'TDOGE', QUERY: address },
-            { query: { limit: 500 } },
+            { query: { open: 1, sortorder: 'asc', limit: 100 }, signal: expect.any(AbortSignal) },
         );
+    });
+
+    it('sends a dispenser path that names an address to the overview there', () => {
+        for (const [coin, named] of [
+            ['TDOGE', address],
+            ['BTC', 'bc1q2ketcccek4x636xuq27ywexk4sy0e2mg0npv7t'],
+            ['LTC', 'ltc1qw508d6qejxtdg4y5r3zarvary0c5xw7kgmn4n9'],
+        ]) {
+            const routes = { ...context, coinNetwork: () => 'mainnet' };
+            expect(resolveLocation({ pathname: `/${coin}/dispenser/${named}`, search: '' }, routes))
+                .toEqual({ kind: 'redirect', to: `/${coin}/shop/${named}` });
+        }
+        expect(resolve('/TDOGE/dispenser/3018').kind).not.toBe('redirect');
+        expect(resolve(`/TDOGE/dispenser/${'a1'.repeat(32)}`).kind).not.toBe('redirect');
     });
 
     it('links a dispenser note to the address storefront', () => {
@@ -86,13 +100,14 @@ describe('legacy shop route', () => {
             give_escrow: '10',
             get_amount: '0.0000193',
             get_coin: 'DOGE',
+            status: 'valid',
             state: { status: 'open', give_remaining: '10' },
         };
 
         render(createElement(DispenserHeader, { data, coin: 'TDOGE', client }));
 
         expect(screen.getByRole('link', {
-            name: 'See everything for sale at this address →',
+            name: 'See everything for sale at this address',
         }).getAttribute('href')).toBe(`/TDOGE/shop/${address}`);
     });
 });

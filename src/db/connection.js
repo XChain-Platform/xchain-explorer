@@ -63,6 +63,7 @@ const { DbQueryError } = require('./shared.js');
 const { composeReaderParts } = require('./reader_parts.js');
 const { resetPoolMaps, installPoolMaps, setNetworkPools } = require('./connection/pool_setup.js');
 const poolSizing = require('../mirror/pool_sizing.js');
+const { READ_DEADLINE } = require('./query_sql/page_reads/reader.js');
 
 // The two method parts this entry composes with its own class body below.
 const cacheMethods = require('./connection/cache.js');
@@ -125,6 +126,15 @@ function queryDeadlineMs(db, config, poolOverride){
     let configured = entry && entry.config ? Number(entry.config.queryTimeout) : NaN;
     if(Number.isFinite(configured) && configured > 0) return configured;
     return poolSizing.resolveQueryTimeout(poolOverride ? 'decoder' : 'indexer');
+}
+
+// Bound MariaDB execution too, using the page's remaining budget.
+function statementWithDeadline(config, query, timeoutMs, deadlineAt){
+    if(config[READ_DEADLINE] === undefined) return query;
+    return {
+        ...(typeof query === 'object' ? query : { sql: query }),
+        timeout: Math.max(1, Math.min(timeoutMs, deadlineAt - Date.now()))
+    };
 }
 
 // One pool setup pass; setupConnectionPools runs these one at a time.
@@ -253,8 +263,10 @@ class DatabaseConnection {
             log.info('DB_POOL_UNAVAILABLE', { coin: config && config.coin });
             throw new DbQueryError('No database connection pool for ' + (config && config.coin));
         }
-        let timeoutMs = queryDeadlineMs(this, config, poolOverride);
-        let deadlineAt = Date.now() + timeoutMs;
+        let timeoutMs = options.timeoutMs || queryDeadlineMs(this, config, poolOverride);
+        let deadlineAt = Math.min(Date.now() + timeoutMs, config[READ_DEADLINE] ?? Infinity);
+        // Stop before acquiring a connection once this page has used its budget.
+        if(deadlineAt <= Date.now()) throw new DbQueryError('Database page read deadline exceeded');
         let db = null,
             retryCount = 0,
             maxRetrys  = 3;
@@ -273,7 +285,8 @@ class DatabaseConnection {
                     retryCount++;
                     log.info('DB_CONNECT_RETRY', { coin: config && config.coin, attempt: retryCount });
                     await this.util.sleep(1000);
-                    pool = poolOverride ? ((this.decoderPools && this.decoderPools[config.coin]) || pool) :
+                    // A pinned pool stays: its caller asks about that very account.
+                    if(!options.pinPool) pool = poolOverride ? ((this.decoderPools && this.decoderPools[config.coin]) || pool) :
                         ((this.pools[config.coin]) ? this.pools[config.coin].pool : pool);
                 } else {
                     log.info('DB_CONNECT_FAILED', { coin: config && config.coin, attempts: maxRetrys, err: e && e.message ? e.message : e });
@@ -284,7 +297,7 @@ class DatabaseConnection {
         let result = false;
         let discard = false;
         try {
-            result = await settleByDeadline(db.query(query, args), deadlineAt, {
+            result = await settleByDeadline(db.query(statementWithDeadline(config, query, timeoutMs, deadlineAt), args), deadlineAt, {
                 onTimeout: () => {
                     discard = true;
                     destroyConnection(db);

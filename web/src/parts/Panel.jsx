@@ -19,6 +19,7 @@ export function Panel({
     className = '',
     id,
     labelledBy,
+    hidden = false,
 }) {
     const leftHead = headLeft ?? left;
     const rightHead = headRight ?? right;
@@ -27,6 +28,7 @@ export function Panel({
             id={id}
             role="tabpanel"
             aria-labelledby={labelledBy}
+            hidden={hidden}
             className={`${styles.panel} ${className}`.trim()}
         >
             {leftHead !== null || rightHead !== null ? (

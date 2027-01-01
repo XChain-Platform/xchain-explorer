@@ -37,6 +37,8 @@
 
 'use strict';
 
+const { FILE_LINK_LIMIT, TOKEN_FILE_JOINS, TOKEN_FILE_WHERE } = require('../action_detail_io/file_links.js');
+
 // The four `tokens` columns added by the indexer migration
 // 2026-09-12-token-bridge-fields.sql. Named here as data because the schema probe
 // below asks information_schema for exactly this list.
@@ -363,16 +365,13 @@ class EntityTokenReaders {
             FROM
                 mappings_files m
                 INNER JOIN index_tickers      t4 ON (t4.id=m.id AND t4.tick=?)
-                INNER JOIN files              f1 ON (f1.action_index=m.action_index)
-                INNER JOIN actions            a1 ON (a1.action_index=f1.action_index)
-                INNER JOIN index_statuses     s1 ON (s1.id=f1.status_id AND s1.status='valid')
-                INNER JOIN blocks             b1 ON (b1.block_index=a1.block_index)
+                ${TOKEN_FILE_JOINS}
                 LEFT  JOIN index_mime_types   t3 ON (t3.id=f1.type_id)
                 LEFT  JOIN gated_files        gf ON (gf.action_index=f1.action_index)
             WHERE
-                m.type_id=1
+                ${TOKEN_FILE_WHERE}
             ORDER BY m.action_index DESC
-            LIMIT 10`, [tick]);
+            LIMIT ${FILE_LINK_LIMIT}`, [tick]);
         if(!rows || !rows.length) return [];
         return rows.map(r => ({
             action_index: Number(r.action_index),

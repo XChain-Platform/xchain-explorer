@@ -32,6 +32,7 @@
 // (W5), per coin: the <COIN>:<network> slot wins over the bare network slot.
 const gateRegistry = require('../../../consensus/gate_registry');
 const { isMissingTableError } = require('../../schema_probe.js');
+const { followsListChain, descendantHeads } = require('./list_heads.js');
 const LIST_EDIT_RESOLUTION_KEY = 'list_edit_resolution_activation.LIST_EDIT_RESOLUTION_ACTIVATION';
 
 class ActionListMembershipReaders {
@@ -82,12 +83,12 @@ class ActionListMembershipReaders {
     // chains, one query per hop for the whole set instead of one per list.
     // Mirrors the indexer's db.getListRootIndex: an edit row carries the index of
     // the list it edits in lists.list_action_index and a create carries NULL, and
-    // the hop count is bounded so a malformed chain cannot spin. The frontier is
+    // cycles stop the walk, with a hop cap retained below activation. The frontier is
     // deduped every hop, and a chain that revisits an index it has already stood on
     // stops there, so a cycle costs one wasted hop rather than looping.
     // @param {action_indexes}  array  ACTION_INDEXes of LIST creates or edits
     // @return {object}  map of String(input index) -> root action_index (number)
-    async getListRootIndexes(config, action_indexes){
+    async getListRootIndexes(config, action_indexes, maxHops = 16){
         let roots   = {};   // input index -> the index the walk currently stands on
         let seen    = {};   // input index -> set of indexes already visited
         let pending = {};   // input indexes whose walk has not terminated
@@ -100,7 +101,7 @@ class ActionListMembershipReaders {
             seen[key]  = {};
             pending[key] = true;
         }
-        for(let hop = 0; hop < 16; hop++){
+        for(let hop = 0; hop < maxHops; hop++){
             let keys = Object.keys(pending);
             if(keys.length == 0) break;
             let frontier = [...new Set(keys.map(key => roots[key]))];
@@ -128,7 +129,6 @@ class ActionListMembershipReaders {
         let key   = String(Number(action_index));
         return (key in roots) ? roots[key] : action_index;
     }
-
     async getListShareMirrorInfo(config, action_index){
         let root = await this.getListRootIndex(config, action_index);
         try {
@@ -166,7 +166,9 @@ class ActionListMembershipReaders {
     // @param {action_indexes}  array  ACTION_INDEXes of LIST creates or edits
     // @return {object}  map of String(input index) -> head action_index (number)
     async getListHeadIndexes(config, action_indexes){
-        let roots    = await this.getListRootIndexes(config, action_indexes);
+        // Skip the tip probe when this batch names no lists.
+        let complete = (action_indexes || []).length > 0 && await followsListChain(this, config);
+        let roots    = await this.getListRootIndexes(config, action_indexes, complete ? Infinity : 16);
         let distinct = [...new Set(Object.values(roots))];
         if(distinct.length == 0) return roots;
         let query = `SELECT
@@ -179,7 +181,8 @@ class ActionListMembershipReaders {
                         l.list_action_index IN (` + distinct.map(() => '?').join(',') + `)
                         AND s.status='valid'
                     GROUP BY l.list_action_index`;
-        let rows  = await this.doQuery(config, query, distinct);
+        let rows  = complete ? await descendantHeads(this, config, distinct)
+            : await this.doQuery(config, query, distinct);
         let heads = {};
         for(let row of (rows || [])) heads[String(Number(row['root']))] = Number(row['head']);
         let out = {};
@@ -199,7 +202,6 @@ class ActionListMembershipReaders {
         let key   = String(Number(action_index));
         return (key in heads) ? heads[key] : action_index;
     }
-
     async getListOwnerAddresses(config, action_indexes){
         let roots = await this.getListRootIndexes(config, action_indexes);
         let distinct = [...new Set(Object.values(roots))];
@@ -238,7 +240,6 @@ class ActionListMembershipReaders {
         for(let key in roots) owners[key] = ownerByRoot[String(roots[key])] || null;
         return owners;
     }
-
     async getListMetas(config, action_indexes){
         let roots = await this.getListRootIndexes(config, action_indexes);
         let distinct = [...new Set(Object.values(roots))];
@@ -274,7 +275,6 @@ class ActionListMembershipReaders {
         }
         return metas;
     }
-
     async getListMetaAction(config, action_index){
         try {
             let rows = await this.doQuery(config, `SELECT

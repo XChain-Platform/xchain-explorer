@@ -12,6 +12,7 @@
  *
  **********************************************************************/
 
+import { NO_STATUS } from '../action/actionStatus.js';
 import { decodedActionRow } from '../mempool/decodedAction.js';
 import { baseOf } from '../../api/networks.js';
 import { shiftDecimal } from '../../parts/format.js';
@@ -20,7 +21,7 @@ const present = value => value !== null && value !== undefined && value !== '';
 
 export function txHeaderRows(tx, primary = {}, coin) {
   const left = [
-    { label: 'Status', kind: 'status', value: primary.status },
+    { label: 'Status', kind: 'status', value: primary.status_reason ?? primary.status ?? NO_STATUS },
     { label: 'Block', kind: 'int', value: tx?.block_index },
     { label: 'Time', kind: 'time', value: tx?.timestamp },
     { label: 'Source', kind: 'address', value: tx?.source },
@@ -62,6 +63,7 @@ export function txHeaderRows(tx, primary = {}, coin) {
 export function pendingTxHeaderRows(state) {
   const firstSeen = state.state === 'unconfirmed' ? state.first_seen : null;
   const indexing = state.state === 'confirmed_indexing' ? state.indexer ?? {} : null;
+  const chainOnly = state.state === 'confirmed';
   const actions = Array.isArray(state.actions) && state.actions.length > 0
     ? state.actions
     : present(state.action) ? [state.action] : [];
@@ -69,11 +71,14 @@ export function pendingTxHeaderRows(state) {
     left: [
       { label: 'Status', kind: 'pendingStatus', value: state },
       { label: 'Indexing', kind: 'indexing', value: indexing },
+      { label: 'Block', kind: 'block', value: chainOnly ? state.block_index : null },
+      { label: 'Time', kind: 'time', value: chainOnly ? state.block_time : null },
       { label: 'First seen', kind: 'time', value: firstSeen },
       { label: 'Source', kind: 'address', value: state.source },
     ].filter(row => present(row.value)),
     right: [
       { label: actions.length === 1 ? 'Action' : 'Actions', kind: 'text', value: actions.join(', ') },
+      { label: 'Confirmations', kind: 'confirmations', value: chainOnly ? state.confirmations : null },
       decodedActionRow(state.data ?? state.data_preview),
     ].filter(row => present(row.value)),
   };

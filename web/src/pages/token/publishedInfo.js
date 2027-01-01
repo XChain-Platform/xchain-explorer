@@ -13,6 +13,26 @@
  **********************************************************************/
 
 import { safeUrl } from '../../tis/safeUrl.js';
+import { MAX_CATEGORIES, MAX_FILES, textValue, tisEntries, tisListNotice } from '../../tis/tisFields.js';
+
+const START_LINES = 40;
+const START_CHARS = 4000;
+
+// The part of a description shown at first: all of it, unless it is very long.
+export function descriptionStart(text) {
+    let end = Math.min(text.length, START_CHARS);
+    let lines = 0;
+    for (const { index } of text.slice(0, end).matchAll(/\r\n?|[\n\v\f\u0085\u2028\u2029]/g)) {
+        lines += 1;
+        if (lines === START_LINES) {
+            end = index;
+            break;
+        }
+    }
+    // Never cuts a character that takes two code units in half.
+    if (end < text.length && /[\ud800-\udbff]/.test(text[end - 1])) end -= 1;
+    return text.slice(0, end);
+}
 
 function tisObject(tis) {
     return tis && typeof tis === 'object' && !Array.isArray(tis) ? tis : {};
@@ -20,29 +40,21 @@ function tisObject(tis) {
 
 export function publishedInfo(tis, isFilePath) {
     const source = tisObject(tis);
-    const website = source.website === undefined
+    const websiteText = textValue(source.website, true);
+    const website = websiteText === undefined
         ? null
         : {
-            text: source.website,
-            href: safeUrl(source.website, isFilePath),
+            text: websiteText,
+            href: safeUrl(websiteText, isFilePath),
         };
-    const categories = Array.isArray(source.categories)
-        ? source.categories
-            .filter((entry) => entry &&
-                typeof entry.type === 'string' &&
-                typeof entry.data === 'string')
-            .map(({ type, data }) => ({ type, data }))
-        : [];
-    const files = Array.isArray(source.files)
-        ? source.files.map((entry) => {
-            const file = entry && typeof entry === 'object' ? entry : {};
-            return {
-                title: file.title || file.name,
-                name: file.name,
-                type: file.type,
-            };
-        })
-        : [];
+    const categories = tisEntries(source.categories, MAX_CATEGORIES)
+        .filter((entry) => typeof entry.type === 'string' && typeof entry.data === 'string')
+        .map(({ type, data }) => ({ type, data }));
+    const files = tisEntries(source.files, MAX_FILES).map((file) => ({
+        title: textValue(file.title, true) || textValue(file.name, true),
+        name: textValue(file.name, true),
+        type: textValue(file.type, true),
+    }));
 
     return {
         name: typeof source.name === 'string' ? source.name : '',
@@ -55,10 +67,12 @@ export function publishedInfo(tis, isFilePath) {
 
 export function fileCountLabel(tis) {
     const files = tisObject(tis).files;
-    const count = Array.isArray(files) ? files.length : 0;
+    const count = tisEntries(files, MAX_FILES).length;
+    const notice = tisListNotice(tis, 'files');
 
     return {
         count,
         unit: count === 1 ? 'file' : 'files',
+        ...(notice ? { notice } : {}),
     };
 }

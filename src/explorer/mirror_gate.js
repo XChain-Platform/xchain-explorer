@@ -29,6 +29,8 @@
 // log line below reaches the shipper api.js installs, exactly as it did inline.
 const { getLogger } = require('../observability');
 const log = getLogger();
+const { isDisplayOnly } = require('../display/mode.js');
+const { OPTIONAL_METHODS } = require('../display/filters.js');
 
 // The entry's live read-through view of process.env, handed over at install time:
 // config.js stays the one module that reads env, and requiring it here would run
@@ -96,7 +98,10 @@ class MirrorGate {
     // Gate the hub-local tables a self-synced mirror never holds. Telemetry may
     // name the external box-hub schema explicitly, so that one read remains valid
     // even when checkpoint.name is this process's mirror.
+    // A display-only copy refuses the tables its replica may lack, on every coin.
     hubLocalGate(coin, method){
+        if(OPTIONAL_METHODS.has(method) && isDisplayOnly(configEnv()))
+            return { blocked: 'HUB_TABLE_NOT_ON_COPY', annotate: null };
         let mgr = this.hubMirrorSync;
         let src = this.db && this.db.checkpointDb ? this.db.checkpointDb[coin] : null;
         if(method === 'getTelemetryPings' && src && src.telemetryName)
@@ -111,6 +116,8 @@ class MirrorGate {
         if(blocked === 'HUB_LOCAL_TABLE_NOT_MIRRORED')
             error = 'This hub-local operational table is not replicated into a self-synced hub mirror; ' +
                 'it is served only on an install that points database.checkpoint at a co-located hub DB.';
+        else if(blocked === 'HUB_TABLE_NOT_ON_COPY')
+            error = 'This hub table is not served by a display-only copy of the explorer.';
         else if(blocked === 'MIRROR_NOT_CONFIGURED')
             error = 'Hub-mirror self-sync is configured for this coin but no hub endpoint is set ' +
                 '(database.checkpoint.hub_url or HUB_API_URL), so nothing updates the mirror; ' +

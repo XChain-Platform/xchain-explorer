@@ -28,7 +28,7 @@ function feedHarness() {
     };
 }
 
-function pendingResponse() {
+function pendingResponse(amount = '50000000') {
     return {
         data: [{
             tx_hash: HASH,
@@ -36,14 +36,14 @@ function pendingResponse() {
             block_time: 1_700_000_100,
             source: ADDRESS,
             action: 'SEND',
-            data: 'SEND|0|XCHAIN|50000000|1destination|memo',
+            data: `SEND|0|XCHAIN|${amount}|1destination|memo`,
             pending: {
-                credits: [{ address: '1destination', tick: 'XCHAIN', amount: '50000000' }],
-                debits: [{ address: ADDRESS, tick: 'XCHAIN', amount: '50000000' }],
+                credits: [{ address: '1destination', tick: 'XCHAIN', amount }],
+                debits: [{ address: ADDRESS, tick: 'XCHAIN', amount }],
             },
         }],
         total: 1,
-        totals: [{ tick: 'XCHAIN', credit: '0', debit: '50000000' }],
+        totals: [{ tick: 'XCHAIN', credit: '0', debit: amount }],
     };
 }
 
@@ -87,7 +87,7 @@ describe('pending lists', () => {
                     node.tagName === 'TD' && node.textContent === '570 TOK to 570 recipients'
                 ))).toBeTruthy();
             } else {
-                expect(view.getByRole('link', { name: '10 of 570 recipients' }).getAttribute('href'))
+                expect(view.getByRole('link', { name: '570 recipients' }).getAttribute('href'))
                     .toBe(`/TBTC/tx/${HASH}`);
                 expect(view.getByRole('link', { name: 'TOK' })).toBeTruthy();
                 expect(view.getByText('570')).toBeTruthy();
@@ -506,14 +506,14 @@ describe('pending lists', () => {
 
     it('shows an address pending amount and removes it after TX_INDEXED rereads pending', async () => {
         const live = feedHarness();
-        let pending = pendingResponse();
+        let pending = pendingResponse('0.5');
         let indexed = false;
         const client = {
             read: vi.fn((endpoint) => {
                 if (endpoint === 'address') return Promise.resolve({ balances: {} });
                 if (endpoint === 'addressBalances') {
                     return Promise.resolve({
-                        data: [{ tick: 'XCHAIN', amount: '100000000', coin_price: '0', decimals: 8 }],
+                        data: [{ tick: 'XCHAIN', amount: '1', coin_price: '0', decimals: 8 }],
                         total: 1,
                     });
                 }
@@ -541,7 +541,7 @@ describe('pending lists', () => {
             liveFeed={live.feed}
         />);
 
-        expect(await screen.findByText('(-50,000,000 pending)', {}, { timeout: 5_000 })).toBeTruthy();
+        expect(await screen.findByText('(-0.5 pending)', {}, { timeout: 5_000 })).toBeTruthy();
         fireEvent.click(screen.getByRole('tab', { name: 'History' }));
         expect(await screen.findByText(/Confirmed in block/)).toBeTruthy();
         expect(screen.getByRole('link', { name: 'View transaction' }).getAttribute('href'))
@@ -551,7 +551,7 @@ describe('pending lists', () => {
         indexed = true;
         live.emit({ type: 'TX_INDEXED', data: { tx_hash: HASH, source: ADDRESS } });
         await waitFor(() => {
-            expect(screen.queryByText('(-50,000,000 pending)')).toBeNull();
+            expect(screen.queryByText('(-0.5 pending)')).toBeNull();
         });
         await waitFor(() => {
             expect(client.read.mock.calls.filter(([endpoint]) => endpoint === 'addressHistory').length)
@@ -566,13 +566,13 @@ describe('pending lists', () => {
 
     it('polls and clears an address pending amount when only totals report it', async () => {
         vi.useFakeTimers();
-        let pending = { ...pendingResponse(), data: [] };
+        let pending = { ...pendingResponse('0.5'), data: [] };
         const client = {
             read: vi.fn((endpoint) => {
                 if (endpoint === 'address') return Promise.resolve({ balances: {} });
                 if (endpoint === 'addressBalances') {
                     return Promise.resolve({
-                        data: [{ tick: 'XCHAIN', amount: '100000000', coin_price: '0', decimals: 8 }],
+                        data: [{ tick: 'XCHAIN', amount: '1', coin_price: '0', decimals: 8 }],
                         total: 1,
                     });
                 }
@@ -592,7 +592,7 @@ describe('pending lists', () => {
             await Promise.resolve();
             await Promise.resolve();
         });
-        expect(screen.getByText('(-50,000,000 pending)')).toBeTruthy();
+        expect(screen.getByText('(-0.5 pending)')).toBeTruthy();
 
         pending = { data: [], total: 0, totals: [] };
         await act(async () => vi.advanceTimersByTimeAsync(5_000));
@@ -600,7 +600,7 @@ describe('pending lists', () => {
             await Promise.resolve();
             await Promise.resolve();
         });
-        expect(screen.queryByText('(-50,000,000 pending)')).toBeNull();
+        expect(screen.queryByText('(-0.5 pending)')).toBeNull();
         expect(client.read.mock.calls.filter(([endpoint]) => endpoint === 'addressPending'))
             .toHaveLength(2);
     });

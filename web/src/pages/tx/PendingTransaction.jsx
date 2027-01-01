@@ -17,7 +17,7 @@ import cellStyles from '../../lists/cells.module.css';
 import { listPageSize, pagerState } from '../../lists/listPaging.js';
 import { PagingBar } from '../../lists/PagingBar.jsx';
 import { Card } from '../../parts/Card.jsx';
-import { ChainChip } from '../../parts/ChainChip.jsx';
+import { chainField } from '../../parts/chainField.jsx';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { Panel } from '../../parts/Panel.jsx';
@@ -25,7 +25,6 @@ import { SheetRows } from '../../parts/SheetRows.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, date, int } from '../../parts/format.js';
 import entityStyles from '../../parts/entityHeader.module.css';
-import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import { usePreference } from '../../shell/preferences.js';
 import { useBoundedUrlPage } from '../../shell/urlState.js';
 import listStyles from '../../lists/listTab.module.css';
@@ -60,7 +59,10 @@ export function PendingStatus({ coin, state, linkBlock = true }) {
     if (state.state === 'unconfirmed') return <>Unconfirmed, waiting to be mined</>;
     if (state.state === 'indexed') return <>Indexed, loading transaction details</>;
     if (state.state === 'dropped') return <>Dropped or replaced</>;
-    if (state.state === 'unknown' || state.state === 'unavailable') {
+    if (state.state === 'unavailable') {
+        return <>This explorer cannot tell right now. We will keep looking.</>;
+    }
+    if (state.state === 'unknown') {
         return <>
             This explorer does not see this transaction on the network right now. It may have been
             {' '}dropped or may not have arrived. We will keep looking.
@@ -77,7 +79,11 @@ export function PendingStatus({ coin, state, linkBlock = true }) {
                     </a>
                 )
                 : blockNumber}
-            {', XChain indexing'}
+            {state.state === 'confirmed' ? (
+                <>. This transaction holds no XChain action itself. It may be an ordinary payment,
+                    {' '}or it may prepare a larger action. For those actions, the wallet sends two
+                    {' '}transactions and the next one carries the action.</>
+            ) : ', XChain indexing'}
         </>
     );
 }
@@ -86,6 +92,10 @@ function rowValue(row, coin, now, payload) {
     if (row.kind === 'pendingStatus') return <PendingStatus coin={coin} state={row.value} />;
     if (row.kind === 'indexing') return waitReason(row.value);
     if (row.kind === 'address') return <AddressLink coin={coin} value={row.value} />;
+    if (row.kind === 'block') return (
+        <a href={`/${coin}/block/${encodeURIComponent(row.value)}`}>{int(row.value)}</a>
+    );
+    if (row.kind === 'confirmations') return `${int(row.value)} confirmation${Number(row.value) === 1 ? '' : 's'}`;
     if (row.kind === 'actionDetails') return <PendingSummary coin={coin} segments={row.value} />;
     if (row.kind === 'payload') return <PendingPayload value={row.value} {...payload} />;
     if (row.kind === 'time') {
@@ -127,30 +137,19 @@ function legRows(state, legs, credits, start = 0) {
     }));
 }
 
-function PendingLegs({ client, coin, state }) {
+function pendingLegView(state, rowsPerPage) {
     const source = legSource(state);
     const kind = source.credits ? 'credits' : 'debits';
     const exactCount = Number(state.pending_counts?.[kind]);
     const hasExactCount = Number.isFinite(exactCount) && exactCount >= 0;
     const total = hasExactCount ? exactCount : source.legs.length;
-    const rowsPerPage = usePreference('rows');
     const size = listPageSize(rowsPerPage);
     const embeddedComplete = !hasExactCount || source.legs.length >= total;
-    const [page, setPage] = useBoundedUrlPage(total, size);
-    const pager = pagerState(total, page, size);
-    const shownPage = Math.min(page, Math.max(pager.pages, 1));
-    const start = (shownPage - 1) * size;
-    const [loaded, setLoaded] = useState(() => ({
-        page: embeddedComplete ? shownPage : null,
-        legs: embeddedComplete ? source.legs.slice(start, start + size) : [],
-        error: null,
-    }));
-    const [revision, setRevision] = useState(0);
-    const resetKey = `${state.tx_hash}:${kind}:${size}`;
+    return { source, kind, total, size, embeddedComplete };
+}
+
+function useLegReset({ embeddedComplete, resetKey, shownPage, source, start, size, setLoaded, setPage }) {
     const previousResetKey = useRef(resetKey);
-    const current = loaded.page === shownPage;
-    const visibleLegs = current ? loaded.legs : [];
-    const rows = legRows(state, visibleLegs, source.credits, start);
     useEffect(() => {
         const changed = previousResetKey.current !== resetKey;
         previousResetKey.current = resetKey;
@@ -161,6 +160,10 @@ function PendingLegs({ client, coin, state }) {
             error: null,
         });
     }, [embeddedComplete, resetKey]);
+}
+
+function useLegRead({ client, coin, state, kind, total, size, start, shownPage,
+    embeddedComplete, revision, setLoaded }) {
     useEffect(() => {
         if(embeddedComplete || !client || total === 0) return undefined;
         let active = true;
@@ -185,6 +188,37 @@ function PendingLegs({ client, coin, state }) {
         });
         return () => { active = false; };
     }, [client, coin, embeddedComplete, kind, revision, shownPage, size, start, state.tx_hash, total]);
+}
+
+function pendingLegColumns(coin) {
+    return [
+        { label: 'From', key: 'from', render: (row) => <AddressLink coin={coin} value={row.from} /> },
+        { label: 'To', key: 'to', render: (row) => <AddressLink coin={coin} value={row.to} /> },
+        { label: 'Amount', key: 'amount', wrap: true, render: (row) => `${amt(row.amount)} ${row.tick}` },
+        { label: 'Status', key: 'status', width: '7rem', render: () => <Tag>Pending</Tag> },
+    ];
+}
+
+function PendingLegs({ client, coin, state }) {
+    const view = pendingLegView(state, usePreference('rows'));
+    const { source, kind, total, size, embeddedComplete } = view;
+    const [page, setPage] = useBoundedUrlPage(total, size);
+    const pager = pagerState(total, page, size);
+    const shownPage = Math.min(page, Math.max(pager.pages, 1));
+    const start = (shownPage - 1) * size;
+    const [loaded, setLoaded] = useState(() => ({
+        page: embeddedComplete ? shownPage : null,
+        legs: embeddedComplete ? source.legs.slice(start, start + size) : [],
+        error: null,
+    }));
+    const [revision, setRevision] = useState(0);
+    const resetKey = `${state.tx_hash}:${kind}:${size}`;
+    const current = loaded.page === shownPage;
+    const visibleLegs = current ? loaded.legs : [];
+    const rows = legRows(state, visibleLegs, source.credits, start);
+    useLegReset({ embeddedComplete, resetKey, shownPage, source, start, size, setLoaded, setPage });
+    useLegRead({ client, coin, state, kind, total, size, start, shownPage,
+        embeddedComplete, revision, setLoaded });
     const selectPage = (nextPage) => {
         setPage(nextPage);
         if(embeddedComplete) {
@@ -199,12 +233,7 @@ function PendingLegs({ client, coin, state }) {
     const error = current ? loaded.error : null;
     const loading = !embeddedComplete && !current;
     if (total === 0) return null;
-    const columns = [
-        { label: 'From', key: 'from', render: (row) => <AddressLink coin={coin} value={row.from} /> },
-        { label: 'To', key: 'to', render: (row) => <AddressLink coin={coin} value={row.to} /> },
-        { label: 'Amount', key: 'amount', wrap: true, render: (row) => `${amt(row.amount)} ${row.tick}` },
-        { label: 'Status', key: 'status', width: '7rem', render: () => <Tag>Pending</Tag> },
-    ];
+    const columns = pendingLegColumns(coin);
     return (
         <Panel className={listStyles.listPanel}>
             <PagingBar state={pager} total={total} onPage={selectPage} />
@@ -246,18 +275,14 @@ export function PendingTransaction({ client, coin, now, state }) {
                     <div className={entityStyles.main}>
                         <HeaderLine
                             title="Transaction"
-                            tags={[
-                                <ChainChip descriptor={chainDescriptor(coin)} key="chain" />,
-                                <Tag key="status">{
-                                    ['unknown', 'unavailable', 'dropped'].includes(state.state)
-                                        ? 'Checking' : 'Pending'
-                                }</Tag>,
-                            ]}
                             sub={<span className={styles.hash}>{state.tx_hash}</span>}
                             className={`${entityStyles.identity} ${styles.txIdentity}`}
                         />
                         <div className={entityStyles.sheet}>
-                            <SheetRows rows={renderedRows(rows.left, coin, now, payload)} />
+                            <SheetRows rows={[
+                                { label: 'Blockchain', value: chainField(coin) },
+                                ...renderedRows(rows.left, coin, now, payload),
+                            ]} />
                             <SheetRows rows={renderedRows(rows.right, coin, now, payload)} />
                         </div>
                     </div>

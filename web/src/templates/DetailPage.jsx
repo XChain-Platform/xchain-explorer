@@ -163,8 +163,9 @@ export function DetailPage({
                                 coin,
                                 client,
                                 onVerify: setVerify,
+                                onReload: refresh,
                             })
-                            : <DetailHeader model={model} />}
+                            : <DetailHeader model={model} coin={coin} />}
                         {pending && pageConfig.pendingComponent
                             ? createElement(pageConfig.pendingComponent, {
                                 coin,

@@ -79,11 +79,10 @@ describe('match and LINK paging boundaries', () => {
         expect(swap.whereArgs).to.deep.equal([7, 7]);
     });
 
-    it('uses indexed UNION lookups for both match token legs and LINK coin legs', () => {
+    it('uses indexed UNION lookups for both match token legs', () => {
         for (const [method, first, second] of [
             ['getOrderMatches', 'give_tick_id', 'get_tick_id'],
-            ['getSwapMatches', 'give_tick_id', 'get_tick_id'],
-            ['getLinks', 'coin1_id', 'coin2_id']
+            ['getSwapMatches', 'give_tick_id', 'get_tick_id']
         ]) {
             const result = tokenBoundaryWhere(method, 9);
             expect(result.where).to.include(first + '=?');
@@ -91,6 +90,14 @@ describe('match and LINK paging boundaries', () => {
             expect(result.where).to.include(second + '=?');
             expect(result.whereArgs).to.deep.equal([9, 9]);
         }
+    });
+
+    it('reaches the links of a token through its ISSUEs, each side with the chain coin', () => {
+        const { where, whereArgs } = tokenBoundaryWhere('getLinks', 9, 'BTC');
+        expect(where).to.include('lx.coin1_action_index=li.action_index');
+        expect(where).to.include('lx.coin2_action_index=li.action_index');
+        expect(where.match(/li\.tick_id=\?/g)).to.have.lengthOf(2);
+        expect(whereArgs).to.deep.equal([9, 'BTC', 9, 'BTC']);
     });
 });
 
@@ -208,15 +215,16 @@ describe('Database#getQueryOffsets', () => {
         expect(result).to.be.an('array');
     });
 
-    it('resolves LINK token paging through the indexed coin dictionary', async () => {
+    it('resolves LINK token paging through the ticker dictionary', async () => {
         sinon.stub(db, 'doQuery').callsFake(async (c, q) => {
-            if(q.includes('FROM index_coins')) return [{ id: 3 }];
+            if(q.includes('FROM index_tickers')) return [{ id: 3 }];
             return [];
         });
-        const config = qoCfg('getLinks', 'token', 'next', 'BTC');
+        const config = qoCfg('getLinks', 'token', 'next', 'XCHAIN');
         const result = await db.getQueryOffsets(config, false, 10);
         expect(result).to.be.an('array');
-        expect(db.doQuery.firstCall.args[1]).to.include('FROM index_coins');
+        expect(db.doQuery.firstCall.args[1]).to.include('FROM index_tickers');
+        expect(db.doQuery.firstCall.args[2]).to.deep.equal(['XCHAIN']);
     });
 });
 

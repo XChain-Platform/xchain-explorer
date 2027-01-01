@@ -32,21 +32,22 @@ export function menuCoin({ coin, network, preferredCoin }) {
     return btcCoin(network);
 }
 
-function localHref(coin, path) {
+function localHref(coin, path, allChains = false) {
+    if (allChains && path === 'mempool') return `/${networkOf(coin)}/mempool`;
     if (listConfig(path)?.multiChain === true) {
         return `/${networkOf(coin)}/${path}`;
     }
     return `/${coin}/${path}`;
 }
 
-function freezeItem(item, coin) {
+function freezeItem(item, coin, allChains) {
     return Object.freeze({
         label: item.label,
-        href: localHref(coin, item.path),
+        href: localHref(coin, item.path, allChains),
     });
 }
 
-function taskMenus({ coin, history, groups, api }) {
+function taskMenus({ coin, history, groups, api, allChains }) {
     const groupByLabel = new Map(groups.map((group) => [group.label, group]));
     const sourceGroupByLabel = new Map(DATA_MENU.groups.map((group) => [group.label, group]));
 
@@ -68,7 +69,7 @@ function taskMenus({ coin, history, groups, api }) {
         const sourceItem = sourceGroup.items.find(({ label }) => label === featured.item);
         return Object.freeze({
             label: featured.label ?? sourceItem.label,
-            href: localHref(coin, sourceItem.path),
+            href: localHref(coin, sourceItem.path, allChains),
             note: featured.note,
         });
     }
@@ -89,19 +90,20 @@ export function menuLinks({ coin, network, preferredCoin }) {
         return null;
     }
 
+    const allChains = !isCoin(coin);
     const homeNetwork = isCoin(coin) ? networkOf(coin) : network;
     const home = `/${homeNetwork}`;
     const phoneNav = Object.freeze(
-        PHONE_NAV_ITEMS.map((item) => freezeItem(item, selectedCoin)),
+        PHONE_NAV_ITEMS.map((item) => freezeItem(item, selectedCoin, allChains)),
     );
-    const history = freezeItem(DATA_MENU.history, selectedCoin);
+    const history = freezeItem(DATA_MENU.history, selectedCoin, allChains);
     const groups = Object.freeze(DATA_MENU.groups.map(({ label, items }) => Object.freeze({
         label,
-        items: Object.freeze(items.map((item) => freezeItem(item, selectedCoin))),
+        items: Object.freeze(items.map((item) => freezeItem(item, selectedCoin, allChains))),
     })));
     const api = Object.freeze({ label: 'API', href: '/api' });
     const about = Object.freeze({ label: 'About', href: '/about' });
-    const menus = taskMenus({ coin: selectedCoin, history, groups, api });
+    const menus = taskMenus({ coin: selectedCoin, history, groups, api, allChains });
 
     return Object.freeze({
         home,

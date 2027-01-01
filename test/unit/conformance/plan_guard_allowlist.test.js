@@ -90,6 +90,10 @@ describe('plan guard seed', function () {
         assert.strictEqual(stmt, 'INSERT IGNORE INTO `db`.`sends` (`action_index`, `memo`) ' +
             'SELECT seq, CAST(seq AS CHAR) FROM seq_1_to_1000');
     });
+
+    it('adds the coin name of the probed chain, so a lookup by it finds a row', function () {
+        assert.strictEqual(seed.chainCoinStatement('db'), "INSERT IGNORE INTO `db`.`index_coins` (`coin`) VALUES ('BTC')");
+    });
 });
 
 describe('plan guard probes', function () {

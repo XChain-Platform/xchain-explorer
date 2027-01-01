@@ -22,10 +22,12 @@ import {
 
 import { ListTab } from '../../lists/ListTab.jsx';
 import { columnsFor } from '../../lists/columns.js';
+import { sendRows } from '../../lists/sendRows.js';
 import { useTabCounts } from '../../lists/useTabCounts.js';
 import { TabBar } from '../../parts/TabBar.jsx';
 import { useUrlTab } from '../../shell/urlState.js';
 import { tokenRouteReads } from './loadToken.js';
+import styles from './token.module.css';
 
 export const TOKEN_TAB_GROUPS = Object.freeze([
     Object.freeze({
@@ -134,6 +136,7 @@ function dataTab(tab) {
         icon: tab.icon,
         endpoint,
         columns: columnsFor('token', tab.key),
+        mapRows: tab.key === 'sends' ? (rows) => sendRows(rows) : undefined,
         unpaged: tab.key === 'bridge-transfers',
     });
 }
@@ -148,7 +151,16 @@ const ALL_DATA_TABS = Object.freeze([
     ...TOKEN_DATA_TABS.more,
 ]);
 
-function selectedPanel({ selected, overview, details, counts, responses, params, client }) {
+// The list holds token oracle prices only, never sales or the network's own price
+function pricesEmpty(name) {
+    return {
+        emptyTitle: 'No oracle prices',
+        emptyBody: createElement('span', { className: styles.anyBreak },
+            `This tab lists prices a token oracle publishes for ${name}, not sales.`),
+    };
+}
+
+function selectedPanel({ selected, overview, details, counts, responses, params, name, client }) {
     if (selected === 'overview') return overview;
     if (selected === 'details') return details;
 
@@ -160,16 +172,19 @@ function selectedPanel({ selected, overview, details, counts, responses, params,
         labelledBy: 'token-tabs',
         tab,
         subject: 'token',
+        ...(tab.key === 'prices' ? pricesEmpty(name) : {}),
         params,
         count: counts[tab.key],
         response: responses[tab.key] ?? null,
         client,
+        mapRows: tab.mapRows,
     });
 }
 
 export function TokenDataTabs({
     coin,
     tick,
+    name = tick,
     markets = [],
     client,
     overview = null,
@@ -195,6 +210,7 @@ export function TokenDataTabs({
         counts: countState.counts,
         responses: countState.responses,
         params,
+        name,
         client,
     });
 

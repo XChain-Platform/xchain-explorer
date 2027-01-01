@@ -62,6 +62,8 @@ function addressClient({ rejectFirstAddress = false } = {}) {
     };
 }
 
+const DISPENSERS = `/TBTC/api/dispensers/${ADDRESS}/address?open=1&sortorder=asc&limit=100`;
+
 async function mountAddress(client) {
     render(<AddressPage coin="TBTC" id={ADDRESS} client={client} />);
     await screen.findByRole('heading', { name: ADDRESS });
@@ -84,15 +86,15 @@ describe('address boot data', () => {
     it('reuses all boot reads without increasing the plain mount request count', async () => {
         const plain = addressClient();
         await mountAddress(plain.client);
-        await waitFor(() => expect(plain.fetch).toHaveBeenCalledTimes(URLS.length));
+        await waitFor(() => expect(plain.fetch).toHaveBeenCalledTimes(URLS.length + 1));
         cleanup();
 
         const booted = addressClient();
         await startAddressData(booted.client, ROUTE, localStorage);
         await mountAddress(booted.client);
-        await waitFor(() => expect(booted.fetch).toHaveBeenCalledTimes(URLS.length));
+        await waitFor(() => expect(booted.fetch).toHaveBeenCalledTimes(URLS.length + 1));
 
-        expect(booted.fetch.mock.calls.map(([target]) => target)).toEqual(URLS);
+        expect(booted.fetch.mock.calls.map(([target]) => target)).toEqual([...URLS, DISPENSERS]);
     });
 
     it('retries a rejected boot read when the page mounts', async () => {
@@ -104,7 +106,7 @@ describe('address boot data', () => {
         const addressUrl = URLS[0];
         expect(fetch.mock.calls.map(([target]) => target).filter((target) => target === addressUrl))
             .toHaveLength(2);
-        expect(fetch).toHaveBeenCalledTimes(URLS.length + 1);
+        await waitFor(() => expect(fetch).toHaveBeenCalledTimes(URLS.length + 2));
     });
 
     it('returns null when the route has no address identifier', () => {

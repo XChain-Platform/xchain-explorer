@@ -103,6 +103,27 @@
     padding-left: var(--xc-space-5);
 }
 
+.linkedToken {
+    display: flex;
+    align-items: center;
+    gap: var(--xc-space-1);
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* The row gap alone spaces the icon from the ticker. */
+.linkedToken > img {
+    flex: 0 0 auto;
+    margin-right: 0;
+}
+
+.linkedToken > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .proofText {
     margin: var(--xc-space-2) 0 var(--xc-space-4);
     color: var(--xc-text-muted);

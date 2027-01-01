@@ -120,7 +120,7 @@ describe('rawFilePathRule', () => {
             return rawPath(coin, index);
         }, ['TBTC']);
 
-        expect(calls).toEqual([['TBTC', '\u0000']]);
+        expect(calls).toEqual([['TBTC', 'FILEINDEX']]);
         expect(allows('/TBTC/api/file/7/raw')).toBe(true);
         for (const value of [
             '/TBTC/api/file/7x/raw',
@@ -131,7 +131,7 @@ describe('rawFilePathRule', () => {
         ]) {
             expect(allows(value)).toBe(false);
         }
-        expect(calls).toEqual([['TBTC', '\u0000']]);
+        expect(calls).toEqual([['TBTC', 'FILEINDEX']]);
     });
 
     it('rejects every value for an unusable builder', () => {

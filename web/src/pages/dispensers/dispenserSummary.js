@@ -11,6 +11,13 @@
 import { amt } from '../../parts/format.js';
 
 const DAY_SECONDS = 86400;
+const SECTION_FAMILIES = Object.freeze({
+    dispensers: ['dispenser'],
+    dispenses: ['dispense_week'],
+    runway: ['dispenser'],
+    leaderboard: ['dispenser', 'dispense_week'],
+    records: ['dispenser', 'dispense_week'],
+});
 const WEEK_SECONDS = DAY_SECONDS * 7;
 const colorToken = (name) => `var(--xc-${name})`;
 const STATUS_KEYS = Object.freeze([
@@ -81,6 +88,13 @@ export const WINDOWS = Object.freeze([
     Object.freeze({ key: '7d', label: '7 days' }),
     Object.freeze({ key: 'all', label: 'All time' }),
 ]);
+
+export function sectionReady(summary, section) {
+    const counting = summary?.counting ?? [];
+    return summary?.[section] != null
+        && !counting.includes(section)
+        && !(SECTION_FAMILIES[section] ?? []).some((family) => counting.includes(family));
+}
 
 function numberOf(value) {
     const number = Number(value);

@@ -103,6 +103,24 @@ describe('TokenHeader layout 31', () => {
         expect(view.queryByRole('button')).toBeNull();
     });
 
+    it('reads a market cap under one cent as under one cent', () => {
+        const tiny = {
+            ...token,
+            market: { ...token.market, price: '0.00000001' },
+            supply: { ...token.supply, current: '1' },
+        };
+        const view = render(
+            <TokenHeader
+                token={tiny}
+                network={network}
+                market={market}
+                priceRound={{ prices: { 'DOGE/USD': '0.1' } }}
+            />,
+        );
+
+        expect(valueFor(view, 'Market cap')).toBe('0.00000001 DOGE<$0.01');
+    });
+
     it('does not append the tick to either supply and shows the open padlock', () => {
         const view = render(<TokenHeader token={token} network={network} market={market} />);
 

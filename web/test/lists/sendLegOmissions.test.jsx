@@ -14,6 +14,8 @@ function leg(action_index, ordinal, legs_total) {
         block_index: action_index,
         destination: `destination-${action_index}-${ordinal}`,
         legs_total: String(legs_total),
+        leg_total: String(legs_total),
+        mixed_tokens: 0,
         source: 'source',
         tick: 'TOKEN',
         timestamp: 1_700_000_000,
@@ -74,14 +76,18 @@ describe('capped per-leg sends', () => {
     it.each([
         ['address', renderAddressSends, 'addressSends'],
         ['token', renderTokenSends, 'tokenSends'],
-    ])('keeps every %s Sends tab row on one line', async (_name, renderSends, endpoint) => {
+    ])('shows one %s row per send with one-line recipient bubbles', async (_name, renderSends, endpoint) => {
         const client = sendsClient()
         renderSends(client)
 
-        expect(await screen.findAllByTitle('destination-40-9')).toHaveLength(2)
-        const destinations = [...document.querySelectorAll('a[title^="destination-"]')]
-        expect(destinations).toHaveLength(13)
-        expect(destinations.every((link) => link.closest('td')?.childElementCount === 1)).toBe(true)
+        expect(await screen.findByRole('link', { name: '40 recipients' })).toBeTruthy()
+        expect(screen.getByRole('link', { name: '3 recipients' })).toBeTruthy()
+        const rowsShown = document.querySelectorAll('tbody tr')
+        expect(rowsShown).toHaveLength(2)
+        expect([...rowsShown].every((row) => (
+            row.querySelector('a[href="/TBTC/action/40"]')?.closest('td')?.childElementCount === 1
+            || row.querySelector('a[href="/TBTC/action/3"]')?.closest('td')?.childElementCount === 1
+        ))).toBe(true)
         expect(screen.queryByText(/more legs/i)).toBeNull()
         expect(client.read).toHaveBeenCalledWith(
             endpoint,

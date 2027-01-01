@@ -12,11 +12,14 @@
  *
  **********************************************************************/
 
+import { actionRefTarget } from './dataRefs.js';
+
 export const JSON_PATTERN = /\.json($|;|\?|#)/i;
 
 function parseDescription(desc) {
-    const http = /^http:\/\//;
-    const https = /^https:\/\//;
+    if (typeof desc !== 'string') desc = '';
+    const http = /^http:\/\//i;
+    const https = /^https:\/\//i;
     const ord = /^ord:/i;
     const ipfs = /^ipfs:/i;
     const ar = /^ar:/i;
@@ -26,7 +29,7 @@ function parseDescription(desc) {
     if (typeof desc === 'string') {
         desc = desc
             .trim()
-            .replace(/^(https?:\/\/arweave\.net\/[^\/?#]+)\/x\.json(?=;|$)/i, '$1');
+            .replace(/^(https?:\/\/arweave\.net\/[^/?#]+)\/x\.json(?=;|$)/i, '$1');
     }
 
     const parts = JSON_PATTERN.test(desc) || http.test(desc) || https.test(desc)
@@ -48,13 +51,13 @@ function base64ToHex(value) {
     return result;
 }
 
-function getJsonUrl(info, rawPath, ordUrl) {
+function getJsonUrl(info, rawPath, ordUrl, pageCoin) {
     const { desc, ord, ipfs, ar, arweave, action, parts } = info;
 
     if (action.test(desc)) {
         if (typeof rawPath !== 'function') return null;
-        const match = desc.match(action);
-        return rawPath(match[1] ? match[1].toUpperCase() : null, match[2]);
+        const target = actionRefTarget(desc, pageCoin);
+        return rawPath(target.coin ?? null, target.index);
     }
 
     if (!(JSON_PATTERN.test(desc) || ipfs.test(desc) || ord.test(desc)
@@ -82,8 +85,17 @@ function getJsonUrl(info, rawPath, ordUrl) {
     return `https://${parts[0].replace(/^https?:\/\//i, '')}`;
 }
 
-export function metadataUrl(desc, { rawPath, ordUrl } = {}) {
-    return getJsonUrl(parseDescription(desc), rawPath, ordUrl);
+export function metadataUrl(desc, { rawPath, ordUrl, pageCoin } = {}) {
+    return getJsonUrl(parseDescription(desc), rawPath, ordUrl, pageCoin);
+}
+
+export function isLinkedDescription(description) {
+    const info = parseDescription(description);
+    const linked = info.parts !== undefined || info.ord.test(info.desc) || info.ipfs.test(info.desc)
+        || info.ar.test(info.desc) || info.arweave.test(info.desc) || info.action.test(info.desc);
+    if (!linked) return false;
+    const link = info.parts ? info.parts[0] : info.desc.replace(/^(ord|ipfs|ar):/i, '');
+    return !/\s/.test(link.trim());
 }
 
 export function expectedHash(desc) {

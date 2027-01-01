@@ -106,7 +106,7 @@ describe('App routes', () => {
         }).closest('header');
         expect(within(header).getByRole('img', { name: 'XChain Explorer' })).toBeTruthy();
         const footer = screen.getByRole('contentinfo');
-        expect(within(footer).getByText('© 2025–2026 Dankest, LLC.')).toBeTruthy();
+        expect(within(footer).getByText('© 2025–2027 Dankest, LLC.')).toBeTruthy();
         const trademarkLink = within(footer).getByRole('link', {
             name: 'XChain is a trademark of Dankest, LLC',
         });

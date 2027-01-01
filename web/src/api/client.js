@@ -63,8 +63,9 @@ function retryDelay(response) {
     return Math.min(10, Number.isFinite(seconds) ? Math.max(0, seconds) : 1) * 1000;
 }
 
-function requestOptions(context, method, body) {
-    const options = { signal: AbortSignal.timeout(context.timeoutMs) };
+function requestOptions(context, method, body, ended) {
+    const timeout = AbortSignal.timeout(context.timeoutMs);
+    const options = { signal: AbortSignal.any?.([timeout, ended]) ?? timeout };
     if (method !== 'GET' || body !== undefined) options.method = method;
     if (body !== undefined) {
         options.body = JSON.stringify(body);
@@ -73,11 +74,12 @@ function requestOptions(context, method, body) {
     return options;
 }
 
-async function request(context, target, method, body) {
-    let response = await context.fetch(target, requestOptions(context, method, body));
+async function request(context, target, method, body, ended) {
+    let response = await context.fetch(target, requestOptions(context, method, body, ended));
     if (response.status === 429 || response.status >= 500) {
         await context.sleep(retryDelay(response));
-        response = await context.fetch(target, requestOptions(context, method, body));
+        if (ended.aborted) throw ended.reason;
+        response = await context.fetch(target, requestOptions(context, method, body, ended));
     }
     if (!response.ok) {
         throw await errorFor(response);
@@ -85,12 +87,44 @@ async function request(context, target, method, body) {
     return response.json();
 }
 
+// Starts a request that several readers can share.
+function startShared(context, requestKey, target, method, body) {
+    const end = new AbortController();
+    const shared = { end, readers: 0, answer: request(context, target, method, body, end.signal) };
+    shared.forget = () => {
+        if (context.inFlight.get(requestKey) === shared) context.inFlight.delete(requestKey);
+    };
+    context.inFlight.set(requestKey, shared);
+    shared.answer.finally(shared.forget).catch(() => {});
+    return shared;
+}
+
+// Waits for a shared request until `signal` aborts. The last reader to leave ends the request.
+function join(shared, signal) {
+    shared.readers += 1;
+    if (!signal) return shared.answer;
+    return new Promise((resolve, reject) => {
+        function leave() {
+            shared.readers -= 1;
+            if (shared.readers === 0) {
+                shared.forget();
+                shared.end.abort();
+            }
+            reject(signal.reason);
+        }
+        signal.addEventListener('abort', leave, { once: true });
+        shared.answer.then(resolve, reject).finally(() => signal.removeEventListener('abort', leave));
+    });
+}
+
 async function read(context, name, params, {
     query,
     cacheMs = 0,
     method = 'GET',
     body,
+    signal,
 } = {}, consumePrefetch = true) {
+    if (signal?.aborted) throw signal.reason;
     const target = buildUrl(context, name, params, query);
     const normalizedMethod = String(method).toUpperCase();
     const requestKey = `${normalizedMethod}:${target}:${body === undefined ? '' : JSON.stringify(body)}`;
@@ -118,14 +152,9 @@ async function read(context, name, params, {
         context.cache.delete(requestKey);
     }
 
-    let pending = context.inFlight.get(requestKey);
-    if (!pending) {
-        pending = request(context, target, normalizedMethod, body);
-        context.inFlight.set(requestKey, pending);
-        pending.finally(() => context.inFlight.delete(requestKey)).catch(() => {});
-    }
-
-    const responseBody = await pending;
+    const shared = context.inFlight.get(requestKey)
+        ?? startShared(context, requestKey, target, normalizedMethod, body);
+    const responseBody = await join(shared, signal);
     if (cacheMs > 0) {
         context.cache.set(requestKey, { body: responseBody, expiresAt: context.now() + cacheMs });
     }
@@ -223,7 +252,7 @@ export function createApiClient({
     return {
         ...client,
         read,
-        readNetwork: (coin) => read('network', { COIN: coin }),
+        readNetwork: (coin, options) => read('network', { COIN: coin }, options),
         readTabCounts: (name, params) => read(name, params, { cacheMs: TAB_COUNT_CACHE_MS }),
         readCount: (name, params, query = {}) => client.read(
             name,

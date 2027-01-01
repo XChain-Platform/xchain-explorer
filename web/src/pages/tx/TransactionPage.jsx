@@ -23,7 +23,7 @@ import { PagingBar } from '../../lists/PagingBar.jsx';
 import listStyles from '../../lists/listTab.module.css';
 import { Amount } from '../../money/Amount.jsx';
 import { Card } from '../../parts/Card.jsx';
-import { ChainChip } from '../../parts/ChainChip.jsx';
+import { chainField } from '../../parts/chainField.jsx';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
 import { Panel } from '../../parts/Panel.jsx';
@@ -40,7 +40,6 @@ import { useCoalescedRefresh } from '../../live/useCoalescedRefresh.js';
 import { useLiveChannel } from '../../live/useLiveChannel.js';
 import { useLiveRefreshPolling } from '../../live/useLiveRefreshPolling.js';
 import { getPreference } from '../../shell/preferences.js';
-import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import addressStyles from '../address/address.module.css';
 import { loadTransaction, loadTransactionPayload } from './loadTransaction.js';
 import { PendingPayload } from '../mempool/pendingDetails.jsx';
@@ -125,8 +124,6 @@ function renderedRows(rows, coin, network, now, client = null, tx = null) {
 function TransactionHeader({ client, coin, network, now, primary, tx, confirmations }) {
     const { left, right } = txHeaderRows(tx, primary, coin);
     const tags = [
-        <ChainChip descriptor={chainDescriptor(coin)} key="chain" />,
-        <StatusTag value={primary.status} key="status" />,
         <Tag key="confirmations">{int(confirmations)} confirmations</Tag>,
     ];
     return (
@@ -143,7 +140,10 @@ function TransactionHeader({ client, coin, network, now, primary, tx, confirmati
                         className={`${entityStyles.identity} ${styles.txIdentity}`}
                     />
                     <div className={entityStyles.sheet}>
-                        <SheetRows rows={renderedRows(left, coin, network, now)} />
+                        <SheetRows rows={[
+                            { label: 'Blockchain', value: chainField(coin, network?.coin?.name) },
+                            ...renderedRows(left, coin, network, now),
+                        ]} />
                         <SheetRows rows={renderedRows(right, coin, network, now, client, tx)} />
                     </div>
                 </div>
@@ -357,18 +357,21 @@ export function TransactionPage({
         && state.data?.tx
         && Number(state.data?.confirmations) <= 6;
     const retrying = ['dropped', 'unknown', 'unavailable'].includes(lifecycleState);
+    // Live frames cover XChain actions only, so these states read on a timer too.
+    const moving = lifecycleState === 'unconfirmed'
+        || (lifecycleState === 'confirmed' && Number(lifecycle?.confirmations) <= 6);
     useLiveRefreshPolling({
         active: lifecycleState === 'unconfirmed' || confirmedIndexing || indexedUnread
-            || recentIndexed || retrying,
+            || recentIndexed || retrying || moving,
         coin,
         feed: liveFeed,
         refresh: scheduleRefresh,
         openAtMs: confirmedIndexing && Number.isFinite(waitDeadline) ? waitDeadline : null,
         openDelayMs: indexedUnread || retrying
             ? 5_000
-            : recentIndexed ? 30_000
+            : recentIndexed || moving ? 30_000
             : confirmedIndexing && !Number.isFinite(waitDeadline) ? 30_000 : null,
-        repeatWhenOpen: indexedUnread || recentIndexed || retrying
+        repeatWhenOpen: indexedUnread || recentIndexed || retrying || moving
             || (confirmedIndexing && !Number.isFinite(waitDeadline)),
     });
 

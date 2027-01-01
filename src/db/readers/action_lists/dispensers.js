@@ -202,6 +202,8 @@ class DispenserReaders {
 
     // TODO: update this SQL to pull all fields once dispensers are implemented in indexer
     async getDispensers(config){
+        if(config.data.type=='paid_at')
+            return this.getPaidAtPage(config, GET_DISPENSERS_QUERY_SQL);
         let sql   = config.data.sql;
         let args  = [config.data.search];
         // Support searching by both source or dispenser address

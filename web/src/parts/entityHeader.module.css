@@ -87,6 +87,11 @@
         text-align: center;
     }
 
+    .identityWithAction,
+    .identityWithAction > :last-child {
+        justify-content: center;
+    }
+
     .sheet {
         grid-template-columns: minmax(0, 1fr);
     }

@@ -21,7 +21,7 @@ import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import styles from './tokenLeaderboards.module.css';
 
 const SPARKLINE_LABEL = 'Actions per day, last 7 days';
-const { ChartColumn, Sparkles } = Lucide;
+const { ChartColumn, Layers, Sparkles } = Lucide;
 
 function chainName(coin) {
     return CHAIN_LABELS[baseOf(coin)] ?? coin;
@@ -121,6 +121,109 @@ function sparkline(row) {
     );
 }
 
+function stateText(text) {
+    return <span className={styles.state}>{text}</span>;
+}
+
+function chainToken(row, token, counting) {
+    if (token) {
+        return (
+            <span className={styles.chainToken}>{tokenIdentity({ ...token, coin: row.coin })}</span>
+        );
+    }
+    if (row.failed) return int(null);
+    return stateText(counting ? 'Still counting' : 'None yet');
+}
+
+function chainTokenCount(row, max) {
+    if (row.tokens === null) {
+        return stateText(row.failed ? 'Unavailable right now' : 'Still counting');
+    }
+    return (
+        <span className={styles.tokenCount}>
+            <LeaderBar
+                value={row.tokens}
+                max={max}
+                scale="log"
+                color={chainDescriptor(row.coin).color}
+                label={int(row.tokens)}
+            />
+        </span>
+    );
+}
+
+// Leaves out the columns of a token that no shown chain has.
+function chainColumns(rows) {
+    const max = rows?.[0]?.tokens;
+    return [
+        {
+            key: 'rank',
+            label: '#',
+            numeric: true,
+            className: styles.chainRank,
+            render: (row, index) => int(row.tokens === null ? null : index + 1),
+        },
+        {
+            key: 'chain',
+            label: 'Chain',
+            className: styles.chainName,
+            render: (row) => (
+                <ChainChip
+                    className={styles.chainChip}
+                    descriptor={chainDescriptor(row.coin)}
+                    label={chainName(row.coin)}
+                />
+            ),
+        },
+        {
+            key: 'tokens',
+            label: 'Tokens',
+            numeric: true,
+            className: styles.chainTokens,
+            render: (row) => chainTokenCount(row, max),
+        },
+        ...(rows?.some((row) => row.held) ? [
+            {
+                key: 'held',
+                label: 'Most held',
+                className: styles.chainHeld,
+                render: (row) => (
+                    <>
+                        {chainToken(row, row.held, row.heldCounting)}
+                        {row.held ? (
+                            <span className={styles.phoneLine}>{plural(row.held.holders, 'holder')}</span>
+                        ) : null}
+                    </>
+                ),
+            },
+            {
+                key: 'holders',
+                label: 'Holders',
+                width: '9%',
+                numeric: true,
+                className: styles.desktopColumn,
+                render: (row) => int(row.held?.holders),
+            },
+        ] : []),
+        ...(rows?.some((row) => row.newest) ? [
+            {
+                key: 'newest',
+                label: 'Newest',
+                width: '20%',
+                className: styles.desktopColumn,
+                render: (row) => chainToken(row, row.newest, row.newestCounting),
+            },
+            {
+                key: 'registered',
+                label: 'Registered',
+                width: '13%',
+                className: styles.desktopColumn,
+                render: (row) => ago(row.newest?.block_time),
+            },
+        ] : []),
+    ];
+}
+
 function rowsFor(data, id) {
     return data === null ? null : data.boards[id];
 }
@@ -156,6 +259,7 @@ export function mintedText(supply, maxSupply) {
 
 export function TokenLeaderboards({ data }) {
     const heldRows = rowsFor(data, 'held');
+    const chains = data?.chains ?? null;
     const boards = [
         {
             id: 'new',
@@ -279,6 +383,22 @@ export function TokenLeaderboards({ data }) {
                 value: (row) => amt(row.supply, 2),
             },
         },
+        {
+            id: 'chains',
+            label: 'Tokens by chain',
+            icon: Layers,
+            title: 'Tokens by chain',
+            definition: chains?.length === 1
+                ? 'Number of tokens on this chain.'
+                : (
+                    <>
+                        Ranked by the number of tokens on each chain.
+                        <span className={styles.desktopColumn}> Bars use a log scale.</span>
+                    </>
+                ),
+            rows: chains,
+            columns: chainColumns(chains),
+        },
     ];
 
     return (
@@ -288,6 +408,7 @@ export function TokenLeaderboards({ data }) {
                 initialTab="held"
                 emptyText="No tokens yet."
                 tabs={boards}
+                fillPreviewRow
                 rowKey={(row) => `${row.coin}:${row.tick}`}
             />
         </div>

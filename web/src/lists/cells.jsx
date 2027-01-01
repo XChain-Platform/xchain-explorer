@@ -14,8 +14,10 @@ import { ActionDetails } from '../actions/ActionDetails.jsx';
 import { TokenIcon } from '../actions/TokenIcon.jsx';
 import { actionDetails } from '../actions/details/index.js';
 import { useFitSentence } from '../actions/useFitSentence.js';
+import { currencyPrice, dispenserRowPath, neverOpened } from '../dispenser/dispenser.js';
 import { ago, amt, date, int } from '../parts/format.js';
 import partStyles from '../parts/parts.module.css';
+import { Tag } from '../parts/Tag.jsx';
 import { addressHref, contractHref } from './addressHref.js';
 import cellStyles from './cells.module.css';
 
@@ -127,6 +129,23 @@ export function addressCell(label, key) {
     };
 }
 
+export function sendDestinationCell(label = 'Destination') {
+    const address = addressCell(label, 'destination');
+    return {
+        ...address,
+        width: '11rem',
+        render(row, index, context = {}) {
+            const count = Number(row._send_recipient_count);
+            if (!(count > 1)) return address.render(row, index, context);
+            const coin = encodeURIComponent(context.coin ?? row.coin ?? '');
+            const target = present(row.action_index)
+                ? `/${coin}/action/${encodeURIComponent(row.action_index)}`
+                : `/${coin}/tx/${encodeURIComponent(row.tx_hash)}`;
+            return <a href={target}><Tag>{int(count)} recipients</Tag></a>;
+        },
+    };
+}
+
 export function contractCell(label, key) {
     return {
         label,
@@ -164,6 +183,14 @@ export function amountCell(label, key) {
         key,
         width: '8rem',
         render: (row) => valueOrDash(row[key], amt),
+    };
+}
+
+// Shows a dispenser's currency price in place of its coin amount, which is then stored as 0.
+export function dispenserCostCell(cell) {
+    return {
+        ...cell,
+        render: (row, index, context) => currencyPrice(row) ?? cell.render(row, index, context),
     };
 }
 
@@ -216,6 +243,32 @@ export function viewCell() {
             return null;
         },
     };
+}
+
+// Opens a dispenser's own page; a create that never opened keeps its transaction.
+export function dispenserViewCell() {
+    const view = viewCell();
+    return {
+        ...view,
+        render(row, index, context = {}) {
+            if (!present(row.action_index) || neverOpened(row)) {
+                return view.render(row, index, context);
+            }
+            return (
+                <a
+                    className={partStyles.viewButton}
+                    href={dispenserRowPath(context.coin, row)}
+                    aria-label={`View dispenser ${row.action_index}`}
+                >
+                    View
+                </a>
+            );
+        },
+    };
+}
+
+export function listViewCell(list) {
+    return list === 'dispensers' ? dispenserViewCell() : viewCell();
 }
 
 export function locksCell(label) {

@@ -9,7 +9,7 @@
 // contact legal@dankest.llc.
 
 import { isDetailMiss, missFromError } from '../detailMiss.js';
-import { readRound } from '../prices/priceLanding.js';
+import { arrivedRound, readPriceRound } from '../prices/priceRound.js';
 
 export const TOKEN_COUNTS_ENDPOINT = 'tokenCounts';
 
@@ -31,12 +31,15 @@ export function tokenRouteReads(coin, tick) {
 
 export async function loadToken(client, coin, tick) {
     const requests = tokenRouteReads(coin, tick);
-    const [tokenResult, networkResult, marketsResult, pricesResult] = await Promise.allSettled([
+    const pageReads = Promise.allSettled([
         client.read(requests.token.endpoint, requests.token.params),
         client.readNetwork(requests.network.params.COIN),
         client.read(requests.markets.endpoint, requests.markets.params),
-        client.read(requests.prices.endpoint, requests.prices.params, requests.prices.options),
     ]);
+    const priceRead = readPriceRound(
+        client.read(requests.prices.endpoint, requests.prices.params, requests.prices.options),
+    );
+    const [tokenResult, networkResult, marketsResult] = await pageReads;
 
     if (tokenResult.status === 'rejected') {
         if (missFromError('token', tokenResult.reason)) return { miss: true };
@@ -54,6 +57,11 @@ export async function loadToken(client, coin, tick) {
         ? marketsResponse.data
         : [];
 
+    // Only the page with a fee price row can fill a late price in.
+    const price = isFeeToken(token)
+        ? await arrivedRound(priceRead)
+        : { priceRound: await priceRead };
+
     return {
         miss: false,
         token,
@@ -61,8 +69,13 @@ export async function loadToken(client, coin, tick) {
         markets,
         marketsResponse,
         market: marketFor(markets, tick),
-        priceRound: pricesResult.status === 'fulfilled' ? readRound(pricesResult.value) : null,
+        ...price,
     };
+}
+
+// Network fees are priced in XCHAIN, so it alone has a fee price
+export function isFeeToken(token) {
+    return token?.info?.tick === 'XCHAIN';
 }
 
 export function marketFor(rows, tick) {

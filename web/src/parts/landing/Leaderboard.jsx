@@ -8,10 +8,13 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { createElement, useId, useRef, useState } from 'react';
+import {
+    createElement, useId, useMemo, useRef, useState,
+} from 'react';
 import { Card } from '../Card.jsx';
 import { DataTable } from '../DataTable.jsx';
-import { useDragScroll } from '../useDragScroll.js';
+import { Panel } from '../Panel.jsx';
+import { TabBar } from '../TabBar.jsx';
 import partStyles from '../parts.module.css';
 import tableStyles from '../dataTable.module.css';
 import styles from './leaderboard.module.css';
@@ -29,6 +32,7 @@ function selectedTab(tabs, selectedId) {
 function tableColumn(column) {
     return {
         ...column,
+        className: column.desktopOnly ? styles.wideColumn : undefined,
         label: (
             <span className={column.desktopOnly ? styles.desktopOnly : undefined}>
                 {column.label}
@@ -120,33 +124,25 @@ function Leaderboard({
     initialTab = tabs[0]?.id,
     activeTab,
     onTabChange = () => {},
+    control = null,
     emptyText = 'No entries',
     previewCount = 3,
+    fillPreviewRow = false,
     rowKey = (row, index) => index,
 }) {
     const [internalTab, setInternalTab] = useState(initialTab);
     const boardRef = useRef(null);
-    const stripRef = useRef(null);
     const generatedId = useId();
     const controlled = activeTab !== undefined;
     const active = selectedTab(tabs, controlled ? activeTab : internalTab);
-    const activeIndex = active ? tabs.indexOf(active) : -1;
     const panelId = `${generatedId}-panel`;
-
-    useDragScroll(stripRef);
+    // Keeps the tab list stable while rows load, so the bar does not scroll to its tab again.
+    const tabNames = tabs.map((tab) => `${tab.id}:${tab.label}`).join();
+    const items = useMemo(() => tabs.map(({ id, label: name, icon }) => ({ id, label: name, icon })), [tabNames]);
 
     const chooseTab = (id) => {
         if (!controlled) setInternalTab(id);
         onTabChange(id);
-    };
-
-    const onTabKeyDown = (event, index) => {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-        event.preventDefault();
-        const offset = event.key === 'ArrowRight' ? 1 : -1;
-        const nextIndex = (index + offset + tabs.length) % tabs.length;
-        chooseTab(tabs[nextIndex].id);
-        event.currentTarget.parentElement.children[nextIndex]?.focus();
     };
 
     const openBoard = (id) => {
@@ -157,53 +153,41 @@ function Leaderboard({
     return (
         <div className={styles.root}>
             <div ref={boardRef}>
-                <Card className={styles.boardCard}>
-                    <div className={styles.tabStrip} ref={stripRef}>
-                        <div className={styles.tabs} role="tablist" aria-label={label}>
-                            {tabs.map((tab, index) => {
-                                const selected = tab === active;
-                                return (
-                                    <button
-                                        type="button"
-                                        role="tab"
-                                        id={`${generatedId}-tab-${index}`}
-                                        aria-controls={panelId}
-                                        aria-selected={selected}
-                                        tabIndex={selected ? 0 : -1}
-                                        key={tab.id}
-                                        onClick={() => chooseTab(tab.id)}
-                                        onKeyDown={(event) => onTabKeyDown(event, index)}
-                                    >
-                                        <Icon icon={tab.icon} size={16} />
-                                        <span>{tab.label}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                    {active ? (
-                        <div
-                            className={styles.boardPanel}
-                            role="tabpanel"
-                            id={panelId}
-                            aria-labelledby={`${generatedId}-tab-${activeIndex}`}
-                        >
-                            <h2 className={styles.boardTitle}>
-                                <Icon icon={active.icon} size={20} />
-                                <span>{active.title}</span>
-                            </h2>
-                            <p className={styles.definition}>{active.definition}</p>
-                            <BoardTable
-                                columns={active.columns}
-                                rows={active.rows}
-                                rowKey={rowKey}
-                                emptyText={emptyText}
-                            />
-                        </div>
-                    ) : null}
-                </Card>
+                <TabBar
+                    id={generatedId}
+                    label={label}
+                    panelId={panelId}
+                    items={items}
+                    value={active?.id}
+                    onChange={chooseTab}
+                />
+                {active ? (
+                    <Panel
+                        id={panelId}
+                        labelledBy={`${generatedId}-tab-${active.id}`}
+                        headLeft={active.title ? null : active.definition}
+                        headRight={control}
+                        className={active.title ? '' : styles.untitled}
+                    >
+                        {active.title ? (
+                            <>
+                                <h2 className={styles.boardTitle}>
+                                    <Icon icon={active.icon} size={20} />
+                                    <span>{active.title}</span>
+                                </h2>
+                                <p className={styles.definition}>{active.definition}</p>
+                            </>
+                        ) : null}
+                        <BoardTable
+                            columns={active.columns}
+                            rows={active.rows}
+                            rowKey={rowKey}
+                            emptyText={emptyText}
+                        />
+                    </Panel>
+                ) : null}
             </div>
-            <div className={styles.previewGrid}>
+            <div className={`${styles.previewGrid} ${fillPreviewRow ? styles.fillRow : ''}`.trim()}>
                 {tabs.filter((tab) => tab.preview && tab !== active).map((tab) => (
                     <Card className={styles.previewCard} key={tab.id}>
                         <div className={styles.previewHead}>

@@ -1,0 +1,48 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/* Keeps one size, so that nothing below it moves when a message or the amount changes. */
+.qr {
+    display: block;
+    width: 258px;
+    max-width: 100%;
+    height: auto;
+    flex: none;
+    aspect-ratio: 1;
+    forced-color-adjust: none;
+    border-radius: var(--xc-radius-lg);
+}
+
+.none {
+    display: flex;
+    box-sizing: border-box;
+    align-items: center;
+    margin: 0;
+    padding: var(--xc-space-3);
+    border: 1px dashed var(--xc-border-strong, var(--xc-border));
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+/* Stays dark on light in every theme, as many scanners cannot read it the other way round. */
+.background {
+    fill: white;
+}
+
+.qr path {
+    fill: black;
+}
+
+.choice {
+    display: flex;
+    max-width: 100%;
+    min-height: 34px;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    margin-top: var(--xc-space-2);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}

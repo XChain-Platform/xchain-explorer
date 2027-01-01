@@ -21,6 +21,7 @@ import { ListTab } from '../../lists/ListTab.jsx';
 import { PagingBar } from '../../lists/PagingBar.jsx';
 import { useTabCounts } from '../../lists/useTabCounts.js';
 import listStyles from '../../lists/listTab.module.css';
+import { useSellsHere } from '../../dispenser/useAddressDispensers.js';
 import { fiat } from '../../money/fiat.js';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { Panel } from '../../parts/Panel.jsx';
@@ -304,6 +305,7 @@ export function AddressView({ coin, address, data, client = apiClient }) {
         client,
     });
     const counts = countState.counts;
+    const sellsHere = useSellsHere(client, coin, address);
 
     return (
         <main className={styles.page}>
@@ -314,6 +316,7 @@ export function AddressView({ coin, address, data, client = apiClient }) {
                 network={data.network}
                 priceRound={data.priceRound}
                 historyFirst={data.historyFirst}
+                sellsHere={sellsHere}
             />
             <TabBar
                 id="address-tabs"

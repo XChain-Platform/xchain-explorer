@@ -14,7 +14,7 @@
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: var(--xc-space-2);
+    gap: var(--xc-space-4);
 }
 
 .countingCard {

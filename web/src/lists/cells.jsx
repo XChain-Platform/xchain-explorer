@@ -14,6 +14,7 @@ import { ActionDetails } from '../actions/ActionDetails.jsx';
 import { TokenIcon } from '../actions/TokenIcon.jsx';
 import { actionDetails } from '../actions/details/index.js';
 import { useFitSentence } from '../actions/useFitSentence.js';
+import { currencyPrice, dispenserRowPath, neverOpened } from '../dispenser/dispenser.js';
 import { ago, amt, date, int } from '../parts/format.js';
 import partStyles from '../parts/parts.module.css';
 import { Tag } from '../parts/Tag.jsx';
@@ -185,6 +186,14 @@ export function amountCell(label, key) {
     };
 }
 
+// Shows a dispenser's currency price in place of its coin amount, which is then stored as 0.
+export function dispenserCostCell(cell) {
+    return {
+        ...cell,
+        render: (row, index, context) => currencyPrice(row) ?? cell.render(row, index, context),
+    };
+}
+
 export function numberCell(label, key) {
     return {
         label,
@@ -234,6 +243,32 @@ export function viewCell() {
             return null;
         },
     };
+}
+
+// Opens a dispenser's own page; a create that never opened keeps its transaction.
+export function dispenserViewCell() {
+    const view = viewCell();
+    return {
+        ...view,
+        render(row, index, context = {}) {
+            if (!present(row.action_index) || neverOpened(row)) {
+                return view.render(row, index, context);
+            }
+            return (
+                <a
+                    className={partStyles.viewButton}
+                    href={dispenserRowPath(context.coin, row)}
+                    aria-label={`View dispenser ${row.action_index}`}
+                >
+                    View
+                </a>
+            );
+        },
+    };
+}
+
+export function listViewCell(list) {
+    return list === 'dispensers' ? dispenserViewCell() : viewCell();
 }
 
 export function locksCell(label) {

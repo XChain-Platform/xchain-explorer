@@ -76,7 +76,7 @@ const LISTS = {
 function listRoutes(headRows, itemRows) {
     return [
         [/FROM lists WHERE action_index IN/,       (a) => a.map((i) => LISTS[i]).filter(Boolean)],
-        [/FROM lists l .*l\.list_action_index IN/,  (a) => headRows.map((r) => ({ root: a[0], head: r.action_index }))],
+        [/WITH RECURSIVE list_chain|FROM lists l .*l\.list_action_index IN/,  (a) => headRows.map((r) => ({ root: a[0], head: r.action_index }))],
         [/FROM list_items l1/,                     (a) => itemRows(a[0])],
     ];
 }
@@ -266,7 +266,7 @@ function rosterRoutes(extra) {
         [/GROUP BY i1\.tick_id/,                   () => []],
         [/FROM links l INNER JOIN/,                () => [{ link_action_index: 74, roster_action_index: ROOT }]],
         [/FROM lists WHERE action_index IN/,       (a) => a.map((i) => ROSTER_LISTS[i]).filter(Boolean)],
-        [/FROM lists l .*l\.list_action_index IN/,  (a) => (a.includes(ROOT) ? [{ root: ROOT, head: EDIT }] : [])],
+        [/WITH RECURSIVE list_chain|FROM lists l .*l\.list_action_index IN/,  (a) => (a.includes(ROOT) ? [{ root: ROOT, head: EDIT }] : [])],
         // Membership by index: the edited roster holds one token, the create two.
         [/count\(\*\) AS total FROM list_items/,   (a) => [{ total: a[0] === EDIT ? 1 : 2 }]],
     ];
@@ -282,7 +282,7 @@ function reverseRoutes(listing) {
     return [
         [/GROUP BY i1\.tick_id/,                    () => CANDIDATES],
         [/FROM lists WHERE action_index IN/,        (a) => a.map((i) => ROSTER_LISTS[i]).filter(Boolean)],
-        [/FROM lists l .*l\.list_action_index IN/,   (a) => (a.includes(ROOT) ? [{ root: ROOT, head: EDIT }] : [])],
+        [/WITH RECURSIVE list_chain|FROM lists l .*l\.list_action_index IN/,   (a) => (a.includes(ROOT) ? [{ root: ROOT, head: EDIT }] : [])],
         [/FROM list_items li INNER JOIN index_tickers t2/, () => listing.map((i) => ({ action_index: i }))],
     ];
 }

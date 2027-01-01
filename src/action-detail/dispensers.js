@@ -77,6 +77,14 @@ const DISPENSER = {
         data.price_stale = stale[String(data.action_index)] === true;
     },
     afterQuery2: shared.applyOfferListEdits,
+    // Runs with or without edits, so a page never lacks the limits for want of one.
+    async afterQueries(ctx, data) {
+        const rows = [{ action_index: data.action_index, status: data.status, state: data.state }];
+        const limits = await ctx.db.getDispenserLimitsBatch(ctx.config, rows);
+        data.state.payment_limits = limits[String(data.action_index)]?.limits ?? null;
+        const closing = await ctx.db.getDispenserClosingBatch(ctx.config, rows);
+        data.state.closing = closing[String(data.action_index)] ?? null;
+    },
 };
 
 const DISPENSER_CANCEL = {

@@ -14,10 +14,11 @@ import { EllipsisText } from '../../parts/EllipsisText.jsx';
 import { Panel } from '../../parts/Panel.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { amt, int } from '../../parts/format.js';
+import { DescriptionValue } from './DescriptionValue.jsx';
 import { tokenDetailRows } from './detailRows.js';
 import styles from './token.module.css';
 
-function displayValue(row) {
+function displayValue(row, { coin, readFileName } = {}) {
     if (row.kind === 'address') {
         return row.value == null ? amt(null) : <AddressText address={row.value} />;
     }
@@ -25,17 +26,17 @@ function displayValue(row) {
     if (row.kind === 'amount') return amt(row.value, row.decimals);
     if (row.kind === 'list') return row.value.length ? row.value.join(', ') : amt(null);
     if (row.multiline && row.value != null && row.value !== '') {
-        return <span className={styles.description}>{String(row.value)}</span>;
+        return <DescriptionValue text={String(row.value)} coin={coin} readFileName={readFileName} />;
     }
     return row.value == null || row.value === '' ? amt(null) : String(row.value);
 }
 
-export function DetailsTab({ token, id = 'token-panel' }) {
+export function DetailsTab({ token, coin, readFileName, id = 'token-panel' }) {
     const rows = tokenDetailRows(token).map((row) => ({
         key: row.label,
         label: row.label,
         value: row.multiline || ['address', 'int', 'amount'].includes(row.kind)
-            ? displayValue(row)
+            ? displayValue(row, { coin, readFileName })
             : <EllipsisText>{displayValue(row)}</EllipsisText>,
     }));
     return (

@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { detailConfig } from '../templates/detailRegistry.js';
+import { isAddressText } from './addressText.js';
 import { listConfig } from '../templates/listRegistry.js';
 
 const NETWORKS = new Set(['mainnet', 'testnet', 'regtest']);
@@ -163,6 +164,12 @@ export function resolveLocation({ pathname, search }, ctx) {
             network,
             id: parts[2],
         };
+    }
+
+    // An address names no single dispenser, so it opens everything for sale there.
+    if (network !== null && parts.length === 3 && parts[1] === 'dispenser'
+        && isAddressText(parts[2])) {
+        return { kind: 'redirect', to: `/${coin}/shop/${parts[2]}` };
     }
 
     const registeredDetail = ctx.detailConfig ?? detailConfig;

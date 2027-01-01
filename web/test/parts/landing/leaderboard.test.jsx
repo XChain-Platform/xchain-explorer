@@ -110,6 +110,46 @@ describe('Leaderboard', () => {
         expect(within(panel).getByText('Bravo')).toBeTruthy();
     });
 
+    it('puts the tab bar of the other pages straight on the page, with the panel under it', () => {
+        const view = renderBoard();
+        const bar = view.getByRole('tablist').closest('[class*="tabsWrap"]');
+        const panel = view.getByRole('tabpanel');
+
+        expect(bar.nextElementSibling).toBe(panel);
+        expect(panel.className).toMatch(/(^|[\s_])panel/);
+        expect(bar.closest('section, article, [class*="card" i]')).toBeNull();
+        expect(within(bar).getByRole('button', { name: 'More' })).toBeTruthy();
+        expect(view.getByRole('tabpanel', { name: 'New' })).toBe(panel);
+    });
+
+    it('scrolls to no tab again when only rows arrive', () => {
+        const scrollIntoView = vi.fn();
+        Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView });
+        const board = (rows) => (
+            <Leaderboard label="Boards" initialTab="b" tabs={[makeTab('a', 'A', rows), makeTab('b', 'B', rows)]} rowKey={(row) => row.id} />
+        );
+        const outside = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+            .mockImplementation(function bounds() {
+                const tab = this.getAttribute('role') === 'tab';
+                return { left: tab ? 500 : 0, right: tab ? 600 : 300, width: tab ? 100 : 300 };
+            });
+        const view = render(board(null));
+        scrollIntoView.mockClear();
+        view.rerender(board([]));
+        expect(outside).toHaveBeenCalled();
+        expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('puts the definition of a tab without a title beside the control', () => {
+        const bare = tabs.map((tab) => ({ ...tab, title: undefined, preview: undefined }));
+        const view = renderBoard({ tabs: bare, control: <button type="button">7 days</button> });
+        const panel = view.getByRole('tabpanel');
+
+        expect(within(panel).queryByRole('heading')).toBeNull();
+        expect(panel.firstElementChild.textContent).toBe('New definition7 days');
+        expect(panel.querySelectorAll('col[class*="wideColumn"]')).toHaveLength(1);
+    });
+
     it('switches the board when another tab is clicked', () => {
         const view = renderBoard();
 

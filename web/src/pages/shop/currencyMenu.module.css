@@ -1,0 +1,168 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+.menu {
+    position: relative;
+    min-width: 0;
+}
+
+.trigger {
+    display: flex;
+    width: 100%;
+    height: 48px;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--xc-space-3);
+    border: 1px solid var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-surface);
+    color: var(--xc-text);
+    font: inherit;
+    gap: var(--xc-space-2);
+}
+
+.trigger > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.trigger > svg {
+    flex: none;
+}
+
+.trigger:hover {
+    border-color: var(--xc-text-muted);
+}
+
+.trigger:focus-visible {
+    outline: 2px solid var(--xc-focus-ring);
+    outline-offset: 1px;
+}
+
+.small .trigger {
+    height: 36px;
+}
+
+.panel {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + var(--xc-space-1));
+    left: 0;
+    width: 100%;
+    min-width: min(21rem, calc(100vw - 4rem));
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-surface);
+    box-shadow: var(--xc-shadow-header-menu);
+}
+
+.small .panel {
+    right: 0;
+    left: auto;
+}
+
+.search {
+    display: flex;
+    height: 40px;
+    box-sizing: border-box;
+    align-items: center;
+    margin: var(--xc-space-2);
+    padding: 0 var(--xc-space-3);
+    border: 1px solid var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-surface);
+    color: var(--xc-text-muted);
+    gap: var(--xc-space-2);
+}
+
+.search:focus-within {
+    border-color: var(--xc-brand-blue);
+    outline: 2px solid var(--xc-focus-ring);
+}
+
+.search > svg {
+    flex: none;
+}
+
+.search input {
+    width: 1px;
+    min-width: 0;
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--xc-text);
+    font: inherit;
+}
+
+/* The frame around the field shows the focus. */
+.search input:focus,
+.search input[type='text']:focus-visible {
+    outline: 0 !important;
+    box-shadow: none;
+}
+
+.options {
+    position: relative;
+    max-height: 264px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    overscroll-behavior: contain;
+}
+
+.options:focus {
+    outline: none;
+}
+
+.options li {
+    display: flex;
+    height: 44px;
+    box-sizing: border-box;
+    align-items: center;
+    padding: 0 var(--xc-space-3);
+    contain-intrinsic-size: auto 44px;
+    content-visibility: auto;
+    cursor: pointer;
+    gap: var(--xc-space-2);
+}
+
+.options .active {
+    background: var(--xc-bg-muted);
+    box-shadow: inset 3px 0 0 var(--xc-brand-blue);
+}
+
+.count {
+    flex: none;
+    margin-left: auto;
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+}
+
+.check {
+    flex: none;
+    visibility: hidden;
+}
+
+.options strong + .check {
+    margin-left: auto;
+}
+
+.options li[aria-selected='true'] .check {
+    visibility: visible;
+}
+
+.end {
+    margin: 0;
+    padding: var(--xc-space-2) var(--xc-space-3);
+    border-top: 1px solid var(--xc-border);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}

@@ -107,16 +107,105 @@ afterEach(() => {
     localStorage.clear();
 });
 
+function chainRow(coin, tokens, extra = {}) {
+    return {
+        coin,
+        failed: false,
+        tokens,
+        held: { tick: `${coin}HELD`, holders: 1200 },
+        heldCounting: false,
+        newest: { tick: `${coin}NEW`, block_time: 1764555000 },
+        newestCounting: false,
+        ...extra,
+    };
+}
+
+const FAILED = {
+    failed: true, held: null, newest: null,
+};
+
+function openChains(chains) {
+    const view = render(<TokenLeaderboards data={{ ...cloneFixture(), chains }} />);
+    fireEvent.click(view.getByRole('tab', { name: 'Tokens by chain' }));
+    const panel = view.getByRole('tabpanel');
+    return {
+        view,
+        panel,
+        heads: within(panel).queryAllByRole('columnheader').map((cell) => cell.textContent),
+        cells: within(panel).getAllByRole('row').slice(1).map((row) => (
+            within(row).getAllByRole('cell').map((cell) => cell.textContent)
+        )),
+    };
+}
+
+describe('Tokens by chain tab', () => {
+    it('shows one row per chain with its count, most held and newest token', () => {
+        const { view, panel, heads, cells } = openChains([
+            chainRow('TDOGE', 51352), chainRow('TBTC', 33), chainRow('TLTC', 0),
+        ]);
+
+        expect(heads).toEqual([
+            '#', 'Chain', 'Tokens', 'Most held', 'Holders', 'Newest', 'Registered',
+        ]);
+        expect(cells).toEqual([
+            ['1', 'Dogecoin', '51,352', 'TDOGEHELD1,200 holders', '1,200', 'TDOGENEW', '4 days ago'],
+            ['2', 'Bitcoin', '33', 'TBTCHELD1,200 holders', '1,200', 'TBTCNEW', '4 days ago'],
+            ['3', 'Litecoin', '0', 'TLTCHELD1,200 holders', '1,200', 'TLTCNEW', '4 days ago'],
+        ]);
+        expect(within(panel).getByRole('link', { name: 'TDOGEHELD' }).getAttribute('href'))
+            .toBe('/TDOGE/token/TDOGEHELD');
+        expect(within(panel).getByRole('link', { name: 'TBTCNEW' }).getAttribute('href'))
+            .toBe('/TBTC/token/TBTCNEW');
+        expect(view.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
+            .toEqual(['New', 'Trending', 'Most held', 'Most dispensed', 'Largest supply']);
+    });
+
+    it('names a missing answer, an unfinished count and a missing holder, never as zero', () => {
+        const { cells } = openChains([
+            chainRow('TDOGE', 59),
+            chainRow('TLTC', 9, { held: null }),
+            chainRow('TBTC', null, FAILED),
+            chainRow('RBTC', null, { held: null, heldCounting: true }),
+        ]);
+
+        expect(cells.slice(1)).toEqual([
+            ['2', 'Litecoin', '9', 'None yet', '–', 'TLTCNEW', '4 days ago'],
+            ['–', 'Bitcoin', 'Unavailable right now', '–', '–', '–', '–'],
+            ['–', 'Bitcoin', 'Still counting', 'Still counting', '–', 'RBTCNEW', '4 days ago'],
+        ]);
+    });
+
+    it('leaves out token columns that would be empty on every row', () => {
+        const noHolders = openChains([chainRow('TLTC', 9, { held: null })]);
+        expect(noHolders.heads).toEqual(['#', 'Chain', 'Tokens', 'Newest', 'Registered']);
+        expect(within(noHolders.panel).getByText('Number of tokens on this chain.')).toBeTruthy();
+        noHolders.view.unmount();
+
+        const allFailed = openChains(['TBTC', 'TDOGE'].map((coin) => chainRow(coin, null, FAILED)));
+        expect(allFailed.heads).toEqual(['#', 'Chain', 'Tokens']);
+        expect(allFailed.cells.map((row) => row[2]))
+            .toEqual(['Unavailable right now', 'Unavailable right now']);
+    });
+
+    it('lists eight chains', () => {
+        const coins = Array.from({ length: 8 }, (_, index) => `NET${index + 1}`);
+        const { cells } = openChains(coins.map((coin, index) => chainRow(coin, 800 - index)));
+        expect(cells.map(([rank, , tokens]) => [rank, tokens]))
+            .toEqual(coins.map((coin, index) => [String(index + 1), String(800 - index)]));
+        coins.forEach((coin, index) => expect(cells[index][1]).toContain(coin));
+    });
+});
+
 describe('TokenLeaderboards', () => {
-    it('renders five tabs in order with the Most held board open', () => {
+    it('renders six tabs in order with the Most held board open', () => {
         const view = render(<TokenLeaderboards data={fixture} />);
         const tabs = view.getAllByRole('tab');
 
         expect(tabs.map((tab) => tab.textContent)).toEqual([
-            'New', 'Trending', 'Most held', 'Most dispensed', 'Largest supply',
+            'New', 'Trending', 'Most held', 'Most dispensed', 'Largest supply', 'Tokens by chain',
         ]);
         expect(tabs.map((tab) => tab.getAttribute('aria-selected'))).toEqual([
-            'false', 'false', 'true', 'false', 'false',
+            'false', 'false', 'true', 'false', 'false', 'false',
         ]);
         expect(view.getByRole('heading', { level: 2, name: 'Most held tokens' })).toBeTruthy();
         expect(view.getByText(

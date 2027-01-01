@@ -117,6 +117,20 @@ describe('Database#getDispenserPriceStaleBatch', function () {
         expect(result).to.deep.equal({ 8: true });
     });
 
+    it('flags a dispenser whose cancellation waits, because it still takes payments', async () => {
+        const db = makeDb();
+        sinon.stub(db, 'getMaxBlockTime').resolves(TIP);
+        sinon.stub(db, 'oracleMirrorSource').callsFake((config, table) => ({ table }));
+        sinon.stub(db, 'doQuery').resolves([
+            { coin_pair: 'BTC/USD', price: '50000', block_timestamp: TIP - 1 }
+        ]);
+        const result = await db.getDispenserPriceStaleBatch(makeConfig({ coin: 'BTC' }), [
+            dispenser(10, { current_status: 'cancelling', fiat_code: 'EUR' }),
+            dispenser(11, { current_status: 'cancelling' })
+        ]);
+        expect(result).to.deep.equal({ 10: true, 11: false });
+    });
+
     it('uses the full two-window snapshot range needed for Mode B pairing', async () => {
         const db = makeDb();
         sinon.stub(db, 'getMaxBlockTime').resolves(TIP);

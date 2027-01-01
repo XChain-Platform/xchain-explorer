@@ -12,16 +12,19 @@
  *
  ********************************************************************/
 
+import { Store } from 'lucide-react';
 import QRCode from 'qrcode';
 
 import { fiat } from '../../money/fiat.js';
 import { Card } from '../../parts/Card.jsx';
 import { chainField } from '../../parts/chainField.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
+import { LinkButton } from '../../parts/LinkButton.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { ago, amt, int } from '../../parts/format.js';
 import entityStyles from '../../parts/entityHeader.module.css';
 import { baseOf } from '../../api/networks.js';
+import { shopPath } from '../../dispenser/dispenser.js';
 import { addressSheet } from './addressSheet.js';
 import styles from './address.module.css';
 import { usePreference } from '../../shell/preferences.js';
@@ -91,16 +94,28 @@ function renderedRows(rows, coin, network, priceRound, currency) {
     }));
 }
 
-export function AddressHeader({ coin, address, info, network, historyFirst = null, priceRound = null }) {
+export function AddressHeader({
+    coin, address, info, network, historyFirst = null, priceRound = null, sellsHere = false,
+}) {
     const currency = usePreference('fiat');
     const sheet = addressSheet(info, historyFirst);
+    const actions = sellsHere ? [
+        <LinkButton key="dispensers" primary icon={Store} href={shopPath(coin, address)}>
+            Dispensers at this address
+        </LinkButton>,
+    ] : [];
 
     return (
         <Card className={entityStyles.card}>
             <div className={entityStyles.shell}>
                 <div className={entityStyles.art}><QrCode value={address} /></div>
                 <div className={entityStyles.main}>
-                    <HeaderLine title={address} sub="Address" className={entityStyles.identity} />
+                    <HeaderLine
+                        title={address}
+                        sub="Address"
+                        actions={actions}
+                        className={`${entityStyles.identity} ${sellsHere ? entityStyles.identityWithAction : ''}`.trim()}
+                    />
                     <div className={entityStyles.sheet}>
                         <SheetRows rows={renderedRows(sheet.left, coin, network, priceRound, currency)} />
                         <SheetRows rows={renderedRows(sheet.right, coin, network, priceRound, currency)} />

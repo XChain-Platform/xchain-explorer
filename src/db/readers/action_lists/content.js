@@ -20,6 +20,8 @@
 
 'use strict';
 
+const { linkTokenArgs, chainCoin } = require('../../query_sql/link_token_lane.js');
+
 const GET_FILES_COUNT_SQL_1 = `SELECT
                             count(*) as total
                         FROM
@@ -211,7 +213,7 @@ class ContentReaders {
     async getLinks(config){
         let sql   = config.data.sql;
         let args  = (config.data.type=='token')
-            ? [config.data.search, config.data.search]
+            ? linkTokenArgs(config.data.search, chainCoin(this, config))
             : null;
         let count = `SELECT
                         count(*) as total

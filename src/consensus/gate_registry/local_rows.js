@@ -29,6 +29,17 @@ const { UNARMED } = require('./core.js');
 // default; src/contract/owner_withdraw.js applies the venue's
 // OWNER_WITHDRAW_OPT_IN_REGTEST_TIME override the way the indexer does.
 function registerLocalRows(registry) {
+    // Follow nested list edits at the same heights as the indexer.
+    registry.addGate('list_head_follows_edit_chain.LIST_HEAD_FOLLOWS_EDIT_CHAIN', 'height', {
+        mainnet: 0, 'BTC:testnet': 155001, 'LTC:testnet': 4906040,
+        'DOGE:testnet': 67962387, testnet: UNARMED, regtest: 0,
+    });
+    // Match settlement's ownership-holder rule from its activation block.
+    registry.addGate('ownership_escrow_holder_activation.OWNERSHIP_ESCROW_HOLDER_ACTIVATION', 'height', {
+        mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+        testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+        regtest: 0,
+    });
     registry.addGate('anchor_activation.ANCHOR_ACTIVATION', 'height', {
         mainnet: 6360000,
         testnet: 67858600,

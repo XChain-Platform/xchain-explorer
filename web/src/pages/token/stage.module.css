@@ -19,6 +19,29 @@
 .p-stage-action { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--xc-space-2); color: var(--xc-surface); text-align: center; font-size: var(--xc-text-xs); }
 .p-stage-action .s-btn { background: var(--xc-surface); color: var(--xc-text); }
 .p-stage-notice { margin-top: var(--xc-space-2); color: var(--xc-text-muted); font-size: var(--xc-text-sm); }
+.artwork { position: relative; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.artwork[data-loading='true'] { min-height: 12rem; background: var(--xc-bg-muted); border-radius: var(--xc-radius-lg); }
+.artworkFrame { position: relative; width: 100%; min-width: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.artworkFrame[data-pending='true'] { min-height: 12rem; }
+.artworkLink { display: block; width: 100%; height: 100%; min-width: 0; }
+.artworkImage { --token-art-max-height: none; display: block; width: 100%; max-width: 100%; height: auto; max-height: var(--token-art-max-height); object-fit: contain; object-position: center; }
+.artworkImage[role='button'] { cursor: zoom-in; }
+.artworkImage:focus-visible { outline: 2px solid var(--xc-text); outline-offset: -2px; }
+.artworkFrame .fullscreenButton { position: absolute; top: min(var(--xc-space-2), 5%); right: min(var(--xc-space-2), 5%); min-width: 0; min-height: 0; max-width: 90%; max-height: 90%; height: var(--xc-button-height); background: var(--xc-surface); color: var(--xc-text); border-color: var(--xc-border-strong); }
+.artworkFrame .fullscreenButton::before { inset: 0; width: 100%; height: 100%; }
+.artworkDialog { box-sizing: border-box; width: 100%; height: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: var(--xc-space-3); overflow: hidden; border: 0; background: var(--xc-surface); color: var(--xc-text); }
+/* A zoomed swipe pans the view and then scrolls the page; holding the page leaves only the pan. */
+@media (pointer: coarse) {
+    :root:has(.artworkDialog[open]) { overflow: hidden; }
+}
+.artworkDialog[open] { display: flex; flex-direction: column; gap: var(--xc-space-3); }
+.artworkDialog::backdrop { background: var(--xc-bg-muted); }
+.artworkToolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--xc-space-2); }
+.artworkViewport { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.artworkViewport img { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; }
+.artworkLoading { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; gap: var(--xc-space-2); color: var(--xc-text); font-size: var(--xc-text-sm); }
+.artworkLoading[data-compact='true'] { inset: min(var(--xc-space-2), 5%) auto auto min(var(--xc-space-2), 5%); box-sizing: border-box; max-width: calc(100% - var(--xc-space-6) - var(--xc-space-1) - var(--xc-space-2) * 2); padding: var(--xc-space-1) var(--xc-space-2); border-radius: var(--xc-radius-md); background: var(--xc-surface); font-size: var(--xc-text-xs); }
+.artworkLoading > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .p-thumbs { display: flex; flex-wrap: wrap; gap: var(--xc-space-2); margin-top: var(--xc-space-3); }
 .p-thumb { display: flex; align-items: center; gap: var(--xc-space-2); min-width: 0; max-inline-size: 100%; color: var(--xc-text-muted); font-size: var(--xc-text-sm); }
 .p-thumb img { flex-shrink: 0; width: var(--xc-space-8); height: var(--xc-space-8); border-radius: var(--xc-radius-md); object-fit: cover; }

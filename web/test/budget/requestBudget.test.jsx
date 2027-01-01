@@ -26,6 +26,7 @@ import {
 } from '../../src/pages/home/loadHome.js';
 import { createMetadataReader } from '../../src/tis/loadTis.js';
 import { scaleActions, scaleList } from '../fixtures/scale.js';
+import { offerAnswer } from '../dispenser/offerAnswers.js';
 import { createFetchCounter } from '../helpers/fetchCounter.js';
 import { checkPageLoad } from '../helpers/loadCheck.js';
 
@@ -41,6 +42,7 @@ const CONFIG = Object.freeze({
     theme: {},
 });
 const ADDRESS = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
+const DISPENSER_ADDRESS = 'tb1qh4c7et3crg9kf3t5wk3dks5tru2kmak72tjsmn';
 const TRANSACTION = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9';
 const SEARCH_SUMMARIES = [
     '/TBTC/api/search/XCHAIN',
@@ -83,7 +85,21 @@ const PAGE_PLANS = Object.freeze([
         page: 'address',
         path: `/TBTC/address/${ADDRESS}`,
         heading: ADDRESS,
-        expected: 7,
+        expected: 8,
+        sizes: [10, 50],
+    },
+    {
+        page: 'dispenser',
+        path: '/TBTC/dispenser/39',
+        heading: 'Dispenser #39',
+        expected: 5,
+        sizes: [10, 50],
+    },
+    {
+        page: 'dispenser overview',
+        path: `/TBTC/shop/${DISPENSER_ADDRESS}`,
+        heading: DISPENSER_ADDRESS,
+        expected: 5,
         sizes: [10, 50],
     },
     {
@@ -128,6 +144,27 @@ function scaleFixtureBody(url, body, listRows, actionRows) {
     return structuredClone(body);
 }
 
+function dispenserFields(fields) {
+    return {
+        action: 'DISPENSER',
+        action_format: 0,
+        block_index: '150208',
+        current_expiration: 4102444800,
+        payment_limits: { blocked_by: null, changing: false, buyers: [] },
+        get_amount: '0.00001',
+        get_coin: 'BTC',
+        get_tick: null,
+        give_amount: '2',
+        give_escrow: '50',
+        give_ownership: 0,
+        give_tick: 'JAVIERTEST',
+        price_stale: false,
+        source: ADDRESS,
+        status: 'valid',
+        ...fields,
+    };
+}
+
 function fixtureAnswer(url, listRows, actionRows) {
     const summaryTransaction = url.endsWith('?include=primary_action&view=summary');
     const legacyUrl = url.replace('?view=summary', '').replace('&view=summary', '');
@@ -146,6 +183,43 @@ function fixtureAnswer(url, listRows, actionRows) {
             status: fixture.status,
             body: scaleFixtureBody(url, body, listRows, actionRows),
         };
+    }
+
+    if (/\/api\/dispensers\/[^/]+\/address\?open=1&sortorder=asc&limit=100$/.test(url)) {
+        const row = (index) => dispenserFields({
+            action_index: String(39 + index),
+            address: DISPENSER_ADDRESS,
+            current_status: 'open',
+            escrow_remaining: '48',
+        });
+        return { body: { data: Array.from({ length: listRows }, (_, index) => row(index)), total: listRows } };
+    }
+
+    if (url.startsWith('/TBTC/api/dispensers')) {
+        const { pathname, searchParams } = new URL(url, 'https://explorer.test');
+        const row = (index) => dispenserFields({
+            action_index: String(39 + index), address: DISPENSER_ADDRESS, current_status: 'open', escrow_remaining: '48',
+        });
+        const body = { data: Array.from({ length: listRows }, (_, index) => row(index)), total: listRows };
+        return {
+            body: offerAnswer(
+                pathname.endsWith('/accepted') ? 'dispensersAccepted' : 'dispensers',
+                Object.fromEntries(searchParams),
+                body,
+            ),
+        };
+    }
+
+    if (url.endsWith(`/api/mempool/${DISPENSER_ADDRESS}/address`)) {
+        return { body: { data: [], total: 0 } };
+    }
+
+    if (url.includes('/TBTC/api/action/39')) {
+        return { body: dispenserFields({
+            action_index: '39',
+            get_address: DISPENSER_ADDRESS,
+            state: { status: 'open', give_remaining: '48' },
+        }) };
     }
 
     const tokenCounts = url.match(/^\/([^/]+)\/api\/counts\/token\/(.+)$/);

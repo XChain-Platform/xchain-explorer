@@ -59,7 +59,7 @@ const cases = Object.freeze({
             get_amount: '0.01',
         },
         heading: 'Dispenser #42',
-        headerValue: '25 XCHAIN',
+        headerValue: '25 XCHAIN per purchase',
         rowTitle: 'tb1qbuyer',
     }),
     oracle: Object.freeze({

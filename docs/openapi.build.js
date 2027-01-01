@@ -23,6 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 const { COMPONENT_SCHEMAS, KEYSET_FIELDS, responseSchema } = require('./openapi.schemas.js');
+const { PAID_AT_PARAMETERS } = require('./openapi.dispensers_paid_at.js');
 const { WALLET_RANGE_ROUTES } = require('./openapi.wallet_routes.js');
 const STATS_FRAGMENTS = [
     require('./openapi.stats_activity.js'),
@@ -30,6 +31,7 @@ const STATS_FRAGMENTS = [
     require('./openapi.stats_blocks.js'),
     require('./openapi.stats_contracts.js'),
     require('./openapi.stats_dispensers.js'),
+    require('./openapi.dispensers_paid_at.js'),
     require('./openapi.stats_executions.js'),
     require('./openapi.stats_markets.js'),
     require('./openapi.stats_orders.js'),
@@ -81,17 +83,19 @@ const ROUTES = [
     ['/{COIN}/api/callbacks/{QUERY}/{TYPE}', 'getCallbacks', ['block', 'address', 'token'], 'Action history', 'CALLBACK actions'],
     ['/{COIN}/api/destroys/{QUERY}/{TYPE}', 'getDestroys', ['block', 'address', 'token'], 'Action history', 'DESTROY actions (token burns)'],
     ['/{COIN}/api/dividends/{QUERY}/{TYPE}', 'getDividends', ['block', 'address', 'token'], 'Action history', 'DIVIDEND actions'],
-    ['/{COIN}/api/dispensers/{QUERY}/{TYPE}', 'getDispensers', ['block', 'address', 'source', 'destination', 'token', 'oracle'], 'Dispensers', 'DISPENSER actions (vending machines)'],
+    ['/{COIN}/api/dispensers/{QUERY}/{TYPE}', 'getDispensers', ['block', 'address', 'source', 'destination', 'token', 'oracle'], 'Dispensers', 'DISPENSER actions'],
     ['/{COIN}/api/dispenser_cancels/{QUERY}/{TYPE}', 'getDispenserCancels', ['block', 'address'], 'Dispensers', 'Dispenser cancellations'],
     ['/{COIN}/api/dispenser_closes/{QUERY}/{TYPE}', 'getDispenserCloses', ['block', 'address'], 'Dispensers', 'Dispenser closes'],
     ['/{COIN}/api/dispenser_expires/{QUERY}/{TYPE}', 'getDispenserExpires', ['block', 'address'], 'Dispensers', 'Dispenser expirations'],
     ['/{COIN}/api/dispenser_edits/{QUERY}/{TYPE}', 'getDispenserEdits', ['block', 'address'], 'Dispensers', 'Dispenser edits'],
-    ['/{COIN}/api/dispenses/{QUERY}/{TYPE}', 'getDispenses', ['block', 'address', 'source', 'destination', 'token', 'dispenser'], 'Dispensers', 'Dispenses (vending events: coin in, tokens out)'],
+    ['/{COIN}/api/dispenses/{QUERY}/{TYPE}', 'getDispenses', ['block', 'address', 'source', 'destination', 'token', 'dispenser'], 'Dispensers', 'Dispenses (coin in, tokens out)'],
     ['/{COIN}/api/fees/{QUERY}/{TYPE}', 'getFees', ['block', 'address', 'source', 'destination', 'token'], 'Action history', 'Protocol fee payments'],
     // 'name' (by-discovery-name lookup) added alongside block/address/token (M1.7).
     ['/{COIN}/api/files/{QUERY}/{TYPE}', 'getFiles', ['block', 'address', 'token', 'name', 'gate'], 'Files', 'FILE actions, including discovery by gate ticker'],
     ['/{COIN}/api/issues/{QUERY}/{TYPE}', 'getIssues', ['block', 'address', 'token'], 'Tokens', 'ISSUE actions (token issuances)'],
-    ['/{COIN}/api/links/{QUERY}/{TYPE}', 'getLinks', ['block', 'address', 'token'], 'Action history', 'LINK actions'],
+    ['/{COIN}/api/links/{QUERY}/{TYPE}', 'getLinks', ['block', 'address', 'token'], 'Action history', 'LINK actions',
+        { description: 'With {TYPE} token: every LINK, valid or not, that has an ISSUE of exactly this token '
+            + 'on this chain as action 1 or action 2. Links of a parent or sub-token are not included.' }],
     ['/{COIN}/api/lists/{QUERY}/{TYPE}', 'getLists', ['block', 'address'], 'Action history', 'LIST actions'],
     ['/{COIN}/api/shared_lists', 'getSharedLists', null, 'Action history', 'Shared LIST directory'],
     ['/{COIN}/api/messages/{QUERY}/{TYPE}', 'getMessages', ['block', 'address', 'source', 'destination'], 'Action history', 'MESSAGE actions (encrypted messaging)'],
@@ -553,7 +557,9 @@ const SPECIAL = [
                 // The verdict differs by settlement mode, so the caller states which
                 // one it is composing rather than the endpoint assuming the native one.
                 { name: 'feeMode', required: false, schema: { type: 'string', enum: ['xchain', 'native'] },
-                    description: 'How the transaction being composed will settle the protocol fee. The verdict differs: `xchain` debits the payer XCHAIN balance, `native` pays a coin output to the fee destination. Omit it to get the chain default (native on LTC/DOGE, the XCHAIN debit on BTC).' },
+                    description: 'How the transaction being composed will settle the protocol fee. The verdict differs: `xchain` debits the payer XCHAIN balance, `native` pays a coin output to the fee destination. Omit it to get the chain default (native on LTC/DOGE, the XCHAIN debit on BTC). Off BTC, from the `feeModeRequiredHeight` of /feeschedule on, a caller that sends neither this nor `feeOutputs` is refused with `feeModeNeeded` where XCHAIN would be taken.' },
+                { name: 'feeOutputs', required: false, schema: { type: 'string' },
+                    description: 'The outputs of the transaction being composed, as JSON text: `[{"address":"...","value":"0.5"}]`, value in coins, at most 100. Off BTC, from the `feeModeRequiredHeight` of /feeschedule on, they decide how the fee is paid, before `feeMode`; elsewhere they are ignored. An empty list says that no output pays the fee.' },
             ],
             schema: { $ref: '#/components/schemas/PreflightResponse' },
             responses: {
@@ -581,6 +587,14 @@ const SPECIAL = [
                                     params: { type: 'string', maxLength: PREFLIGHT_PARAMS_MAX_LENGTH, description: 'Pipe-delimited action parameters, exactly as encoded on the wire' },
                                     source: { type: 'string', maxLength: 4096, description: 'Source address the action would be sent from' },
                                     feeMode: { type: 'string', enum: ['xchain', 'native'], description: 'How the real transaction will settle the protocol fee; omit for the chain default' },
+                                    feeOutputs: {
+                                        type: 'array', maxItems: 100,
+                                        description: 'The outputs of the transaction being composed; see the GET parameter of the same name',
+                                        items: { type: 'object', required: ['value'], properties: {
+                                            address: { type: ['string', 'null'], maxLength: 128, description: 'Address the output pays; null for one that pays nobody' },
+                                            value: { type: ['string', 'number'], description: 'Amount in coins, a plain decimal' },
+                                        } },
+                                    },
                                 },
                                 required: ['action'],
                             },
@@ -848,6 +862,8 @@ function operation([p, method, types, tag, summary], opts) {
         { $ref: '#/components/parameters/' + (listLimitMax(method) > 100 ? 'limitLarge' : 'limit') },
         { $ref: '#/components/parameters/sortorder' });
     if (method === 'getSends') params.push({ $ref: '#/components/parameters/legs' });
+    if (method === 'getDispensers' && isList) params.push({ $ref: '#/components/parameters/open' });
+    if (method === 'getDispensers' && isList && !types) params.push(...PAID_AT_PARAMETERS);
     if (isList && KEYSET_METHODS.has(method)) params.push(
         { $ref: '#/components/parameters/before' },
         { $ref: '#/components/parameters/after' });
@@ -974,6 +990,8 @@ const spec = {
                 description: 'Sort order, case-insensitive; descending by default (ascending on balances). Any other value answers 400 INVALID_SORTORDER' },
             legs: { name: 'legs', in: 'query', schema: { type: 'string', enum: ['all'] },
                 description: 'Return every matching leg of each SEND action. Omit to cap each action at its first 10 legs; each row reports the uncapped legs_total' },
+            open: { name: 'open', in: 'query', schema: { type: 'string', enum: ['0', '1'] },
+                description: 'With {TYPE} address or ?address=, 1 returns only dispensers that still take payments (open or cancelling), in the rows and in the total. Any other value or {TYPE} answers 400 INVALID_OPEN' },
             before: {
                 name: 'before', in: 'query', schema: { type: 'string', pattern: KEYSET_FIELDS.next_before.pattern },
                 description: 'Keyset paging: the page of rows whose cursor lies just below this value, '
@@ -1227,6 +1245,8 @@ const spec = {
                     // holds to settle it with: without these a caller cannot tell an XCHAIN-mode
                     // refusal apart from a structural one, or see it coming at all.
                     feeMode: { type: 'string', enum: ['xchain', 'native'], description: 'Fee settlement mode the verdict was computed under' },
+                    feeModeNeeded: { type: 'boolean', description: 'The caller named neither feeMode nor feeOutputs, and XCHAIN would be taken from its balance; ask again with one of them' },
+                    xchainFeeStartHeight: { type: 'integer', description: 'Set shortly before the height from which XCHAIN pays the fee on this chain: that height' },
                     feeTick: { type: 'string', description: 'Ticker the protocol fee is denominated in (the gas token)' },
                     feeTokenBalance: { type: ['string', 'null'], description: 'Payer balance of feeTick at the quoted height, decimal string (8dp); null when it could not be read' },
                     feeAffordable: { type: ['boolean', 'null'], description: 'Whether feeTokenBalance covers xchainFee; null in native mode (the fee is not paid from that balance) or when either input is unknown' },

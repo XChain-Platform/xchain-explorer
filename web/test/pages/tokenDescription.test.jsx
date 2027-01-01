@@ -11,7 +11,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cleanup, render, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DetailsTab } from '../../src/pages/token/DetailsTab.jsx';
 import { TokenPage } from '../../src/pages/token/TokenPage.jsx';
@@ -164,9 +164,11 @@ describe('token descriptions', () => {
     it('renders thousands of untrusted characters as text with wrapping rules', async () => {
         const description = `<img src=x onerror=alert(1)>\n${'x'.repeat(6000)}\nhttps://example.test/${'y'.repeat(6000)}`;
         const { card } = await overview(description);
+        fireEvent.click(within(card).getByRole('button', { name: 'Show all' }));
         expect(card.querySelector('[class*="p-description"]')?.textContent).toBe(description);
         expect(card.querySelector('img, script')).toBeNull();
         const css = await readFile(join(testDir, '../../src/pages/token/publishedInfo.module.css'), 'utf8');
+        expect(css).toMatch(/\.p-description\s*{[^}]*white-space:\s*pre-wrap;/s);
         expect(css).toMatch(/\.plainDescription\s*{[^}]*white-space:\s*pre-wrap;/s);
         expect(css).toMatch(/\.plainDescription\s*{[^}]*overflow-wrap:\s*anywhere;/s);
     });

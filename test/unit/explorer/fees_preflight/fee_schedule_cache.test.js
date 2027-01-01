@@ -229,3 +229,29 @@ describe('GET /{COIN}/api/feeschedule reads through the fee schedule cache', fun
         });
     });
 });
+
+describe('FeeScheduleCache public chain start boundaries', function () {
+    let restoreEnv;
+    beforeEach(() => { restoreEnv = withEnv({ EXPLORER_FEESCHEDULE_CACHE_MS: '15000' }); });
+    afterEach(() => { restoreEnv(); sinon.restore(); });
+
+    it('preserves each upstream start and switches its answer after expiry', async function () {
+        for (const coin of ['BTC', 'LTC', 'DOGE']) {
+            for (const network of ['mainnet', 'testnet']) {
+                const { cache, clock } = clockedCache();
+                const start = network === 'mainnet' ? 9000000 : 1000;
+                const before = { coin, network, blockIndex: start - 1,
+                    contractCoinFeeStartHeight: start, feeModeRequiredHeight: start,
+                    feeModeNeeded: 'native' };
+                const active = { ...before, blockIndex: start, feeModeNeeded: 'xchain' };
+                const fetch = sinon.stub();
+                fetch.onFirstCall().resolves(before);
+                fetch.onSecondCall().resolves(active);
+                const url = `http://example.invalid/${coin}/${network}`;
+                expect(await cache.get(url, fetch)).to.deep.equal(before);
+                clock.t += 15000;
+                expect(await cache.get(url, fetch)).to.deep.equal(active);
+            }
+        }
+    });
+});

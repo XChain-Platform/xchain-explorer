@@ -17,6 +17,7 @@ import {
     LockKeyhole,
     ReceiptText,
     ShieldCheck,
+    Store,
 } from 'lucide-react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { EmptyState } from '@xchain-wallet/core/ui/EmptyState.jsx';
@@ -47,6 +48,8 @@ import { Tag } from '../../parts/Tag.jsx';
 import { ago, amt, date, int } from '../../parts/format.js';
 import entityStyles from '../../parts/entityHeader.module.css';
 import { PageState } from '../../shell/PageState.jsx';
+import { dispenserPath } from '../../dispenser/dispenser.js';
+import { LinkButton } from '../../parts/LinkButton.jsx';
 import {
     actionHeader,
     actionTitle,
@@ -178,6 +181,16 @@ function linkedTokenRows(action, coin) {
     return values.map((row, index) => ({ ...row, label: index === 0 ? heading : '' }));
 }
 
+// Offers the dispenser a valid create opened.
+function dispenserActions(action, coin) {
+    if (action.action !== 'DISPENSER' || action.status !== 'valid') return [];
+    return [
+        <LinkButton key="dispenser" primary icon={Store} href={dispenserPath(coin, action.action_index)}>
+            View dispenser
+        </LinkButton>,
+    ];
+}
+
 function ActionHeader({ action, client, coin, index, now }) {
     const summary = recipientSummary(action);
     const sheet = actionHeader(action, summaryRows(summary && pendingActionDetails(summary, coin)));
@@ -185,6 +198,7 @@ function ActionHeader({ action, client, coin, index, now }) {
         length: action.tx_data_length,
         load: () => loadActionPayload(client, coin, index),
     };
+    const actions = dispenserActions(action, coin);
     return (
         <Card className={entityStyles.card}>
             <div className={entityStyles.shell}>
@@ -197,7 +211,8 @@ function ActionHeader({ action, client, coin, index, now }) {
                         sub={action.action === 'ANCHOR'
                             ? <ActionDetails coin={coin} segments={actionDetails('ANCHOR', action, coin)} />
                             : 'Action'}
-                        className={entityStyles.identity}
+                        actions={actions}
+                        className={`${entityStyles.identity} ${actions.length > 0 ? entityStyles.identityWithAction : ''}`.trim()}
                     />
                     <div className={entityStyles.sheet}>
                         <SheetRows rows={[

@@ -76,7 +76,8 @@ function idsFirstPage(countSql, rowsHead, alias, order, limit){
 
 // Distinct ids are exactly the single statement's page, so decorating them returns
 // its rows. A repeated id (a duplicated blocks row) can split at the page edge, so
-// that page runs as the single statement.
+// that page runs as the single statement. A plan whose order the rows leg cannot
+// repeat sets idsOrder, and the rows come back in the order of the ids leg.
 async function idsFirstRows(db, config, page, idsSql, query, queryArgs){
     const idRows = await db.doQuery(config, idsSql, queryArgs);
     const ids    = (idRows || []).map((row) => Number(row.action_index));
@@ -84,7 +85,11 @@ async function idsFirstRows(db, config, page, idsSql, query, queryArgs){
         return [];
     if(new Set(ids).size != ids.length)
         return db.doQuery(config, query, queryArgs);
-    return db.doQuery(config, page.rows(ids.length), ids);
+    const rows = await db.doQuery(config, page.rows(ids.length), ids);
+    if(!page.idsOrder)
+        return rows;
+    const place = new Map(ids.map((id, at) => [id, at]));
+    return rows.sort((a, b) => place.get(Number(a.action_index)) - place.get(Number(b.action_index)));
 }
 
 module.exports = { idsFirstPage, idsFirstRows };

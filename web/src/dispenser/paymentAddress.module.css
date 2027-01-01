@@ -1,0 +1,46 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+.copyable {
+    position: relative;
+    cursor: pointer;
+}
+
+.copyable:hover {
+    color: var(--xc-text);
+}
+
+/* Follows the last character and takes no room, so that the address breaks as it would alone. */
+.button {
+    position: absolute;
+    display: inline-flex;
+    height: 1lh;
+    align-items: center;
+    padding: 0 2px;
+    border: 0;
+    border-radius: var(--xc-radius-md);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.button:focus-visible {
+    outline: 2px solid var(--xc-focus-ring);
+}
+
+/* Stands in the padding under the address, where it moves nothing. */
+.result {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+}
+
+.copied {
+    color: var(--xc-success);
+}

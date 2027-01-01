@@ -49,6 +49,7 @@ describe('DetailPage hooks', () => {
             coin: 'TBTC',
             client,
             onVerify: expect.any(Function),
+            onReload: expect.any(Function),
         });
         expect(screen.queryByRole('heading', { name: 'Fallback title' })).toBeNull();
     });

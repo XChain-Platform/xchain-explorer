@@ -1,12 +1,12 @@
 // Copyright © 2025-2026 Dankest, LLC
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { readFileSync } from 'node:fs';
-
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ShopPage } from '../../src/pages/shop/ShopPage.jsx';
+import { openMenu } from '../dispenser/currencyPick.js';
+import { withOffers } from '../dispenser/offerAnswers.js';
 
 const COIN = 'TDOGE';
 const ADDRESS = 'nWuW1nUtDapajC99Vq99UHAAgXV35x3AS8';
@@ -14,7 +14,10 @@ const ADDRESS = 'nWuW1nUtDapajC99Vq99UHAAgXV35x3AS8';
 function machine(overrides = {}) {
     return {
         action_index: 3018,
+        status: 'valid',
         get_amount: '0.0000193',
+        current_expiration: 4102444800,
+        payment_limits: { blocked_by: null, changing: false, buyers: [] },
         give_amount: '1',
         give_escrow: '100',
         state: { status: 'open', give_remaining: '100' },
@@ -43,47 +46,47 @@ function machines() {
 
 function stubClient(rows = machines()) {
     return {
-        read: vi.fn().mockResolvedValue({ data: rows, total: rows.length }),
+        read: vi.fn(withOffers((endpoint) => Promise.resolve(endpoint === 'addressDispensers'
+            ? { data: rows, total: rows.length }
+            : { data: [], total: 0 }))),
+        readNetwork: vi.fn(() => Promise.resolve({ coin: {}, network: { time: Math.floor(Date.now() / 1000) } })),
     };
 }
+
+const result = () => screen.getByRole('region', { name: 'What the payment buys' });
 
 afterEach(cleanup);
 
 describe('ShopPage', () => {
-    it('loads the shelf once and renders the default calculator and receipt', async () => {
+    it('loads the shelf once and starts with the cheapest purchase', async () => {
         const client = stubClient();
         render(<ShopPage coin={COIN} id={ADDRESS} client={client} />);
 
-        expect(await screen.findByText('VENDING MACHINES AT THIS ADDRESS')).toBeTruthy();
-        expect(screen.getByText(/2 machines open/)).toBeTruthy();
-        expect(screen.getByRole('img', { name: 'Address QR code' })).toBeTruthy();
+        expect(await screen.findByText('Dispensers at this address')).toBeTruthy();
+        expect(screen.getByRole('heading', { name: '2 dispensers' })).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'Payment address QR code' })).toBeTruthy();
         expect(screen.getByRole('textbox', { name: 'Amount to send' }).value)
             .toBe('0.00001929');
-        const picker = screen.getByRole('combobox', { name: 'Pay with' });
-        expect(picker.selectedOptions[0].textContent).toBe('DOGE');
-
-        const stylesheet = readFileSync('web/src/pages/shop/shop.module.css', 'utf8');
-        const pickerRule = stylesheet.match(
-            /(?:^|\})\s*\.paymentInput select\s*\{([^}]*)\}/,
-        )?.[1] ?? '';
-        expect(pickerRule).toMatch(/min-width:\s*max-content/);
-        expect(pickerRule).not.toMatch(/(?:^|;)\s*width:\s*\d/);
-        expect(screen.getByText('1 *TW1ZZLERS*', { selector: 'span' })).toBeTruthy();
-
-        const receipt = screen.getByRole('complementary');
-        expect(within(receipt).getByText('RECEIPT PREVIEW')).toBeTruthy();
-        expect(within(receipt).getByText('+1')).toBeTruthy();
-        expect(within(receipt).getByText('1 of 2 machines trigger.')).toBeTruthy();
-        expect(within(receipt).getByText(/Raise the amount to include SN1CKERS/)).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'SN1CKERS' }).getAttribute('href'))
+        // With one thing to send there is no choice, only its name beside the amount.
+        expect(screen.queryByRole('button', { name: /^What to send/ })).toBeNull();
+        expect(document.getElementById('shop-unit').textContent).toBe('DOGE');
+        expect(within(result()).getAllByText('1 *TW1ZZLERS*')).toHaveLength(2);
+        expect(within(result()).getAllByRole('listitem')).toHaveLength(2);
+        expect((await screen.findByRole('link', { name: 'SN1CKERS' })).getAttribute('href'))
             .toBe(`/${COIN}/token/SN1CKERS`);
-        expect(screen.getByRole('link', { name: 'machine #3018' }).getAttribute('href'))
+        expect(screen.getAllByRole('link', { name: 'Dispenser #3018' })[0].getAttribute('href'))
             .toBe(`/${COIN}/dispenser/3018`);
-        expect(client.read.mock.calls).toEqual([[
-            'addressDispensers',
-            { COIN, QUERY: ADDRESS },
-            { query: { limit: 500 } },
-        ]]);
+        expect(client.read.mock.calls).toEqual([
+            ['dispensersAccepted', { COIN }, { query: { address: ADDRESS }, signal: expect.any(AbortSignal) }],
+            ['dispensers', { COIN }, {
+                query: { address: ADDRESS, open: 1, accepts: 'coin', order: 'oldest', limit: 100 },
+                signal: expect.any(AbortSignal),
+            }],
+            ['addressMempool', { COIN, QUERY: ADDRESS }, { signal: expect.any(AbortSignal) }],
+            ['dispensers', { COIN }, {
+                query: { address: ADDRESS, open: 1, order: 'oldest', page: 1, limit: 12 }, signal: expect.any(AbortSignal),
+            }],
+        ]);
     });
 
     it('re-plans two SN1CKERS without making another read', async () => {
@@ -93,9 +96,9 @@ describe('ShopPage', () => {
         const input = await screen.findByRole('textbox', { name: 'Amount to send' });
         fireEvent.change(input, { target: { value: '0.0000386' } });
 
-        expect(screen.getByText('2 SN1CKERS', { selector: 'span' })).toBeTruthy();
-        expect(within(screen.getByRole('complementary')).getByText('+2')).toBeTruthy();
-        expect(client.read).toHaveBeenCalledTimes(1);
+        expect(within(result()).getAllByText('2 SN1CKERS')).toHaveLength(2);
+        expect(result().textContent).toContain('2 purchases for 0.0000386 DOGE');
+        expect(client.read).toHaveBeenCalledTimes(4);
     });
 
     it('lists native coin first and re-plans token payments at token decimals', async () => {
@@ -121,19 +124,25 @@ describe('ShopPage', () => {
         ]);
         render(<ShopPage coin={COIN} id={ADDRESS} client={client} />);
 
-        const select = await screen.findByRole('combobox', { name: 'Pay with' });
-        expect(within(select).getAllByRole('option').map((option) => option.value))
-            .toEqual(['DOGE', 'PAY']);
+        await screen.findByRole('textbox', { name: 'Amount to send' });
+        const options = openMenu();
+        expect(options.map((option) => option.textContent)).toEqual(['DOGE1 dispenser', 'PAY2 dispensers']);
+        expect(options.map((option) => option.querySelectorAll('img').length)).toEqual([1, 1]);
+        expect(screen.queryByText(/^Send the token/)).toBeNull();
 
-        fireEvent.change(select, { target: { value: 'PAY' } });
+        const list = screen.getByRole('listbox', { name: 'What to send' });
+        expect(document.activeElement).toBe(list);
+        fireEvent.keyDown(list, { key: 'ArrowDown' });
+        fireEvent.keyDown(list, { key: 'Enter' });
+        expect(await screen.findByText('Send the token PAY, not DOGE.')).toBeTruthy();
 
         expect(screen.getByRole('textbox', { name: 'Amount to send' }).value).toBe('0.125');
-        expect(screen.getByText('1 BACON', { selector: 'span' })).toBeTruthy();
-        expect(screen.getByRole('article', { name: 'Machine 3050' })).toBeTruthy();
-        expect(client.read).toHaveBeenCalledTimes(1);
+        expect(within(result()).getAllByText('1 BACON')).toHaveLength(2);
+        expect(screen.getByRole('article', { name: 'Dispenser 3050' })).toBeTruthy();
+        expect(client.read).toHaveBeenCalledTimes(6);
     });
 
-    it('defaults to the cheapest open price when that machine is fiat-priced', async () => {
+    it('leaves a fiat-priced machine out of the default amount', async () => {
         const client = stubClient([
             machine(),
             machine({
@@ -147,9 +156,9 @@ describe('ShopPage', () => {
         render(<ShopPage coin={COIN} id={ADDRESS} client={client} />);
 
         const input = await screen.findByRole('textbox', { name: 'Amount to send' });
-        expect(input.value).toBe('0.00001');
-        expect(screen.getByText('priced in USD, charged at the oracle rate')).toBeTruthy();
-        expect(client.read).toHaveBeenCalledTimes(1);
+        expect(input.value).toBe('0.0000193');
+        expect(screen.getByText('Price in dollars')).toBeTruthy();
+        expect(client.read).toHaveBeenCalledTimes(4);
     });
 
     it('shows an address link when there are no open machines', async () => {
@@ -158,11 +167,11 @@ describe('ShopPage', () => {
         ]);
         render(<ShopPage coin={COIN} id={ADDRESS} client={client} />);
 
-        expect(await screen.findByRole('heading', { name: 'No open vending machines' }))
+        expect(await screen.findByRole('heading', { name: 'No open dispensers' }))
             .toBeTruthy();
-        const link = screen.getByRole('link', { name: 'View address details →' });
+        const link = screen.getByRole('link', { name: 'View address details' });
         expect(link.getAttribute('href')).toBe(`/${COIN}/address/${ADDRESS}`);
-        await waitFor(() => expect(client.read).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(client.read).toHaveBeenCalledTimes(3));
     });
 
     it('normalizes flat API status and renders large stock counts exactly', async () => {
@@ -176,6 +185,6 @@ describe('ShopPage', () => {
         render(<ShopPage coin={COIN} id={ADDRESS} client={client} />);
 
         expect(await screen.findByText('9007199254740993 left')).toBeTruthy();
-        expect(screen.getByText(/1 machine open/)).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Dispenser at this address' })).toBeTruthy();
     });
 });

@@ -19,6 +19,7 @@ import { textValue, tisEntries } from '../../tis/tisFields.js';
 import { isLinkedDescription } from '../../tis/metadataUrl.js';
 import { usePriceRound } from '../prices/priceRound.js';
 import { DetailsTab } from './DetailsTab.jsx';
+import { fileNameReader } from './fileName.js';
 import { loadToken } from './loadToken.js';
 import { OverviewTab } from './OverviewTab.jsx';
 import { TokenHeader } from './TokenHeader.jsx';
@@ -111,6 +112,7 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
             ? client
             : { ...client, readCount: async () => ({ total: 0, data: [] }) }
     ), [client]);
+    const readFileName = useMemo(() => fileNameReader(client), [client]);
     const overviewPanel = overview ?? (
         <OverviewTab
             tis={data.tis}
@@ -140,7 +142,7 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
                     markets={data.marketsResponse ?? data.markets}
                     client={tabsClient}
                     overview={overviewPanel}
-                    details={<DetailsTab token={data.token} />}
+                    details={<DetailsTab token={data.token} coin={coin} readFileName={readFileName} />}
                 />
             </div>
         </>

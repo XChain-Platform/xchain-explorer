@@ -163,6 +163,7 @@ export function DetailPage({
                                 coin,
                                 client,
                                 onVerify: setVerify,
+                                onReload: refresh,
                             })
                             : <DetailHeader model={model} coin={coin} />}
                         {pending && pageConfig.pendingComponent

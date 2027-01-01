@@ -357,6 +357,11 @@ describe('AddressPage', () => {
             ],
             ['addressPending', { COIN: 'TBTC', ADDRESS }, { query: { view: 'summary' } }],
             ['priceSnapshots', { COIN: 'TBTC' }, { query: { limit: 100 } }],
+            [
+                'addressDispensers',
+                { COIN: 'TBTC', QUERY: ADDRESS },
+                { query: { open: 1, sortorder: 'asc', limit: 100 } },
+            ],
         ]);
         expect(client.readNetwork.mock.calls).toEqual([['TBTC']]);
         expect(client.readCount).toHaveBeenNthCalledWith(

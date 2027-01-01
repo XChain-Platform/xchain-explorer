@@ -37,6 +37,8 @@
  *   - orders.js          one order's row, edits and remaining amounts
  *   - order_batches.js   the dispenser and order batch readers
  *   - dispenser_prices.js the current price-source availability for dispensers
+ *   - dispenser_limits.js who a dispenser can sell to, and until when
+ *   - dispenser_closing.js when a dispenser that is closing closes
  *   - destinations.js    the live feed's destination attachment
  *   - ledger_ticks.js    the ticks each live-feed action moved
  *   - lifecycle_parties.js the parties of each action the indexer mints itself
@@ -77,6 +79,8 @@ const searchMethods      = require('./action_detail_io/search.js');
 const orderMethods       = require('./action_detail_io/orders.js');
 const orderBatchMethods  = require('./action_detail_io/order_batches.js');
 const dispenserPrices    = require('./action_detail_io/dispenser_prices.js');
+const dispenserLimits    = require('./action_detail_io/dispenser_limits.js');
+const dispenserClosing   = require('./action_detail_io/dispenser_closing.js');
 const destinationMethods = require('./action_detail_io/destinations.js');
 const ledgerTickMethods  = require('./action_detail_io/ledger_ticks.js');
 const lifecyclePartyMethods = require('./action_detail_io/lifecycle_parties.js');
@@ -294,6 +298,8 @@ module.exports = composeReaderParts(
     orderMethods,
     orderBatchMethods,
     dispenserPrices,
+    dispenserLimits,
+    dispenserClosing,
     destinationMethods,
     ledgerTickMethods,
     lifecyclePartyMethods,

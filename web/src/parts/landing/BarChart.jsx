@@ -17,6 +17,9 @@ const PLOT_RIGHT = 8;
 const PLOT_TOP = 18;
 const PLOT_BOTTOM_SPACE = 24;
 const SLOT_GAP = 8;
+// The room a date under the axis and a number above a bar need.
+const AXIS_LABEL_MIN = 44;
+const VALUE_LABEL_MIN = 14;
 
 function numericValue(value) {
     const parsed = Number(value);
@@ -80,8 +83,9 @@ function BarChart({
 
     const scale = scaleDetails(maximum);
     const plotWidth = WIDTH - PLOT_LEFT - PLOT_RIGHT;
-    const slotWidth = Math.max(SLOT_GAP + 1, plotWidth / normalizedBars.length);
-    const slotContentWidth = slotWidth - SLOT_GAP;
+    const slotWidth = plotWidth / normalizedBars.length;
+    // Narrows the gap of many bars, so that all of them stay inside the plot.
+    const slotContentWidth = Math.max(slotWidth - SLOT_GAP, slotWidth * 0.4);
     const barWidth = Math.min(28, slotContentWidth);
     const groupWidth = Math.min(64, slotContentWidth);
     const groupedGap = series.length > 1
@@ -90,7 +94,10 @@ function BarChart({
     const groupedBarWidth = series.length > 0
         ? (groupWidth - groupedGap * (series.length - 1)) / series.length
         : groupWidth;
-    const labelInterval = Math.max(1, Math.floor(numericValue(tickEvery) || 1));
+    const labelInterval = Math.max(
+        1, Math.floor(numericValue(tickEvery) || 1), Math.ceil(AXIS_LABEL_MIN / slotWidth),
+    );
+    const showValues = valueLabels && slotWidth >= VALUE_LABEL_MIN;
     const yPosition = (value) => plotBottom - value / scale.maximum * plotHeight;
 
     return (
@@ -159,7 +166,7 @@ function BarChart({
                                     />
                                 );
                             })}
-                            {grouped && valueLabels ? series.map((item, seriesIndex) => {
+                            {grouped && showValues ? series.map((item, seriesIndex) => {
                                 const value = bar.values[seriesIndex];
                                 if (value === 0) return null;
                                 const groupedX = x + seriesIndex * (groupedBarWidth + groupedGap);
@@ -176,7 +183,7 @@ function BarChart({
                                     </text>
                                 );
                             }) : null}
-                            {!grouped && valueLabels && bar.total > 0 ? (
+                            {!grouped && showValues && bar.total > 0 ? (
                                 <text
                                     className={styles.valueLabel}
                                     data-total={bar.total}

@@ -79,6 +79,44 @@
     text-decoration: none !important;
 }
 
+.linkButton {
+    gap: var(--xc-space-1);
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+.linkButton svg {
+    flex: none;
+}
+
+.linkButtons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--xc-space-2);
+}
+
+.primaryButton,
+.primaryButton:hover,
+.primaryButton:focus-visible {
+    border-color: var(--xc-brand-blue);
+    background: var(--xc-brand-blue);
+    color: var(--xc-on-accent);
+}
+
+.primaryButton:hover,
+.primaryButton:focus-visible {
+    border-color: var(--xc-accent-primary-hover);
+    background: var(--xc-accent-primary-hover);
+}
+
+/* A link button draws its own frame, so its header slot draws none. */
+.headerAction:has(> .linkButton) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+}
+
 .card {
     min-width: 0;
     padding: var(--xc-space-4);

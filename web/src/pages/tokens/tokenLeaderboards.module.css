@@ -60,3 +60,95 @@
 .actionValue svg {
     flex: 0 0 auto;
 }
+
+.state {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+    white-space: normal;
+}
+
+.chainRank {
+    width: 5%;
+}
+
+.chainName {
+    width: 14%;
+}
+
+.chainTokens {
+    width: 20%;
+}
+
+.chainHeld {
+    width: 19%;
+}
+
+.chainToken .tokenLink {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.phoneLine {
+    display: none;
+}
+
+@media (max-width: 899px) {
+    .desktopColumn {
+        display: none;
+    }
+
+    .chainRank {
+        width: 8%;
+    }
+
+    .chainName {
+        width: 32%;
+    }
+
+    .chainTokens {
+        width: 26%;
+    }
+
+    .chainHeld {
+        width: 34%;
+    }
+
+    .chainName .chainChip {
+        max-width: 100%;
+    }
+
+    .chainName .chainChip > * {
+        flex-shrink: 1;
+        white-space: normal;
+    }
+
+    .chainName .chainChip > * > :first-child {
+        flex: none;
+    }
+
+    .chainToken,
+    .tokenCount {
+        font-size: var(--xc-text-sm);
+    }
+
+    .chainToken .tokenLink {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+    }
+
+    .state {
+        font-size: var(--xc-text-xs);
+    }
+
+    .tokenCount [aria-hidden='true'] {
+        display: none;
+    }
+
+    .phoneLine {
+        display: block;
+        color: var(--xc-text-muted);
+        font-size: var(--xc-text-xs);
+    }
+}

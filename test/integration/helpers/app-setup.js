@@ -53,6 +53,7 @@ function createTestConfigInfo(dbPort) {
             // Only regtest BTC is available
             config['COIN_AVAILABLE'] = { RBTC: 'BTC (regtest)' };
             config['DISPENSER_LIST_DELAY'] = 3600;
+            config['DISPENSER_CLOSE_DELAY'] = 3600;
 
             config['API'] = {
                 host: '127.0.0.1',

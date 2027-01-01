@@ -2,6 +2,8 @@
 // cache container on the instance so lazy reader guards find the inherited object
 // instead of assigning a private cache to the throwaway child reader.
 function initSharedCaches(db){
+    db._pageReads             = new Map();
+    db._pageReadGenerations   = new Map();
     db._requestTip            = {};
     db._totalsCache           = {};
     db._totalsLoads           = {};

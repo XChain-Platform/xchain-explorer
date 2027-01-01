@@ -102,15 +102,21 @@ export function DispenserCharts({ summary = {} }) {
                     subtitle="All dispensers, all time"
                     tone="info"
                 />
-                <DonutChart
-                    segments={statusGroups(dispensers.by_status).map((group) => ({
-                        ...group,
-                        value: group.count,
-                    }))}
-                    centerValue={int(dispensers.total)}
-                    centerLabel="dispensers"
-                    ariaLabel="Dispenser status"
-                />
+                {Number(dispensers.total) === 0 ? (
+                    <Card><p className={styles.empty}>No dispensers yet</p></Card>
+                ) : (
+                    <div className={styles.ring}>
+                        <DonutChart
+                            segments={statusGroups(dispensers.by_status).map((group) => ({
+                                ...group,
+                                value: group.count,
+                            }))}
+                            centerValue={int(dispensers.total)}
+                            centerLabel="dispensers"
+                            ariaLabel="Dispenser status"
+                        />
+                    </div>
+                )}
             </Card>
             <Card className={styles.card}>
                 <ChartHeader

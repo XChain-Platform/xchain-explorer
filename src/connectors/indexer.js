@@ -191,8 +191,12 @@ class XChainIndexerConnector {
     // Validity-first pre-flight for a single action: would the indexer accept it?
     // Decoupled from native-fee support. See xchain-indexer Actions.computePreflight.
     // `feeMode` ('xchain' | 'native') selects how the fee settles in the dry-run.
-    async preflight({ action, params, source, feeMode }){
-        return this.call('preflight', { action, params, source, feeMode });
+    // `feeOutputs` ([{ address, value }]) are the transaction's own outputs; an indexer that does
+    // not read them ignores the field, so it is sent only when the caller gave it.
+    async preflight({ action, params, source, feeMode, feeOutputs }){
+        let request = { action, params, source, feeMode };
+        if(feeOutputs !== undefined) request.feeOutputs = feeOutputs;
+        return this.call('preflight', request);
     }
 
     // Fee schedule + current oracle prices. See xchain-indexer Actions.getFeeSchedule.

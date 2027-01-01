@@ -12,7 +12,7 @@ import {
     baseOf,
     networkOf,
 } from '../api/networks.js';
-import { viewCell } from '../lists/cells.jsx';
+import { listViewCell } from '../lists/cells.jsx';
 import { VIEW_LISTS } from '../lists/columns.js';
 import { keysetKey } from '../lists/keysetLists.js';
 import { pageStep, pagerState } from '../lists/listPaging.js';
@@ -314,7 +314,7 @@ export function ListPage({
     // A page holds `rowsPerPage` positions and every row they answered.
     const rows = result?.rows ?? [];
     const sourceColumns = [...pageConfig.columns];
-    if (hasTemplateViewColumn(pageConfig.path)) sourceColumns.push(viewCell());
+    if (hasTemplateViewColumn(pageConfig.path)) sourceColumns.push(listViewCell(pageConfig.path));
     const columns = tableColumns(sourceColumns, { markChain: true, multiChain });
     const tableContext = { coin, list: path, meta: result?.meta };
     Object.defineProperty(tableContext, 'network', { value: network });

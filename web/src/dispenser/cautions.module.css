@@ -1,0 +1,39 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+.cautions {
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--xc-warning-text);
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-warning-bg);
+    color: var(--xc-warning-text);
+}
+
+/* Draws each line over the top edge of its message, which the box cuts off in the first row. */
+.caution {
+    max-width: none;
+    margin: -1px 0 0;
+    padding: var(--xc-space-1) var(--xc-space-3);
+    border-top: 1px solid color-mix(in srgb, var(--xc-warning-text) 30%, transparent);
+    overflow-wrap: anywhere;
+    font-size: var(--xc-text-sm);
+    line-height: 1.4;
+}
+
+@media (min-width: 1024px) {
+    .many {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .many .caution {
+        font-size: var(--xc-text-xs);
+    }
+
+    .many .caution:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+}

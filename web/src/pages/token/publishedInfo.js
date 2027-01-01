@@ -15,6 +15,25 @@
 import { safeUrl } from '../../tis/safeUrl.js';
 import { MAX_CATEGORIES, MAX_FILES, textValue, tisEntries, tisListNotice } from '../../tis/tisFields.js';
 
+const START_LINES = 40;
+const START_CHARS = 4000;
+
+// The part of a description shown at first: all of it, unless it is very long.
+export function descriptionStart(text) {
+    let end = Math.min(text.length, START_CHARS);
+    let lines = 0;
+    for (const { index } of text.slice(0, end).matchAll(/\r\n?|[\n\v\f\u0085\u2028\u2029]/g)) {
+        lines += 1;
+        if (lines === START_LINES) {
+            end = index;
+            break;
+        }
+    }
+    // Never cuts a character that takes two code units in half.
+    if (end < text.length && /[\ud800-\udbff]/.test(text[end - 1])) end -= 1;
+    return text.slice(0, end);
+}
+
 function tisObject(tis) {
     return tis && typeof tis === 'object' && !Array.isArray(tis) ? tis : {};
 }

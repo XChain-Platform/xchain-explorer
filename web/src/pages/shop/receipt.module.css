@@ -1,0 +1,289 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+.receipt {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-radius-md);
+}
+
+.receipt h2,
+.receipt h3 {
+    margin: 0;
+    font-size: var(--xc-text-lg);
+}
+
+.head,
+.end {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: var(--xc-space-2) var(--xc-space-3);
+    gap: 0 var(--xc-space-3);
+}
+
+.head > span {
+    color: var(--xc-text-muted);
+}
+
+.body {
+    position: relative;
+    min-height: 0;
+    flex: 1;
+    padding: 0 var(--xc-space-3) var(--xc-space-2);
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.body:focus-visible {
+    outline: 2px solid var(--xc-focus-ring);
+    outline-offset: -2px;
+}
+
+.body ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--xc-space-2);
+}
+
+.text p {
+    max-width: none;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.text:has(> :not(.unseen)) + ul {
+    margin-top: var(--xc-space-3);
+}
+
+/* Is read out and takes no room. */
+.receipt .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.tokens {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr));
+    gap: var(--xc-space-1) var(--xc-space-3);
+}
+
+.tokens li {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--xc-space-2);
+}
+
+.tokens strong {
+    min-width: 0;
+    color: var(--xc-success);
+    overflow-wrap: anywhere;
+}
+
+.icon {
+    width: 24px;
+    height: 24px;
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.from {
+    margin-top: var(--xc-space-3);
+}
+
+.receipt .from h3 {
+    margin-bottom: var(--xc-space-1);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-sm);
+    font-weight: 600;
+}
+
+.reached li {
+    display: grid;
+    grid-template-columns: minmax(8rem, 1fr) minmax(0, auto);
+    padding: var(--xc-space-1) 0;
+    border-top: 1px solid var(--xc-border);
+    gap: 0 var(--xc-space-3);
+}
+
+.reached li > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.reached li > span:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--xc-space-2);
+}
+
+/* Ends a very long token name after two lines. The list of tokens above shows all of it. */
+.reached li > :nth-child(even),
+.end strong {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.reached li > :nth-child(even) {
+    text-align: right;
+}
+
+.reached small {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}
+
+.end {
+    position: relative;
+    border-top: 2px dashed var(--xc-border-strong, var(--xc-border));
+    background: var(--xc-success-bg);
+    font-weight: 700;
+}
+
+.end strong {
+    min-width: 0;
+    font-size: var(--xc-text-lg);
+    overflow-wrap: anywhere;
+}
+
+.overpaid {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: var(--xc-space-1);
+    padding: 2px var(--xc-space-2);
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-warning-bg);
+    color: var(--xc-warning-text);
+    font-size: var(--xc-text-sm);
+    font-style: normal;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+/* Lets the lines fade out above the total, as a sign that more follow. */
+.receipt:not(.single) .end::before {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 2px);
+    left: 0;
+    height: 24px;
+    background: linear-gradient(transparent, var(--xc-surface));
+    content: '';
+    pointer-events: none;
+}
+
+.receipt:not(.single) .from {
+    padding-bottom: var(--xc-space-3);
+}
+
+@media (min-width: 1024px) {
+    .receipt .narrow {
+        display: none;
+    }
+}
+
+@media (max-width: 1023px) {
+    .receipt .wide {
+        display: none;
+    }
+}
+
+/* One dispenser fills the same box with one large answer. */
+.single .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-evenly;
+}
+
+.single .text {
+    position: absolute;
+}
+
+.single .tokens {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.single .tokens li {
+    flex-direction: column;
+    text-align: center;
+}
+
+.single .icon {
+    width: 96px;
+    height: 96px;
+}
+
+.single .tokens strong {
+    font-size: 1.5rem;
+}
+
+.single .from {
+    margin: 0;
+}
+
+.unsure {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--xc-space-2);
+}
+
+.unsure p {
+    max-width: none;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 3px var(--xc-space-2);
+    border: 1px solid var(--xc-warning-text);
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-warning-bg);
+    color: var(--xc-warning-text);
+    font-size: var(--xc-text-sm);
+}
+
+.useAmount {
+    max-width: 100%;
+    min-height: 32px;
+    padding: 0 var(--xc-space-3);
+    border: 1px solid var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-card-bg);
+    color: var(--xc-accent-text);
+    font-size: var(--xc-text-sm);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.useAmount:hover {
+    background: var(--xc-bg-muted);
+}
+
+.useAmount:focus-visible {
+    outline: 2px solid var(--xc-focus-ring);
+    outline-offset: 1px;
+}

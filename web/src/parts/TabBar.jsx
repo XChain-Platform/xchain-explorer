@@ -98,7 +98,7 @@ export function TabBar(props) {
     const {
         items, value, onChange = () => {}, counts = null, showCounts = false, moreCounts = true,
         moreOpen, defaultMoreOpen = false, onMoreOpen = null,
-        onMoreOpenChange = null, id, panelId, className = '',
+        onMoreOpenChange = null, id, label, panelId, className = '',
     } = props;
     const [internalOpen, setInternalOpen] = useState(defaultMoreOpen);
     const [overflow, setOverflow] = useState({ start: false, end: false });
@@ -233,7 +233,7 @@ export function TabBar(props) {
                     data-overflow-start={overflow.start}
                     data-overflow-end={overflow.end}
                 >
-                    <div role="tablist" id={tabsId} className={styles.tabs}>
+                    <div role="tablist" id={tabsId} aria-label={label} className={styles.tabs}>
                         {tabs.map((tab, index) => {
                             const item = items[index];
                             const selected = tab.id === value;

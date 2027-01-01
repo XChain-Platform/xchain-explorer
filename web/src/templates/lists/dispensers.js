@@ -16,13 +16,14 @@ import {
     addressCell,
     amountCell,
     blockCell,
+    dispenserCostCell,
     numberCell,
     textCell,
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
+import { actionPath, dispenserPath, neverOpened } from '../../dispenser/dispenser.js';
 import {
-    DispensersActions,
     DispensersBody,
     dispensersSub,
     loadDispensersLanding,
@@ -59,7 +60,8 @@ function amount(label, key) {
     });
 }
 
-function action(label, key) {
+// Names the parent dispenser. A refused event may name something else, so it keeps the action.
+function dispenser(label, key) {
     const definition = actionCell(label, key);
     return column({
         ...definition,
@@ -70,9 +72,7 @@ function action(label, key) {
             }
             return createElement(
                 'a',
-                {
-                    href: `/${encodeURIComponent(context.coin ?? '')}/action/${encodeURIComponent(value)}`,
-                },
+                { href: (neverOpened(row) ? actionPath : dispenserPath)(context.coin, value) },
                 definition.render(row, index, context),
             );
         },
@@ -109,6 +109,11 @@ function amountToken(label, amountKey, tokenKey, fallbackKey) {
     });
 }
 
+// Gives a column room for its marks and names, and only what it needs where the list has to fit a tablet.
+function sized(definition, width) {
+    return Object.freeze({ ...definition, width });
+}
+
 function config(path, endpoint, icon, title, columns, options = {}) {
     return Object.freeze({
         path,
@@ -122,16 +127,15 @@ function config(path, endpoint, icon, title, columns, options = {}) {
 
 export const configs = Object.freeze([
     config('dispensers', 'dispensers', Store, 'Dispensers', [
-        block(),
-        time(),
+        sized(block(), 'clamp(8rem, 14vw, 9rem)'),
+        sized(time(), 'clamp(6.5rem, 12vw, 8rem)'),
         address('Source', 'source'),
-        amountToken('Dispensing', 'give_amount', 'give_tick', 'give_coin'),
-        amountToken('Cost', 'get_amount', 'get_tick', 'get_coin'),
+        sized(amountToken('Dispensing', 'give_amount', 'give_tick', 'give_coin'), 'clamp(10.25rem, 20vw, 16rem)'),
+        sized(dispenserCostCell(amountToken('Cost', 'get_amount', 'get_tick', 'get_coin')), 'clamp(8.25rem, 14vw, 11rem)'),
     ], {
         multiChain: true,
         landing: {
             load: loadDispensersLanding,
-            Actions: DispensersActions,
             Body: DispensersBody,
             listTitle: 'All dispensers',
             listSub: dispensersSub,
@@ -153,14 +157,14 @@ export const configs = Object.freeze([
             block(),
             time(),
             address('Source', 'source'),
-            action('Dispenser', 'dispenser_action_index'),
+            dispenser('Dispenser', 'dispenser_action_index'),
         ],
     ),
     config('dispenser_closes', 'dispenserCloses', Power, 'Dispenser Closes', [
         block(),
         time(),
         address('Address', 'dispenser_address'),
-        action('Dispenser', 'dispenser_action_index'),
+        dispenser('Dispenser', 'dispenser_action_index'),
         amountToken('Give', 'give_amount', 'give_tick', 'give_coin'),
         amountToken('Get', 'get_amount', 'get_tick', 'get_coin'),
         text('Reason', 'close_reason'),
@@ -174,7 +178,7 @@ export const configs = Object.freeze([
             block(),
             time(),
             address('Source', 'source'),
-            action('Dispenser', 'dispenser_action_index'),
+            dispenser('Dispenser', 'dispenser_action_index'),
             text('Memo', 'memo'),
         ],
     ),
@@ -182,7 +186,7 @@ export const configs = Object.freeze([
         block(),
         time(),
         address('Source', 'source'),
-        action('Dispenser', 'dispenser_action_index'),
+        dispenser('Dispenser', 'dispenser_action_index'),
         amount('Escrow', 'give_escrow'),
         time('Expiration', 'expiration'),
         number('Allow List', 'allow_list', 'action'),

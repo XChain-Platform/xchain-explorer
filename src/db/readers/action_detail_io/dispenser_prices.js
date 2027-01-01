@@ -62,8 +62,9 @@ function lifecycleStatus(db, row){
     return null;
 }
 
+// Settlement still pays a dispenser whose cancellation waits.
 function checksPrice(db, row){
-    return String(row.status) === 'valid' && lifecycleStatus(db, row) === 'open'
+    return String(row.status) === 'valid' && ['open', 'cancelling'].includes(lifecycleStatus(db, row))
         && !db.util.isNull(row.fiat_code);
 }
 
@@ -108,7 +109,7 @@ function hasUsablePrice(db, row, snapshots, oraclePrices, tip){
 
 class DispenserPriceReaders {
     // Report whether each dispenser lacks the price inputs settlement accepts at
-    // the current indexed tip. Non-fiat and non-open rows always report false.
+    // the current indexed tip. Non-fiat and closed rows always report false.
     async getDispenserPriceStaleBatch(config, rows){
         const result = {};
         for(const row of (rows || [])) result[String(row.action_index)] = false;

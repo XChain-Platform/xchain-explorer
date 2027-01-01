@@ -181,6 +181,15 @@ describe('XChainIndexerConnector', function () {
             await c.preflight({ action: 'ISSUE', params: '0|NEWTICK', source: 'me', feeMode: 'xchain' });
             expect(call.calledWith('preflight', { action: 'ISSUE', params: '0|NEWTICK', source: 'me', feeMode: 'xchain' })).to.be.true;
         });
+
+        it('preflight names feeOutputs only when the caller gave them', async function () {
+            let c = new XChainIndexerConnector('http://x:1');
+            let call = sinon.stub(c, 'call').resolves({ supported: true, valid: true });
+            await c.preflight({ action: 'ISSUE', feeOutputs: [] });
+            await c.preflight({ action: 'ISSUE' });
+            expect(call.args.map((args) => 'feeOutputs' in args[1])).to.deep.equal([true, false]);
+            expect(call.args[0][1].feeOutputs).to.deep.equal([]);
+        });
     });
 });
 

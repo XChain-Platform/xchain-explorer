@@ -9,7 +9,7 @@
 // contact legal@dankest.llc.
 
 import { ADDRESS_COLUMNS } from '../../lists/addressColumns.js';
-import { viewCell } from '../../lists/cells.jsx';
+import { listViewCell, viewCell } from '../../lists/cells.jsx';
 import { PendingDetails } from '../mempool/pendingDetails.jsx';
 import { PendingStatus } from '../tx/PendingTransaction.jsx';
 
@@ -48,6 +48,6 @@ export function addressPendingColumns(key) {
     return Object.freeze([
         statusCell(),
         ...(ADDRESS_COLUMNS[key] ?? []),
-        viewCell(),
+        listViewCell(key),
     ]);
 }

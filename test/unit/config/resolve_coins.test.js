@@ -71,6 +71,7 @@ describe('resolve_coins explorer section', function(){
         });
         assert.deepStrictEqual(config.COIN_AVAILABLE, {});
         assert.strictEqual(config.DISPENSER_LIST_DELAY, 3600);
+        assert.strictEqual(config.DISPENSER_CLOSE_DELAY, 3600);
         assert.strictEqual(config.API, api);
         assert.strictEqual(config.iconDownload, iconDownload);
         assert.strictEqual(Object.hasOwn(withoutIcon, 'iconDownload'), false);

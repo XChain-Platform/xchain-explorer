@@ -87,6 +87,28 @@ function mergeBoard(board, selectedCoins, readsByCoin) {
         .map(({ coin, row }, index) => ({ ...row, coin, rank: index + 1 }));
 }
 
+// Lists the selected chains by token count; a chain without a count follows in network order.
+function chainRows(selectedCoins, readsByCoin) {
+    return selectedCoins
+        .map((coin) => {
+            const read = readsByCoin.get(coin);
+            const data = read?.ok ? read.data : null;
+            return {
+                coin,
+                failed: !read?.ok,
+                tokens: data?.tokens_total ?? null,
+                held: data?.top_by_holders?.[0] ?? null,
+                heldCounting: Boolean(read?.ok) && !Array.isArray(data?.top_by_holders),
+                newest: data?.newest?.[0] ?? null,
+                newestCounting: Boolean(read?.ok) && !Array.isArray(data?.newest),
+            };
+        })
+        .sort((left, right) => (
+            Number(left.tokens === null) - Number(right.tokens === null)
+            || numericValue(right.tokens) - numericValue(left.tokens)
+        ));
+}
+
 export async function loadTokenStats({ network, coins, readOne } = {}) {
     const networkCoins = NETWORK_COINS[network] || [];
     const requestedCoins = Array.isArray(coins) ? coins : networkCoins;
@@ -114,6 +136,7 @@ export async function loadTokenStats({ network, coins, readOne } = {}) {
         counts,
         failed,
         boards,
+        chains: chainRows(selectedCoins, readsByCoin),
         ...(counting.length > 0 ? { counting } : {}),
     };
 }

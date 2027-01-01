@@ -17,6 +17,7 @@ import { EllipsisText } from '../../parts/EllipsisText.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { tisListNotice } from '../../tis/tisFields.js';
 import { PublishedPlaceholder } from './EmptyOverview.jsx';
+import { PublishedDescription } from './PublishedDescription.jsx';
 import { publishedInfo } from './publishedInfo.js';
 import styles from './publishedInfo.module.css';
 
@@ -40,7 +41,7 @@ export function PublishedInfo({
         <Card title="Published information">
             <EllipsisText as="h3" className={styles['p-published-name']}>{info.name}</EllipsisText>
             {description !== null
-                ? <p className={descriptionClass}>{description}</p>
+                ? <PublishedDescription key={description} text={description} className={descriptionClass} />
                 : null}
             {isEmpty ? (
                 <PublishedPlaceholder

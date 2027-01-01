@@ -92,6 +92,7 @@ function applyExplorerSection(config, jsonConfig, api){
     // hub config it is handed does not carry them.
     // TODO: See if we can clean this up by passing indexer config to explorer
     config['DISPENSER_LIST_DELAY'] = 3600;
+    config['DISPENSER_CLOSE_DELAY'] = 3600;
 
     // The explorer's own API details, carried forward to every consumer
     // of the config.

@@ -64,11 +64,19 @@ async function dispenserLifecyclePass(db, config, data){
 
 async function dispenserPass(db, config, data){
     await dispenserLifecyclePass(db, config, data);
-    // Price availability uses the lifecycle resolved above, so only an open
-    // fiat-priced dispenser can be marked stale.
+    // Price availability uses the lifecycle resolved above, so only a fiat-priced
+    // dispenser that still takes payments can be marked stale.
     let priceStale = await db.getDispenserPriceStaleBatch(config, data);
     for(let row of data)
         row.price_stale = priceStale[String(row.action_index)] === true;
+    let limits = await db.getDispenserLimitsBatch(config, data);
+    let closing = await db.getDispenserClosingBatch(config, data);
+    for(let row of data){
+        let entry = limits[String(row.action_index)];
+        row.current_expiration = (entry) ? entry.expiration : null;
+        row.payment_limits     = (entry) ? entry.limits : null;
+        row.closing            = closing[String(row.action_index)] ?? null;
+    }
 }
 
 function dispensePass(data){

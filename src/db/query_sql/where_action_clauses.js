@@ -28,7 +28,9 @@
 
 'use strict';
 
+const { DbInputError } = require('../shared.js');
 const { TWO_PARTY_ADDRESS_METHODS, sourceAddressClause, twoPartyAddressClause, blockClause } = require('./where_source_lanes.js');
+const { LINK_TOKEN_SQL } = require('./link_token_lane.js');
 
 function historyClause(db, config, sql){
     let type = config.data.type;
@@ -159,16 +161,6 @@ function matchTokenClause(method){
     return '';
 }
 
-function linkTokenClause(){
-    return ` AND m.action_index IN (
-        SELECT lm.action_index FROM links lm
-        WHERE lm.coin1_id=(SELECT id FROM index_coins WHERE coin=?)
-        UNION
-        SELECT lm.action_index FROM links lm
-        WHERE lm.coin2_id=(SELECT id FROM index_coins WHERE coin=?)
-    )`;
-}
-
 // The payer and payee ids an obligation stores, compared with the requested
 // address's id, so the index on each column serves its side of the OR. The same
 // OR across the two address joins is served by no index.
@@ -222,7 +214,26 @@ function genericClause(db, config, sql){
     return entityClause(db, config, sql);
 }
 
-// The two dispenser-only lanes, which narrow by a column no other method has.
+// The dispensers whose newest lifecycle row still takes payments. It names only
+// m.action_index, so the rows and their total are narrowed alike.
+const OPEN_DISPENSER_SQL = ` AND (
+            SELECT ps.status FROM dispenser_statuses po
+                INNER JOIN index_statuses ps ON (ps.id=po.status_id)
+            WHERE po.dispenser_action_index=m.action_index
+            ORDER BY po.action_index DESC LIMIT 1
+        ) IN ('open','cancelling')`;
+
+// ?open=1 on the dispensers of one address; any other value or lane answers 400.
+function openDispenserClause(config){
+    let open = (config.data.query) ? config.data.query.open : undefined;
+    if(config.data.method!='getDispensers' || open===undefined || open===null || open==='')
+        return '';
+    if(config.data.type!='address' || !['0','1'].includes(String(open)))
+        throw new DbInputError('Invalid open', 'INVALID_OPEN');
+    return (String(open)=='1') ? OPEN_DISPENSER_SQL : '';
+}
+
+// The dispenser-only lanes, which narrow by a column no other method has.
 function dispenserLaneClause(db, config, sql){
     let type   = config.data.type;
     let method = config.data.method;
@@ -242,7 +253,10 @@ function dispenserLaneClause(db, config, sql){
     // and a coin-paid fill carries get_tick NULL).
     if(type=='dispenser' && method=='getDispenses')
         sql += ' AND m.dispenser_action_index=?';
-    return sql;
+    // The paid_at lane builds its whole WHERE in its reader.
+    if(type=='paid_at')
+        return sql;
+    return sql + openDispenserClause(config);
 }
 
 // The contract, token and name lanes of the generic clause.
@@ -267,7 +281,7 @@ function entityClause(db, config, sql){
         } else if(['getOrderMatches','getSwapMatches'].includes(method)){
             sql += matchTokenClause(method);
         } else if(method=='getLinks'){
-            sql += linkTokenClause();
+            sql += LINK_TOKEN_SQL;
         } else {
             sql += ' AND t3.tick=?';
         }

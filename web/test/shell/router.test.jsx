@@ -119,7 +119,24 @@ describe('Router', () => {
         });
     });
 
-    it('renders flagged lists at the network route and keeps their coin route', () => {
+    it.each([
+        ['?q=pepe&sort=price#saved', '?q=pepe&sort=price#saved'],
+        ['?page=3&rows=10&at=5&cursor=c&q=pepe#saved', '?q=pepe#saved'],
+        ['?page=3', ''],
+        ['?q=a%20b%26c&q=d', '?q=a%20b%26c&q=d'],
+        ['#saved', '#saved'],
+        ['', ''],
+    ])('keeps the query and the anchor of an old chain address, without its page: %s', async (from, to) => {
+        for (const path of ['dispensers', 'tokens', 'dispensers/']) {
+            open(`/TBTC/${path}${from}`);
+            await waitFor(() => expect(window.location.pathname).toBe(`/testnet/${path.replace('/', '')}`));
+            expect(`${window.location.search}${window.location.hash}`).toBe(to);
+            expect(renderedRoute()).toMatchObject({ page: 'list', network: 'testnet' });
+            cleanup();
+        }
+    });
+
+    it('renders flagged lists at the network route and keeps the coin route of most', () => {
         open('/testnet/tokens');
         expect(renderedRoute()).toMatchObject({
             page: 'list',
@@ -129,13 +146,28 @@ describe('Router', () => {
         expect(renderedRoute()).not.toHaveProperty('coin');
 
         cleanup();
-        open('/TDOGE/tokens');
+        open('/TDOGE/orders');
         expect(renderedRoute()).toMatchObject({
             page: 'list',
             coin: 'TDOGE',
             network: 'testnet',
-            path: 'tokens',
+            path: 'orders',
         });
+    });
+
+    it.each(['dispensers', 'tokens'])('opens %s with every chain from an address that names one', (path) => {
+        open(`/TDOGE/${path}?page=3&rows=10&at=5`);
+        expect(renderedRoute()).toMatchObject({ page: 'list', network: 'testnet', path });
+        expect(renderedRoute()).not.toHaveProperty('coin');
+        expect(window.location.pathname + window.location.search).toBe(`/testnet/${path}`);
+
+        cleanup();
+        open(`/TLTC/${path}/`);
+        expect(window.location.pathname).toBe(`/testnet/${path}`);
+
+        cleanup();
+        open(`/NOPE/${path}`);
+        expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
     });
 
     it('does not expose an unflagged list at a network route', () => {

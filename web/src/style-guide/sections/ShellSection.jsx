@@ -8,8 +8,10 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { ReceiptText, Store } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
+import { LinkButton, LinkButtons } from '../../parts/LinkButton.jsx';
 import { Footer } from '../../shell/Footer.jsx';
 import { Header } from '../../shell/Header.jsx';
 import { PhoneTaskMenu } from '../../shell/PhoneTaskMenu.jsx';
@@ -276,6 +278,12 @@ function PageHeaderSection() {
                     sub="Testnet"
                     actions={[<button type="button" key="export">Export</button>]}
                 />
+            </LiveExample>
+            <LiveExample label="Link buttons to related pages, one of them filled">
+                <LinkButtons>
+                    <LinkButton primary icon={Store} href="/TBTC/dispenser/39">View dispenser</LinkButton>
+                    <LinkButton icon={ReceiptText} href="/TBTC/action/39">View transaction</LinkButton>
+                </LinkButtons>
             </LiveExample>
         </Section>
     );

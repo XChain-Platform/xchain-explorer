@@ -50,15 +50,15 @@ describe('DispenserRecords', () => {
         expect(view.getByText('4 valid dispenses')).toBeTruthy();
     });
 
-    it('links record ticks to actions and the shortened buyer to its address', () => {
+    it('links record ticks to dispensers and the shortened buyer to its address', () => {
         const view = render(<DispenserRecords records={records} />);
 
         expect(view.getByRole('link', { name: 'papeto' }).getAttribute('href'))
-            .toBe('/TDOGE/action/12');
+            .toBe('/TDOGE/dispenser/12');
         expect(view.getByRole('link', { name: 'BAC0N' }).getAttribute('href'))
-            .toBe('/TDOGE/action/13');
+            .toBe('/TDOGE/dispenser/13');
         expect(view.getByRole('link', { name: 'DOGESWAP' }).getAttribute('href'))
-            .toBe('/TBTC/action/14');
+            .toBe('/TBTC/dispenser/14');
         expect(view.getByRole('link', { name: 'nWrkky…vg2W' }).getAttribute('href'))
             .toBe('/TLTC/address/nWrkkyExampleBuyer6qvg2W');
     });

@@ -35,6 +35,7 @@
 'use strict';
 
 const { resultCacheLookup, resultCacheStore } = require('./data_cache.js');
+const { cachedPageRead } = require('./page_reads/cache.js');
 const { runListQuery } = require('./data_rows.js');
 const { applyPostPasses } = require('./data_post.js');
 const { setTablesAbsent, isMissingTableError } = require('../schema_probe.js');
@@ -86,26 +87,7 @@ class QueryData {
      *****************************************************************/
 
     async getData(config){
-        let data  = [];
-        let total = null;
-        await canonicalizeTickerFilters(this, config);
-        let { cacheName, cacheKey, hit } = await resultCacheLookup(this, config);
-        if(hit)
-            return hit;
-        let [query, args, count, page] = await this.getQuery(config);
-        if(typeof query === 'object'){
-            data = query;
-            if(this.util.isNumeric(count))
-                total = count;
-        } else {
-            [data, total] = await runListQueryWithSchemaFallback(this, config, query, args, count, page);
-        }
-        // A keyset page read against its requested order is shown in that order.
-        if(config.data.sql && config.data.sql.keysetReversed && Array.isArray(data))
-            data = data.slice().reverse();
-        data = await applyPostPasses(this, config, data);
-        resultCacheStore(this, config, cacheName, cacheKey, data, total);
-        return [data, total];
+        return cachedPageRead(this, config, (reader) => readData(reader, config));
     }
 
     async getQuery(config){
@@ -142,5 +124,29 @@ class QueryData {
         return page ? [query, args, count, page] : [query, args, count];
     }
 }
+
+async function readData(db, config){
+    let data  = [];
+    let total = null;
+    await canonicalizeTickerFilters(db, config);
+    let { cacheName, cacheKey, hit } = await resultCacheLookup(db, config);
+    if(hit)
+        return hit;
+    let [query, args, count, page] = await db.getQuery(config);
+    if(typeof query === 'object'){
+        data = query;
+        if(db.util.isNumeric(count))
+            total = count;
+    } else {
+        [data, total] = await runListQueryWithSchemaFallback(db, config, query, args, count, page);
+    }
+    // A keyset page read against its requested order is shown in that order.
+    if(config.data.sql && config.data.sql.keysetReversed && Array.isArray(data))
+        data = data.slice().reverse();
+    data = await applyPostPasses(db, config, data);
+    resultCacheStore(db, config, cacheName, cacheKey, data, total);
+    return [data, total];
+}
+
 
 module.exports = QueryData.prototype;

@@ -10,9 +10,9 @@
 
 import { useLayoutEffect, useRef } from 'react';
 import { NETWORK_COINS } from '../../api/networks.js';
-import { ChainPills } from '../../parts/landing/ChainPills.jsx';
 import { TokenLeaderboards } from './TokenLeaderboards.jsx';
 import { loadTokenStats } from './loadTokenStats.js';
+import styles from './tokensLanding.module.css';
 
 const COUNTING_BOARDS = Object.freeze([
     ['held', 'Most held tokens', 'top_by_holders'],
@@ -46,17 +46,6 @@ function leaderboardData(data, unavailable) {
     };
 }
 
-export function TokensActions({ data, network, coin, coins = [] }) {
-    return (
-        <ChainPills
-            network={network}
-            coin={coin ?? (coins.length === 1 ? coins[0] : null)}
-            counts={data?.counts ?? {}}
-            path="tokens"
-        />
-    );
-}
-
 export function TokensBody({ data, error }) {
     const rootRef = useRef(null);
     const displayedData = leaderboardData(data, Boolean(error));
@@ -68,17 +57,14 @@ export function TokensBody({ data, error }) {
     }, [displayedData]);
 
     return (
-        <div ref={rootRef}>
+        <div ref={rootRef} className={styles.body}>
             <TokenLeaderboards data={displayedData} />
         </div>
     );
 }
 
-function listSub({ coin, coins = [], data }) {
-    const networkView = coin === null && coins.length > 1;
-    const suffix = networkView
-        ? 'newest first, every chain merged; the chain filter above narrows it'
-        : 'newest first';
+function listSub({ coins = [], data }) {
+    const suffix = coins.length > 1 ? 'newest first, every chain' : 'newest first';
     const counts = coins.map((one) => data?.counts?.[one]);
     const hasCount = data !== null
         && data !== undefined
@@ -110,7 +96,6 @@ export const tokensLanding = Object.freeze({
             readOne: (one) => client.read('tokenStats', { COIN: one }),
         });
     },
-    Actions: TokensActions,
     Body: TokensBody,
     listTitle: 'All tokens',
     listSub,

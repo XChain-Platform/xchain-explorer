@@ -30,22 +30,35 @@ export function isLegacyTis(o){
     return Object.keys(o).some((key) => keys.includes(key) || /^(contact_|website_social_)/.test(key));
 }
 
+// A line break, or the end of a block that starts a new line after it.
+const BREAK_TAG = /<(?:\/?br|\/(?:p|div|li|h[1-6]))(?:[\s/](?:"[^"<]*"|'[^'<]*'|[^<>"'])*)?>/gi;
+
+// Keeps at most one empty line in a row; a line of spaces counts as empty.
+function tidyLines(text){
+    return text.replace(/\n(?:[^\S\n]*\n){2,}/g, '\n\n').trim();
+}
+
+// Turns HTML into plain text. The line breaks are made before the markup goes,
+// so that both ways of removing it keep the same lines.
 export function stripHtml(html){
+    const source = String(html).replace(/\r\n?/g, '\n').replace(BREAK_TAG, '\n');
     if(typeof DOMParser !== 'undefined'){
         try {
-            const doc = new DOMParser().parseFromString(String(html), 'text/html');
-            return doc.body.textContent || '';
+            const doc = new DOMParser().parseFromString(source, 'text/html');
+            return tidyLines(doc.body.textContent || '');
         } catch(_error) {
         }
     }
 
-    let out = String(html);
+    let out = source;
     let previous;
     do {
         previous = out;
-        out = out.replace(/<[^>]*>/g, '');
+        // No markup ends behind the last bracket, and searching there again for every open one is slow.
+        const end = out.lastIndexOf('>') + 1;
+        out = out.slice(0, end).replace(/<[^>]*>/g, '') + out.slice(end);
     } while(out !== previous);
-    return out;
+    return tidyLines(out);
 }
 
 function mapDetails(o, json, legacy){
@@ -190,7 +203,7 @@ function finalize(o, json){
     if(typeof o.html === 'string' && o.html)
         json.html = o.html;
     if(json.description)
-        json.description = stripHtml(String(json.description)).trim();
+        json.description = stripHtml(json.description);
 }
 
 export function legacyJsonToTis(o){

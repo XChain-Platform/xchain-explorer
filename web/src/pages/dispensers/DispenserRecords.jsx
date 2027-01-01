@@ -10,6 +10,7 @@
 
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import * as Lucide from 'lucide-react';
+import { dispenserRowPath } from '../../dispenser/dispenser.js';
 import { addressHref } from '../../lists/addressHref.js';
 import { Card } from '../../parts/Card.jsx';
 import { amt, short } from '../../parts/format.js';
@@ -68,7 +69,7 @@ function RecordCard({ definition, row }) {
                 <>
                     <Identity
                         row={row}
-                        href={`/${encodeURIComponent(row.coin)}/action/${encodeURIComponent(row.action_index)}`}
+                        href={dispenserRowPath(row.coin, row)}
                     >
                         {row.give_tick}
                     </Identity>

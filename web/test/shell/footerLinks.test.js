@@ -95,7 +95,7 @@ describe('footer links', () => {
             'An open source token platform for any blockchain. Live today on Bitcoin, Litecoin and Dogecoin, with no sidechains and native cross-chain swaps.',
         );
         expect(FOOTER_COPYRIGHT).toBe(
-            '© 2025–2026 Dankest, LLC.',
+            '© 2025–2027 Dankest, LLC.',
         );
         expect(FOOTER_TRADEMARK).toEqual({
             text: 'XChain is a trademark of',

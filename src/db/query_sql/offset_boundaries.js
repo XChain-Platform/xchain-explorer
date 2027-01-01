@@ -33,6 +33,7 @@
 'use strict';
 
 const { addressBoundaryWhere, tokenBoundaryWhere } = require('./boundary_filters.js');
+const { chainCoin } = require('./link_token_lane.js');
 
 // WHICH TABLE getHistory's PAGE BOUNDARY is computed over. This must agree with
 // getHistoryData's own choice, because the number resolved here is the cursor
@@ -93,9 +94,7 @@ async function boundaryWhere(db, config){
         if(type=='address' || type=='oracle')
             sql = `SELECT id FROM index_addresses WHERE address=? LIMIT 1`;
         if(type=='token')
-            sql = (method=='getLinks')
-                ? `SELECT id FROM index_coins WHERE coin=? LIMIT 1`
-                : `SELECT id FROM index_tickers WHERE tick=? LIMIT 1`;
+            sql = `SELECT id FROM index_tickers WHERE tick=? LIMIT 1`;
         if(sql){
             let rows = await db.doQuery(config, sql, [config.data.search]);
             if(rows.length>0)
@@ -117,7 +116,7 @@ async function boundaryWhere(db, config){
             where = (method=='getBlocks') ? ` AND b1.block_index=?` : ` AND a1.block_index=?`;
             whereArgs.push(db.util.sanitizeInt(config.data.search));
         } else if(type=='token'){
-            ({ where, whereArgs } = tokenBoundaryWhere(method, id));
+            ({ where, whereArgs } = tokenBoundaryWhere(method, id, chainCoin(db, config)));
         }
     }
     return { where, whereArgs };

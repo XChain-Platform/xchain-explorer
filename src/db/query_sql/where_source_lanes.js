@@ -271,9 +271,21 @@ async function resolveActionSource(db, config){
 // id set out of the row and count text and keeps the per-row check after it.
 function laneStatement(config, sql){
     let where = config.data.sql && config.data.sql.where;
-    if(!where || !where.orderedWalk || typeof sql !== 'string')
+    if(!where || typeof sql !== 'string')
         return sql;
-    return sql.split(TWO_PARTY_BOUNDARY_SQL[config.data.method]).join('');
+    if(where.orderedWalk)
+        sql = sql.split(TWO_PARTY_BOUNDARY_SQL[config.data.method]).join('');
+    return guardNewestStatus(config, sql, where.dataArgs && where.dataArgs[0]);
+}
+
+// CASE tests the address before reading lifecycle rows, even when MariaDB moves
+// the status lookup ahead of the address predicate. Only a resolved id is inlined.
+function guardNewestStatus(config, sql, id){
+    if(config.data.method !== 'getDispensers' || (id !== null && !Number.isSafeInteger(id)))
+        return sql;
+    let mine = TWO_PARTY_ROW_SQL.getDispensers.replace(/^ AND /, '').replace(/\?/g, id === null ? 'NULL' : String(id));
+    return sql.replace(/ AND (\(\s*SELECT ps\.status FROM dispenser_statuses po[\s\S]*?LIMIT 1\s*\)) IN /,
+        (text, newest) => ` AND CASE WHEN ${mine} THEN ${newest} END IN `);
 }
 
 // Marks and resolves in one step, for a caller that builds and runs at once,

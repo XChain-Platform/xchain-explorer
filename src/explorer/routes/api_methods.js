@@ -318,6 +318,7 @@ const AS_DECLARED_IN = {
                 '/{COIN}/api/stats/blocks'                     : ['getBlockStats'],
                 '/{COIN}/api/stats/contracts'                  : ['getContractStats'],
                 '/{COIN}/api/stats/dispensers'                 : ['getDispenserStats'],
+                '/{COIN}/api/dispensers/accepted'              : ['getDispensersAccepted'],
                 '/{COIN}/api/stats/executions'                 : ['getExecutionStats'],
                 '/{COIN}/api/stats/markets'                    : ['getMarketStats'],
                 '/{COIN}/api/stats/orders'                     : ['getOrderStats'],

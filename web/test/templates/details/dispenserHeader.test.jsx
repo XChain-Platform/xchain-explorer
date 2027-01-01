@@ -20,18 +20,35 @@ const machine = Object.freeze({
     get_amount: '0.00001929',
     get_coin: 'DOGE',
     status: 'valid',
+    current_expiration: 4102444800,
+    payment_limits: { blocked_by: null, changing: false, buyers: [] },
     state: Object.freeze({ status: 'open', give_remaining: '29' }),
 });
 
 afterEach(cleanup);
 
+function answer(count) {
+    const { state, get_address: address, ...row } = machine;
+    return {
+        data: Array.from({ length: count }, (_, index) => ({
+            ...row,
+            action_index: String(3032 + index),
+            address,
+            current_status: state.status,
+            escrow_remaining: state.give_remaining,
+        })),
+        total: count,
+    };
+}
+
 function stubClient({ machines = 2, pending = 0, rejectPending = false } = {}) {
     return {
         read: vi.fn((endpoint) => {
-            if (endpoint === 'addressDispensers') return Promise.resolve({ total: machines });
+            if (endpoint === 'addressDispensers') return Promise.resolve(answer(machines));
             if (rejectPending) return Promise.reject(new Error('mempool unavailable'));
             return Promise.resolve({ total: pending });
         }),
+        readNetwork: vi.fn(() => Promise.resolve({ coin: {}, network: { time: Math.floor(Date.now() / 1000) } })),
     };
 }
 
@@ -42,13 +59,14 @@ describe('DispenserHeader', () => {
         const client = {
             read: vi.fn((endpoint) => {
                 if (endpoint === 'action') return Promise.resolve(machine);
-                if (endpoint === 'addressDispensers') return Promise.resolve({ total: 2 });
+                if (endpoint === 'addressDispensers') return Promise.resolve(answer(2));
                 if (endpoint === 'addressMempool') return Promise.resolve({ total: 0 });
                 if (endpoint === 'dispenserDispenses') {
                     return Promise.resolve({ data: [], total: 0 });
                 }
                 return Promise.reject(new Error(`Unexpected endpoint: ${endpoint}`));
             }),
+            readNetwork: vi.fn(() => Promise.resolve({ coin: {}, network: { time: Math.floor(Date.now() / 1000) } })),
         };
 
         expect(dispenserConfig.headerComponent).toBe(DispenserHeader);
@@ -67,11 +85,12 @@ describe('DispenserHeader', () => {
         await waitFor(() => expect(client.read).toHaveBeenCalledWith(
             'addressDispensers',
             { COIN: 'TDOGE', QUERY: machine.get_address },
-            { query: { limit: 1 } },
+            { query: { open: 1, sortorder: 'asc', limit: 100 }, signal: expect.any(AbortSignal) },
         ));
         expect(client.read).toHaveBeenCalledWith(
             'addressMempool',
             { COIN: 'TDOGE', QUERY: machine.get_address },
+            { signal: expect.any(AbortSignal) },
         );
     });
 
@@ -99,8 +118,9 @@ describe('DispenserHeader', () => {
 
         render(<DispenserHeader data={machine} coin="TDOGE" client={client} />);
 
-        expect(screen.getByText('29 vends left')).toBeTruthy();
-        expect(await screen.findByText('0 pending')).toBeTruthy();
+        expect(screen.getByText('29 purchases left')).toBeTruthy();
+        expect(screen.queryByText('Send exactly')).toBeNull();
+        expect(await screen.findByText('Send exactly')).toBeTruthy();
         expect(screen.getAllByText('0 sold')).toHaveLength(2);
         expect(screen.getByText('Send exactly')).toBeTruthy();
         expect(screen.getByText('0.00001929 DOGE')).toBeTruthy();
@@ -108,17 +128,18 @@ describe('DispenserHeader', () => {
         expect(screen.getByRole('link', { name: '*TW1ZZLERS*' }).getAttribute('href'))
             .toBe(`/TDOGE/token/${encodeURIComponent(machine.give_tick)}`);
         expect(screen.getByText(
-            'This address runs 2 vending machines. One payment can trigger more than one.',
+            'This address has 2 open dispensers. One payment can buy from more than one.',
         )).toBeTruthy();
         expect(client.read).toHaveBeenCalledTimes(2);
         expect(client.read).toHaveBeenCalledWith(
             'addressDispensers',
             { COIN: 'TDOGE', QUERY: machine.get_address },
-            { query: { limit: 1 } },
+            { query: { open: 1, sortorder: 'asc', limit: 100 }, signal: expect.any(AbortSignal) },
         );
         expect(client.read).toHaveBeenCalledWith(
             'addressMempool',
             { COIN: 'TDOGE', QUERY: machine.get_address },
+            { signal: expect.any(AbortSignal) },
         );
     });
 
@@ -131,17 +152,17 @@ describe('DispenserHeader', () => {
             />,
         );
 
-        expect(await screen.findByText('This address runs 1 vending machine.')).toBeTruthy();
-        expect(screen.queryByText(/One payment can trigger more than one/)).toBeNull();
+        expect(await screen.findByText('This address has 1 open dispenser.')).toBeTruthy();
+        expect(screen.queryByText(/One payment can/)).toBeNull();
     });
 
     it('shows a dash for pending when the mempool read fails', async () => {
         const client = stubClient({ machines: 1, rejectPending: true });
 
-        render(<DispenserHeader data={machine} coin="TDOGE" client={client} />);
+        render(<DispenserHeader data={{ ...machine, get_tick: 'PAY' }} coin="TDOGE" client={client} />);
 
         await waitFor(() => expect(screen.getByText('– pending')).toBeTruthy());
-        expect(screen.getByText('This address runs 1 vending machine.')).toBeTruthy();
+        expect(screen.getByText('This address has 1 open dispenser.')).toBeTruthy();
         expect(client.read).toHaveBeenCalledTimes(2);
     });
 });

@@ -71,6 +71,11 @@ function seedStatement(dbName, table, columns, rows) {
         filled.map((c) => c.expr).join(', ') + ' FROM seq_1_to_' + rows;
 }
 
+/** Adds the coin the probed chain goes by, which a reader may look up beside the probe value. */
+function chainCoinStatement(dbName) {
+    return 'INSERT IGNORE INTO `' + dbName + "`.`index_coins` (`coin`) VALUES ('BTC')";
+}
+
 async function schemaColumns(conn, dbName) {
     const rows = await conn.query(
         'SELECT c.TABLE_NAME AS tableName, c.COLUMN_NAME AS name, c.DATA_TYPE AS dataType, c.EXTRA AS extra ' +
@@ -105,6 +110,7 @@ async function seedSchema(pool, dbName, rows = SEED_ROWS) {
             try { await conn.query(stmt); }
             catch (e) { failures.push(table + ': ' + e.message.split('\n')[0]); }
         }
+        if (tables.has('index_coins')) await conn.query(chainCoinStatement(dbName));
         const names = [...tables.keys()].map((t) => '`' + dbName + '`.`' + t + '`');
         for (let i = 0; i < names.length; i += 50)
             await conn.query('ANALYZE TABLE ' + names.slice(i, i + 50).join(', '));
@@ -122,4 +128,5 @@ async function largeTables(pool, dbNames) {
     return new Set(LISTED_LARGE_TABLES.concat(rows.map((r) => r.name)));
 }
 
-module.exports = { SEED_ROWS, LISTED_LARGE_TABLES, seedExpression, seedStatement, seedSchema, largeTables };
+module.exports = { SEED_ROWS, LISTED_LARGE_TABLES, seedExpression, seedStatement, chainCoinStatement,
+    seedSchema, largeTables };

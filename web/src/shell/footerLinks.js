@@ -11,7 +11,7 @@
 import { menuLinks } from './menuLinks.js';
 
 export const FOOTER_BLURB = 'An open source token platform for any blockchain. Live today on Bitcoin, Litecoin and Dogecoin, with no sidechains and native cross-chain swaps.';
-export const FOOTER_COPYRIGHT = '© 2025–2026 Dankest, LLC.';
+export const FOOTER_COPYRIGHT = '© 2025–2027 Dankest, LLC.';
 export const FOOTER_TRADEMARK = Object.freeze({
     text: 'XChain is a trademark of',
     owner: 'Dankest, LLC',

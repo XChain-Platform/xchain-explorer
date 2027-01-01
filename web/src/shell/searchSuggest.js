@@ -10,9 +10,9 @@
 
 import { scoreText } from '@xchain-wallet/core/shared/commandPalette/fuzzyMatch.js';
 import { btcCoin } from '../api/networks.js';
+import { isAddressText } from './addressText.js';
 import { SEARCH_PAGES } from './searchPlan.js';
 
-const ADDRESS = /^(?:[123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz]{26,62}|(?:bc1|tb1|bcrt1|ltc1|tltc1)[ac-hj-np-z02-9]{8,87})$/i;
 const TRANSACTION_HASH = /^[0-9a-f]{64}$/i;
 const BLOCK_NUMBER = /^\d+$/;
 
@@ -25,7 +25,7 @@ function pageScore(query, page) {
 
 export function isDirectSearchQuery(value) {
     const query = String(value ?? '').trim();
-    return ADDRESS.test(query) || TRANSACTION_HASH.test(query) || BLOCK_NUMBER.test(query);
+    return isAddressText(query) || TRANSACTION_HASH.test(query) || BLOCK_NUMBER.test(query);
 }
 
 export function suggestedPages(value, limit = 6) {

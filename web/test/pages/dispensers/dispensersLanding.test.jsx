@@ -18,7 +18,6 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-    DispensersActions,
     DispensersBody,
     dispensersSub,
     loadDispensersLanding,
@@ -67,7 +66,7 @@ function expectCounting(title) {
     expect(within(heading.closest('section')).getByText('Still counting')).toBeTruthy();
 }
 
-function expectNetworkCards() {
+function expectNetworkEntries() {
     expect(screen.getAllByRole('group', { name: /summary$/ })).toHaveLength(3);
 }
 
@@ -108,7 +107,7 @@ describe('loadDispensersLanding', () => {
 });
 
 describe('Dispensers landing view', () => {
-    it('renders the network layout, pill counts, list subtitle and table in order', async () => {
+    it('renders the network layout, chain counts, list subtitle and table in order', async () => {
         const client = clientFromFixture();
         render(
             <ListPage
@@ -124,13 +123,14 @@ describe('Dispensers landing view', () => {
             name: 'All dispensers',
         });
         expect(screen.getByText(
-            '31 dispensers, newest first, every chain merged; the chain filter above narrows it',
+            '31 dispensers, newest first, all networks together',
         )).toBeTruthy();
-        const pills = screen.getByRole('navigation', { name: 'Chain filter' });
-        expect(within(pills).getByRole('link', { name: 'All chains 31' })).toBeTruthy();
-        expect(within(pills).getByRole('link', { name: 'Bitcoin 2' })).toBeTruthy();
-        expect(within(pills).getByRole('link', { name: 'Litecoin 3' })).toBeTruthy();
-        expect(within(pills).getByRole('link', { name: 'Dogecoin 26' })).toBeTruthy();
+        expect(screen.queryByRole('navigation', { name: 'Chain filter' })).toBeNull();
+        expect(screen.queryByRole('link', { name: /^(All chains|Bitcoin|Litecoin|Dogecoin)/ })).toBeNull();
+        for (const [chain, count] of [['Bitcoin', '2'], ['Litecoin', '3'], ['Dogecoin', '26']]) {
+            const entry = screen.getByRole('group', { name: `${chain} summary` });
+            expect(entry.textContent).toContain(`${count} dispensers`);
+        }
 
         const weekly = screen.getByRole('heading', { name: 'Dispenses per week' });
         const status = screen.getByRole('heading', { name: 'Status' });
@@ -152,7 +152,7 @@ describe('Dispensers landing view', () => {
         expect(statsReads(client).map(([, { COIN }]) => COIN).sort()).toEqual([...COINS].sort());
     });
 
-    it('shows a failed chain card while rendering the summaries that loaded', async () => {
+    it('names a failed chain while rendering the summaries that loaded', async () => {
         const client = clientFromFixture({ failed: ['TLTC'] });
         const data = await loadDispensersLanding({ client, coins: COINS });
         render(<DispensersBody data={data} error={null} />);
@@ -160,9 +160,7 @@ describe('Dispensers landing view', () => {
         expect(screen.getByText("Could not load this chain's summary.")).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Dispenses per week' })).toBeTruthy();
         expect(screen.getByRole('heading', { name: 'Leaderboard' })).toBeTruthy();
-        expect(dispensersSub({ coin: null, data })).toBe(
-            'Newest first, every chain merged; the chain filter above narrows it',
-        );
+        expect(dispensersSub({ coins: COINS, data })).toBe('Newest first, all networks together');
     });
 
     it('shows the unavailable line when every chain fails', async () => {
@@ -175,11 +173,11 @@ describe('Dispensers landing view', () => {
         expect(screen.queryByRole('heading', { name: 'Leaderboard' })).toBeNull();
     });
 
-    it('renders one chain without pill counts and uses that chain alone', async () => {
+    it('shows the one chain the chain setting names', async () => {
+        window.localStorage.setItem('xchain-explorer.pref.chain', 'DOGE');
         const client = clientFromFixture();
         render(
             <ListPage
-                coin="TDOGE"
                 network="testnet"
                 path="dispensers"
                 client={client}
@@ -188,27 +186,18 @@ describe('Dispensers landing view', () => {
         );
 
         expect(await screen.findByText('26 dispensers, newest first')).toBeTruthy();
-        const pills = screen.getByRole('navigation', { name: 'Chain filter' });
-        expect(within(pills).getByRole('link', { name: 'Dogecoin' })
-            .getAttribute('aria-current')).toBe('page');
-        expect(within(pills).queryByText('26')).toBeNull();
-        expect(screen.getAllByRole('group', { name: /summary$/ })).toHaveLength(1);
-        expect(screen.getByRole('group', { name: 'Dogecoin summary' })).toBeTruthy();
+        expect(screen.getByText('Dogecoin DOGE · Testnet')).toBeTruthy();
+        expect(screen.queryByRole('group', { name: /summary$/ })).toBeNull();
+        const totals = screen.getByRole('group', { name: 'Dispenser totals' });
+        expect(within(totals).getByText('26')).toBeTruthy();
         expect(statsReads(client)).toHaveLength(1);
         expect(statsReads(client)[0][1]).toEqual({ COIN: 'TDOGE' });
     });
 
     it('shows a loading state and drops uncertain counts from the list subtitle', () => {
-        const view = render(<DispensersBody data={null} error={null} />);
+        render(<DispensersBody data={null} error={null} />);
         expect(screen.getByLabelText('Loading page')).toBeTruthy();
-        expect(dispensersSub({ coin: null, data: null })).toBe(
-            'Newest first, every chain merged; the chain filter above narrows it',
-        );
-
-        view.rerender(
-            <DispensersActions data={null} network="testnet" coin={null} />,
-        );
-        expect(screen.getByRole('link', { name: 'All chains' })).toBeTruthy();
+        expect(dispensersSub({ coins: COINS, data: null })).toBe('Newest first, all networks together');
 
         const nullCount = {
             chains: [{
@@ -217,16 +206,16 @@ describe('Dispensers landing view', () => {
                 summary: { ...fixture.TDOGE, dispensers: { ...fixture.TDOGE.dispensers, total: null } },
             }],
         };
-        expect(dispensersSub({ coin: 'TDOGE', data: nullCount })).toBe('Newest first');
+        expect(dispensersSub({ coins: ['TDOGE'], data: nullCount })).toBe('Newest first');
     });
 
-    it('keeps network cards and every other chart when one section is counting', async () => {
+    it('keeps the network entries and every other chart when one section is counting', async () => {
         const data = await loadDispensersLanding({ client: clientFromFixture(), coins: COINS });
         data.merged = { ...data.merged, counting: ['dispenses'] };
 
         render(<DispensersBody data={data} error={null} />);
 
-        expectNetworkCards();
+        expectNetworkEntries();
         expectCounting('Dispenses per week');
         expect(screen.getByRole('img', { name: 'Dispenser status' })).toBeTruthy();
         expect(screen.getByRole('img', { name: 'Expiry runway' })).toBeTruthy();
@@ -234,13 +223,13 @@ describe('Dispensers landing view', () => {
         expect(screen.getByRole('heading', { name: 'Notable records' })).toBeTruthy();
     });
 
-    it('keeps network cards and every other chart when one section is null', async () => {
+    it('keeps the network entries and every other chart when one section is null', async () => {
         const data = await loadDispensersLanding({ client: clientFromFixture(), coins: COINS });
         data.merged = { ...data.merged, runway: null };
 
         render(<DispensersBody data={data} error={null} />);
 
-        expectNetworkCards();
+        expectNetworkEntries();
         expect(screen.getByRole('img', { name: 'Dispenses per week' })).toBeTruthy();
         expect(screen.getByRole('img', { name: 'Dispenser status' })).toBeTruthy();
         expectCounting('Expiry runway');
@@ -283,8 +272,8 @@ describe('Dispensers landing view', () => {
         });
 
         render(<DispensersBody data={data} error={null} />);
-        // The network summary card supplies the sixth counting state.
-        expect(screen.getAllByText('Still counting')).toHaveLength(6);
+        // Six totals, three charts, the leaderboard and the records.
+        expect(screen.getAllByText('Still counting')).toHaveLength(11);
         expect(screen.queryByText('0')).toBeNull();
         expect(screen.queryByText('None yet')).toBeNull();
     });

@@ -1,0 +1,559 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+.page {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--xc-space-2) var(--xc-space-4);
+    gap: var(--xc-space-4);
+}
+
+.page h2 {
+    margin: 0;
+    font-size: var(--xc-text-lg);
+}
+
+/* The order of the parts is the order on a phone. A wide screen gives each its place in the grid. */
+.upper {
+    display: grid;
+    min-width: 0;
+    min-height: 450px;
+    grid-template-areas:
+        'who who pay'
+        'cautions cautions pay'
+        'choice receipt pay'
+        'facts receipt pay';
+    grid-template-columns: 20rem minmax(0, 1fr) 22.5rem;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: var(--xc-space-4);
+}
+
+.upper > * {
+    min-width: 0;
+}
+
+/* Draws the left box behind its parts. */
+.backdrop {
+    grid-row: 1 / -1;
+    grid-column: 1 / span 2;
+    border: 1px solid var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-radius-lg);
+    background: var(--xc-surface);
+}
+
+.who {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    grid-area: who;
+    padding: var(--xc-space-4) var(--xc-space-4) 0;
+    gap: var(--xc-space-4);
+}
+
+.who > div {
+    min-width: 0;
+}
+
+.who > a {
+    flex: none;
+}
+
+.who h1 {
+    margin: var(--xc-space-1) 0 0;
+    overflow-wrap: anywhere;
+    font-size: var(--xc-text-xl);
+}
+
+.eyebrow {
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.cautions {
+    grid-area: cautions;
+    padding-inline: var(--xc-space-4);
+}
+
+.cautions > :not(:empty) {
+    margin-top: var(--xc-space-2);
+}
+
+@media (min-width: 1024px) {
+    .amountCautions {
+        display: none;
+    }
+}
+
+.choice {
+    display: grid;
+    min-width: 0;
+    grid-area: choice;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    padding: var(--xc-space-4) 0 var(--xc-space-2) var(--xc-space-4);
+    gap: var(--xc-space-2);
+}
+
+.amount {
+    width: 100%;
+    height: 48px;
+    box-sizing: border-box;
+    padding: 0 var(--xc-space-3);
+    border: 2px solid var(--xc-brand-blue);
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-surface);
+    color: inherit;
+    font: inherit;
+    font-size: var(--xc-text-xl);
+    font-weight: 700;
+}
+
+.amount:focus {
+    outline: 2px solid var(--xc-focus-ring);
+    outline-offset: 2px;
+}
+
+.unit {
+    min-width: 0;
+}
+
+.only {
+    display: flex;
+    min-width: 0;
+    height: 48px;
+    align-items: center;
+    padding: 0 var(--xc-space-2);
+    font-size: var(--xc-text-lg);
+}
+
+.gone {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--xc-text-sm);
+}
+
+.note:empty {
+    display: none;
+}
+
+.facts {
+    display: grid;
+    grid-area: facts;
+    margin: 0;
+    padding: 0 0 var(--xc-space-3) var(--xc-space-4);
+}
+
+.facts > div {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--xc-border);
+    gap: var(--xc-space-3);
+}
+
+.facts > div:last-child {
+    border-bottom: 0;
+}
+
+.facts dt {
+    flex: none;
+    color: var(--xc-text-muted);
+}
+
+.facts dd {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-weight: 600;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Gives the receipt the height that is left, so that its lines never make the page longer. */
+.receipt {
+    position: relative;
+    min-height: 240px;
+    grid-area: receipt;
+    margin: var(--xc-space-4) var(--xc-space-4) var(--xc-space-4) 0;
+}
+
+.receipt > section {
+    position: absolute;
+    inset: 0;
+}
+
+.pay {
+    display: grid;
+    grid-area: pay;
+    grid-template-columns: minmax(0, 1fr);
+    box-sizing: border-box;
+    padding: 10px var(--xc-space-3) var(--xc-space-4);
+    border: 1px solid var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-radius-lg);
+    background: var(--xc-bg-muted);
+    scroll-margin-top: var(--xc-space-2);
+    text-align: center;
+}
+
+.pay:focus {
+    outline: none;
+}
+
+.pay:focus-visible {
+    outline: 2px solid var(--xc-focus-ring);
+    outline-offset: 2px;
+}
+
+.purchase {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: var(--xc-space-2);
+}
+
+/* Leaves the space above the choice to the gap of the box. */
+.purchase > svg + div {
+    margin-top: 0;
+}
+
+.noPayment {
+    max-width: 20rem;
+    margin: auto;
+    color: var(--xc-text-muted);
+}
+
+.noPayment p {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--xc-text-sm);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: var(--xc-space-3);
+    gap: var(--xc-space-2);
+}
+
+.exactly {
+    display: grid;
+    width: 100%;
+    margin: 0;
+    color: var(--xc-text-muted);
+}
+
+/* Shows the whole amount always and as much of the name as fits beside it. */
+.exactly strong {
+    display: flex;
+    min-width: 0;
+    justify-content: center;
+    color: var(--xc-text);
+    font-size: var(--xc-text-xl);
+    gap: 0.3em;
+}
+
+.exactly strong > :first-child {
+    max-width: calc(100% - 3.3em);
+    flex: none;
+    overflow-wrap: anywhere;
+}
+
+.exactly strong > :last-child {
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.payTo {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    color: var(--xc-text-muted);
+    font-family: var(--xc-font-mono);
+    font-size: var(--xc-text-xs);
+}
+
+.tokenNote {
+    max-width: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--xc-text-sm);
+    font-weight: 700;
+}
+
+/* Keeps the box as high as with a short name. The whole name scrolls under the address. */
+.longName {
+    gap: var(--xc-space-1);
+}
+
+.longName .tokenNote {
+    max-height: 2.5em;
+    line-height: 1.25;
+    overflow-y: auto;
+}
+
+.list {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--xc-space-3);
+    scroll-margin-top: var(--xc-space-2);
+}
+
+.listBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--xc-space-2) var(--xc-space-4);
+}
+
+.tools {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--xc-space-2);
+}
+
+.search {
+    display: flex;
+    width: 15rem;
+    height: 36px;
+    box-sizing: border-box;
+    align-items: center;
+    padding: 0 var(--xc-space-3);
+    border: 1px solid var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-surface);
+    color: var(--xc-text-muted);
+    gap: var(--xc-space-2);
+}
+
+.search:focus-within {
+    border-color: var(--xc-brand-blue);
+    outline: 2px solid var(--xc-focus-ring);
+}
+
+.search > svg {
+    flex: none;
+}
+
+.search input {
+    width: 1px;
+    min-width: 0;
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--xc-text);
+    font: inherit;
+}
+
+/* The frame around the field shows the focus. */
+.search input:focus,
+.search input[type='search']:focus-visible {
+    outline: 0 !important;
+    box-shadow: none;
+}
+
+.tool {
+    width: 13.5rem;
+    min-width: 0;
+}
+
+.cards {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: var(--xc-space-3);
+}
+
+.cards[aria-busy='true'] {
+    opacity: 0.6;
+}
+
+.noCards {
+    display: grid;
+    max-width: none;
+    min-height: 8rem;
+    align-content: center;
+    justify-items: center;
+    margin: 0;
+    color: var(--xc-text-muted);
+    gap: var(--xc-space-3);
+    text-align: center;
+}
+
+.noCards p {
+    max-width: none;
+    margin: 0;
+}
+
+.clear {
+    min-height: 32px;
+    padding: 0 var(--xc-space-3);
+    border: 1px solid var(--xc-border-strong, var(--xc-border));
+    border-radius: var(--xc-radius-md);
+    background: var(--xc-card-bg);
+    color: var(--xc-accent-text);
+    font-size: var(--xc-text-sm);
+    font-weight: 600;
+}
+
+.clear:hover {
+    background: var(--xc-bg-muted);
+}
+
+.clear:focus-visible {
+    outline: 2px solid var(--xc-focus-ring);
+    outline-offset: 1px;
+}
+
+/* Several warnings take some of the space of the facts, so that the box stays as high. */
+@media (min-width: 1024px) {
+    .upper:has(.note:not(:empty)) .facts > div {
+        padding: 4px 0;
+    }
+
+    .upper:has(.cautions > :last-child p:nth-of-type(3)) .facts > div {
+        padding: 0;
+        border: 0;
+        font-size: var(--xc-text-sm);
+    }
+}
+
+@media (min-width: 1024px) and (max-width: 1400px) {
+    .who h1 {
+        font-size: var(--xc-text-lg);
+    }
+
+    .choice {
+        padding-top: var(--xc-space-2);
+    }
+
+    .receipt {
+        margin-top: var(--xc-space-2);
+    }
+
+    .facts > div {
+        padding: 3px 0;
+    }
+}
+
+@media (max-width: 1200px) {
+    .upper {
+        grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 21.25rem;
+        column-gap: var(--xc-space-3);
+    }
+
+    .cards {
+        grid-template-columns: repeat(min(2, var(--columns)), minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1023px) {
+    .upper {
+        display: flex;
+        min-height: 0;
+        flex-direction: column;
+        gap: var(--xc-space-3);
+    }
+
+    .backdrop {
+        display: none;
+    }
+
+    .who,
+    .cautions,
+    .choice,
+    .facts {
+        padding: 0;
+    }
+
+    .cautions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--xc-space-2);
+    }
+
+    .cautions > :not(:empty) {
+        margin-top: 0;
+    }
+
+    .amountCautions:empty,
+    .cautions:not(:has(p)) {
+        display: none;
+    }
+
+    .receipt {
+        margin: 0;
+    }
+
+    .receipt > section {
+        position: static;
+        height: 340px;
+        background: var(--xc-surface);
+    }
+}
+
+@media (max-width: 720px) {
+    .who {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: var(--xc-space-2);
+    }
+
+    .facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--xc-space-2) var(--xc-space-3);
+    }
+
+    .facts > div {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 0;
+        border: 0;
+        gap: 0;
+    }
+
+    .facts dt {
+        font-size: var(--xc-text-sm);
+    }
+
+    .facts dd {
+        max-width: 100%;
+        text-align: left;
+    }
+
+    .cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tools,
+    .search {
+        width: 100%;
+    }
+
+    .tool {
+        width: auto;
+        flex: 1 1 40%;
+    }
+
+    .tool:nth-child(2) > div > div {
+        right: auto;
+        left: 0;
+    }
+}

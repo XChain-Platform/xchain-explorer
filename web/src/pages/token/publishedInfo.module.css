@@ -6,7 +6,12 @@
 .p-description {
     margin: 0;
     color: var(--xc-text-muted);
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+.showAll {
+    margin-block: var(--xc-space-2);
 }
 
 .plainDescription {

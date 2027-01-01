@@ -9,7 +9,7 @@
 // contact legal@dankest.llc.
 
 import {
-    cleanup, render, screen, waitFor, within,
+    cleanup, fireEvent, render, screen, waitFor, within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -79,15 +79,16 @@ function fixtureClient(listRows, statsRows) {
     return { client, counter };
 }
 
-async function renderPage(path, listRows = 10, statsRows = 3) {
+async function renderPage(path, listRows = 10, statsRows = 3, chain = 'all') {
     cleanup();
     window.localStorage.clear();
+    window.localStorage.setItem('xchain-explorer.pref.chain', chain);
     window.history.replaceState(null, '', path);
     const fixture = fixtureClient(listRows, statsRows);
     render(<App config={CONFIG} client={fixture.client} />);
     await screen.findByRole('heading', { level: 2, name: 'Most held tokens' });
     await screen.findByRole('heading', { level: 2, name: 'All tokens' });
-    await waitFor(() => expect(fixture.counter.count()).toBe(path.startsWith('/testnet') ? 6 : 4));
+    await waitFor(() => expect(fixture.counter.count()).toBe(chain === 'all' ? 6 : 4));
     return fixture.counter;
 }
 
@@ -102,18 +103,17 @@ afterEach(() => {
 
 describe('tokens landing page', () => {
     it.each([
-        ['/testnet/tokens', 'All chains', '101 tokens, newest first, every chain merged; the chain filter above narrows it'],
-        ['/TBTC/tokens', 'Bitcoin', '33 tokens, newest first'],
-    ])('renders %s in the selected mockup order', async (path, currentLabel, subline) => {
-        await renderPage(path);
+        ['/testnet/tokens', 'all', '101 tokens, newest first, every chain', ['Dogecoin 59', 'Bitcoin 33', 'Litecoin 9']],
+        ['/testnet/tokens', 'BTC', '33 tokens, newest first', ['Bitcoin 33']],
+        ['/TBTC/tokens', 'all', '101 tokens, newest first, every chain', ['Dogecoin 59', 'Bitcoin 33', 'Litecoin 9']],
+        ['/TLTC/tokens', 'BTC', '33 tokens, newest first', ['Bitcoin 33']],
+    ])('renders %s with the chain setting on %s', async (path, chain, subline, totals) => {
+        const counter = await renderPage(path, 10, 3, chain);
+        const reads = counter.count();
 
-        const pills = screen.getByRole('navigation', { name: 'Chain filter' });
-        expect(within(pills).getByRole('link', { name: /All chains/ }).textContent).toContain('101');
-        expect(within(pills).getByRole('link', { name: /Bitcoin/ }).textContent).toContain('33');
-        expect(within(pills).getByRole('link', { name: /Litecoin/ }).textContent).toContain('9');
-        expect(within(pills).getByRole('link', { name: /Dogecoin/ }).textContent).toContain('59');
-        expect(within(pills).getByRole('link', { name: new RegExp(currentLabel) })
-            .getAttribute('aria-current')).toBe('page');
+        expect(window.location.pathname).toBe('/testnet/tokens');
+        expect(screen.queryByRole('navigation', { name: 'Chain filter' })).toBeNull();
+        expect(screen.queryByRole('group', { name: 'Tokens by chain' })).toBeNull();
 
         const board = screen.getByRole('heading', { level: 2, name: 'Most held tokens' });
         const previews = ['New', 'Trending', 'Most dispensed', 'Largest supply']
@@ -121,7 +121,6 @@ describe('tokens landing page', () => {
         const listHeading = screen.getByRole('heading', { level: 2, name: 'All tokens' });
         const orderedSections = [
             screen.getByRole('heading', { level: 1, name: 'Tokens' }),
-            pills,
             board,
             ...previews,
             listHeading,
@@ -133,19 +132,24 @@ describe('tokens landing page', () => {
         expect(screen.getByRole('tab', { name: 'Most held' }).getAttribute('aria-selected'))
             .toBe('true');
         expect(screen.getByText(subline)).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Tokens by chain' }));
+        const panel = screen.getByRole('tabpanel', { name: 'Tokens by chain' });
+        expect(within(panel).getAllByRole('row').slice(1).map((row) => (
+            within(row).getAllByRole('cell').slice(1, 3).map((cell) => cell.textContent).join(' ')
+        ))).toEqual(totals);
+        expect(counter.count()).toBe(reads);
     });
 
     it('drops the count while loading, after a failure, or with a null count', () => {
-        const network = { coin: null, coins: COINS };
-        const chain = { coin: 'TBTC', coins: ['TBTC'] };
+        const network = { coins: COINS };
+        const chain = { coins: ['TBTC'] };
 
-        expect(tokensLanding.listSub({ ...network, data: null })).toBe(
-            'Newest first, every chain merged; the chain filter above narrows it',
-        );
+        expect(tokensLanding.listSub({ ...network, data: null })).toBe('Newest first, every chain');
         expect(tokensLanding.listSub({
             ...network,
             data: { counts: TOTALS, failed: ['TLTC'] },
-        })).toBe('Newest first, every chain merged; the chain filter above narrows it');
+        })).toBe('Newest first, every chain');
         expect(tokensLanding.listSub({
             ...chain,
             data: { counts: { TBTC: null }, failed: [] },
@@ -155,9 +159,11 @@ describe('tokens landing page', () => {
     it.each(['/testnet/tokens', '/TBTC/tokens'])(
         'keeps the %s read plan fixed across fixture sizes',
         async (path) => {
-            const small = await renderPage(path, 10, 3);
+            const small = await renderPage(path, 2, 2);
+            fireEvent.click(screen.getByRole('tab', { name: 'Tokens by chain' }));
             const smallUrls = small.urls();
-            const large = await renderPage(path, 50, 10);
+            const large = await renderPage(path, 200, 200);
+            fireEvent.click(screen.getByRole('tab', { name: 'Tokens by chain' }));
             const largeUrls = large.urls();
 
             expect(small.count()).toBe(large.count());
@@ -267,5 +273,11 @@ describe('tokens landing page', () => {
         render(<TokensBody data={data} error={null} />);
         expect(screen.getAllByText('Still counting')).toHaveLength(5);
         expect(screen.queryByText('No tokens yet.')).toBeNull();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Tokens by chain' }));
+        const panel = screen.getByRole('tabpanel');
+        expect(within(panel).getAllByText('Unavailable right now')).toHaveLength(1);
+        expect(within(panel).getByRole('link', { name: 'TDOGE.held.1' })).toBeTruthy();
+        expect(within(panel).getByText('59')).toBeTruthy();
     });
 });

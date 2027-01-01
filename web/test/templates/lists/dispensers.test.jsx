@@ -29,11 +29,11 @@ const EXPECTED_PAGES = Object.freeze([
 
 const EXPECTED_COLUMNS = Object.freeze({
     dispensers: [
-        ['Block', 'block_index', 'block_index', 'int', 'block', true, '7rem'],
-        ['Time', 'timestamp', 'timestamp', 'ago', undefined, undefined, '8rem'],
+        ['Block', 'block_index', 'block_index', 'int', 'block', true, 'clamp(8rem, 14vw, 9rem)'],
+        ['Time', 'timestamp', 'timestamp', 'ago', undefined, undefined, 'clamp(6.5rem, 12vw, 8rem)'],
         ['Source', 'source', 'source', undefined, 'address', undefined, undefined],
-        ['Dispensing', 'give_amount', 'give_amount', 'amount', undefined, true, '8rem'],
-        ['Cost', 'get_amount', 'get_amount', 'amount', undefined, true, '8rem'],
+        ['Dispensing', 'give_amount', 'give_amount', 'amount', undefined, true, 'clamp(10.25rem, 20vw, 16rem)'],
+        ['Cost', 'get_amount', 'get_amount', 'amount', undefined, true, 'clamp(8.25rem, 14vw, 11rem)'],
     ],
     dispenses: [
         ['Block', 'block_index', 'block_index', 'int', 'block', true, '7rem'],
@@ -168,7 +168,7 @@ describe('dispenser list configs', () => {
         if (actionField) {
             const action = fixture.data[0].dispenser_action_index;
             expect(within(table).getAllByRole('link', { name: action }).some((link) => (
-                link.getAttribute('href') === `/TBTC/action/${encodeURIComponent(action)}`
+                link.getAttribute('href') === `/TBTC/dispenser/${encodeURIComponent(action)}`
             ))).toBe(true);
         }
         expect(client.read).toHaveBeenCalledWith(

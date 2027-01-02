@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Long source and test files are split into smaller parts without a change in what they do.
 - A file under Published information on a token page is a link to the file's own page, and its name shows once.
 - A network fee that is not known is left out of the transaction page and null in the API, no longer shown as 0.
+- The text beside a token's link card names the supply and the maximum supply, and says of the maximum whether it is locked.
 
 ## [1.0.14] - 2027-01-01
 

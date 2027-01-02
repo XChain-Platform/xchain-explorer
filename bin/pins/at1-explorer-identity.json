@@ -3299,6 +3299,20 @@
       "0f2d5e772389811c": [
         "a-network reader deadlines preserve last-good values serves reader values that arrive after the former route deadline"
       ],
+      "0f3e49c7e0f2dc7c": [
+        "share: token facts costs at most four reads however many pictures a document names",
+        "share: token facts costs the same reads for a file in 2 parts as in 200",
+        "share: token facts ignores a description file whose hash is another one",
+        "share: token facts keeps 10,000 characters, tags, line breaks and direction marks out of the card",
+        "share: token facts leaves out a locked file, a broken part, a web page and a drawing with code",
+        "share: token facts names a test network in the tags",
+        "share: token facts says name, supply and lock, and answers null for a name the chain spells otherwise",
+        "share: token facts says that it waits while the description file is on its way",
+        "share: token facts shortens the words and never the numbers when both do not fit",
+        "share: token facts takes a linked file last",
+        "share: token facts takes the picture of a document on the chain within four reads",
+        "share: token facts writes what the picture says: the supply, and the maximum with its lock"
+      ],
       "0fb440fe8ab93be0": [
         "loadData logs a rejected read and writes the database error response",
         "loadData stores the database rows and passes the resolved request config"
@@ -14068,18 +14082,6 @@
         "ANCHOR action detail sections @regression treats a v1 archive head as a single section and leaves its snapshot_block alone",
         "ANCHOR action detail v3 fold sections @regression fans a v3 fold out into its chains, leaving the archive row out of the count"
       ],
-      "d9e27c6d555bd184": [
-        "share: token facts costs at most four reads however many pictures a document names",
-        "share: token facts costs the same reads for a file in 2 parts as in 200",
-        "share: token facts ignores a description file whose hash is another one",
-        "share: token facts keeps 10,000 characters, tags, line breaks and direction marks out of the card",
-        "share: token facts leaves out a locked file, a broken part, a web page and a drawing with code",
-        "share: token facts names a test network in the tags",
-        "share: token facts says name, supply and lock, and answers null for a name the chain spells otherwise",
-        "share: token facts says that it waits while the description file is on its way",
-        "share: token facts takes a linked file last",
-        "share: token facts takes the picture of a document on the chain within four reads"
-      ],
       "da4e55b1318bd44f": [
         "contract identity manifest: the explorer side global search: contract is the fifth category binds the sanitized term, not the LIKE pattern, on the contract rows query",
         "contract identity manifest: the explorer side global search: contract is the fifth category bounds the snippet so one description cannot take over the results list",
@@ -16042,7 +16044,7 @@
       },
       "test": {
         "fileCount": 731,
-        "titleCount": 10968,
+        "titleCount": 10970,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -16709,7 +16711,7 @@
           "test/unit/share/share_page_rules_parity.test.js": "b4564ddf1c225479",
           "test/unit/share/share_routes.test.js": "6191a8c3e681be6e",
           "test/unit/share/share_service.test.js": "0294ff734b231efd",
-          "test/unit/share/share_token_facts.test.js": "d9e27c6d555bd184",
+          "test/unit/share/share_token_facts.test.js": "0f3e49c7e0f2dc7c",
           "test/unit/theme/theme_resolution.test.js": "9ee09614469dece3",
           "test/unit/web/web_api_freeze.test.js": "b42b2bde3299800f",
           "test/unit/web/web_ci_job.test.js": "27af7f30ad47e647",

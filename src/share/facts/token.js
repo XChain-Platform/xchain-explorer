@@ -37,7 +37,8 @@ const tis = require('../tis.js');
 
 const MAX_NAME = 250;
 const MAX_DESCRIPTION = 300;
-const MAX_TAG_DESCRIPTION = 200;
+const MAX_TAG_WORDS = 200;
+const MAX_TAG_DESCRIPTION = 260;
 const MAX_PICTURES = 3;
 // A description file can change at its address, a picture hardly ever does.
 const DOCUMENT_FRESH_MS = 10 * 60 * 1000;
@@ -146,10 +147,14 @@ function factsOf(row, util){
 }
 
 function tagsOf(name, words, facts, coin){
-    const numbers = `Supply ${facts[0].value}, ${facts.at(-1).lock ? 'locked' : 'unlocked'}.`;
+    const [supply, max] = facts;
+    const lock = facts.at(-1).lock ? 'locked' : 'unlocked';
+    const numbers = max ? `Supply ${supply.value}. Max supply ${max.value}, ${lock}.` : `Supply ${supply.value}, ${lock}.`;
+    // The words make room, so the numbers are never cut.
+    const room = Math.min(MAX_TAG_WORDS, MAX_TAG_DESCRIPTION - ' · '.length - numbers.length);
     return {
         title: `${name} on ${coin.label}`,
-        description: words ? `${plainLine(words, MAX_TAG_DESCRIPTION)} · ${numbers}` : `A token on ${coin.label}. ${numbers}`,
+        description: words ? `${plainLine(words, room)} · ${numbers}` : `A token on ${coin.label}. ${numbers}`,
         alt: `${name}, a token on ${coin.label}. ${numbers}`
     };
 }

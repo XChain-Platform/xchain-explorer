@@ -95,6 +95,35 @@ describe('share: token facts', () => {
 });
 
 describe('share: token facts', () => {
+    it('writes what the picture says: the supply, and the maximum with its lock', async () => {
+        const saying = async (row) => (await token.read(standInHost({ token: { ART: tokenRow('ART', row) } }), 'BTC', 'ART', { outside: standInOutside() })).tags;
+        const numbers = { supply: '78091000.00000000', max_supply: '100000000.00000000', decimals: 8 };
+        for(const [row, sentence] of [
+            [{ ...numbers, lock_max_supply: 1 }, 'Supply 78,091,000. Max supply 100,000,000, locked.'],
+            [{ ...numbers, lock_max_supply: 0 }, 'Supply 78,091,000. Max supply 100,000,000, unlocked.'],
+            [{ supply: '1000', max_supply: '0', lock_max_supply: 0 }, 'Supply 1,000, unlocked.'],
+            [{ supply: '1000', max_supply: null, lock_max_supply: 1 }, 'Supply 1,000, locked.']
+        ]){
+            expect((await saying(row)).description).to.equal('A token on Bitcoin. ' + sentence);
+            expect((await saying(row)).alt).to.equal('ART, a token on Bitcoin. ' + sentence);
+            expect((await saying({ ...row, description: 'Plain words' })).description).to.equal('Plain words · ' + sentence);
+        }
+    });
+
+    it('shortens the words and never the numbers when both do not fit', async () => {
+        const most = '9'.repeat(42) + '.' + '9'.repeat(18);
+        const grouped = Array(14).fill('999').join(',') + '.' + '9'.repeat(18);
+        for(const [amount, shown] of [['999999999999', '999,999,999,999'], [most, grouped]]){
+            const host = standInHost({ token: { ART: tokenRow('ART', { supply: amount, max_supply: amount, lock_max_supply: 0, description: 'W'.repeat(240) }) } });
+            const { description } = (await token.read(host, 'BTC', 'ART', { outside: standInOutside() })).tags;
+            expect(description).to.match(/^W{50,}… · Supply /);
+            expect(description.endsWith(` · Supply ${shown}. Max supply ${shown}, unlocked.`)).to.equal(true);
+            expect(description.length).to.be.at.most(260);
+        }
+    });
+});
+
+describe('share: token facts', () => {
     it('costs at most four reads however many pictures a document names', async () => {
         for(const count of [1, 200]){
             const images = Array.from({ length: count }, (_, n) => ({ data_ref: 'action:' + (100 + n) }));

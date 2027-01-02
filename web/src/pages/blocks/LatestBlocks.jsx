@@ -42,7 +42,7 @@ function BlockTile({ coin, row, index }) {
             href={`/${encodeURIComponent(coin)}/block/${encodeURIComponent(String(block ?? ''))}`}
             key={`${coin}-${block}-${index}`}
         >
-            <strong className={styles.block}>{int(block)}</strong>
+            <strong className={styles.block} data-link-text>{int(block)}</strong>
             <span className={styles.detail}>{formatGap(row.gap)}</span>
             <span className={styles.detail}>{actionsLabel(row.actions)}</span>
         </a>

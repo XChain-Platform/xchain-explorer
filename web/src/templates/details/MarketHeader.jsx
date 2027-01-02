@@ -7,6 +7,7 @@ import { ArrowLeftRight } from 'lucide-react';
 import { tokenIconUrl } from '../../actions/TokenIcon.jsx';
 import { apiClient } from '../../api/client.js';
 import { baseOf, networkOf } from '../../api/networks.js';
+import { PageLink } from '../../links/FieldLink.jsx';
 import { fiat } from '../../money/fiat.js';
 import { Card } from '../../parts/Card.jsx';
 import { MarketChartCard } from './MarketChartCard.jsx';
@@ -78,6 +79,11 @@ function PairLink({ coin, tick, className = '' }) {
             {tick}
         </a>
     );
+}
+
+/** A token of the pair where it is named beside a number. */
+function TokenName({ coin, tick }) {
+    return <PageLink kind="token" value={tick} coin={coin}>{tick}</PageLink>;
 }
 
 function signedPercent(value) {
@@ -189,7 +195,9 @@ export function MarketHeader({ data, coin, client }) {
                                     <ArrowLeftRight aria-hidden="true" width="16" height="16" />
                                 </a>
                             </div>
-                            <div className={styles.subtitle}>{tick1} priced in {tick2}</div>
+                            <div className={styles.subtitle}>
+                                <TokenName coin={coin} tick={tick1} /> priced in <TokenName coin={coin} tick={tick2} />
+                            </div>
                         </div>
                     </div>
 
@@ -198,7 +206,7 @@ export function MarketHeader({ data, coin, client }) {
                             <>
                                 <div className={styles.priceLine}>
                                     <span className={styles.price}>{data.tick1_price}</span>
-                                    <span className={styles.unit}>{tick2}</span>
+                                    <span className={styles.unit}><TokenName coin={coin} tick={tick2} /></span>
                                     <span className={changeClass(data.tick1_24hr_change)}>
                                         {signedPercent(data.tick1_24hr_change)}
                                     </span>
@@ -214,7 +222,7 @@ export function MarketHeader({ data, coin, client }) {
                         <Stat label="24h high">{statValue(data?.tick1_24hr_high)}</Stat>
                         <Stat label="24h low">{statValue(data?.tick1_24hr_low)}</Stat>
                         <Stat label="24h volume">
-                            {statValue(data?.tick1_24hr_volume)}{hasPrice ? ` ${tick1}` : ''}
+                            {statValue(data?.tick1_24hr_volume)}{hasPrice ? <> <TokenName coin={coin} tick={tick1} /></> : ''}
                         </Stat>
                     </div>
                 </div>
@@ -233,6 +241,7 @@ export function MarketHeader({ data, coin, client }) {
                     change={data?.tick1_24hr_change}
                     tick1={tick1}
                     tick2={tick2}
+                    coin={coin}
                 />
             </div>
         </>

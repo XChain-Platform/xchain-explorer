@@ -112,6 +112,11 @@ describe('dispensers paid at one address', function(){
         expect(await accepted('nobody')).to.deep.equal({ data: [], total: 0, sells: 0 });
         expect((await list({}, 'nobody')).total).to.equal(0);
     });
+});
+
+describe('dispensers paid at one address', function(){
+    beforeEach(setup);
+    after(() => { chain.sqlite.close(); chain = null; });
 
     it('serves the oldest first and only what takes exactly the payment', async () => {
         const first = chain.dispenser({ get: 'PAID' });
@@ -163,6 +168,11 @@ describe('dispensers paid at one address', function(){
         expect(found.ids).to.deep.equal([refilled, five, big, owner, sold]);
         expect(found.rows[0].escrow_remaining).to.equal('9');
     });
+});
+
+describe('dispensers paid at one address', function(){
+    beforeEach(setup);
+    after(() => { chain.sqlite.close(); chain = null; });
 
     it('cuts pages by position and offers a cursor only without a named order', async () => {
         const all = Array.from({ length: 5 }, () => chain.dispenser());

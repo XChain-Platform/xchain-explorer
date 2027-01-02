@@ -19,6 +19,7 @@ import {
 } from '../../lists/cells.jsx';
 import { DataTable } from '../../parts/DataTable.jsx';
 import { int } from '../../parts/format.js';
+import { fieldLink, USER_PARTS } from '../../links/fieldLinks.js';
 import { PagingBar } from '../../lists/PagingBar.jsx';
 import { listPageSize, pagerState } from '../../lists/listPaging.js';
 import { usePreference } from '../../shell/preferences.js';
@@ -31,30 +32,36 @@ function valueLabel(key) {
     return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
-export function StructuredValue({ value }) {
+// Draws a value with its parts. The name it stands under tells what each part leads to;
+// without a name or a context the words are the sender's and stay text.
+export function StructuredValue({ value, name = null, context = null }) {
+    const inner = USER_PARTS.has(name) ? null : context;
     if (Array.isArray(value)) {
         return (
             <ol className={styles.structuredList}>
                 {value.map((item, index) => (
                     <li key={typeof item === 'object' ? index : `${index}:${String(item)}`}>
-                        <StructuredValue value={item} />
+                        <StructuredValue name={name} value={item} context={inner} />
                     </li>
                 ))}
             </ol>
         );
     }
     if (value !== null && typeof value === 'object') {
+        const own = inner && { ...inner, part: name, records: [value, ...inner.records] };
         return (
             <dl className={styles.structuredFields}>
                 {Object.entries(value).map(([key, item]) => (
                     <div key={key}>
                         <dt>{valueLabel(key)}</dt>
-                        <dd><StructuredValue value={item} /></dd>
+                        <dd><StructuredValue name={key} value={item} context={own} /></dd>
                     </div>
                 ))}
             </dl>
         );
     }
+    const link = inner && name !== null ? fieldLink(name, value, inner) : null;
+    if (link) return <a className={styles.mono} href={link.href}>{String(value)}</a>;
     return <span className={styles.mono}>{String(value ?? '')}</span>;
 }
 
@@ -72,11 +79,12 @@ function actionIndexCell(label, key = 'action_index') {
 }
 
 function genericColumns(section) {
+    const plain = USER_PARTS.has(section.key);
     return section.columns.map(column => ({
         ...column,
-        render(row) {
-            const value = row[column.key];
-            return <StructuredValue value={value} />;
+        render(row, index, context) {
+            const own = plain ? null : { ...context, part: section.key, records: [row, ...context.records] };
+            return <StructuredValue name={column.key} value={row[column.key]} context={own} />;
         },
     }));
 }
@@ -162,13 +170,13 @@ function useRowsPage() {
     return [size, page, (next) => setTurned({ size, page: next })];
 }
 
-function NestedSection({ coin, section }) {
+function NestedSection({ section, context }) {
     const [size, page, setPage] = useRowsPage();
     if (section.kind === 'json') {
         return (
             <div className={styles.nested}>
                 <h2>{section.title}</h2>
-                <StructuredValue value={section.value} />
+                <StructuredValue name={section.key} value={section.value} context={context} />
             </div>
         );
     }
@@ -177,7 +185,7 @@ function NestedSection({ coin, section }) {
         <div className={styles.nested}>
             <h2>{section.title}</h2>
             <PagedRows total={section.rows.length} page={page} size={size} onPage={setPage}>
-                <DataTable columns={nestedColumns(section)} context={{ coin }} rows={rows} />
+                <DataTable columns={nestedColumns(section)} context={context} rows={rows} />
             </PagedRows>
         </div>
     );
@@ -193,7 +201,7 @@ const REMOTE_TITLES = Object.freeze({
     issues: 'Issues',
 });
 
-function RemoteNestedSection({ client, coin, index, kind, total }) {
+function RemoteNestedSection({ client, coin, index, kind, total, context }) {
     const [size, page, setPage] = useRowsPage();
     const [loaded, setLoaded] = useState({ page: null, rows: [], error: null });
     const [revision, setRevision] = useState(0);
@@ -234,14 +242,15 @@ function RemoteNestedSection({ client, coin, index, kind, total }) {
             ) : null}
             <PagedRows total={total} page={page} size={size} onPage={setPage}>
                 {section && !error
-                    ? <DataTable columns={nestedColumns(section)} context={{ coin }} rows={section.rows} />
+                    ? <DataTable columns={nestedColumns(section)} context={context} rows={section.rows} />
                     : null}
             </PagedRows>
         </div>
     );
 }
 
-export function NestedSections({ action, client, coin, index }) {
+export function NestedSections({ action, client, coin, index, now }) {
+    const context = { coin, now, records: [action], self: action.action_index };
     const local = nestedSections(action);
     const incompleteKeys = new Set(local
         .filter(section => Number.isFinite(Number(action.counts?.[section.key]))
@@ -254,10 +263,10 @@ export function NestedSections({ action, client, coin, index }) {
         .filter(kind => !localKeys.has(kind) && Number(action.counts?.[kind]) > 0);
     return <>
         {local.filter(section => !incompleteKeys.has(section.key)).map(section => (
-        <NestedSection coin={coin} key={section.key} section={section} />
+        <NestedSection context={context} key={section.key} section={section} />
         ))}
         {remoteKinds.map(kind => (
-            <RemoteNestedSection client={client} coin={coin} index={index} kind={kind}
+            <RemoteNestedSection context={context} client={client} coin={coin} index={index} kind={kind}
                 total={Number(action.counts[kind])} key={kind} />
         ))}
     </>;

@@ -12,6 +12,8 @@
  *
  **********************************************************************/
 
+import { CHAINS, coinOnChain } from '../../api/networks.js';
+
 const CONSENSUS_ACTIONS = new Set(['ANCHOR', 'PRICE', 'ATTEST', 'XPOLICY', 'LIST_SHARE']);
 
 function hasValue(value) {
@@ -98,7 +100,7 @@ function attestBatchLabel(info) {
     return null;
 }
 
-function describeAnchor(info) {
+function describeAnchor(info, coin) {
     if (info.anchor_version_undecoded) return [{ text: 'Anchor (version not decoded)' }];
     const archive = hasValue(info.chunk_index) && hasValue(info.total_chunks);
     const scope = archive
@@ -106,16 +108,25 @@ function describeAnchor(info) {
         : networkLabel(info.network);
     let text = `${scope ? `${scope} ` : ''}checkpoint`;
     if (hasValue(info.checkpoint_seq)) text += ` #${formatInteger(info.checkpoint_seq)}`;
-    if (archive && hasValue(info.anchored_block_index)) {
-        text += ` at block ${formatInteger(info.anchored_block_index)}`;
-    }
-    if (archive) {
-        text += ` (chunk ${Number(info.chunk_index) + 1} of ${info.total_chunks})`;
-    }
-    return [{ text }];
+    if (!archive) return [{ text }];
+    const chunk = ` (chunk ${Number(info.chunk_index) + 1} of ${info.total_chunks})`;
+    if (!hasValue(info.anchored_block_index)) return [{ text: text + chunk }];
+    const block = { block: info.anchored_block_index };
+    const chain = hasValue(info.chain) ? coinOnChain(coin, info.chain) : coin;
+    if (chain !== coin) block.coin = chain;
+    return [{ text: `${text} at block ` }, block, { text: chunk }];
 }
 
-function describePrice(info) {
+// The token of a price is on the chain the price names, which can differ from the page.
+function pricedToken(info, coin) {
+    const token = { amount: '', tick: String(info.tick) };
+    const chain = info.own_coin ?? info.coin;
+    const own = CHAINS.includes(chain) ? coinOnChain(coin, chain) : null;
+    if (own !== null && own !== coin) token.coin = own;
+    return token;
+}
+
+function describePrice(info, coin) {
     if (hasValue(info.batch_first_round) && hasValue(info.batch_last_round)) {
         const roundCount = hasValue(info.round_count) ? Number(info.round_count) : null;
         let text = `Rounds ${formatInteger(info.batch_first_round)}-${formatInteger(info.batch_last_round)}`;
@@ -128,7 +139,7 @@ function describePrice(info) {
     if (hasValue(info.tick) || hasValue(info.fiat)) {
         const tail = `/${hasValue(info.fiat) ? String(info.fiat) : ''} = ${formatAmount(info.value)}`;
         return hasValue(info.tick)
-            ? [{ amount: '', tick: String(info.tick) }, { text: tail }]
+            ? [pricedToken(info, coin), { text: tail }]
             : [{ text: tail }];
     }
 
@@ -155,12 +166,11 @@ function describePrice(info) {
  * @returns {ActionDetailSegment[] | null}
  */
 export function describeConsensus(action, info, coin) {
-    void coin;
     if (!CONSENSUS_ACTIONS.has(action)) return null;
 
     const details = info && typeof info === 'object' ? info : {};
-    if (action === 'ANCHOR') return describeAnchor(details);
-    if (action === 'PRICE') return describePrice(details);
+    if (action === 'ANCHOR') return describeAnchor(details, coin);
+    if (action === 'PRICE') return describePrice(details, coin);
     if (action === 'ATTEST') return [{ text: attestBatchLabel(details) ?? humanize(action) }];
     if (action === 'XPOLICY') {
         return [{ text: details.bridge_kind === 'refused'

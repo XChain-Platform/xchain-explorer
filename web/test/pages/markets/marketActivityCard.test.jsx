@@ -48,10 +48,10 @@ describe('MarketActivityCard', () => {
         expect(within(emptyStates[0]).getByText(
             'No market traded in the last 24 hours',
         )).toBeTruthy();
-        expect(within(emptyStates[0]).getByText(
-            'Last trade, all time: VILLAR/CHIGUIREITOR at 2 '
-            + '(1 VILLAR, sell), 63 days ago.',
-        )).toBeTruthy();
+        expect(within(emptyStates[0]).getByText(/^Last trade, all time/).textContent)
+            .toBe('Last trade, all time: VILLAR/CHIGUIREITOR at 2 (1 VILLAR, sell), 63 days ago.');
+        expect(within(emptyStates[0]).getAllByRole('link').map(({ textContent }) => textContent))
+            .toEqual(['VILLAR', 'CHIGUIREITOR', 'VILLAR']);
         expect(within(emptyStates[1]).getByText(
             'Biggest movers: every 24 h change is 0',
         )).toBeTruthy();

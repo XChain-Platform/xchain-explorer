@@ -33,7 +33,7 @@
 'use strict';
 
 const { addressBoundaryWhere, tokenBoundaryWhere } = require('./boundary_filters.js');
-const { chainCoin } = require('./link_token_lane.js');
+const { chainCoin } = require('./link_lanes/link_token_lane.js');
 
 // WHICH TABLE getHistory's PAGE BOUNDARY is computed over. This must agree with
 // getHistoryData's own choice, because the number resolved here is the cursor

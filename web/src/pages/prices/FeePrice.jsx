@@ -24,7 +24,7 @@ export function PriceAgreement({ round, coin }) {
     else if (count || age) text = <>Agreed {count ?? age}</>;
 
     return (
-        <a className={styles.agreement} href={`/${encodeURIComponent(coin)}/price_snapshots`}>
+        <a href={`/${encodeURIComponent(coin)}/price_snapshots`}>
             {text}
         </a>
     );

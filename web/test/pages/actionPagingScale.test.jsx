@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActionPage } from '../../src/pages/action/ActionPage.jsx';
 import { setPreference } from '../../src/shell/preferences.js';
+import { fakeAddress } from '../helpers/fakeAddress.js';
 
 const COIN = 'TBTC';
 const INDEX = '150608';
@@ -65,8 +66,8 @@ function readerRows(kind, count) {
     return Array.from({ length: count }, (_, index) => ({
         action_index: INDEX,
         source: SOURCE,
-        destination: `${kind}-row-${index}`,
-        address: `${kind}-row-${index}`,
+        destination: fakeAddress(`${kind}-row-${index}`),
+        address: fakeAddress(`${kind}-row-${index}`),
         tick: 'TOK',
         amount: String(index + 1),
         status: 'valid',
@@ -456,7 +457,7 @@ describe.each(['credits', 'debits', 'escrows'])('the %s tab under the rows-per-p
             const length = Math.max(0, Math.min(limit, total - ((page - 1) * limit)));
             return {
                 data: Array.from({ length }, (_, index) => ({
-                    address: `${kind}-${page}-${index}`, tick: 'TOK', amount: '1',
+                    address: fakeAddress(`${kind}-${page}-${index}`), tick: 'TOK', amount: '1',
                 })),
                 total,
             };
@@ -487,7 +488,7 @@ describe.each(['credits', 'debits', 'escrows'])('the %s tab under the rows-per-p
             const remainder = total - ((lastPage - 1) * size);
             await waitFor(() => expect(screen.getAllByText(`Page ${pages} of ${pages}`)).toHaveLength(2));
             await waitFor(() => expect(view.container
-                .querySelector(`tbody a[title="${kind}-${lastPage}-0"]`)).toBeTruthy());
+                .querySelector(`tbody a[title="${fakeAddress(`${kind}-${lastPage}-0`)}"]`)).toBeTruthy());
             expect(view.container.querySelectorAll('tbody tr')).toHaveLength(remainder);
             expect(client.read).toHaveBeenCalledTimes(2);
             expect(client.read.mock.calls[1][2].query.page).toBe(lastPage);
@@ -512,11 +513,11 @@ describe.each(['credits', 'debits', 'escrows'])('the %s tab under the rows-per-p
         window.history.replaceState(null, '', `/TBTC/action/${INDEX}?tab=${kind}&page=2&rows=10`);
         const client = listClient(95);
         const held = Array.from({ length: 95 }, (_, row) => (
-            { address: `old-${kind}-${row}`, tick: 'TOK', amount: '1' }));
+            { address: fakeAddress(`old-${kind}-${row}`), tick: 'TOK', amount: '1' }));
         client.read.mockImplementation(() => Promise.resolve(
             { ...action(0).action, counts: undefined, [kind]: held }));
         const view = render(<ActionPage coin={COIN} index={INDEX} client={client} />);
-        await waitFor(() => expect(view.container.querySelector(`tbody a[title="old-${kind}-10"]`))
+        await waitFor(() => expect(view.container.querySelector(`tbody a[title="${fakeAddress(`old-${kind}-10`)}"]`))
             .toBeTruthy());
         expect(view.container.querySelectorAll('tbody tr')).toHaveLength(10);
         expect(screen.getAllByText('Page 2 of 10')).toHaveLength(2);

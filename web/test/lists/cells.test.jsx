@@ -24,13 +24,12 @@ import {
     timeCell,
     tokenCell,
 } from '../../src/lists/cells.jsx';
-import cellStyles from '../../src/lists/cells.module.css';
 import { DataTable } from '../../src/parts/DataTable.jsx';
 
 afterEach(cleanup);
 
 const context = { coin: 'TBTC', legacyBase: '/legacy' };
-const address = 'tb1qabcdefghijklmnopqrstuvwx12345678';
+const address = 'tb1qacdefghjklmnpqrstuvwxyz02345678';
 const row = {
     action: 'SEND',
     amount: '5',
@@ -76,9 +75,9 @@ describe('list cells', () => {
 
         const addressLink = within(cells[4]).getByRole('link');
         expect(addressLink.getAttribute('href')).toBe(`/TBTC/address/${address}`);
-        expect(addressLink.textContent).toBe('tb1qab…345678');
+        expect(addressLink.textContent).toBe('tb1qac…345678');
         expect(addressLink.getAttribute('title')).toBe(address);
-        expect(addressLink.querySelector(`.${cellStyles.linkedAddress}`)).not.toBeNull();
+        expect(addressLink.querySelector('[dir="ltr"][aria-label]')).not.toBeNull();
 
         const tokenLink = within(cells[5]).getByRole('link', { name: 'XCHAIN' });
         expect(tokenLink.getAttribute('href')).toBe('/TBTC/token/XCHAIN');

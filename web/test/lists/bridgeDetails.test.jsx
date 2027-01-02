@@ -37,8 +37,8 @@ afterEach(() => {
 
 describe('bridge transfer details', () => {
     it('fits full bridge addresses with chain-specific links', () => {
-        const srcAddress = 'nabc1234567890srcaddress'
-        const destAddress = 'tb1q1234567890destaddress'
+        const srcAddress = 'nYE1cteYw35ztiQqRAHY9TcXMgH75116d4'
+        const destAddress = 'tb1qdest0000000000000000000000000000000000'
         const view = render(
             <DataTable
                 columns={TOKEN_COLUMNS['bridge-transfers']}

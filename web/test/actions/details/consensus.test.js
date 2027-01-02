@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
+import { int } from '../../../src/parts/format.js';
 import { describeConsensus } from '../../../src/actions/details/consensus.js';
 
 const COIN = 'DOGE';
@@ -93,6 +94,7 @@ function segmentText(segment) {
     if ('address' in segment) return segment.address;
     if ('tx' in segment) return segment.tx;
     if ('action_index' in segment) return String(segment.action_index);
+    if ('block' in segment) return int(segment.block);
     return segment.badge;
 }
 

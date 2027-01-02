@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
+import { PageLink } from '../../links/FieldLink.jsx';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import styles from './marketPairList.module.css';
 
@@ -49,7 +50,11 @@ export function MarketPairList({ rows, emptyText }) {
                         {value !== null ? (
                             <span className={`${styles.figure} ${toneClass}`.trim()}>
                                 {value}
-                                {unit !== null ? <span className={styles.unit}>{unit}</span> : null}
+                                {unit !== null ? (
+                                    <span className={styles.unit}>
+                                        <PageLink kind="token" value={unit} coin={coin}>{unit}</PageLink>
+                                    </span>
+                                ) : null}
                             </span>
                         ) : (
                             <span className={styles.note}>{note}</span>

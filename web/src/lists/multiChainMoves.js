@@ -8,6 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { onChain } from './onChain.js';
 import { API_LIMIT_MAX, readChainWindow } from './chainWindow.js';
 import { keysetCursor, keysetKey, positionKey } from './keysetLists.js';
 import {
@@ -39,7 +40,7 @@ export async function readMoveWindows({ read, resource, coins, plan, known, mapR
         positionKey: positionKey(resource),
         keyAt: keysetKey(resource) ? keyReader(cursor?.keys?.[index]) : undefined,
         mapRows: (rows) => {
-            const taggedRows = rows.map((row) => ({ ...row, coin }));
+            const taggedRows = rows.map((row) => onChain(row, coin));
             return typeof mapRows === 'function' ? mapRows(taggedRows) : taggedRows;
         },
     })));

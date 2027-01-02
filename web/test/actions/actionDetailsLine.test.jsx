@@ -28,23 +28,23 @@ describe('ActionDetails', () => {
                     { text: 'Sent ' },
                     { amount: '1000.5', tick: 'XCHAIN' },
                     { text: ' from ' },
-                    { address: 'tb1qsource' },
+                    { address: 'tb1qsurce000000000000000000000000000000000' },
                     { text: ' to ' },
-                    { address: 'tb1qdest' },
+                    { address: 'tb1qdest0000000000000000000000000000000000' },
                 ]}
             />,
         );
         const line = view.container.firstElementChild;
-        const text = 'Sent 1,000.5 XCHAIN from tb1qsource to tb1qdest';
+        const text = 'Sent 1,000.5 XCHAIN from tb1qsurce000000000000000000000000000000000 to tb1qdest0000000000000000000000000000000000';
 
         const tokenLink = view.getByRole('link', { name: 'XCHAIN' });
         expect(tokenLink.getAttribute('href')).toBe('/TBTC/token/XCHAIN');
         expect(tokenLink.previousSibling.textContent).toBe('1,000.5 ');
-        expect(view.getByRole('link', { name: 'tb1qsource' }).getAttribute('href'))
-            .toBe('/TBTC/address/tb1qsource');
-        expect(view.getByRole('link', { name: 'tb1qdest' }).getAttribute('href'))
-            .toBe('/TBTC/address/tb1qdest');
-        expect(line.textContent).toBe(text);
+        expect(view.getByRole('link', { name: 'tb1qsurce000000000000000000000000000000000' }).getAttribute('href'))
+            .toBe('/TBTC/address/tb1qsurce000000000000000000000000000000000');
+        expect(view.getByRole('link', { name: 'tb1qdest0000000000000000000000000000000000' }).getAttribute('href'))
+            .toBe('/TBTC/address/tb1qdest0000000000000000000000000000000000');
+        expect(line.textContent).toBe('Sent 1,000.5 XCHAIN from tb1qsu…000000 to tb1qde…000000');
         expect(line.getAttribute('title')).toBe(text);
     });
 

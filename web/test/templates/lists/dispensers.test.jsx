@@ -128,6 +128,9 @@ describe('dispenser list configs', () => {
 
     it.each(configs)('renders $path against its endpoint schema', async (config) => {
         const fixture = schemaFixture(config.endpoint);
+        for (const key of ['give_coin', 'get_coin']) {
+            if (key in fixture.data[0]) fixture.data[0][key] = 'BTC';
+        }
         const client = { read: vi.fn().mockResolvedValue(fixture) };
 
         render(

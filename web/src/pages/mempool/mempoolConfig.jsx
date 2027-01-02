@@ -8,12 +8,15 @@ import { actionCell, addressCell, textCell, timeCell, viewCell } from '../../lis
 import { int } from '../../parts/format.js';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
 import { pendingDetailsCell } from './pendingDetails.jsx';
+import { pageOf } from '../../links/fieldLinks.js';
 
 export const MEMPOOL_DESCRIPTION =
     'Unconfirmed actions read from this coin\'s mempool before indexer validation.';
 
-function titledHash(row) {
-    return row.tx_hash ? createElement('span', { title: row.tx_hash }, row.tx_hash) : '–';
+function titledHash(row, index, { coin } = {}) {
+    if (!row.tx_hash) return '–';
+    const href = pageOf('hash', row.tx_hash, coin);
+    return createElement(href ? 'a' : 'span', { title: row.tx_hash, ...(href ? { href } : {}) }, row.tx_hash);
 }
 
 function mempoolStatusCell() {

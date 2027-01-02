@@ -8,13 +8,14 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { describe, expect, it } from 'vitest';
+import { cleanup, render } from '@testing-library/react';
+import { createElement } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
     STATUS_GROUPS,
     WINDOWS,
     defaultWindow,
-    lotText,
     mergeSummaries,
     runwayDays,
     shareLeft,
@@ -24,9 +25,14 @@ import {
     stockText,
     weeklyBuckets,
 } from '../../../src/pages/dispensers/dispenserSummary.js';
+import { Lot } from '../../../src/pages/dispensers/Lot.jsx';
 import fixture from '../../fixtures/dispenserSummary.json';
 
 const NOW = 1765000000;
+const lotOf = (row) => render(createElement(Lot, { row })).container;
+const lotText = (row) => lotOf(row).textContent;
+
+afterEach(cleanup);
 const ENTRIES = ['TLTC', 'TBTC', 'TDOGE'].map((coin) => ({ coin, summary: fixture[coin] }));
 
 describe('dispenser summary status helpers', () => {

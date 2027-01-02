@@ -8,6 +8,8 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { coinOnChain } from '../../api/networks.js';
+
 const OFFER_ACTIONS = new Set([
     'DISPENSER',
     'DISPENSE',
@@ -69,8 +71,16 @@ function nativeLeg(amount, coin) {
 function offerLeg(info, side, coin) {
     const tick = info[`${side}_tick`];
     const amount = info[`${side}_amount`];
-    if (isNull(tick)) return nativeLeg(amount, info[`${side}_coin`] || coin);
-    return { amount, tick };
+    const chain = info[`${side}_coin`];
+    if (isNull(tick)) return nativeLeg(amount, chain || coin);
+    return onChain({ amount, tick }, coin, chain);
+}
+
+// Names the chain of a segment where it is not the chain of the page.
+function onChain(segment, coin, chain) {
+    if (isNull(chain)) return segment;
+    const other = coinOnChain(coin, chain);
+    return other === coin ? segment : { ...segment, coin: other };
 }
 
 function describeOffer(info, coin) {
@@ -81,12 +91,12 @@ function describeOffer(info, coin) {
     ];
 }
 
-function describeLink(info) {
+function describeLink(info, coin) {
     return [
         { text: `${plain(info.coin1)} action ` },
-        { action_index: info.coin1_action_index },
+        onChain({ action_index: info.coin1_action_index }, coin, info.coin1),
         { text: ` to ${plain(info.coin2)} action ` },
-        { action_index: info.coin2_action_index },
+        onChain({ action_index: info.coin2_action_index }, coin, info.coin2),
     ];
 }
 
@@ -141,7 +151,7 @@ export function describeMarket(action, info, coin) {
         return [{ text: `${plain(info.type)} - ${plain(info.name)} - ${plain(info.title)}` }];
     }
     if (action === 'ISSUE') return [{ amount: null, tick: info.tick }];
-    if (action === 'LINK') return describeLink(info);
+    if (action === 'LINK') return describeLink(info, coin);
     if (action === 'LIST') return describeList(info);
     return describeBet(info);
 }

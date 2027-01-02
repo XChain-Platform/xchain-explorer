@@ -117,7 +117,7 @@ export function actionHeader(action, summary = []) {
         decodedActionRow(action?.tx_data ?? action?.tx_data_preview),
         { label: 'Transaction', kind: 'hash', value: action?.tx_hash },
         { label: 'Action index', kind: 'int', value: action?.action_index },
-        { label: 'Emitted by', kind: 'text', value: emittedBy },
+        { label: 'Emitted by', kind: 'emittedBy', value: emittedBy, by: action?.emitted_by },
     ].filter(row => hasValue(row.value));
     if (hasValue(action?.fee?.amount)) {
         right.push({
@@ -145,6 +145,7 @@ export function feeRows(fee) {
             label: feeLabel(key),
             kind: feeKind(key),
             value,
+            name: key,
         }));
 }
 
@@ -168,6 +169,7 @@ export function detailRows(action) {
             label: fieldLabel(key, action.action),
             kind: key === 'tx_data' ? 'mono' : 'text',
             value,
+            name: key,
         }));
 }
 

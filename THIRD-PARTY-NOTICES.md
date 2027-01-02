@@ -48,6 +48,20 @@ npm dependencies are a separate matter and are summarized in [NOTICE.md](./NOTIC
 | `css/jquery.dataTables.min.css` | [DataTables](https://datatables.net/) | 1.13.4 | MIT | (c) 2008-2023 SpryMedia Ltd |
 | `css/swagger-ui.css` | [Swagger UI](https://swagger.io/tools/swagger-ui/) | 5.29.2 | Apache-2.0 | Copyright 2020 SmartBear Software Inc. |
 
+## Fonts
+
+These fonts are checked in under `src/share/draw/fonts/`, unchanged, and draw the
+pictures of link previews. They are not served to visitors. The full license
+text of each lies beside it in the same folder.
+
+| File | Project | Version | License | Copyright |
+|---|---|---|---|---|
+| `InterDisplay-Medium.ttf`, `InterDisplay-SemiBold.ttf`, `InterDisplay-Bold.ttf`, `InterDisplay-ExtraBold.ttf` | [Inter](https://rsms.me/inter/) | 4.1 | SIL OFL 1.1 (`Inter-OFL.txt`) | Copyright (c) 2016 The Inter Project Authors |
+| `NotoSansArabic-Regular.ttf`, `NotoSansDevanagari-Regular.ttf`, `NotoSansHebrew-Regular.ttf`, `NotoSansThai-Regular.ttf`, `NotoSansSymbols2-Regular.ttf` | [Noto](https://notofonts.github.io/) | as of 2027-01-01 | SIL OFL 1.1 (`Noto-OFL.txt`) | Copyright 2022-2024 The Noto Project Authors |
+| `NotoEmoji-SemiBold.ttf` | [Noto Emoji](https://fonts.google.com/noto/specimen/Noto+Emoji) | v65 of Google Fonts | SIL OFL 1.1 (`NotoEmoji-OFL.txt`) | Copyright 2013 Google LLC |
+| `NanumGothic-Regular.ttf` | [Nanum Gothic](https://fonts.google.com/specimen/Nanum+Gothic) | as of 2027-01-01 | SIL OFL 1.1 (`NanumGothic-OFL.txt`) | Copyright (c) 2010, NHN Corporation |
+| `DroidSansFallbackFull.ttf` | [Android Open Source Project](https://source.android.com/) | as of 2027-01-01 | Apache-2.0 (`DroidSansFallback-Apache-2.0.txt`) | Copyright (c) 2005-2008 The Android Open Source Project |
+
 ## Bundled dependencies inside the Swagger UI bundles
 
 The two Swagger UI bundles are webpack output. Webpack moved the license banners

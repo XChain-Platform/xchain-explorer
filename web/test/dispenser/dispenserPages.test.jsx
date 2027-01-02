@@ -208,8 +208,9 @@ describe('View in lists of dispensers', () => {
         render(<DispenserLeaderboard
             leaderboard={{ trending: windows, new: windows, expiring: rows }}
         />);
-        expect(link('T1')).toBe('/BTC/dispenser/1');
-        expect(link('T2')).toBe('/BTC/action/2');
+        const first = (name) => screen.getAllByRole('link', { name })[0].getAttribute('href');
+        expect(first('T1')).toBe('/BTC/dispenser/1');
+        expect(first('T2')).toBe('/BTC/action/2');
     });
 });
 

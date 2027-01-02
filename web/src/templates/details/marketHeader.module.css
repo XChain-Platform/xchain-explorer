@@ -88,10 +88,6 @@
     line-height: 1.2;
 }
 
-.title a {
-    color: inherit;
-}
-
 .flip {
     display: inline-flex;
     flex: 0 0 auto;

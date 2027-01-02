@@ -120,7 +120,8 @@ describe('BiggestHolders', () => {
         const view = render(<BiggestHolders data={fixture} />);
         const list = view.getByRole('list', { name: 'Biggest XCHAIN holders' });
 
-        expect(view.getByText('XCHAIN').tagName).toBe('STRONG');
+        expect(view.getByText('XCHAIN').parentElement.tagName).toBe('STRONG');
+        expect(view.getByText('XCHAIN').getAttribute('href')).toBe(`/${fixture.holders.coin}/token/XCHAIN`);
         expect(view.getByText('on Bitcoin, 54 holders')).toBeTruthy();
         expect(within(list).getByText('32.75 percent of supply')).toBeTruthy();
         expect(within(list).getByText('999,868')).toBeTruthy();

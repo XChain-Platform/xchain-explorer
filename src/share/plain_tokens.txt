@@ -1,0 +1,2 @@
+# Tokens whose preview card never shows a picture.
+# One token a line: NAME for every chain, or BTC/NAME for one chain.

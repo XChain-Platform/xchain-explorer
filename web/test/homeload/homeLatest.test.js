@@ -90,6 +90,7 @@ function responseBody(url) {
             })),
         };
     }
+    if (url.includes('/api/pending?')) return { data: [], total: 0 };
     if (url.includes('/api/token/')) return { market: {} };
     throw new Error(`Unexpected URL: ${url}`);
 }
@@ -147,7 +148,7 @@ describe('home latest data', () => {
 
         expect(checkPageLoad({
             page: 'Home latest',
-            expected: 5,
+            expected: 8,
             small: small.counter.urls(),
             large: large.counter.urls(),
         })).toEqual([]);

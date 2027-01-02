@@ -76,3 +76,8 @@ export function coinsOfChain(network, chain) {
   if (!CHAINS.includes(chain)) return coins;
   return Object.freeze(coins.filter((coin) => baseOf(coin) === chain));
 }
+
+/** The coin that names a chain on the network of another coin, or null for a chain it does not have. */
+export function coinOnChain(coin, chain) {
+  return NETWORK_COINS[networkOf(coin)]?.find((candidate) => baseOf(candidate) === chain) ?? null;
+}

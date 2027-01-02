@@ -31,7 +31,6 @@
 .address {
     display: inline-flex;
     max-width: 100%;
-    color: inherit;
 }
 
 .mono {
@@ -64,7 +63,6 @@
 
 .structuredData summary {
     cursor: pointer;
-    color: var(--xc-link);
 }
 
 .structuredData pre {
@@ -160,4 +158,13 @@
         padding-left: var(--xc-space-1);
     }
 
+}
+
+/* Keeps a line of words and links on one line, as the other values of the sheet. */
+.oneLine {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }

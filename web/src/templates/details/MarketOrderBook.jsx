@@ -3,6 +3,7 @@
 
 import { ArrowDown, ArrowUp } from 'lucide-react';
 
+import { PageLink } from '../../links/FieldLink.jsx';
 import { Card } from '../../parts/Card.jsx';
 import { amt } from '../../parts/format.js';
 import styles from './marketOrderBook.module.css';
@@ -71,7 +72,7 @@ function PriceDirection({ change }) {
     return null;
 }
 
-export function MarketOrderBook({ book, lastPrice, change, tick1, tick2 }) {
+export function MarketOrderBook({ book, lastPrice, change, tick1, tick2, coin = null }) {
     const asks = book?.asks ?? [];
     const bids = book?.bids ?? [];
     const empty = asks.length === 0 && bids.length === 0;
@@ -79,8 +80,8 @@ export function MarketOrderBook({ book, lastPrice, change, tick1, tick2 }) {
     return (
         <Card title="ORDER BOOK" className={styles.card}>
             <div className={styles.head}>
-                <span>Price ({tick2})</span>
-                <span>{tick1}</span>
+                <span>Price (<PageLink kind="token" value={tick2} coin={coin}>{tick2}</PageLink>)</span>
+                <span><PageLink kind="token" value={tick1} coin={coin}>{tick1}</PageLink></span>
             </div>
             {empty ? (
                 <p className={styles.empty}>No open orders</p>

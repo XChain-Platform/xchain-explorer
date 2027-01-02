@@ -8,7 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApiClient } from '../../src/api/client.js';
 import addressStyles from '../../src/pages/address/address.module.css';
@@ -61,7 +61,8 @@ describe('TransactionPage', () => {
         expect(screen.getByRole('columnheader', { name: 'Action' })).toBeTruthy();
         expect(screen.getByRole('columnheader', { name: 'Detail' })).toBeTruthy();
         expect(screen.getByRole('columnheader', { name: 'Status' })).toBeTruthy();
-        expect(screen.getByText(/Emitted by EXECUTE #566\.$/)).toBeTruthy();
+        const emitted = screen.getByTitle(/Emitted by EXECUTE #566\.$/);
+        expect(within(emitted).getByRole('link', { name: '566' }).getAttribute('href')).toBe('/TBTC/action/566');
 
         fireEvent.click(screen.getByRole('tab', { name: 'Technical data' }));
         expect(screen.getByText('Fee Source')).toBeTruthy();

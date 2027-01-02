@@ -64,7 +64,7 @@ const PAGE_PLANS = Object.freeze([
         page: 'home',
         path: '/testnet',
         heading: 'XChain Testnet Explorer',
-        expected: 5,
+        expected: 8,
         sizes: [10, 50],
     },
     {
@@ -252,6 +252,10 @@ function fixtureAnswer(url, listRows, actionRows) {
     }
 
     if (url.endsWith('?limit=1') || url.includes('/api/bridge-transfers/')) {
+        return { body: { data: [], total: 0 } };
+    }
+
+    if (url.endsWith('/api/pending?view=summary')) {
         return { body: { data: [], total: 0 } };
     }
 

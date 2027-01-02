@@ -104,6 +104,7 @@ class RouteMounts {
         // and that order is only visible when the calls sit in one list.
         let urls = routeTables();
 
+        this.mountShareRoutes(host);
         this.mountAssetRoutes(host, urls);
         this.mountTransactionRedirect();
         this.mountFileRawRoute();

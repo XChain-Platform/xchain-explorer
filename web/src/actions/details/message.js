@@ -14,6 +14,9 @@
 
 /** @typedef {{ text: string } | { amount: unknown, tick: unknown } | { address: unknown }} DetailSegment */
 
+import { coinOnChain } from '../../api/networks.js';
+import { isMined } from '../../links/fieldLinks.js';
+
 const MESSAGE_ACTIONS = new Set(['MESSAGE', 'MINT', 'SEND', 'SWEEP', 'SLEEP']);
 const DECIMAL = /^(-?)(\d+)(?:\.(\d+))?$/;
 
@@ -73,7 +76,7 @@ function describeSend(info) {
     ];
 }
 
-function describeSleep(info) {
+function describeSleep(info, coin) {
     const subject = info.type == 1
         ? [{ text: 'Address' }]
         : info.type == 2
@@ -81,7 +84,10 @@ function describeSleep(info) {
             : [];
     if (Number(info.resume_block) === -1) return [...subject, { text: ' Indefinitely' }];
     if (Number(info.resume_block) === 0) return [...subject, { text: ' Immediately' }];
-    return [...subject, { text: ` until block ${formatNumber(info.resume_block)}` }];
+    if (!isMined(info.resume_block, info, coin)) {
+        return [...subject, { text: ` until block ${formatNumber(info.resume_block)}` }];
+    }
+    return [...subject, { text: ' until block ' }, { block: info.resume_block }];
 }
 
 function formatNumber(value) {
@@ -100,17 +106,23 @@ function formatNumber(value) {
  */
 export function describeMessage(action, info, coin) {
     if (!MESSAGE_ACTIONS.has(action)) return null;
+    const recipient = { address: info.destination };
+    const chain = info.own_coin ?? info.coin;
+    if (action === 'MESSAGE' && !isNull(chain)) {
+        const other = coinOnChain(coin, chain);
+        if (other !== coin) recipient.coin = other;
+    }
     if (action === 'MESSAGE') {
         if (!isNull(info.action_format) && [0, 1].includes(Number(info.action_format))) {
-            return [{ text: 'Encryption key exchange with ' }, { address: info.destination }];
+            return [{ text: 'Encryption key exchange with ' }, recipient];
         }
         if (info.plaintext_message) return [{ text: String(info.plaintext_message) }];
-        return [{ text: 'Encrypted message to ' }, { address: info.destination }];
+        return [{ text: 'Encrypted message to ' }, recipient];
     }
     if (action === 'MINT') return [{ amount: info.amount, tick: info.tick }];
     if (action === 'SEND') return describeSend(info);
     if (action === 'SWEEP') {
         return [{ address: info.source }, { text: ' to ' }, { address: info.destination }];
     }
-    return describeSleep(info);
+    return describeSleep(info, coin);
 }

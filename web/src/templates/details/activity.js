@@ -13,9 +13,16 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
+import { createElement, Fragment } from 'react';
+import { fieldText } from '../../links/FieldLink.jsx';
 import { amt, date, int } from '../../parts/format.js';
 
 const DASH = '–';
+
+const linked = (name, record, coin, words) => fieldText(name, record, coin, words) ?? DASH;
+
+// Sets words and links side by side.
+const line = (...parts) => createElement(Fragment, null, ...parts);
 
 const columns = (...definitions) => Object.freeze(definitions.map(Object.freeze));
 
@@ -23,34 +30,32 @@ function value(value, format = String) {
     return value === null || value === undefined || value === '' ? DASH : format(value);
 }
 
-function actionLocation(actionIndex, blockIndex) {
-    const action = value(actionIndex, int);
-    return blockIndex === null || blockIndex === undefined || blockIndex === ''
-        ? action
-        : `${action} in block ${int(blockIndex)}`;
+function actionLocation(record, coin) {
+    const action = linked('action_index', record, coin, int);
+    const block = fieldText('block_index', record, coin, int);
+    return block === null ? action : line(action, ' in block ', block);
 }
 
-function gating(feed) {
-    const lists = [
-        feed.allow_list === null || feed.allow_list === undefined
-            ? null
-            : `Allow list ${int(feed.allow_list)}`,
-        feed.block_list === null || feed.block_list === undefined
-            ? null
-            : `Block list ${int(feed.block_list)}`,
-    ].filter(Boolean);
-    return lists.length > 0 ? lists.join(', ') : 'Open to everyone';
+function gating(feed, coin) {
+    const allow = fieldText('allow_list', feed, coin, int);
+    const block = fieldText('block_list', feed, coin, int);
+    if (allow === null && block === null) return 'Open to everyone';
+    return line(
+        allow === null ? null : line('Allow list ', allow),
+        allow !== null && block !== null ? ', ' : null,
+        block === null ? null : line('Block list ', block),
+    );
 }
 
-function betFeedHeader(feed) {
+function betFeedHeader(feed, coin) {
     return {
         icon: ChartCandlestick,
         title: `Betting Market ${int(feed.action_index)}`,
         sub: value(feed.feed_status),
         left: [
             { label: 'Market', value: value(feed.label) },
-            { label: 'Oracle', value: value(feed.source) },
-            { label: 'Wager Token', value: value(feed.tick) },
+            { label: 'Oracle', value: linked('source', feed, coin) },
+            { label: 'Wager Token', value: linked('tick', feed, coin) },
             {
                 label: 'Oracle Fee',
                 value: feed.fee === null || feed.fee === undefined
@@ -62,28 +67,28 @@ function betFeedHeader(feed) {
         right: [
             { label: 'Expires', value: value(feed.expire_at, date) },
             { label: 'Minimum Stake', value: value(feed.min_amount, amt) },
-            { label: 'Gating', value: gating(feed) },
-            { label: 'Created', value: actionLocation(feed.action_index, feed.block_index) },
+            { label: 'Gating', value: gating(feed, coin) },
+            { label: 'Created', value: actionLocation(feed, coin) },
         ],
     };
 }
 
-function bindingCall(poll) {
+function bindingCall(poll, coin) {
     if (poll.callback_contract_index === null || poll.callback_contract_index === undefined) {
         return 'None';
     }
     const method = poll.callback_method ? `.${poll.callback_method}()` : '';
-    return `${int(poll.callback_contract_index)}${method}`;
+    return line(fieldText('callback_contract_index', poll, coin, int), method);
 }
 
-function deposit(poll) {
+function deposit(poll, coin) {
     if (poll.deposit_amount === null || poll.deposit_amount === undefined) return 'None';
     return poll.deposit_address
-        ? `${amt(poll.deposit_amount)} held at ${poll.deposit_address}`
+        ? line(`${amt(poll.deposit_amount)} held at `, fieldText('deposit_address', poll, coin))
         : amt(poll.deposit_amount);
 }
 
-function pollHeader(poll) {
+function pollHeader(poll, coin) {
     return {
         icon: Vote,
         title: `Poll ${int(poll.action_index)}`,
@@ -91,9 +96,9 @@ function pollHeader(poll) {
             ? '(no question recorded)'
             : String(poll.question),
         left: [
-            { label: 'Electorate', value: value(poll.tick) },
-            { label: 'Creator', value: value(poll.source) },
-            { label: 'Closes', value: value(poll.end_block, int) },
+            { label: 'Electorate', value: linked('tick', poll, coin) },
+            { label: 'Creator', value: linked('source', poll, coin) },
+            { label: 'Closes', value: linked('end_block', poll, coin, int) },
             {
                 label: 'Tally Mode',
                 value: [poll.tally_mode, poll.weight_mode].filter(Boolean).join(' / ') || DASH,
@@ -101,40 +106,40 @@ function pollHeader(poll) {
         ],
         right: [
             { label: 'Selections Allowed', value: value(poll.max_selections, int) },
-            { label: 'Binding Call', value: bindingCall(poll) },
-            { label: 'Deposit', value: deposit(poll) },
-            { label: 'Created', value: actionLocation(poll.action_index, poll.block_index) },
+            { label: 'Binding Call', value: bindingCall(poll, coin) },
+            { label: 'Deposit', value: deposit(poll, coin) },
+            { label: 'Created', value: actionLocation(poll, coin) },
         ],
     };
 }
 
-function xcallHeader(call) {
+function xcallHeader(call, coin) {
     return {
         icon: Cable,
         title: `Cross-Chain Call ${value(call.call_id)}`,
         sub: value(call.request_status),
         left: [
             { label: 'Call ID', value: value(call.call_id) },
-            { label: 'Block', value: value(call.block_index, int) },
+            { label: 'Block', value: linked('block_index', call, coin, int) },
             { label: 'Time', value: value(call.timestamp, date) },
         ],
         right: [
-            { label: 'Transaction', value: value(call.tx_hash) },
+            { label: 'Transaction', value: linked('tx_hash', call, coin) },
             { label: 'Route', value: value(call.target_chain, (chain) => `To ${chain}`) },
             { label: 'Method', value: value(call.method) },
         ],
     };
 }
 
-function executionHeader(execution) {
+function executionHeader(execution, coin) {
     return {
         icon: Play,
         title: `Execution ${int(execution.action_index)}`,
         sub: value(execution.status),
         left: [
-            { label: 'Action', value: value(execution.action_index, int) },
-            { label: 'Contract', value: value(execution.contract_index, int) },
-            { label: 'Caller', value: value(execution.caller) },
+            { label: 'Action', value: linked('action_index', execution, coin, int) },
+            { label: 'Contract', value: linked('contract_index', execution, coin, int) },
+            { label: 'Caller', value: linked('caller', execution, coin) },
             { label: 'Method', value: value(execution.method_name) },
             { label: 'Parameters', value: value(execution.input_params) },
         ],
@@ -210,7 +215,7 @@ export const configs = Object.freeze([
         type: 'execution',
         endpoint: 'execution',
         params: (query) => ({ QUERY: query }),
-        header: (data) => executionHeader(data.data?.[0] ?? {}),
+        header: (data, coin) => executionHeader(data.data?.[0] ?? {}, coin),
         tabs: Object.freeze([
             Object.freeze({
                 key: 'executions',

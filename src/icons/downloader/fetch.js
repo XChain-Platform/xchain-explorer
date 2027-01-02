@@ -287,6 +287,33 @@ function rejectPrivateLiteral(rawUrl){
     }
 }
 
+// What every guarded GET is sent with. SSRF guard: icon source URLs come from
+// on-chain token descriptions (fully attacker-controlled: anyone can ISSUE a token
+// with any description), so this fetch must refuse to connect to
+// private/internal/metadata addresses. The lookup shim validates the address axios
+// is about to connect to and, because follow-redirects reuses these options,
+// re-validates every DNS-name redirect hop. beforeRedirect additionally re-checks a
+// literal-IP redirect target (which the shim skips).
+function guardedOptions(dl, SAFE_LOOKUP){
+    return {
+        ...directEgressOptions(),
+        timeout:          dl.cfg.fetchTimeoutMs,
+        signal:           egressSignal(dl.cfg.fetchDeadlineMs),
+        maxRedirects:     3,
+        lookup:           SAFE_LOOKUP,
+        beforeRedirect:   (options) => { dl.rejectPrivateLiteral(options.href || (options.protocol + '//' + options.hostname)); },
+        headers: { 'User-Agent': 'xchain-icon-downloader/1.0' },
+        validateStatus: s => s >= 200 && s < 300,
+    };
+}
+
+function fetchError(e){
+    if(e.code === 'ERR_CANCELED' || ['CanceledError', 'AbortError', 'TimeoutError'].includes(e.name))
+        return new Error('fetch deadline exceeded');
+    if(e.response) return new Error(`HTTP ${e.response.status}`);
+    return new Error(e.code || e.message || 'fetch failed');
+}
+
 // The GET behind every network scheme: the egress gate first, then a bounded
 // axios fetch whose lookup and redirect hooks re-apply that gate.
 async function httpFetch(dl, url, deps){
@@ -295,36 +322,57 @@ async function httpFetch(dl, url, deps){
     let resp;
     try {
         resp = await axios.get(url, {
-            ...directEgressOptions(),
+            ...guardedOptions(dl, SAFE_LOOKUP),
             responseType:     'arraybuffer',
-            timeout:          dl.cfg.fetchTimeoutMs,
-            signal:           egressSignal(dl.cfg.fetchDeadlineMs),
             maxContentLength: dl.cfg.maxBytes,
-            maxRedirects:     3,
-            // SSRF guard: icon source URLs come from on-chain token
-            // descriptions (fully attacker-controlled: anyone can ISSUE a
-            // token with any description), so this fetch must refuse to
-            // connect to private/internal/metadata addresses. The lookup
-            // shim validates the address axios is about to connect to and,
-            // because follow-redirects reuses these options, re-validates
-            // every DNS-name redirect hop. beforeRedirect additionally
-            // re-checks a literal-IP redirect target (which the shim skips).
-            lookup:           SAFE_LOOKUP,
-            beforeRedirect:   (options) => { dl.rejectPrivateLiteral(options.href || (options.protocol + '//' + options.hostname)); },
-            headers: { 'User-Agent': 'xchain-icon-downloader/1.0' },
-            validateStatus: s => s >= 200 && s < 300,
         });
     } catch (e){
-        if(e.code === 'ERR_CANCELED' || ['CanceledError', 'AbortError', 'TimeoutError'].includes(e.name))
-            throw new Error('fetch deadline exceeded');
-        if(e.response){
-            throw new Error(`HTTP ${e.response.status}`);
-        }
-        throw new Error(e.code || e.message || 'fetch failed');
+        throw fetchError(e);
     }
     const body = Buffer.isBuffer(resp.data) ? resp.data : Buffer.from(resp.data);
     const mime = (resp.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
     return { status: resp.status, mime, body };
 }
 
-module.exports = { fetchSourceBytes, fetchActionFileBytes, rejectPrivateLiteral, httpFetch };
+// Enough of a body to tell its type.
+const HEAD_BYTES = 16;
+
+// The same guarded GET, read piece by piece. dl.enough(head) names how many bytes
+// of this body are wanted, so a large moving picture is cut after its first frame;
+// any other body past maxBytes is refused. The signal ends a body that never does.
+async function httpFetchStart(dl, url, deps){
+    const { axios, SAFE_LOOKUP } = deps;
+    dl.rejectPrivateLiteral(url);
+    let stream = null;
+    try {
+        const options = guardedOptions(dl, SAFE_LOOKUP);
+        const resp = await axios.get(url, {
+            ...options,
+            // Any type: asked for JSON, a gateway wraps the file in it.
+            headers:          { ...options.headers, Accept: '*/*', Range: `bytes=0-${dl.cfg.maxBytes - 1}` },
+            responseType:     'stream',
+            maxContentLength: Infinity,
+        });
+        stream = resp.data;
+        const chunks = [];
+        let total = 0;
+        let wanted;
+        for await (const chunk of stream){
+            chunks.push(chunk);
+            total += chunk.length;
+            if(wanted === undefined && total >= HEAD_BYTES) wanted = dl.enough(Buffer.concat(chunks, total));
+            if(wanted !== undefined && wanted !== null && total >= wanted) return Buffer.concat(chunks, total).subarray(0, wanted);
+            if(total > dl.cfg.maxBytes) throw new Error('body too large');
+        }
+        // A range that stops short is a cut picture, not a whole one.
+        const whole = /\/(\d+)$/.exec(String((resp.headers && resp.headers['content-range']) || ''));
+        if(whole && Number(whole[1]) > total) throw new Error('body too large');
+        return Buffer.concat(chunks, total);
+    } catch (e){
+        throw fetchError(e);
+    } finally {
+        if(stream && typeof stream.destroy === 'function') stream.destroy();
+    }
+}
+
+module.exports = { fetchSourceBytes, fetchActionFileBytes, rejectPrivateLiteral, httpFetch, httpFetchStart };

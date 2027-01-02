@@ -99,12 +99,12 @@ describe('tables style guide section', () => {
             .toBe('2024-01-01 00:00 UTC');
         expect(rendererCells[2].textContent).toBe('SEND');
         expect(rendererCells[3].querySelector('[data-fit-sentence]').getAttribute('title'))
-            .toBe('tb1qsource sent 25 XCHAIN to tb1qdestination');
+            .toBe('tb1qsurce000000000000000000000000000000000 sent 25 XCHAIN to tb1qdestnatn000000000000000000000000000000');
 
         const address = within(rendererCells[4]).getByRole('link');
         expect(address.getAttribute('href'))
-            .toBe('/TBTC/address/tb1qabcdefghijklmnopqrstuvwx12345678');
-        expect(address.getAttribute('title')).toBe('tb1qabcdefghijklmnopqrstuvwx12345678');
+            .toBe('/TBTC/address/tb1qacdefghjklmnpqrstuvwxyz02345678');
+        expect(address.getAttribute('title')).toBe('tb1qacdefghjklmnpqrstuvwxyz02345678');
 
         const contract = within(rendererCells[5]).getByRole('link', { name: '89' });
         expect(contract.getAttribute('href')).toBe('/TBTC/contract/89');

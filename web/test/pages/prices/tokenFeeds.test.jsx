@@ -52,27 +52,28 @@ describe('TokenFeeds', () => {
         expect(view.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
             .toEqual(['MGRTEST/USD', '^10/USD', 'FLAM1N-H0T-CHEET0S/USD']);
 
-        const first = view.getByRole('heading', { level: 3, name: 'MGRTEST/USD' })
+        const first = view.getByRole('heading', { level: 3, name: /MGRTEST ?\/USD/ })
             .closest('article');
         expect(within(first).getByText('published on DOGE')).toBeTruthy();
         expect(within(first).getByText('0.1 USD')).toBeTruthy();
         expect(within(first).getByText(/4 updates, last 10 days ago, by/)).toBeTruthy();
-        const dogeAddress = within(first).getByRole('link');
+        const [dogeToken, dogeAddress] = within(first).getAllByRole('link');
+        expect(dogeToken.getAttribute('href')).toBe('/TDOGE/token/MGRTEST');
         expect(dogeAddress.getAttribute('title')).toBe('ndDEAAyn7DcGeaQ6chBWH2vaSdYAXVGNhc');
         expect(dogeAddress.getAttribute('href'))
             .toBe('/TDOGE/address/ndDEAAyn7DcGeaQ6chBWH2vaSdYAXVGNhc');
 
-        const second = view.getByRole('heading', { level: 3, name: '^10/USD' })
+        const second = view.getByRole('heading', { level: 3, name: /\^10 ?\/USD/ })
             .closest('article');
         expect(within(second).getByText(/1 update, last 60 days ago, by/)).toBeTruthy();
-        expect(within(second).getByRole('link').getAttribute('href'))
-            .toBe('/TLTC/address/tltc1q4w84f4772kj0jmwxtya0d7a99v725xuetx509n');
+        expect(within(second).getAllByRole('link').map((link) => link.getAttribute('href')))
+            .toEqual(['/TLTC/token/%5E10', '/TLTC/address/tltc1q4w84f4772kj0jmwxtya0d7a99v725xuetx509n']);
         expect(view.queryByRole('link', { name: /See all/ })).toBeNull();
     });
 
     it('falls back to the default icon after an image error', () => {
         const view = render(<TokenFeeds network="testnet" feeds={feedData()} now={NOW} />);
-        const first = view.getByRole('heading', { level: 3, name: 'MGRTEST/USD' })
+        const first = view.getByRole('heading', { level: 3, name: /MGRTEST ?\/USD/ })
             .closest('article');
         const icon = first.querySelector('img');
 
@@ -99,7 +100,7 @@ describe('TokenFeeds', () => {
         const body = structuredClone(PRICE_STATS.TDOGE);
         body.feeds[0].effective_at = NOW + 1;
         const view = render(<TokenFeeds network="testnet" feeds={feedData(body)} now={NOW} />);
-        const first = view.getByRole('heading', { level: 3, name: 'MGRTEST/USD' })
+        const first = view.getByRole('heading', { level: 3, name: /MGRTEST ?\/USD/ })
             .closest('article');
 
         expect(first.querySelector('p').textContent.endsWith(', not yet in effect')).toBe(true);

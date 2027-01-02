@@ -13,7 +13,9 @@
  ********************************************************************/
 
 import { baseOf } from '../../api/networks.js';
+import { countFromResponse } from '../../lists/useTabCounts.js';
 import { fiat } from '../../money/fiat.js';
+import { WINDOW_ROWS } from '../mempool/loadPending.js';
 import { feeUnit, sumTotals } from './loadHome.js';
 import { hasTrades } from '../token/loadToken.js';
 import { resolveRoundPrice } from '../prices/priceLanding.js';
@@ -28,6 +30,7 @@ function blockEntry(chains, index, base = BASES[index]) {
     const chain = chainAt(chains, index);
     return {
         base,
+        ...(chain?.coin ? { coin: chain.coin } : {}),
         height: chain?.ok ? Number(chain.network?.network?.block) : null,
     };
 }
@@ -66,8 +69,22 @@ function actionsSub(bases) {
     return `Across ${bases.slice(0, -1).join(', ')} and ${bases.at(-1)}`;
 }
 
+// One chain's count as the Mempool page lists it: the unconfirmed rows plus the
+// mined rows the indexer has not reached. Null when either part is unknown.
+function chainPending(chain, read) {
+    const unconfirmed = chain?.ok ? chain.network?.network?.unconfirmed : null;
+    if (unconfirmed == null || !Number.isFinite(Number(unconfirmed)) || !read?.ok) return null;
+    return Math.min(Number(unconfirmed), WINDOW_ROWS) + countFromResponse(read.data);
+}
+
+export function pendingTotal(chains, reads) {
+    if (!Array.isArray(chains) || chains.length === 0 || !Array.isArray(reads)) return null;
+    const counts = chains.map((chain, index) => chainPending(chain, reads[index]));
+    return counts.includes(null) ? null : sumTotals(counts);
+}
+
 export function statCards({
-    chains = [], xchain = {}, priceRound = null, priceLoading = false,
+    chains = [], xchain = {}, pendingReads = null, priceRound = null, priceLoading = false,
 } = {}, currency = 'USD') {
     const successful = Array.isArray(chains) ? chains.filter((chain) => chain?.ok) : [];
     const dynamic = Array.isArray(chains)
@@ -83,6 +100,7 @@ export function statCards({
             label: 'Actions',
             value: sumTotals(successful.map((chain) => chain.actionsTotal)),
             sub: dynamic ? actionsSub(bases) : 'Across BTC, DOGE and LTC',
+            pending: pendingTotal(chains, pendingReads),
         },
         {
             label: 'Tokens',

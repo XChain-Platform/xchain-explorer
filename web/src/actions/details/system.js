@@ -15,12 +15,10 @@
  *   | { badge: string }} DetailSegment
  */
 
+import { coinOnChain } from '../../api/networks.js';
+
 function isAbsent(value) {
     return value === null || value === undefined || value === '';
-}
-
-function epochText(value) {
-    return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(value));
 }
 
 function betExpireSegments(info) {
@@ -42,26 +40,34 @@ function betExpireSegments(info) {
     return segments;
 }
 
-function bridgeSegments(info) {
+function bridgeSegments(info, coin) {
     if (isAbsent(info.dest_chain)) return null;
     const segments = [{ text: 'Bridge ' }];
     if (!isAbsent(info.tick)) {
         segments.push({ amount: null, tick: info.tick }, { text: ' ' });
     }
     segments.push({ text: `to ${String(info.dest_chain)}` });
-    if (!isAbsent(info.dest_address)) segments.push({ text: ` ${String(info.dest_address)}` });
+    if (!isAbsent(info.dest_address)) {
+        segments.push(
+            { text: ' ' },
+            { address: info.dest_address, coin: coinOnChain(coin, info.dest_chain) },
+        );
+    }
     if (!isAbsent(info.bridge_kind)) segments.push({ text: ` (${String(info.bridge_kind)})` });
     return segments;
 }
 
-function summarySegments(action, info) {
+function summarySegments(action, info, coin) {
     if (action === 'BET_EXPIRE') return betExpireSegments(info);
     if (action === 'ROLLCALL') {
         return isAbsent(info.epoch_height)
             ? null
-            : [{ text: `Roll call for epoch ${epochText(info.epoch_height)}` }];
+            : [
+                { text: 'Roll call for epoch ' },
+                { block: info.epoch_height, coin: coinOnChain(coin, 'BTC') },
+            ];
     }
-    if (action === 'XBRIDGE') return bridgeSegments(info);
+    if (action === 'XBRIDGE') return bridgeSegments(info, coin);
     if (action === 'COINPAY_EXPIRE') {
         return isAbsent(info.obligation_action_index)
             ? null
@@ -101,7 +107,7 @@ function markerSegments(action, info) {
  */
 export function describeSystem(action, info, coin) {
     if (!info || typeof info !== 'object') return null;
-    const summary = summarySegments(action, info);
+    const summary = summarySegments(action, info, coin);
     const markers = markerSegments(action, info, coin);
     if (!summary && markers.length === 0) return null;
     return [...(summary ?? []), ...markers];

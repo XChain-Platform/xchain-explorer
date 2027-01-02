@@ -76,9 +76,9 @@ describe('action status and send source', () => {
         expect(screen.queryByText('Coin', { selector: 'dt' })).toBeNull();
         expect(screen.getByRole('link', { name: action.tx_hash }).getAttribute('href'))
             .toBe(`/TBTC/tx/${action.tx_hash}`);
-        expect(screen.getAllByRole('link').every((link) => (
-            link.getAttribute('href').startsWith('/TBTC/')
-        ))).toBe(true);
+        const elsewhere = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+            .filter((href) => !href.startsWith('/TBTC/'));
+        expect(elsewhere).toEqual([`/TDOGE/address/${action.destination}`]);
     });
 
     it('renders no invented status and the recorded send source for action 567', () => {

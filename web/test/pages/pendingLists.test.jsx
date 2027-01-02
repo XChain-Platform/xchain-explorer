@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AddressPage, AddressView } from '../../src/pages/address/AddressPage.jsx';
 import { addressPendingColumns } from '../../src/pages/address/addressPendingColumns.jsx';
 import { pendingRowsForTab } from '../../src/pages/address/addressPending.js';
+import { fakeAddress } from '../helpers/fakeAddress.js';
 import { DataTable } from '../../src/parts/DataTable.jsx';
 import { ComposedPage, composedConfig } from '../../src/templates/composed.js';
 import { setPreference } from '../../src/shell/preferences.js';
@@ -98,7 +99,7 @@ describe('pending lists', () => {
 
     it.each([1, 2])('keeps %i small waiting send action in one recipient-shaped row', (count) => {
         const credits = Array.from({ length: count }, (_, index) => ({
-            address: `recipient-${index}`,
+            address: fakeAddress(`recipient-${index}`),
             tick: 'TOK',
             amount: String(index + 1),
         }));
@@ -123,7 +124,7 @@ describe('pending lists', () => {
         );
         expect(view.getByRole('table').querySelectorAll('tbody tr')).toHaveLength(1);
         if (count === 1) {
-            expect(view.getByRole('link', { name: 'recipient-0' })).toBeTruthy();
+            expect(view.getByRole('link', { name: fakeAddress('recipient-0') })).toBeTruthy();
         } else {
             expect(view.getByRole('link', { name: '2 recipients' }).getAttribute('href'))
                 .toBe(`/TBTC/tx/${HASH}`);

@@ -15,6 +15,7 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ActionDetails } from '../../../src/actions/ActionDetails.jsx';
 import { actionDetails } from '../../../src/actions/details/index.js';
+import { fakeAddress } from '../../helpers/fakeAddress.js';
 
 const COIN = 'TBTC';
 const LEGACY_SOURCE = readFileSync(
@@ -152,10 +153,12 @@ describe('actionDetails', () => {
     });
 
     it('renders a SEND fixture with linked token and addresses', () => {
-        const send = GOLDEN.captures.SEND.rows.result.sends[0];
+        const source = fakeAddress('source');
+        const destination = fakeAddress('destination');
+        const send = { ...GOLDEN.captures.SEND.rows.result.sends[0], source, destination };
         const segments = actionDetails('SEND', send, COIN);
         const view = render(<ActionDetails coin={COIN} segments={segments} />);
-        const sendText = 'source-address sent 10 TESTTOK to destination-address';
+        const sendText = `${source} sent 10 TESTTOK to ${destination}`;
 
         expect(view.container.firstElementChild.textContent).toBe(sendText);
         expect(view.container.firstElementChild.getAttribute('title')).toBe(sendText);
@@ -165,10 +168,10 @@ describe('actionDetails', () => {
         expect(tokenLink.textContent).toBe('TESTTOK');
         expect(amount.textContent).toBe('10 ');
         expect(amount.parentElement.closest('a')).toBeNull();
-        expect(view.getByRole('link', { name: 'source-address' }).getAttribute('href'))
-            .toBe('/TBTC/address/source-address');
-        expect(view.getByRole('link', { name: 'destination-address' }).getAttribute('href'))
-            .toBe('/TBTC/address/destination-address');
+        expect(view.getByRole('link', { name: source }).getAttribute('href'))
+            .toBe(`/TBTC/address/${source}`);
+        expect(view.getByRole('link', { name: destination }).getAttribute('href'))
+            .toBe(`/TBTC/address/${destination}`);
     });
 
     it('links a contract id address segment to its contract page', () => {

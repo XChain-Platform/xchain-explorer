@@ -28,11 +28,13 @@ const fixtures = new Map(manifest.files.map((entry) => [
     entry.url,
     JSON.parse(readFileSync(join(fixtureDir, entry.file), 'utf8')),
 ]));
+const pendingReads = (coin) => [`/${coin}/api/pending?view=summary`];
 const homeReads = (coin) => [`/${coin}/api/home?limit=10&view=summary`];
 
 function fixtureBody(url) {
     const direct = fixtures.get(url);
     if (direct) return direct;
+    if (url.endsWith('/api/pending?view=summary')) return { status: 200, body: { data: [], total: 0 } };
 
     const homeMatch = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/home\?limit=10&view=summary$/);
     if (homeMatch) {
@@ -95,11 +97,13 @@ describe('HomePage chain preference', () => {
         expect(counter.urls()).toEqual([
             ...homeReads('TDOGE'),
             '/TDOGE/api/price_snapshots?limit=100',
+            ...pendingReads('TDOGE'),
         ]);
 
         const stats = screen.getByRole('region', { name: 'Network statistics' });
+        await within(stats).findByRole('link', { name: '0 pending actions' });
         expect([...stats.children].slice(1).map((card) => card.textContent)).toEqual([
-            'Actions6,887On DOGE',
+            'Actions6,887On DOGE0 pending',
             'Tokens58',
             'Latest blocks68,127,136',
             'Fees1,117 koinu/byte',
@@ -139,6 +143,7 @@ describe('HomePage chain preference', () => {
             ...['TBTC', 'TDOGE', 'TLTC'].flatMap(homeReads),
             '/TBTC/api/token/XCHAIN',
             '/TBTC/api/price_snapshots?limit=100',
+            ...['TBTC', 'TDOGE', 'TLTC'].flatMap(pendingReads),
         ]);
         expect(screen.queryByText(/Showing .* only\./)).toBeNull();
         expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
@@ -151,6 +156,7 @@ describe('HomePage chain preference', () => {
         expect(counter.urls()).toEqual([
             ...homeReads('TDOGE'),
             '/TDOGE/api/price_snapshots?limit=100',
+            ...pendingReads('TDOGE'),
         ]);
     });
 });

@@ -44,12 +44,13 @@ const routeMounts   = require('./mount.js');
 const addressHistory = require('./address_history.js');
 const priceHistory  = require('./price_history.js');
 const nativeHistory = require('./native_history.js');
+const sharePreviews = require('./mount/share.js');
 
 // Listed in the order the methods appeared in the class, which is the order they
 // install in. It has no effect beyond which family a collision is reported
 // against, because every name is distinct.
 const FAMILIES = [batchReads, fileRoutes, mirrorGate, checkpoints, stateProofs, feesPreflight, relayEgress, paging, routeMounts,
-    addressHistory, priceHistory, nativeHistory];
+    addressHistory, priceHistory, nativeHistory, sharePreviews];
 
 /**
  * Copy every family's methods onto the explorer prototype.

@@ -4,6 +4,10 @@ The live catalogue at `/styleguide` is the source of truth for reusable Explorer
 
 The preview bar offers Phone (390px), Tablet (768px), and Desktop (1280px). Desktop is the default. Selecting another width writes `?view=phone` or `?view=tablet` to the URL so the choice survives reloads and can be shared. Returning to Desktop removes the query parameter. Template examples show all three widths together.
 
+## Links
+
+`src/links.css` holds the one look of every text link: the theme's `--xc-link`, underlined, with a thicker line under the pointer and the keyboard. Write a plain `<a href>` and set no color or underline in the page's own styles. A button, a menu or a tile sets its own look. Where a tile is one link as a whole, mark its name with `data-link-text`. The footer and every bubble (`Tag`, the chain pills) are named exceptions: they look the same with and without a link. A new bubble carries `data-bubble` and draws its own box. `test/links/` reads the drawn look of the built pages and fails on any other.
+
 ## Catalogue sections
 
 Section modules live in `src/style-guide/sections/`. The page discovers every `.jsx` file in that directory with an eager `import.meta.glob`, sorts the modules by their numeric `order`, and renders each module's default component. The same metadata builds the jump picker and linked section index.

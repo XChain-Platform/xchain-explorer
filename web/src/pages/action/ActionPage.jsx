@@ -27,10 +27,11 @@ import { ActionIcon } from '../../actions/ActionIcon.jsx';
 import { TokenIcon } from '../../actions/TokenIcon.jsx';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
 import { actionDetails } from '../../actions/details/index.js';
-import { addressHref } from '../../lists/addressHref.js';
+import { addressPage } from '../../lists/addressHref.js';
+import { FieldLink, PageLink } from '../../links/FieldLink.jsx';
+import { fieldLink } from '../../links/fieldLinks.js';
 import { fileLabel } from './fileContent.js';
 import { tokenCell } from '../../lists/cells.jsx';
-import cellStyles from '../../lists/cells.module.css';
 import { ListTab } from '../../lists/ListTab.jsx';
 import { listPageSize } from '../../lists/listPaging.js';
 import { startListTabPrefetch } from '../../lists/listPrefetch.js';
@@ -55,6 +56,7 @@ import {
     actionTitle,
     balanceRows,
     detailRows,
+    emittedByText,
     feeRows,
     recipientCount,
     recipientSummary,
@@ -90,14 +92,16 @@ function fieldLabel(key) {
 }
 
 function AddressLink({ coin, value }) {
+    const href = addressPage(value, coin);
+    if (!href) return <AddressText address={String(value ?? '')} />;
     return (
         <a
             className={styles.address}
-            href={addressHref(String(value), coin)}
+            href={href}
             title={String(value)}
             style={{ display: 'block', minWidth: 0 }}
         >
-            <AddressText address={String(value)} className={cellStyles.linkedAddress} />
+            <AddressText address={String(value)} />
         </a>
     );
 }
@@ -105,7 +109,26 @@ function AddressLink({ coin, value }) {
 // Long values in the Details body stay one line until clicked.
 const ONE_LINE = 20;
 
-function RowValue({ coin, now, row, payload = null }) {
+// Names the execution and its contract as one line with a link for each.
+function EmittedBy({ by, coin }) {
+    return (
+        <span className={styles.oneLine} title={emittedByText(by)}>
+            EXECUTE <PageLink kind="action" value={by.execution_index} coin={coin}>{by.execution_index}</PageLink>
+            {by.contract_index === null || by.contract_index === undefined ? null : <>
+                {' '}on contract <PageLink kind="contract" value={by.contract_index} coin={coin}>{by.contract_index}</PageLink>
+            </>}
+        </span>
+    );
+}
+
+const LINK_STYLES = Object.freeze({ address: styles.address, hash: styles.address });
+
+function RowValue({ coin, now, row, payload = null, records = [] }) {
+    const link = row.name === undefined ? null : fieldLink(row.name, row.value, {
+        coin, records: row.record ? [row.record, ...records] : records, self: records.at(-1)?.action_index, now,
+    });
+    if (link) return <FieldLink link={link} value={row.value} className={LINK_STYLES[link.kind]} />;
+    if (row.kind === 'emittedBy') return <EmittedBy by={row.by} coin={coin} />;
     if (row.kind === 'payload') return <PendingPayload value={row.value} {...payload} />;
     if (row.kind === 'actionDetails') return <PendingSummary coin={coin} segments={row.value} />;
     if (row.kind === 'text' && String(row.value ?? '').length > ONE_LINE) {
@@ -131,7 +154,7 @@ function RowValue({ coin, now, row, payload = null }) {
         );
     }
     if (row.kind === 'address') return <AddressLink coin={coin} value={row.value} />;
-    if (row.kind === 'fee') return <>{amt(row.value.amount)} {row.value.tick}</>;
+    if (row.kind === 'fee') return <>{amt(row.value.amount)} <PageLink kind="token" value={row.value.tick} coin={coin}>{row.value.tick}</PageLink></>;
     if (row.kind === 'int') {
         if (row.label === 'Block') {
             return <a href={`/${coin}/block/${encodeURIComponent(row.value)}`}>{int(row.value)}</a>;
@@ -143,10 +166,10 @@ function RowValue({ coin, now, row, payload = null }) {
     return String(row.value ?? '');
 }
 
-function renderedRows(rows, coin, now, payload) {
+function renderedRows(rows, coin, now, payload, records) {
     return rows.map((row) => ({
         label: row.label,
-        value: <RowValue coin={coin} now={now} row={row} payload={payload} />,
+        value: <RowValue coin={coin} now={now} row={row} payload={payload} records={records} />,
     }));
 }
 
@@ -301,7 +324,7 @@ function recipientRows(action) {
     const [send] = action.sends;
     return [
         { label: 'Destination', kind: 'address', value: send.destination },
-        { label: 'Token', kind: 'text', value: send.tick },
+        { label: 'Token', kind: 'text', value: send.tick, name: 'tick', record: send },
         { label: 'Amount', kind: 'amount', value: send.amount },
     ].filter(row => row.value !== null && row.value !== undefined && row.value !== ''
         && action[row.label.toLowerCase()] === undefined);
@@ -311,8 +334,8 @@ function DetailsPanel({ action, client, coin, index, now }) {
     const rows = [...detailRows(action), ...recipientRows(action)];
     return (
         <Panel id="action-panel" labelledBy="action-tabs" headLeft="Details">
-            {rows.length ? <SheetRows rows={renderedRows(rows, coin, now)} /> : null}
-            <NestedSections action={action} client={client} coin={coin} index={index} />
+            {rows.length ? <SheetRows rows={renderedRows(rows, coin, now, null, [action])} /> : null}
+            <NestedSections now={now} action={action} client={client} coin={coin} index={index} />
         </Panel>
     );
 }
@@ -338,24 +361,30 @@ function FeesPanel({ action, coin, now }) {
     return (
         <Panel id="action-panel" labelledBy="action-tabs" headLeft="Fees" headRight={int(rows.length)}>
             {rows.length
-                ? <SheetRows rows={renderedRows(rows, coin, now)} />
+                ? <SheetRows rows={renderedRows(rows, coin, now, null, [action])} />
                 : <EmptyPanel title="No fee" />}
         </Panel>
     );
 }
 
-function proofRows(proof) {
+function proofRows(proof, context) {
     if (proof === null || typeof proof !== 'object' || Array.isArray(proof)) {
         return [{ label: 'Proof', value: String(proof ?? '') }];
     }
     return Object.entries(proof).map(([key, value]) => ({
         label: fieldLabel(key),
         value: typeof value === 'object' && value !== null
-            ? <StructuredValue value={value} /> : String(value ?? ''),
+            ? <StructuredValue name={key} value={value} context={context} />
+            : <ProofValue name={key} value={value} context={{ ...context, records: [proof, ...context.records] }} />,
     }));
 }
 
-function ProofPanel({ client, coin, index }) {
+function ProofValue({ name, value, context }) {
+    const link = fieldLink(name, value, context);
+    return link ? <FieldLink link={link} value={value} /> : String(value ?? '');
+}
+
+function ProofPanel({ action, client, coin, index, now }) {
     const [state, setState] = useState({ loading: false, data: null, error: null });
     const request = () => {
         setState({ loading: true, data: null, error: null });
@@ -375,7 +404,9 @@ function ProofPanel({ client, coin, index }) {
                     {refusal.text}
                 </StatusMessage>
             ) : null}
-            {state.data ? <SheetRows rows={proofRows(state.data)} /> : null}
+            {state.data ? <SheetRows rows={proofRows(state.data, {
+                coin, now, records: [action], self: action.action_index,
+            })} /> : null}
             {!state.data && (!refusal || refusal.retry) ? (
                 <button className={styles.proofButton} type="button" onClick={request} disabled={state.loading}>
                     {state.loading ? 'Requesting proof…' : 'Request proof'}
@@ -413,7 +444,7 @@ function ActionTabs({ action, client, coin, index, now, early }) {
         index={index} now={now} />;
     else if (selected === 'fees') panel = <FeesPanel action={action} coin={coin} now={now} />;
     else if (selected === 'proof') {
-        panel = <ProofPanel client={client} coin={coin} index={index} />;
+        panel = <ProofPanel action={action} client={client} coin={coin} index={index} now={now} />;
     } else if (!showsFile) {
         panel = <BalanceList key={selected} client={client} coin={coin} index={index}
             kind={selected} count={lists[selected]} rows={action[selected]} counted={Boolean(action.counts)} prefetch={early.current} />;

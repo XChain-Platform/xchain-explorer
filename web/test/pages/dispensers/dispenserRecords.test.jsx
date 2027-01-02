@@ -45,7 +45,9 @@ describe('DispenserRecords', () => {
                 'Top buyer, all time',
             ]);
         expect(view.getByText('99,400 left of 100,000')).toBeTruthy();
-        expect(view.getByText('1 BAC0N for 0.000015 DOGE')).toBeTruthy();
+        const lot = view.getByText(/for 0.000015 DOGE/);
+        expect(lot.textContent).toBe('1 BAC0N for 0.000015 DOGE');
+        expect(within(lot).getByRole('link').getAttribute('href')).toBe('/TDOGE/token/BAC0N');
         expect(view.getByText('24 tries, 1 valid')).toBeTruthy();
         expect(view.getByText('4 valid dispenses')).toBeTruthy();
     });
@@ -55,7 +57,7 @@ describe('DispenserRecords', () => {
 
         expect(view.getByRole('link', { name: 'papeto' }).getAttribute('href'))
             .toBe('/TDOGE/dispenser/12');
-        expect(view.getByRole('link', { name: 'BAC0N' }).getAttribute('href'))
+        expect(view.getAllByRole('link', { name: 'BAC0N' })[0].getAttribute('href'))
             .toBe('/TDOGE/dispenser/13');
         expect(view.getByRole('link', { name: 'DOGESWAP' }).getAttribute('href'))
             .toBe('/TBTC/dispenser/14');

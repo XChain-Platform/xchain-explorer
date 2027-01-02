@@ -125,8 +125,9 @@ describe('Security: Rate Limiting: static-asset exemption', function () {
         expect(apiSource).to.include("require('./http/static_mounts.js')");
         expect(apiSource).to.include('const isStaticAsset = staticMounts.isStaticAsset');
         // Both guards skip the image exemption first; the app-wide limiter and the
-        // concurrency gate also skip file mounts, which the static bucket limits.
-        expect(apiSource).to.match(/skip:\s*\(req\) => isStaticAsset\(req\) \|\| isFileMount\(req\),[\s\S]*skip:\s*\(req\) => isStaticAsset\(req\) \|\| !isFileMount\(req\),[\s\S]*skip:\s*\(req\) => isStaticAsset\(req\) \|\| isFileMount\(req\),/);
+        // concurrency gate also skip file mounts, which the static bucket limits, and
+        // the app-wide limiter skips the link previews, which have a bucket of their own.
+        expect(apiSource).to.match(/skip:\s*\(req\) => isStaticAsset\(req\) \|\| isFileMount\(req\) \|\| isShareRequest\(req\),[\s\S]*skip:\s*\(req\) => isStaticAsset\(req\) \|\| !isFileMount\(req\),[\s\S]*skip:\s*\(req\) => isStaticAsset\(req\) \|\| isFileMount\(req\),/);
         expect(apiSource).to.not.match(/png\|jpg\|jpeg/);
         // One list: the express.static mounts read the same array the predicate does,
         // so a directory added to the explorer can never be silently rate-limited.

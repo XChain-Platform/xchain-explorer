@@ -5,15 +5,15 @@
 
 const { expect } = require('chai');
 const proxyquire = require('proxyquire');
-const Utility = require('../../../../src/lib/utility.js');
-const { createConfigInfoStub } = require('../../../fixtures/mock-config.js');
-const { makeConfig } = require('../../../fixtures/mock-query-args.js');
-const { openDispenserChain } = require('../../../helpers/dispenser_chain_sqlite.js');
-const { runListQuery } = require('../../../../src/db/query_sql/data_rows.js');
-const { laneStatement, TWO_PARTY_DENSE_SQL, DEFAULT_DENSE_ROWS } = require('../../../../src/db/query_sql/where_source_lanes.js');
+const Utility = require('../../../../../src/lib/utility.js');
+const { createConfigInfoStub } = require('../../../../fixtures/mock-config.js');
+const { makeConfig } = require('../../../../fixtures/mock-query-args.js');
+const { openDispenserChain } = require('../../../../helpers/dispenser_chain_sqlite.js');
+const { runListQuery } = require('../../../../../src/db/query_sql/data_rows.js');
+const { laneStatement, TWO_PARTY_DENSE_SQL, DEFAULT_DENSE_ROWS } = require('../../../../../src/db/query_sql/where_source_lanes.js');
 
-const Database = proxyquire('../../../../src/db/index.js', {
-    './connection.js': proxyquire('../../../../src/db/connection.js', { mariadb: { createPool: () => ({}) } })
+const Database = proxyquire('../../../../../src/db/index.js', {
+    './connection.js': proxyquire('../../../../../src/db/connection.js', { mariadb: { createPool: () => ({}) } })
 });
 
 let chain, db, statements;
@@ -105,6 +105,11 @@ describe('open dispenser address guard', function(){
             }
         });
     }
+});
+
+describe('open dispenser address guard', function(){
+    beforeEach(setup);
+    afterEach(() => chain.sqlite.close());
 
     it('does not read a foreign dispenser status even when the guard is evaluated for every row', async () => {
         const expected = seed();

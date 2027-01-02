@@ -39,16 +39,8 @@
 }
 
 .navigationList a {
-    color: var(--xc-text-muted);
     font-size: var(--xc-text-sm);
     line-height: 1.35;
-    text-decoration: none;
-}
-
-.navigationList a:hover,
-.navigationList a:focus-visible {
-    color: var(--xc-accent-text);
-    text-decoration: underline;
 }
 
 .contentCard {

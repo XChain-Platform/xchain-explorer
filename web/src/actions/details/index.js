@@ -8,6 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { refusedField } from '../../links/fieldLinks.js';
 import { describeBasic } from './basic.js';
 import { describeConsensus } from './consensus.js';
 import { describeContract } from './contract.js';
@@ -36,7 +37,7 @@ function hasVisibleContent(segments) {
         if (Object.hasOwn(segment, 'amount')) {
             return present(segment.amount) || present(segment.tick);
         }
-        return ['address', 'tx', 'action_index', 'badge']
+        return ['address', 'tx', 'action_index', 'contract', 'block', 'badge']
             .some((key) => Object.hasOwn(segment, key) && present(segment[key]));
     });
 }
@@ -70,6 +71,17 @@ function withSendSource(action, info, segments) {
     ];
 }
 
+// Takes the link off a token or address the answer reports as naming nothing.
+function withoutRefused(segments, info) {
+    const name = refusedField(info);
+    const value = name === null ? null : info[name];
+    if (!present(value)) return segments;
+    const part = name.endsWith('tick') ? 'tick' : 'address';
+    return segments.map((segment) => (
+        present(segment[part]) && String(segment[part]) === String(value) ? { ...segment, coin: null } : segment
+    ));
+}
+
 /**
  * @typedef {{text: string} | {amount: unknown, tick: unknown} |
  *   {address: unknown} | {tx: unknown} | {action_index: unknown} |
@@ -86,6 +98,10 @@ function withSendSource(action, info, segments) {
  */
 export function actionDetails(action, info, coin) {
     const fields = info && typeof info === 'object' ? info : {};
+    return withoutRefused(describedSegments(action, fields, coin), fields);
+}
+
+function describedSegments(action, fields, coin) {
     let segments = null;
 
     for (const describe of DETAIL_GROUPS) {

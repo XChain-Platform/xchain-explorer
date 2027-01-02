@@ -4,6 +4,7 @@
 import endpoints from '../../src/api/endpoints.json';
 import openapiLock from '../../openapi.lock.json';
 import openapi from '../../../docs/openapi.json';
+import { fakeAddress } from './fakeAddress.js';
 
 function pointer(ref) {
     if (!ref.startsWith('#/')) throw new RangeError(`Unsupported schema reference: ${ref}`);
@@ -23,7 +24,7 @@ function stringFixture(schema, name) {
     if (schema.pattern?.includes('[0-9]') || /(?:index|timestamp|height|total)$/i.test(name)) {
         return '1';
     }
-    if (/address/i.test(name)) return 'tb1qfixture';
+    if (/address|^(?:source|destination)$/i.test(name)) return fakeAddress(name);
     if (/(?:hash|root)$/i.test(name)) return '0123456789abcdef';
     if (/tick/i.test(name)) return 'XCHAIN';
     return `${name || 'value'} fixture`;

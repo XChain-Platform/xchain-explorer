@@ -119,7 +119,7 @@ describe('describeMessage segments', () => {
             destination: 'ltc-destination',
         }, 'BTC')).toEqual([
             { text: 'Encryption key exchange with ' },
-            { address: 'ltc-destination' },
+            { address: 'ltc-destination', coin: 'LTC' },
         ]);
     });
 

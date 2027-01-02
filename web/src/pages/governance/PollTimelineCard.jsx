@@ -16,6 +16,7 @@ import {
     UserRound,
     Vote,
 } from 'lucide-react';
+import { fieldText } from '../../links/FieldLink.jsx';
 import { addressHref } from '../../lists/addressHref.js';
 import { ago, int, short } from '../../parts/format.js';
 import { EventTimeline } from '../../parts/landing/EventTimeline.jsx';
@@ -84,7 +85,7 @@ function timelineItems(latest, coin) {
             key: `${item.kind}:${item.action_index ?? index}`,
             icon,
             body: eventBody(item, latest, coin),
-            sub: `block ${int(item.block_index)}`,
+            sub: fieldText('block_index', item, coin, (block) => `block ${int(block)}`),
             aside: ago(item.timestamp),
         }];
     });

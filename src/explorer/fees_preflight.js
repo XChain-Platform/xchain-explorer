@@ -27,6 +27,7 @@
 
 const IndexerConnector = require('../connectors/indexer.js');
 const { feeScheduleCache } = require('./fees_preflight/fee_schedule_cache.js');
+const { MAX_FEE_OUTPUTS, readFeeMode, readFeeOutputs } = require('./fees_preflight/fee_fields.js');
 // Module-scope logger, not a method on the class these parts install onto: every
 // log line below reaches the shipper api.js installs, exactly as it did inline.
 const { getLogger } = require('../observability');
@@ -58,33 +59,6 @@ const MAX_PREFLIGHT_SOURCE_LENGTH = 4096;
 const MAX_PROXY_ACTION_LENGTH = 256;
 const ORACLE_ESCROW_TEXT = /^[0-9]+(\.[0-9]*)?$/;
 const MAX_ORACLE_ESCROW_LENGTH = 80;
-
-// Bounds on the outputs a pre-flight caller may name; the indexer applies the same ones.
-const MAX_FEE_OUTPUTS = 100;
-const MAX_FEE_OUTPUTS_TEXT = 32768;
-const MAX_FEE_OUTPUT_ADDRESS = 128;
-const MAX_FEE_OUTPUT_VALUE = 32;
-
-// The transaction outputs of a pre-flight: a list in a POST body, the same list as JSON text in
-// a query. Answers undefined when none were given and null when they cannot be read.
-function readFeeOutputs(value){
-    if(value === undefined || value === null || value === '') return undefined;
-    if(typeof value === 'string'){
-        if(value.length > MAX_FEE_OUTPUTS_TEXT) return null;
-        try { value = JSON.parse(value); } catch(e){ return null; }
-    }
-    if(!Array.isArray(value) || value.length > MAX_FEE_OUTPUTS) return null;
-    let outputs = [];
-    for(let output of value){
-        if(output === null || typeof output !== 'object' || Array.isArray(output)) return null;
-        let address = output.address === undefined ? null : output.address;
-        let amount  = ['string', 'number'].includes(typeof output.value) ? String(output.value) : '';
-        if(address !== null && (typeof address !== 'string' || address.length > MAX_FEE_OUTPUT_ADDRESS)) return null;
-        if(amount.length > MAX_FEE_OUTPUT_VALUE || !/^\d+(\.\d+)?$/.test(amount)) return null;
-        outputs.push({ address, value: amount });
-    }
-    return outputs;
-}
 
 // Validate the normalized name but retain the raw wire value: BATCH parses its literal prefix.
 function validProxyAction(action){
@@ -334,13 +308,9 @@ class FeesPreflight {
             source = this.util.isNull(source) ? undefined : String(source);
             if((params && Buffer.byteLength(params, 'utf8') > MAX_PREFLIGHT_PARAMS_LENGTH) || (source && Buffer.byteLength(source, 'utf8') > MAX_PREFLIGHT_SOURCE_LENGTH))
                 return res.status(400).json({ error: 'parameter too long', code: 'INVALID_PARAMETER' });
-            if(!this.util.isNull(feeMode)){
-                feeMode = String(feeMode).toLowerCase();
-                if(feeMode !== 'xchain' && feeMode !== 'native')
-                    return res.status(400).json({ error: 'invalid feeMode (expected xchain or native)', code: 'INVALID_PARAMETER' });
-            } else {
-                feeMode = undefined;
-            }
+            feeMode = readFeeMode(feeMode, this.util);
+            if(feeMode === null)
+                return res.status(400).json({ error: 'invalid feeMode (expected xchain or native)', code: 'INVALID_PARAMETER' });
             let feeOutputs = readFeeOutputs(input.feeOutputs);
             if(feeOutputs === null)
                 return res.status(400).json({ error: 'invalid feeOutputs (expected at most ' + MAX_FEE_OUTPUTS +

@@ -5,7 +5,7 @@ import { apiClient, createClient } from '../../api/client.js';
 import endpoints from '../../api/endpoints.json';
 import { isCoin } from '../../api/networks.js';
 import { countFromResponse, rowsFromResponse } from '../../lists/useTabCounts.js';
-import { loadPending } from './loadPending.js';
+import { loadPending, WINDOW_ROWS } from './loadPending.js';
 
 const CHAIN_TIMEOUT_MS = 10000;
 
@@ -83,8 +83,8 @@ export async function mempoolPage(client, coin, page, size) {
 // The data service orders its waiting window by hash, so newest first needs the
 // whole window (it serves at most 500 rows a chain, 100 a request).
 const WINDOW_PAGE = 100;
-const WINDOW_PAGES = 5;
-export const WINDOW_ROWS = WINDOW_PAGE * WINDOW_PAGES;
+const WINDOW_PAGES = WINDOW_ROWS / WINDOW_PAGE;
+export { WINDOW_ROWS };
 
 async function mempoolRows(client, coin) {
     const first = await readMempool(client, coin, 1, WINDOW_PAGE);

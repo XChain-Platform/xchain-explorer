@@ -42,7 +42,7 @@ describe('data table fit', () => {
     });
 
     it('renders a fitted address inside its full-value link', () => {
-        const address = 'tb1qabcdefghijklmnopqrstuvwx12345678';
+        const address = 'tb1qacdefghjklmnpqrstuvwxyz02345678';
         const view = render(
             <DataTable
                 columns={[addressCell('Address', 'address')]}
@@ -54,7 +54,7 @@ describe('data table fit', () => {
         const link = view.getByRole('link', { name: address });
         expect(link.getAttribute('href')).toBe(`/TBTC/address/${address}`);
         expect(link.getAttribute('title')).toBe(address);
-        expect(link.textContent).toBe('tb1qab…345678');
+        expect(link.textContent).toBe('tb1qac…345678');
         expect(within(link).getByLabelText(address).parentElement.style.display).toBe('block');
     });
 

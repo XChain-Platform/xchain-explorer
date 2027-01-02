@@ -15,11 +15,14 @@ import {
     signaturesTab,
 } from '../../pages/checkpoint/checkpointTabs.jsx';
 import { nearbyCheckpointsTab } from '../../pages/checkpoint/nearbyCheckpointsTab.js';
+import { fieldText } from '../../links/FieldLink.jsx';
 import { amt, date, int } from '../../parts/format.js';
 import { AnchorDetailHeader } from './AnchorArchiveCard.jsx';
 import { CheckpointHeader } from './CheckpointHeader.jsx';
 
 const DASH = '–';
+
+const linked = (name, record, coin, words) => fieldText(name, record, coin, words) ?? DASH;
 
 function value(value, format = String) {
     return value === null || value === undefined || value === '' ? DASH : format(value);
@@ -112,13 +115,13 @@ export function CheckpointVerifyButton({
     );
 }
 
-function anchorHeader(anchor) {
+function anchorHeader(anchor, coin) {
     return {
         icon: Anchor,
         title: `Anchor ${int(anchor.action_index)}`,
         sub: 'Anchor',
         left: [
-            { label: 'Action', value: value(anchor.action_index, int) },
+            { label: 'Action', value: linked('action_index', anchor, coin, int) },
             { label: 'Version', value: value(anchor.version, int) },
             { label: 'Status', value: value(anchor.status) },
             { label: 'Time', value: value(anchor.timestamp, date) },
@@ -126,7 +129,7 @@ function anchorHeader(anchor) {
         right: [
             { label: 'Chain', value: value(anchor.chain) },
             { label: 'Network', value: value(anchor.network) },
-            { label: 'Transaction', value: value(anchor.tx_hash) },
+            { label: 'Transaction', value: linked('tx_hash', anchor, coin) },
             { label: 'Checkpoint Seq', value: value(anchor.checkpoint_seq, int) },
         ],
     };
@@ -135,11 +138,11 @@ function anchorHeader(anchor) {
 function AnchorHeader(props) {
     return createElement(AnchorDetailHeader, {
         ...props,
-        model: anchorHeader(props.data),
+        model: anchorHeader(props.data, props.coin),
     });
 }
 
-function attestationHeader(attestation) {
+function attestationHeader(attestation, coin) {
     return {
         icon: BadgeCheck,
         title: `Attestation ${value(attestation.request_id)}`,
@@ -150,14 +153,14 @@ function attestationHeader(attestation) {
             { label: 'Status', value: value(attestation.response_status ?? attestation.status) },
         ],
         right: [
-            { label: 'Request Block', value: value(attestation.request_block_index, int) },
-            { label: 'Response Block', value: value(attestation.response_block_index, int) },
-            { label: 'Expires', value: value(attestation.expire_block_index, int) },
+            { label: 'Request Block', value: linked('request_block_index', attestation, coin, int) },
+            { label: 'Response Block', value: linked('response_block_index', attestation, coin, int) },
+            { label: 'Expires', value: linked('expire_block_index', attestation, coin, int) },
         ],
     };
 }
 
-function checkpointHeader(checkpoint) {
+function checkpointHeader(checkpoint, coin) {
     const blockIndex = checkpoint.block_index;
     return {
         icon: CheckCircle2,
@@ -166,9 +169,9 @@ function checkpointHeader(checkpoint) {
         left: [
             { label: 'Chain', value: value(checkpoint.chain) },
             { label: 'Network', value: value(checkpoint.network) },
-            { label: 'Block', value: value(blockIndex, int) },
+            { label: 'Block', value: linked('block_index', checkpoint, coin, int) },
             { label: 'Checkpoint Seq', value: value(checkpoint.checkpoint_seq, int) },
-            { label: 'Snapshot Block', value: value(checkpoint.snapshot_block, int) },
+            { label: 'Snapshot Block', value: linked('snapshot_block', checkpoint, coin, int) },
             { label: 'Created', value: value(checkpointTimestamp(checkpoint.created_at), date) },
         ],
         right: [
@@ -181,22 +184,22 @@ function checkpointHeader(checkpoint) {
     };
 }
 
-function validatorHeader(validator) {
+function validatorHeader(validator, coin) {
     return {
         icon: ShieldCheck,
         title: `Validator ${value(validator.signing_pubkey)}`,
         sub: 'Validator',
         left: [
             { label: 'Signing Pubkey', value: value(validator.signing_pubkey) },
-            { label: 'Staking Address', value: value(validator.source) },
+            { label: 'Staking Address', value: linked('source', validator, coin) },
             { label: 'Status', value: value(validator.status) },
             { label: 'Active Stake', value: value(validator.active_stake, amt) },
         ],
         right: [
-            { label: 'STAKE Action', value: value(validator.stake_action_index, int) },
-            { label: 'Activation Block', value: value(validator.activation_block, int) },
-            { label: 'Deactivation Block', value: value(validator.deactivation_block, int) },
-            { label: 'Recorded At Block', value: value(validator.block_index, int) },
+            { label: 'STAKE Action', value: linked('stake_action_index', validator, coin, int) },
+            { label: 'Activation Block', value: linked('activation_block', validator, coin, int) },
+            { label: 'Deactivation Block', value: linked('deactivation_block', validator, coin, int) },
+            { label: 'Recorded At Block', value: linked('block_index', validator, coin, int) },
         ],
     };
 }

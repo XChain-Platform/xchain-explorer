@@ -76,7 +76,7 @@ describe('actionSheet', () => {
         const rows = detailRows(action);
 
         expect(rows).toEqual(expect.arrayContaining([
-            { label: 'Gas used', kind: 'text', value: '1399' },
+            { label: 'Gas used', kind: 'text', value: '1399', name: 'gas_used' },
         ]));
         expect(rows.some(row => row.label === 'Tx data')).toBe(false);
         expect(rows.some(row => row.label === 'Runtime')).toBe(false);
@@ -154,8 +154,9 @@ describe('actionSheet', () => {
             { label: 'Transaction', kind: 'hash', value: 'hash' },
             {
                 label: 'Emitted by',
-                kind: 'text',
+                kind: 'emittedBy',
                 value: 'EXECUTE 566 on contract 563',
+                by: { contract_index: '563', execution_index: '566', position: 0 },
             },
         ]);
 

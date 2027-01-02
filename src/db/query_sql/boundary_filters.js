@@ -22,7 +22,7 @@
 'use strict';
 
 const { TWO_PARTY_ADDRESS_METHODS, TWO_PARTY_BOUNDARY_SQL, placeholderCount } = require('./where_source_lanes.js');
-const { LINK_TOKEN_BOUNDARY_SQL, linkTokenArgs } = require('./link_token_lane.js');
+const { LINK_TOKEN_BOUNDARY_SQL, linkTokenArgs } = require('./link_lanes/link_token_lane.js');
 
 function addressBoundaryWhere(method, id){
     let where     = '';

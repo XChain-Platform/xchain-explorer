@@ -8,6 +8,9 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+// The most waiting rows the data service lists for one chain.
+export const WINDOW_ROWS = 500;
+
 export async function loadPending(client, coin, read = client.read) {
     try {
         return await read('pending', { COIN: coin }, { query: { view: 'summary' } });

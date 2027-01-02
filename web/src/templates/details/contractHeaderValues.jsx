@@ -10,7 +10,6 @@
 
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { addressHref } from '../../lists/addressHref.js';
-import cellStyles from '../../lists/cells.module.css';
 import { Tag } from '../../parts/Tag.jsx';
 
 const DASH = '–';
@@ -34,7 +33,7 @@ export function contractDeployerValue(source, coin) {
             title={address}
             style={{ display: 'block', minWidth: 0, whiteSpace: 'nowrap' }}
         >
-            <AddressText address={address} className={cellStyles.linkedAddress} />
+            <AddressText address={address} />
         </a>
     );
 }

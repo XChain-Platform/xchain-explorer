@@ -27,7 +27,7 @@
     content: "·";
 }
 
-.feePriceSub {
+.subLines {
     display: grid;
     justify-items: start;
     row-gap: 9px;
@@ -137,22 +137,6 @@
     max-width: 100%;
     justify-self: start;
     overflow: hidden;
-}
-
-.actionBadge a {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.listCard a {
-    color: var(--xc-link);
-    text-decoration: none;
-}
-
-.listCard a:hover,
-.listCard a:focus-visible {
-    text-decoration: underline;
 }
 
 .nowrap {

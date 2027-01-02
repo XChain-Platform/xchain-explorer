@@ -90,10 +90,6 @@
     background: var(--xc-bg-muted);
 }
 
-.apiDoc :global(.swagger-ui) a {
-    color: var(--xc-accent-text);
-}
-
 .apiDoc :global(.swagger-ui) :global(section.models) {
     border-color: var(--xc-border);
     color: var(--xc-text);

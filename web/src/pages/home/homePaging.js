@@ -12,6 +12,8 @@
  *
  *********************************************************************/
 
+import { onChain } from '../../lists/onChain.js';
+
 function whole(value) {
     const number = Number(value);
     return Number.isFinite(number) ? Math.max(0, Math.trunc(number)) : 0;
@@ -72,7 +74,7 @@ export function newestBlocksAcross(chains, count = homeTotal(
         || left.coin.localeCompare(right.coin)
         || compareHeightDescending(left.row, right.row)
         || left.order - right.order
-    )).slice(0, whole(count)).map(({ coin, row }) => ({ ...row, coin }));
+    )).slice(0, whole(count)).map(({ coin, row }) => onChain(row, coin));
 }
 
 export function advanceActionOffsets(coins, offsets, rows) {

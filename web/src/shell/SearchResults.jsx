@@ -16,6 +16,7 @@ import {
 import { TokenIcon } from '../actions/TokenIcon.jsx';
 import { apiClient } from '../api/client.js';
 import { baseOf, btcCoin, CHAIN_LABELS, NETWORK_COINS, networkOf } from '../api/networks.js';
+import { PageLink } from '../links/FieldLink.jsx';
 import { amt, int } from '../parts/format.js';
 import { HeaderLine } from '../parts/HeaderLine.jsx';
 import { PageState } from './PageState.jsx';
@@ -179,7 +180,9 @@ function BestMatch({ bestMatch }) {
             <div className={styles.bestContent}>
                 <div className={styles.eyebrow}>BEST MATCH · TOKEN</div>
                 <div className={styles.bestTitleRow}>
-                    <h2>{bestMatch.tick}</h2>
+                    <h2>
+                        <PageLink kind="token" value={bestMatch.tick} coin={chains[0]?.coin}>{bestMatch.tick}</PageLink>
+                    </h2>
                     {chains.map(({ coin }) => (
                         <SearchChainBadge key={coin} coin={coin} />
                     ))}
@@ -279,13 +282,24 @@ function ContractRows({ matches, details }) {
                             {href
                                 ? <a href={href}>{match.row.meta_name || 'Unnamed contract'}</a>
                                 : <span>{match.row.meta_name || 'Unnamed contract'}</span>}
-                            {match.row.action_index == null ? null : <span>#{match.row.action_index}</span>}
+                            {match.row.action_index == null ? null : (
+                                <span>
+                                    <PageLink kind="contract" value={match.row.action_index} coin={match.coin}>
+                                        #{match.row.action_index}
+                                    </PageLink>
+                                </span>
+                            )}
                             {match.row.meta_version ? <span>v{String(match.row.meta_version).replace(/^v/i, '')}</span> : null}
                             <SearchChainBadge coin={match.coin} />
                         </div>
                         <div className={styles.contractLine}>
                             <span className={styles.muted}>{match.row.snippet}</span>
-                            {block != null ? <span>Deployed at block {int(block)}</span> : null}
+                            {block != null ? (
+                                <span>
+                                    Deployed at{' '}
+                                    <PageLink kind="block" value={block} coin={match.coin}>block {int(block)}</PageLink>
+                                </span>
+                            ) : null}
                         </div>
                     </li>
                 );
@@ -316,11 +330,21 @@ function BroadcastRows({ matches, details }) {
                             <SearchChainBadge coin={match.coin} />
                         </div>
                         <div className={styles.muted}>
-                            {match.row.action_index == null
-                                ? `Broadcast from ${shortAddress(source)}`
-                                : `Broadcast #${match.row.action_index} from ${shortAddress(source)}`}
+                            Broadcast{' '}
+                            {match.row.action_index == null ? null : (
+                                <>
+                                    <PageLink kind="action" value={match.row.action_index} coin={match.coin}>
+                                        #{match.row.action_index}
+                                    </PageLink>{' '}
+                                </>
+                            )}
+                            from{' '}
+                            <PageLink kind="address" value={source} coin={match.coin}>{shortAddress(source)}</PageLink>
                         </div>
-                        <div>Block {int(block)} · {match.row.status}</div>
+                        <div>
+                            <PageLink kind="block" value={block} coin={match.coin}>Block {int(block)}</PageLink>
+                            {' '}· {match.row.status}
+                        </div>
                     </li>
                 );
             })}
@@ -344,9 +368,9 @@ function AddressRows({ matches, issuers }) {
                         <SearchChainBadge coin={row.coin} />
                     </div>
                     <div className={styles.muted}>
-                        {row.type === 'issuer'
-                            ? `Issued ${row.tick} on ${row.coin}`
-                            : `Address match on ${row.coin}`}
+                        {row.type === 'issuer' ? (
+                            <>Issued <PageLink kind="token" value={row.tick} coin={row.coin}>{row.tick}</PageLink> on {row.coin}</>
+                        ) : `Address match on ${row.coin}`}
                     </div>
                     {row.type === 'issuer' ? <div>Token issuer</div> : null}
                 </li>

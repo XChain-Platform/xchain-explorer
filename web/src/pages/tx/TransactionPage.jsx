@@ -16,8 +16,8 @@ import { ActionDetails } from '../../actions/ActionDetails.jsx';
 import { actionDetails } from '../../actions/details/index.js';
 import { apiClient } from '../../api/client.js';
 import { baseOf } from '../../api/networks.js';
-import { addressHref } from '../../lists/addressHref.js';
-import cellStyles from '../../lists/cells.module.css';
+import { PageLink } from '../../links/FieldLink.jsx';
+import { addressPage } from '../../lists/addressHref.js';
 import { listPageSize, pagerState } from '../../lists/listPaging.js';
 import { PagingBar } from '../../lists/PagingBar.jsx';
 import listStyles from '../../lists/listTab.module.css';
@@ -64,25 +64,33 @@ function StatusTag({ value }) {
 
 function AddressLink({ coin, value }) {
     if (!value) return null;
+    const href = addressPage(value, coin);
+    if (!href) return <AddressText address={String(value)} />;
     return (
         <a
             className={styles.address}
-            href={addressHref(String(value), coin)}
+            href={href}
             title={String(value)}
             style={{ display: 'block', minWidth: 0 }}
         >
-            <AddressText address={String(value)} className={cellStyles.linkedAddress} />
+            <AddressText address={String(value)} />
         </a>
     );
 }
 
 function RowValue({ client, coin, network, now, row, tx }) {
+    if (row.kind === 'action') {
+        return <PageLink kind="action" value={row.value} coin={coin}>{int(row.value)}</PageLink>;
+    }
+    if (row.name === 'tick') {
+        return <PageLink kind="token" value={row.value} coin={coin}>{String(row.value)}</PageLink>;
+    }
     if (row.kind === 'status') return <StatusTag value={row.value} />;
     if (row.kind === 'time') {
         return <>{date(row.value)} <span className={styles.muted}>({ago(row.value, now)})</span></>;
     }
     if (row.kind === 'address') return <AddressLink coin={coin} value={row.value} />;
-    if (row.kind === 'fee') return <>{amt(row.value.amount)} {row.value.tick}</>;
+    if (row.kind === 'fee') return <>{amt(row.value.amount)} <PageLink kind="token" value={row.value.tick} coin={coin}>{row.value.tick}</PageLink></>;
     if (row.kind === 'networkFee') return <>{amt(shiftDecimal(row.value, -8))} {baseOf(coin)}</>;
     if (row.kind === 'gas') return <>{int(row.value.used)} of {int(row.value.limit)}</>;
     if (row.kind === 'int') {
@@ -185,7 +193,9 @@ function actionDetailSegments(row, coin) {
     if (row.emittedBy === null) return segments;
     return [
         ...segments,
-        { text: `. Emitted by EXECUTE #${row.emittedBy}.` },
+        { text: '. Emitted by EXECUTE #' },
+        { action_index: row.emittedBy },
+        { text: '.' },
     ];
 }
 

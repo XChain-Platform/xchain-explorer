@@ -12,8 +12,8 @@ import { summaryRows } from '../mempool/decodedAction.js';
 import { useEffect, useRef, useState } from 'react';
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { ActionIcon } from '../../actions/ActionIcon.jsx';
-import { addressHref } from '../../lists/addressHref.js';
-import cellStyles from '../../lists/cells.module.css';
+import { AmountOf } from '../../links/FieldLink.jsx';
+import { addressPage } from '../../lists/addressHref.js';
 import { listPageSize, pagerState } from '../../lists/listPaging.js';
 import { PagingBar } from '../../lists/PagingBar.jsx';
 import { Card } from '../../parts/Card.jsx';
@@ -39,9 +39,11 @@ import styles from './tx.module.css';
 
 function AddressLink({ coin, value }) {
     if (!value) return null;
+    const href = addressPage(value, coin);
+    if (!href) return <AddressText address={String(value)} />;
     return (
-        <a className={styles.address} href={addressHref(String(value), coin)} title={String(value)}>
-            <AddressText address={String(value)} className={cellStyles.linkedAddress} />
+        <a className={styles.address} href={href} title={String(value)}>
+            <AddressText address={String(value)} />
         </a>
     );
 }
@@ -194,7 +196,7 @@ function pendingLegColumns(coin) {
     return [
         { label: 'From', key: 'from', render: (row) => <AddressLink coin={coin} value={row.from} /> },
         { label: 'To', key: 'to', render: (row) => <AddressLink coin={coin} value={row.to} /> },
-        { label: 'Amount', key: 'amount', wrap: true, render: (row) => `${amt(row.amount)} ${row.tick}` },
+        { label: 'Amount', key: 'amount', wrap: true, render: (row) => <AmountOf amount={amt(row.amount)} tickKey="tick" record={row} coin={coin} /> },
         { label: 'Status', key: 'status', width: '7rem', render: () => <Tag>Pending</Tag> },
     ];
 }

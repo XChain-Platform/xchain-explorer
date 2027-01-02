@@ -21,13 +21,13 @@
 
 const proxyquire = require('proxyquire');
 const { expect } = require('chai');
-const Utility = require('../../../../src/lib/utility.js');
-const { createConfigInfoStub } = require('../../../fixtures/mock-config.js');
-const { makeConfig } = require('../../../fixtures/mock-query-args.js');
-const { openIndexerTables, runOnSqlite } = require('../../../helpers/indexer_ddl_sqlite.js');
+const Utility = require('../../../../../src/lib/utility.js');
+const { createConfigInfoStub } = require('../../../../fixtures/mock-config.js');
+const { makeConfig } = require('../../../../fixtures/mock-query-args.js');
+const { openIndexerTables, runOnSqlite } = require('../../../../helpers/indexer_ddl_sqlite.js');
 
-const Database = proxyquire('../../../../src/db/index.js', {
-    './connection.js': proxyquire('../../../../src/db/connection.js', { mariadb: { createPool: () => ({}) } })
+const Database = proxyquire('../../../../../src/db/index.js', {
+    './connection.js': proxyquire('../../../../../src/db/connection.js', { mariadb: { createPool: () => ({}) } })
 });
 
 const TABLES = ['blocks', 'transactions', 'actions', 'index_actions', 'index_addresses', 'index_transactions',
@@ -140,6 +140,14 @@ describe('links of one token', function () {
 
     it('names this chain by its coin on a test network', async function () {
         expect((await read('ART', {}, { coin: 'TBTC' })).indexes).to.deep.equal([34, 33, 32, 31, 30]);
+    });
+});
+
+describe('links of one token', function () {
+    beforeEach(function () {
+        sqlite = openIndexerTables(this, TABLES);
+        statements = [];
+        if (sqlite) seed();
     });
 
     it('answers empty for a coin name and for a token that does not exist', async function () {

@@ -147,13 +147,16 @@ describe('search result design', () => {
         const contracts = screen.getByRole('region', { name: 'Contracts' });
         expect(within(contracts).getByText('#61')).toBeTruthy();
         expect(within(contracts).getByText('#31')).toBeTruthy();
-        expect(within(contracts).getByText('Deployed at block 4,909,843')).toBeTruthy();
+        expect(within(contracts).getByRole('link', { name: 'block 4,909,843' }).getAttribute('href'))
+            .toBe('/TLTC/block/4909843');
         expect(within(contracts).getAllByLabelText('TLTC chain')[0]
             .style.getPropertyValue('--chain-color')).toBe('#345D9D');
 
         const broadcasts = screen.getByRole('region', { name: 'Broadcasts' });
-        expect(within(broadcasts).getByText('Broadcast #34 from tltc1q4w…tx509n')).toBeTruthy();
-        expect(within(broadcasts).getByText('Block 4,909,857 · valid')).toBeTruthy();
+        expect(within(broadcasts).getByRole('link', { name: '#34' }).parentElement.textContent)
+            .toBe('Broadcast #34 from tltc1q4w…tx509n');
+        expect(within(broadcasts).getByRole('link', { name: 'Block 4,909,857' }).parentElement.textContent)
+            .toBe('Block 4,909,857 · valid');
 
         const addresses = screen.getByRole('region', { name: 'Addresses' });
         const addressLinks = within(addresses).getAllByRole('link')
@@ -173,7 +176,8 @@ describe('search result design', () => {
             { COIN: 'TLTC', QUERY: '31' },
         ]);
         const contracts = screen.getByRole('region', { name: 'Contracts' });
-        expect(within(contracts).getByText('Deployed at block 4,909,875')).toBeTruthy();
+        expect(within(contracts).getByText('block 4,909,875').parentElement.textContent)
+            .toBe('Deployed at block 4,909,875');
     });
 
     it('does not show a best match for a non-exact token query', async () => {

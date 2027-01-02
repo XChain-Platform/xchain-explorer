@@ -17,7 +17,7 @@ import { Router } from '../../src/shell/Router.jsx';
 const COIN = 'TBTC';
 const INDEX = '567';
 const SOURCE = 'tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl';
-const CONTRACT = 'tb1qcontract3uy9zgamkck5v6zwf7zantafzggsp9nrx';
+const CONTRACT = 'tb1qcntract3uy9zgamkck5v6zwf7zantafzggsp9nrx';
 const HASH = '988a16dfdd6be0fa4ab2d3d186df8aba0ff6d7900ceff58e311e11de3cb099a9';
 
 const recordedAction = Object.freeze({
@@ -94,7 +94,10 @@ describe('ActionPage', () => {
         ]) {
             expect(screen.getByText(label, { selector: 'dt' })).toBeTruthy();
         }
-        expect(screen.getByText('EXECUTE 566 on contract 563')).toBeTruthy();
+        const emitted = screen.getByTitle('EXECUTE 566 on contract 563');
+        expect(emitted.textContent).toBe('EXECUTE 566 on contract 563');
+        expect([...emitted.querySelectorAll('a')].map((link) => link.getAttribute('href')))
+            .toEqual(['/TBTC/action/566', '/TBTC/contract/563']);
         expect(screen.getByRole('link', { name: '163,736' }).getAttribute('href'))
             .toBe('/TBTC/block/163736');
         const transaction = screen.getByRole('link', { name: HASH });

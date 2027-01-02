@@ -28,6 +28,7 @@ import {
     homePageCount,
     newestBlocksAcross,
 } from './homePaging.js';
+import { loadPending } from '../mempool/loadPending.js';
 import { arrivedRound, readPriceRound } from '../prices/priceRound.js';
 
 export {
@@ -202,12 +203,14 @@ export async function loadHome(client, network, coins, read = client.read, stora
     const priceRead = readPriceRound(
         read('priceSnapshots', { COIN: priceCoin }, { query: { limit: 100 } }),
     );
+    // Started last and never awaited, so the count cannot hold the page back.
+    const pendingRead = fanout(selectedCoins, (coin) => loadPending(client, coin, read));
     const [chainReads, xchain] = await Promise.all([chainsRead, xchainRead]);
     const chains = chainReads.map(({ coin, ok, data, error }) => (
         ok ? { coin, ok, ...data } : { coin, ok, error }
     ));
 
-    return { chains, xchain, ...await arrivedRound(priceRead) };
+    return { chains, xchain, pendingRead, ...await arrivedRound(priceRead) };
 }
 
 export const FEE_UNITS = Object.freeze({

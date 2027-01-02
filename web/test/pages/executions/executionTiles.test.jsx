@@ -70,6 +70,8 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
+const gasLine = () => screen.getByText(/^largest 1,000,000/).textContent;
+
 describe('ExecutionTiles', () => {
     it('catalogs every Lucide icon used by the tiles', () => {
         const tileIconNames = new Set(['Activity', 'CircleCheck', 'FileCode2', 'Fuel']);
@@ -140,9 +142,8 @@ describe('ExecutionTiles', () => {
         const view = render(<ExecutionTiles {...PROPS} />);
 
         expect(screen.getByText('3,395,744')).toBeTruthy();
-        expect(screen.getByText(
-            'largest 1,000,000 (spin on QAEdge); 7 distinct callers',
-        )).toBeTruthy();
+        expect(gasLine()).toContain('largest 1,000,000 (spin on QAEdge); 7 distinct callers');
+        expect(screen.getByRole('link', { name: 'QAEdge' }).getAttribute('href')).toBe('/TDOGE/contract/6441');
         view.rerender(<ExecutionTiles
             {...PROPS}
             gas={{ total: '9007199254740993', largest: null, callers: 1 }}
@@ -154,9 +155,7 @@ describe('ExecutionTiles', () => {
     it('adds the largest contract chain only on the network view', () => {
         const view = render(<ExecutionTiles {...PROPS} coin={null} />);
 
-        expect(screen.getByText(
-            'largest 1,000,000 (spin on QAEdge, Dogecoin); 7 distinct callers',
-        )).toBeTruthy();
+        expect(gasLine()).toContain('largest 1,000,000 (spin on QAEdge, Dogecoin); 7 distinct callers');
         view.rerender(<ExecutionTiles
             {...PROPS}
             gas={{
@@ -164,9 +163,7 @@ describe('ExecutionTiles', () => {
                 largest: { ...GAS.largest, method: null, contractName: null },
             }}
         />);
-        expect(screen.getByText(
-            'largest 1,000,000 (contract 6,441); 7 distinct callers',
-        )).toBeTruthy();
+        expect(gasLine()).toContain('largest 1,000,000 (contract 6,441); 7 distinct callers');
     });
 
     it('renders unavailable text for every null section', () => {

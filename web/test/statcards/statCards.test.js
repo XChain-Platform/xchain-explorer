@@ -92,7 +92,12 @@ describe('statCards', () => {
     it('sums actions and tokens only across successful chains', () => {
         const value = input();
         expect(statCards(value).slice(1, 3)).toEqual([
-            { label: 'Actions', value: 60, sub: 'Across BTC, DOGE and LTC' },
+            {
+                label: 'Actions',
+                value: 60,
+                sub: 'Across BTC, DOGE and LTC',
+                pending: null,
+            },
             { label: 'Tokens', value: 15, sub: null },
         ]);
 

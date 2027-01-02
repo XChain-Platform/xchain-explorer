@@ -80,8 +80,8 @@ describe('DispenserHeader', () => {
         );
 
         expect(await screen.findByText('Send exactly')).toBeTruthy();
-        expect(screen.getByRole('link', { name: machine.give_tick }).getAttribute('href'))
-            .toBe(`/TDOGE/token/${encodeURIComponent(machine.give_tick)}`);
+        expect(screen.getAllByRole('link', { name: machine.give_tick }).map((link) => link.getAttribute('href')))
+            .toEqual(Array(2).fill(`/TDOGE/token/${encodeURIComponent(machine.give_tick)}`));
         await waitFor(() => expect(client.read).toHaveBeenCalledWith(
             'addressDispensers',
             { COIN: 'TDOGE', QUERY: machine.get_address },
@@ -125,8 +125,8 @@ describe('DispenserHeader', () => {
         expect(screen.getByText('Send exactly')).toBeTruthy();
         expect(screen.getByText('0.00001929 DOGE')).toBeTruthy();
         expect(screen.getByRole('img', { name: 'Payment address QR code' })).toBeTruthy();
-        expect(screen.getByRole('link', { name: '*TW1ZZLERS*' }).getAttribute('href'))
-            .toBe(`/TDOGE/token/${encodeURIComponent(machine.give_tick)}`);
+        expect(screen.getAllByRole('link', { name: '*TW1ZZLERS*' }).map((link) => link.getAttribute('href')))
+            .toEqual(Array(2).fill(`/TDOGE/token/${encodeURIComponent(machine.give_tick)}`));
         expect(screen.getByText(
             'This address has 2 open dispensers. One payment can buy from more than one.',
         )).toBeTruthy();

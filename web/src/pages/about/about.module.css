@@ -81,16 +81,6 @@
     color: var(--xc-text);
 }
 
-.factRow a {
-    color: var(--xc-link);
-    text-decoration: none;
-}
-
-.factRow a:hover,
-.factRow a:focus-visible {
-    text-decoration: underline;
-}
-
 .factRow small {
     display: block;
     margin-top: 2px;

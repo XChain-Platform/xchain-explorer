@@ -78,14 +78,14 @@ export function technicalRows(tx, primary = {}) {
   for (const action of sortedActions(tx)) {
     rows.push({
       label: `${action.action} index`,
-      kind: 'int',
+      kind: 'action',
       value: action.action_index,
     });
   }
 
   for (const [key, value] of Object.entries(primary.fee ?? {})) {
     if (value == null) continue;
-    rows.push({ label: `Fee ${feeLabel(key)}`, kind: feeKind(key), value });
+    rows.push({ label: `Fee ${feeLabel(key)}`, kind: feeKind(key), value, name: key });
   }
 
   return rows;

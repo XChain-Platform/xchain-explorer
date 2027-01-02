@@ -51,13 +51,6 @@
 
 .address {
     min-width: 0;
-    color: var(--xc-link);
-    text-decoration: none;
-}
-
-.address:hover,
-.address:focus-visible {
-    text-decoration: underline;
 }
 
 .values {

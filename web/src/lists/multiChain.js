@@ -13,6 +13,7 @@
  ********************************************************************/
 
 import { CHAINS, baseOf } from '../api/networks.js';
+import { onChain } from './onChain.js';
 import { readChainWindow } from './chainWindow.js';
 import { mergeNewestBy } from './multiChainSort.js';
 import { cursorKey, moveWindows, pageMove } from './multiChainCursor.js';
@@ -95,7 +96,7 @@ export function interleaveIndexed(chains, count, key) {
         let found = false;
         for (const { coin, rows } of queues) {
             if (rows[offset] === undefined) continue;
-            merged.push({ ...rows[offset].row, coin });
+            merged.push(onChain(rows[offset].row, coin));
             found = true;
             if (merged.length === count) break;
         }
@@ -113,7 +114,7 @@ export function mergeActions(chains, count) {
         return chainRows.map((row) => ({
             chainOrder,
             order: order++,
-            row: { ...row, coin },
+            row: onChain(row, coin),
         }));
     });
 
@@ -152,7 +153,7 @@ export function newestAcross(chains, count) {
 
         return chainRows.map((row) => ({
             order: order++,
-            row: { ...row, coin },
+            row: onChain(row, coin),
         }));
     });
 
@@ -267,7 +268,7 @@ function multiChainRows(reads) {
             (Array.isArray(rows) ? rows : []).map((row) => ({
                 chainOrder,
                 order: order++,
-                row: { ...row, coin },
+                row: onChain(row, coin),
             }))
         ))
         .sort((left, right) => {

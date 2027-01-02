@@ -35,18 +35,18 @@ describe('address segment coins', () => {
             <ActionDetails
                 coin="TBTC"
                 segments={[
-                    { address: 'nSource', coin: 'TDOGE' },
+                    { address: 'nYE1cteYw35ztiQqRAHY9TcXMgH75116d4', coin: 'TDOGE' },
                     { text: ' to ' },
-                    { address: 'tb1qdest' },
+                    { address: 'tb1qdest0000000000000000000000000000000000' },
                 ]}
             />,
         );
 
-        expect(view.getByRole('link', { name: 'nSource' }).getAttribute('href'))
-            .toBe('/TDOGE/address/nSource');
-        expect(view.getByRole('link', { name: 'tb1qdest' }).getAttribute('href'))
-            .toBe('/TBTC/address/tb1qdest');
+        expect(view.getByRole('link', { name: 'nYE1cteYw35ztiQqRAHY9TcXMgH75116d4' }).getAttribute('href'))
+            .toBe('/TDOGE/address/nYE1cteYw35ztiQqRAHY9TcXMgH75116d4');
+        expect(view.getByRole('link', { name: 'tb1qdest0000000000000000000000000000000000' }).getAttribute('href'))
+            .toBe('/TBTC/address/tb1qdest0000000000000000000000000000000000');
         expect(view.container.firstElementChild.getAttribute('title'))
-            .toBe('nSource to tb1qdest');
+            .toBe('nYE1cteYw35ztiQqRAHY9TcXMgH75116d4 to tb1qdest0000000000000000000000000000000000');
     });
 });

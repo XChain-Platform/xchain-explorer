@@ -30,7 +30,7 @@
 
 const { DbInputError } = require('../shared.js');
 const { TWO_PARTY_ADDRESS_METHODS, sourceAddressClause, twoPartyAddressClause, blockClause } = require('./where_source_lanes.js');
-const { LINK_TOKEN_SQL } = require('./link_token_lane.js');
+const { LINK_TOKEN_SQL } = require('./link_lanes/link_token_lane.js');
 
 function historyClause(db, config, sql){
     let type = config.data.type;

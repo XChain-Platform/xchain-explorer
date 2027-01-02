@@ -34,8 +34,9 @@ describe('MarketHeader', () => {
         const client = stubClient();
         render(<MarketHeader data={tradedMarket} coin="TBTC" client={client} />);
 
-        expect(screen.getByRole('link', { name: 'CARDRARE' }).getAttribute('href'))
-            .toBe('/TBTC/token/CARDRARE');
+        for (const link of screen.getAllByRole('link', { name: 'CARDRARE' })) {
+            expect(link.getAttribute('href')).toBe('/TBTC/token/CARDRARE');
+        }
         expect(screen.getByRole('link', { name: 'BTC' }).getAttribute('href')).toBe('/TBTC');
 
         const flip = screen.getByRole('link', { name: 'Flip to BTC / CARDRARE' });
@@ -43,7 +44,7 @@ describe('MarketHeader', () => {
         expect(flip.textContent).toBe('');
         expect(screen.getByText('0.00002')).toBeTruthy();
         expect(screen.getByText('+2.5%')).toBeTruthy();
-        expect(screen.getByText('1250 CARDRARE')).toBeTruthy();
+        expect(screen.getByText('24h volume').nextSibling.textContent).toBe('1250 CARDRARE');
         expect(await screen.findByText('$1.00')).toBeTruthy();
         await waitFor(() => expect(client.readNetwork).toHaveBeenCalledTimes(1));
         expect(client.readNetwork).toHaveBeenCalledWith('TBTC');
@@ -81,8 +82,9 @@ describe('MarketHeader', () => {
             />,
         );
 
-        expect(screen.getByRole('link', { name: 'XCHAIN' }).getAttribute('href'))
-            .toBe('/TBTC/token/XCHAIN');
+        const links = screen.getAllByRole('link', { name: 'XCHAIN' });
+        expect(links.length).toBeGreaterThan(1);
+        for (const link of links) expect(link.getAttribute('href')).toBe('/TBTC/token/XCHAIN');
         await waitFor(() => expect(client.readNetwork).not.toHaveBeenCalled());
         expect(screen.queryByText('$1.00')).toBeNull();
     });

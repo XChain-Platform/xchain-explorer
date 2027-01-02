@@ -369,16 +369,6 @@ export function runwayDays(runway = {}, now) {
     return { days, busiest };
 }
 
-export function lotText(row = {}) {
-    const lot = row?.give_ownership
-        ? `Ownership of ${row?.give_tick}`
-        : `${amt(row?.give_amount)} ${row?.give_tick || row?.give_coin}`;
-    const price = row?.fiat
-        ? `${amt(row?.fiat_amount)} ${row?.fiat}`
-        : `${amt(row?.get_amount)} ${row?.get_tick || row?.get_coin}`;
-    return `${lot} for ${price}`;
-}
-
 export function stockText(row = {}) {
     if (row?.give_ownership) return 'Ownership';
     return `${amt(row?.escrow_remaining ?? 0)} of ${amt(row?.give_escrow)}`;

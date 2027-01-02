@@ -39,9 +39,11 @@
  * Build an express-rate-limit `handler` that answers 429 and keeps a counter.
  *
  * `log` and `now` are injectable so the counting and window behaviour can be
- * asserted without real clocks or timers.
+ * asserted without real clocks or timers. `answer` replaces the 429 for a limiter
+ * whose caller is better served by a cheap answer than by a refusal.
  */
-function limitedHandler({ service, name, envVar, limit, windowMs, message, log = console.warn, now = Date.now }) {
+function limitedHandler({ service, name, envVar, limit, windowMs, message, log = console.warn, now = Date.now,
+    answer = (res) => { res.status(429).json(message); } }) {
 
     // Refusals seen since the last line, and when that line went out. `null`
     // rather than 0 so the very first refusal always logs, whatever epoch the
@@ -54,7 +56,7 @@ function limitedHandler({ service, name, envVar, limit, windowMs, message, log =
     return function rateLimitedHandler(req, res, next, options) {
         refusedSinceLine++;
 
-        res.status(429).json(message);
+        answer(res);
 
         const at = now();
         if(lastLineAt !== null && at - lastLineAt < windowMs) return;

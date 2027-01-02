@@ -32,6 +32,7 @@ const rateLimit = require('express-rate-limit');
 const { isJsonRpcPath, globalJsonBody } = require('./json_body.js');   // the dispatcher's two entry paths and the one global parser
 const concurrencyGate = require('../concurrency_gate.js');
 const { limitedHandler } = require('../rate_limit_log.js');  // limiter counter line, shared with XChainExplorer's per-route limiters
+const { isShareRequest } = require('../../share/paths.js');  // link previews, which count in a bucket of their own
 const { isFileMount } = require('../static_mounts.js');     // disk-served mounts, which take the static bucket below
 
 /**
@@ -148,7 +149,7 @@ function applyRateLimits(app, configInfo, isStaticAsset){
         standardHeaders: true,
         legacyHeaders:   false,
         handler:         limitedHandler({ service: 'Explorer', name: 'app-wide', ...appWidePolicy }),
-        skip: (req) => isStaticAsset(req) || isFileMount(req),
+        skip: (req) => isStaticAsset(req) || isFileMount(req) || isShareRequest(req),
     }));
 
     applyConnectDemoRateLimit(app, configInfo);

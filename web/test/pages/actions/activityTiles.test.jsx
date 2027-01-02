@@ -86,7 +86,9 @@ describe('ActivityTiles', () => {
         const card = view.getByText('Latest action').closest('section');
 
         expect(view.getByText('PRICE')).toBeTruthy();
-        expect(view.getByText('Dogecoin block 68,139,589')).toBeTruthy();
+        const block = view.getByRole('link', { name: 'block 68,139,589' });
+        expect(block.getAttribute('href')).toBe('/TDOGE/block/68139589');
+        expect(block.parentElement.textContent).toBe('Dogecoin block 68,139,589');
         expect(card.querySelector('.lucide-dollar-sign')).toBeTruthy();
         expect(card.querySelector('.lucide-circle-dot')).toBeNull();
     });

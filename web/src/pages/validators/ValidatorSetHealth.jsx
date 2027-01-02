@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import { HeartPulse } from 'lucide-react';
+import { PageLink } from '../../links/FieldLink.jsx';
 import { StatCard } from '../../parts/StatCard.jsx';
 import { ago, amt, int } from '../../parts/format.js';
 import { BigFigure, LandingCard } from '../../parts/landing/LandingCard.jsx';
@@ -67,27 +68,31 @@ function stateSegments(valid, hubStatus) {
     ];
 }
 
-function newestJoin(join) {
+function BlockOf({ block, coin }) {
+    return <PageLink kind="block" value={block} coin={coin}>block {int(block)}</PageLink>;
+}
+
+function newestJoin(join, coin) {
     if (join === null) return { value: 'none yet', sub: null };
 
     const relative = ago(join.timestamp);
     const hasAgoSuffix = relative.endsWith(' ago');
     return {
         value: hasAgoSuffix ? relative.slice(0, -4) : relative,
-        sub: `${hasAgoSuffix ? 'ago, ' : ''}block ${int(join.block_index)}`,
+        sub: <>{hasAgoSuffix ? 'ago, ' : ''}<BlockOf block={join.block_index} coin={coin} /></>,
     };
 }
 
-export function ValidatorSetHealth({ summary }) {
+export function ValidatorSetHealth({ summary, coin = null }) {
     const valid = summary?.valid ?? null;
     const hubStatus = summary?.hub_status ?? null;
     const isCounting = summary?.counting?.includes('valid') === true;
     const hasValid = valid !== null && !isCounting;
-    const join = hasValid ? newestJoin(valid.newest_join) : null;
+    const join = hasValid ? newestJoin(valid.newest_join, coin) : null;
     const signingKeyLabel = hasValid && valid.active_signing_keys === 1 ? 'key' : 'keys';
     const deactivationSub = hasValid && valid.latest_deactivation_block === null
         ? 'none so far'
-        : hasValid ? `latest at block ${int(valid.latest_deactivation_block)}` : null;
+        : hasValid ? <>latest at <BlockOf block={valid.latest_deactivation_block} coin={coin} /></> : null;
 
     return (
         <LandingCard

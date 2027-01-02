@@ -227,7 +227,8 @@ describe('pending transaction states', () => {
         expect(status.textContent).toBe('Confirmed in block 123, XChain indexing');
         expect(indexing.textContent).toBe('Usually done within about 6 minutes');
         expect(screen.getByRole('columnheader', { name: 'From' })).toBeTruthy();
-        expect(screen.getByText('50,000,000 XCHAIN')).toBeTruthy();
+        expect(screen.getAllByRole('link', { name: 'XCHAIN' })
+            .map((link) => link.closest('td')?.textContent).find(Boolean)).toBe('50,000,000 XCHAIN');
         expect(screen.getAllByText('Pending')).toHaveLength(1);
     });
 

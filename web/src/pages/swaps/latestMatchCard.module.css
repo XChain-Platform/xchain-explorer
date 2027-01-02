@@ -42,11 +42,6 @@
     overflow-wrap: anywhere;
 }
 
-.token:hover,
-.token:focus-visible {
-    text-decoration: underline;
-}
-
 .exchange {
     flex: 0 0 auto;
     color: var(--xc-text-muted);

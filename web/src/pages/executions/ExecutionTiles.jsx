@@ -12,6 +12,7 @@ import {
     Activity, CircleCheck, FileCode2, Fuel,
 } from 'lucide-react';
 import { StatCard } from '../../parts/StatCard.jsx';
+import { PageLink } from '../../links/FieldLink.jsx';
 import { ago, int } from '../../parts/format.js';
 import { ChainSplit } from '../../parts/landing/ChainSplit.jsx';
 import { WindowPill } from '../../parts/landing/LandingCard.jsx';
@@ -58,7 +59,13 @@ function gasDetails(gas, coin) {
     const contract = largest.contractName || `contract ${int(largest.contractIndex)}`;
     const chain = coin === null && largest.chainLabel ? `, ${largest.chainLabel}` : '';
     const method = largest.method === null ? '' : `${largest.method} on `;
-    return `largest ${groupedGas(largest.gasUsed)} (${method}${contract}${chain}); ${callers}`;
+    return (
+        <>
+            largest {groupedGas(largest.gasUsed)} ({method}
+            <PageLink kind="contract" value={largest.contractIndex} coin={largest.coin}>{contract}</PageLink>
+            {chain}); {callers}
+        </>
+    );
 }
 
 export function ExecutionTiles({ coin, chains, total, recent, status, gas }) {

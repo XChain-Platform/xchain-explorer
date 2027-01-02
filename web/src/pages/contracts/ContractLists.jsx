@@ -10,6 +10,7 @@
 
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import * as Lucide from 'lucide-react';
+import { PageLink } from '../../links/FieldLink.jsx';
 import { ago, int, short } from '../../parts/format.js';
 import { LandingCard } from '../../parts/landing/LandingCard.jsx';
 import { RankedList } from '../../parts/landing/RankedList.jsx';
@@ -79,7 +80,9 @@ function newestItems(view, multi) {
         ),
         secondary: (
             <>
-                block {int(row.block_index)} by{' '}
+                <PageLink kind="block" value={row.block_index} coin={row.coin}>
+                    block {int(row.block_index)}
+                </PageLink> by{' '}
                 <a className={styles.mono} href={addressHref(row.coin, row.source)}>
                     {short(row.source, 6, 6)}
                 </a>
@@ -100,7 +103,9 @@ function mostUsedItems(view, multi) {
         ),
         secondary: (
             <>
-                #{int(row.contract_index)} · {plural(row.callers, 'caller')}
+                <PageLink kind="contract" value={row.contract_index} coin={row.coin}>
+                    #{int(row.contract_index)}
+                </PageLink> · {plural(row.callers, 'caller')}
                 {row.last_time == null ? null : <> · last call {ago(row.last_time)}</>}
             </>
         ),

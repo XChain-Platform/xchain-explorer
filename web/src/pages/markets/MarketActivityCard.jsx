@@ -9,6 +9,7 @@
 // contact legal@dankest.llc.
 
 import * as Lucide from 'lucide-react';
+import { PageLink } from '../../links/FieldLink.jsx';
 import { ChainSplit } from '../../parts/landing/ChainSplit.jsx';
 import { LandingCard } from '../../parts/landing/LandingCard.jsx';
 import { ago, amt } from '../../parts/format.js';
@@ -57,11 +58,15 @@ function EmptyState({ icon: Icon, title, children }) {
     );
 }
 
-function lastTradeText(lastTrade) {
-    if (lastTrade === null) return 'No market has traded yet.';
-    return `Last trade, all time: ${lastTrade.tick1}/${lastTrade.tick2} at `
-        + `${amt(lastTrade.price)} (${amt(lastTrade.amount)} ${lastTrade.tick1}, `
-        + `${lastTrade.type}), ${ago(lastTrade.block_time)}.`;
+function LastTrade({ trade }) {
+    if (trade === null) return 'No market has traded yet.';
+    const token = (tick) => <PageLink kind="token" value={tick} coin={trade.coin}>{tick}</PageLink>;
+    return (
+        <>
+            Last trade, all time: {token(trade.tick1)}/{token(trade.tick2)} at {amt(trade.price)}
+            {' '}({amt(trade.amount)} {token(trade.tick1)}, {trade.type}), {ago(trade.block_time)}.
+        </>
+    );
 }
 
 export function MarketActivityCard({ summary }) {
@@ -87,7 +92,7 @@ export function MarketActivityCard({ summary }) {
                     icon={Lucide.Moon}
                     title="No market traded in the last 24 hours"
                 >
-                    {lastTradeText(summary.lastTrade)}
+                    <LastTrade trade={summary.lastTrade} />
                 </EmptyState>
             )}
 

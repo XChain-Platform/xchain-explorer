@@ -275,8 +275,8 @@ describe('pipelined search loading', () => {
         expect(calls.filter(({ resource, params }) => (
             resource === 'action' && params.COIN !== 'BTC'
         ))).toHaveLength(0);
-        expect(screen.getAllByText('Deployed at block 7')).toHaveLength(25);
-        expect(screen.getAllByText('Block 8 · valid')).toHaveLength(25);
+        expect(screen.getAllByRole('link', { name: 'block 7' })).toHaveLength(25);
+        expect(screen.getAllByRole('link', { name: 'Block 8' })).toHaveLength(25);
     });
 
     it('renders the same fixture values, order, and destinations as the legacy result', async () => {
@@ -301,23 +301,26 @@ describe('pipelined search loading', () => {
             holders: within(best).getByText('Holders, both chains').nextSibling.textContent,
             markets: within(markets).getAllByRole('link').map((link) => link.getAttribute('href')),
             contractOrder: within(contracts).getAllByRole('link').map((link) => link.textContent),
-            broadcast: within(broadcasts).getByText('Block 4,909,857 · valid').textContent,
+            broadcast: within(broadcasts).getByRole('link', { name: 'Block 4,909,857' }).parentElement.textContent,
             issuers: within(addresses).getAllByRole('link').map((link) => link.getAttribute('href')),
         }).toEqual({
             bestLinks: [
-                '/TBTC/token/XCHAIN', '/TDOGE/token/XCHAIN', '/TBTC/market/XCHAIN/TBTC',
+                '/TBTC/token/XCHAIN', '/TBTC/token/XCHAIN', '/TDOGE/token/XCHAIN', '/TBTC/market/XCHAIN/TBTC',
             ],
             supplies: ['3,043,378.71', '2,526'],
             holders: '59',
             markets: [
                 '/TBTC/markets', '/TBTC/market/XCHAIN/TBTC', '/TDOGE/market/XCHAIN/TDOGE',
             ],
-            contractOrder: ['See all', 'Playground Log', 'Playground Log'],
+            contractOrder: [
+                'See all',
+                'Playground Log', '#61', 'block 4,909,875', 'Playground Log', '#31', 'block 4,909,843',
+            ],
             broadcast: 'Block 4,909,857 · valid',
             issuers: [
                 '/TBTC/addresses',
-                '/TBTC/address/mgassdEpzH2AuKGK9W5FZh8drWYKrpXk6D',
-                '/TDOGE/address/ngasn6zH4aBcDeFgHiJkLmNoPqRstuzjSDW',
+                '/TBTC/address/mgassdEpzH2AuKGK9W5FZh8drWYKrpXk6D', '/TBTC/token/XCHAIN',
+                '/TDOGE/address/ngasn6zH4aBcDeFgHiJkLmNoPqRstuzjSDW', '/TDOGE/token/XCHAIN',
             ],
         });
     });

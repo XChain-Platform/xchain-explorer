@@ -8,7 +8,7 @@ import { addressPendingColumns } from '../../src/pages/address/addressPendingCol
 import { pendingRowsForTab } from '../../src/pages/address/addressPending.js';
 import { DataTable } from '../../src/parts/DataTable.jsx';
 
-const ADDRESS = 'watched-address';
+const ADDRESS = 'mpSv5juvz6qzPeW9Ezp112VEcVzjt3JWPP';
 const HASH = 'transaction-hash';
 
 afterEach(cleanup);

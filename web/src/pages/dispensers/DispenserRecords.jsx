@@ -15,7 +15,7 @@ import { addressHref } from '../../lists/addressHref.js';
 import { Card } from '../../parts/Card.jsx';
 import { amt, short } from '../../parts/format.js';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
-import { lotText } from './dispenserSummary.js';
+import { Lot } from './Lot.jsx';
 import styles from './dispenserRecords.module.css';
 
 const {
@@ -35,7 +35,7 @@ const RECORDS = Object.freeze([
         title: 'Cheapest lot, all time',
         Icon: Tag,
         tone: 'price',
-        detail: lotText,
+        detail: (row) => <Lot row={row} />,
     }),
     Object.freeze({
         key: 'most_attempted',

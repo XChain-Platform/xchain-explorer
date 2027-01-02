@@ -28,16 +28,17 @@ const fixtures = new Map(manifest.files.map((entry) => [
     JSON.parse(readFileSync(join(fixtureDir, entry.file), 'utf8')),
 ]));
 const coins = ['TBTC', 'TDOGE', 'TLTC'];
-const actionListPaths = Object.freeze({ ISSUE: 'issues', MINT: 'mints', SEND: 'sends' });
 const expectedHomeUrls = [
     ...coins.map((coin) => `/${coin}/api/home?limit=10&view=summary`),
     '/TBTC/api/token/XCHAIN',
     '/TBTC/api/price_snapshots?limit=100',
+    ...coins.map((coin) => `/${coin}/api/pending?view=summary`),
 ];
 
 function fixtureBody(url) {
     const direct = fixtures.get(url);
     if (direct) return direct;
+    if (url.endsWith('/api/pending?view=summary')) return { status: 200, body: { data: [], total: 0 } };
 
     const homeMatch = url.match(/^\/(TBTC|TDOGE|TLTC)\/api\/home\?limit=10&view=summary$/);
     if (homeMatch) {
@@ -140,9 +141,10 @@ describe('HomePage', () => {
         expect(screen.queryByRole('link', { name: 'About' })).toBeNull();
 
         const stats = screen.getByRole('region', { name: 'Network statistics' });
+        await within(stats).findByRole('link', { name: '1 pending action' });
         expect([...stats.children].map((card) => card.textContent)).toEqual([
             'XCHAIN priceNo trades yet',
-            'Actions7,539Across BTC, DOGE and LTC',
+            'Actions7,539Across BTC, DOGE and LTC1 pending',
             'Tokens95',
             'Latest blocks164,310DOGE 68,127,136LTC 5,077,418',
             'Fees20 sats/vBDOGE 1,117 koinu/byteLTC 1 lits/byte',
@@ -183,9 +185,8 @@ describe('HomePage', () => {
         ))).toEqual(actionOrder.map(([, action]) => action));
         rows.forEach((row, index) => {
             const coinSegment = `/${actionOrder[index][0]}/`;
-            const action = actionOrder[index][1];
-            const badge = within(row).getByRole('link', { name: `${action} list` });
-            expect(badge.getAttribute('href')).toBe(`${coinSegment}${actionListPaths[action]}`);
+            expect(row.firstElementChild.matches('span[data-bubble]')).toBe(true);
+            expect(row.firstElementChild.querySelector('a')).toBeNull();
             [...row.querySelectorAll('a[href]')].forEach((link) => {
                 expect(link.getAttribute('href').startsWith(coinSegment)).toBe(true);
             });

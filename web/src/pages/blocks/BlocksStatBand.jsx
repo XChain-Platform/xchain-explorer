@@ -10,6 +10,7 @@
 
 import * as Lucide from 'lucide-react';
 import { ChainStatTile } from '../../parts/landing/ChainStatTile.jsx';
+import { PageLink } from '../../links/FieldLink.jsx';
 import { ago, int } from '../../parts/format.js';
 import { formatAverage } from './blocksLandingData.js';
 import styles from './blocksStatBand.module.css';
@@ -24,7 +25,9 @@ function linesOf(data, valueOf) {
 function BlocksStatBand({ data, coins }) {
     const loading = data === null;
     const tipLines = linesOf(data, (chain) => ({
-        value: int(chain.tip?.block),
+        value: (
+            <PageLink kind="block" value={chain.tip?.block} coin={chain.coin}>{int(chain.tip?.block)}</PageLink>
+        ),
         note: chain.tip === null ? null : ago(chain.tip.time),
     }));
     const indexedLines = linesOf(data, (chain) => ({ value: int(chain.total) }));

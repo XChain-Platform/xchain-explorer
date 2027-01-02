@@ -11,6 +11,7 @@
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import * as Lucide from 'lucide-react';
 import { actionIcon } from '../../actions/ActionIcon.jsx';
+import { PageLink } from '../../links/FieldLink.jsx';
 import { SegmentBar } from '../../parts/landing/SegmentBar.jsx';
 import { ago, int } from '../../parts/format.js';
 import { StatCard } from '../../parts/StatCard.jsx';
@@ -145,7 +146,12 @@ function LatestTile({ latest }) {
                             <span className={styles.chainBadge}>
                                 <ChainBadge descriptor={chainDescriptor(latest.coin)} size="sm" />
                             </span>
-                            <span>{latest.label} block {int(latest.block)}</span>
+                            <span>
+                                {latest.label}{' '}
+                                <PageLink kind="block" value={latest.block} coin={latest.coin}>
+                                    block {int(latest.block)}
+                                </PageLink>
+                            </span>
                         </span>
                     )}
                 </TileBody>

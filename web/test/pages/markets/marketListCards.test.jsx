@@ -51,7 +51,7 @@ describe('PricedMarketsCard', () => {
         const rendered = rows(section);
 
         expect(within(section).getByText('all time')).toBeTruthy();
-        expect(rendered.map((row) => within(row).getByRole('link').textContent)).toEqual([
+        expect(rendered.map((row) => within(row).getAllByRole('link')[0].textContent)).toEqual([
             'CARDRARE/BTC',
             'CARDCOMMON/JAVIERTEST',
             'VILLAR/CHIGUIREITOR',

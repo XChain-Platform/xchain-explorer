@@ -1,0 +1,33 @@
+/*
+ * Copyright © 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ */
+
+/* The look of every text link. It weighs nothing, so a button, a menu or a
+ * tile keeps its own look. No other file colors or underlines a text link.
+ * The footer and the bubbles are no text links and keep their own look. */
+:where(a[href]:not(footer a), button[data-link-text]) {
+    --link-line: 1px;
+    color: var(--xc-link);
+    text-decoration: underline var(--link-line);
+    text-underline-offset: 2px;
+}
+
+:where(a[href]:not(footer a), button[data-link-text]):is(:hover, :focus-visible) {
+    --link-line: 2px;
+}
+
+/* Parts that set their own color or stand in their own box: the wallet kit's
+ * address and hash text, and anything marked as the text of its link. */
+a[href] :is([dir='ltr'][aria-label], [data-link-text]),
+a[href] :is([dir='ltr'][aria-label], [data-link-text]) span {
+    color: var(--xc-link);
+    text-decoration: underline var(--link-line);
+}

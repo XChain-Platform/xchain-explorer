@@ -300,22 +300,10 @@ function xcDatatableRenderTokenRow(context){
 }
 xcDatatableRowHandlers.token = xcDatatableRenderTokenRow;
 function xcDatatableRenderProjectRow(context){
-    let { row, data, idx, coin, action, type, action_index, status, count, block_index, timestamp, source, fmtInteger, fmtCurrency, fmtCoin, action_link, block_link, source_link } = context;
 
 // Official Tokens (project roster; same row shape as Tokens)
 
-    let token   = data[3];
-    let amount  = data[4];
-    let amount2 = data[5];
-    let amount3 = data[6];
-    let locks   = data[7];
-    let pTickHtml = formatLink(tokenUrl(coin, token), token, token);
-    $('td', row).eq(3).html(pTickHtml);
-    $('td', row).eq(4).text(formatAmount(amount));
-    $('td', row).eq(5).text(formatZeroSentinel(amount2, 'No cap declared'));
-    $('td', row).eq(6).text(formatZeroSentinel(amount3, 'No per-transaction cap'));
-    $('td', row).eq(7).html(formatLocks(locks));
-    $('td', row).eq(8).html(formatLink(tokenUrl(coin, token), 'view', null, true));
+    xcDatatableRenderTokenRow(context);
 
 }
 xcDatatableRowHandlers.project = xcDatatableRenderProjectRow;

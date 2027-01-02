@@ -8,6 +8,8 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { isMined } from '../../links/fieldLinks.js';
+
 const CONTRACT_ACTIONS = new Set([
     'DESTROY',
     'STAKE',
@@ -39,6 +41,10 @@ function text(value) {
     return { text: String(value) };
 }
 
+function contract(value) {
+    return { contract: value };
+}
+
 function actionIndex(value) {
     return { action_index: value };
 }
@@ -60,20 +66,24 @@ function stakeSegments(info) {
     if (isNull(info.target_contract_index)) {
         segments.push(text(' capability stake'));
     } else {
-        segments.push(text(' on contract '), actionIndex(info.target_contract_index));
+        segments.push(text(' on contract '), contract(info.target_contract_index));
     }
     return segments;
 }
 
-function unstakeSegments(info) {
+function unstakeSegments(info, coin) {
     const segments = [text(formatAmount(info.amount))];
     if (isNull(info.target_contract_index)) {
         segments.push(text(' capability unstake'));
     } else {
-        segments.push(text(' from contract '), actionIndex(info.target_contract_index));
+        segments.push(text(' from contract '), contract(info.target_contract_index));
     }
     if (!isNull(info.cooldown_end_block)) {
-        segments.push(text(', cooldown until block ' + formatAmount(info.cooldown_end_block)));
+        if (isMined(info.cooldown_end_block, info, coin)) {
+            segments.push(text(', cooldown until block '), { block: info.cooldown_end_block });
+        } else {
+            segments.push(text(', cooldown until block ' + formatAmount(info.cooldown_end_block)));
+        }
     }
     return segments;
 }
@@ -82,10 +92,10 @@ function delegateSegments(info) {
     const format = Number(info.action_format);
     if (format === 2) return [text('Revoke capability signing key')];
     if (format === 3) {
-        return [text('Revoke delegation on contract '), actionIndex(info.target_contract_index)];
+        return [text('Revoke delegation on contract '), contract(info.target_contract_index)];
     }
     if (isNull(info.target_contract_index)) return [text('Capability delegation')];
-    return [text('Delegate to contract '), actionIndex(info.target_contract_index)];
+    return [text('Delegate to contract '), contract(info.target_contract_index)];
 }
 
 function deploySegments(info) {
@@ -102,7 +112,7 @@ function deploySegments(info) {
 function executeSegments(info) {
     return [
         text('Call ' + String(info.method_name || '') + ' on contract '),
-        actionIndex(info.contract_index),
+        contract(info.contract_index),
     ];
 }
 
@@ -110,14 +120,14 @@ function contractBalanceSegments(action, info) {
     return [
         tokenAmount(info.amount, info.tick),
         text(action === 'DEPOSIT' ? ' into contract ' : ' out of contract '),
-        actionIndex(info.contract_index),
+        contract(info.contract_index),
     ];
 }
 
 /**
  * @typedef {{text: string} | {amount: unknown, tick: unknown} |
  *     {address: unknown} | {tx: unknown} | {action_index: unknown} |
- *     {badge: unknown}} ActionDetailSegment
+ *     {contract: unknown} | {block: unknown} | {badge: unknown}} ActionDetailSegment
  */
 
 /**
@@ -129,12 +139,11 @@ function contractBalanceSegments(action, info) {
  * @returns {ActionDetailSegment[] | null}
  */
 export function describeContract(action, info, coin) {
-    void coin;
     if (!CONTRACT_ACTIONS.has(action)) return null;
 
     if (action === 'DESTROY') return destroySegments(info);
     if (action === 'STAKE') return stakeSegments(info);
-    if (action === 'UNSTAKE') return unstakeSegments(info);
+    if (action === 'UNSTAKE') return unstakeSegments(info, coin);
     if (action === 'DELEGATE') return delegateSegments(info);
     if (action === 'COLLECT') {
         return [text('Claim ' + formatAmount(info.amount) + ' validator reward')];

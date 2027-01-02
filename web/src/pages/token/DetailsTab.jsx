@@ -14,13 +14,18 @@ import { EllipsisText } from '../../parts/EllipsisText.jsx';
 import { Panel } from '../../parts/Panel.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 import { amt, int } from '../../parts/format.js';
+import { pageOf } from '../../links/fieldLinks.js';
 import { DescriptionValue } from './DescriptionValue.jsx';
 import { tokenDetailRows } from './detailRows.js';
 import styles from './token.module.css';
 
 function displayValue(row, { coin, readFileName } = {}) {
     if (row.kind === 'address') {
-        return row.value == null ? amt(null) : <AddressText address={row.value} />;
+        if (row.value == null) return amt(null);
+        const href = pageOf('address', row.value, coin);
+        return href
+            ? <a href={href} title={row.value} style={{ display: 'block', minWidth: 0 }}><AddressText address={row.value} /></a>
+            : <AddressText address={row.value} />;
     }
     if (row.kind === 'int') return int(row.value);
     if (row.kind === 'amount') return amt(row.value, row.decimals);

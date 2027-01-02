@@ -72,7 +72,7 @@ export const configs = Object.freeze([
             timeCell('Time', 'block_time'),
             textCell('Chain', 'source_chain'),
             addressCell('Source', 'source_address'),
-            tokenCell('Token', 'tick'),
+            tokenCell('Token', 'tick', undefined, 'PRICE'),
             textCell('Fiat', 'fiat'),
             amountCell('Value', 'value'),
         ),

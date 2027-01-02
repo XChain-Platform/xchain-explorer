@@ -172,7 +172,7 @@
 .rows li > div:not(.rowTitle):not(.contractLine) {
     grid-column: 1 / -1;
 }
-.rows a, .marketTile a { color: var(--xc-link); overflow-wrap: anywhere; text-decoration: none; }
+.rows a, .marketTile a { overflow-wrap: anywhere; }
 .rowTitle { gap: var(--xc-space-2); color: var(--xc-text-muted); }
 .rowTitle > a { font-weight: 700; }
 .contractLine {

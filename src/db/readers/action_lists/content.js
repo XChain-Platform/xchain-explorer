@@ -20,7 +20,7 @@
 
 'use strict';
 
-const { linkTokenArgs, chainCoin } = require('../../query_sql/link_token_lane.js');
+const { linkTokenArgs, chainCoin } = require('../../query_sql/link_lanes/link_token_lane.js');
 
 const GET_FILES_COUNT_SQL_1 = `SELECT
                             count(*) as total

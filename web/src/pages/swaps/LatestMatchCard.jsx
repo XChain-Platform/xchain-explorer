@@ -12,6 +12,7 @@ import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { ArrowRightLeft, Eye, Handshake } from 'lucide-react';
 import { TokenIcon } from '../../actions/TokenIcon.jsx';
 import { baseOf, CHAIN_LABELS } from '../../api/networks.js';
+import { fieldText } from '../../links/FieldLink.jsx';
 import { bridgeCoin } from '../../lists/bridgeSegments.js';
 import { ago, amt, int } from '../../parts/format.js';
 import { LandingCard } from '../../parts/landing/LandingCard.jsx';
@@ -66,7 +67,9 @@ function MatchDetails({ match }) {
             <dl className={styles.details}>
                 <div className={styles.detailRow}>
                     <dt>Offers</dt>
-                    <dd>{match.give_action_index} and {match.get_action_index}</dd>
+                    <dd>
+                        {fieldText('give_action_index', match, match.coin)} and {fieldText('get_action_index', match, match.coin)}
+                    </dd>
                 </div>
                 <div className={styles.detailRow}>
                     <dt>Memo</dt>
@@ -74,7 +77,7 @@ function MatchDetails({ match }) {
                 </div>
                 <div className={styles.detailRow}>
                     <dt>Block</dt>
-                    <dd>{int(match.block_index)}</dd>
+                    <dd>{fieldText('block_index', match, match.coin, int)}</dd>
                 </div>
                 <div className={styles.detailRow}>
                     <dt>Chain</dt>

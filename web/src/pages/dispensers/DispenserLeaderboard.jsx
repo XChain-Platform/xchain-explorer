@@ -18,9 +18,9 @@ import { ago, date, int } from '../../parts/format.js';
 import { Leaderboard } from '../../parts/landing/Leaderboard.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { chainDescriptor } from '../../shell/SearchResults.jsx';
+import { Lot } from './Lot.jsx';
 import {
     defaultWindow,
-    lotText,
     shareLeft,
     statusGroupOf,
     stockText,
@@ -62,7 +62,7 @@ function leadingColumns() {
             label: 'Lot',
             width: '24%',
             desktopOnly: true,
-            render: lotText,
+            render: (row) => <Lot row={row} />,
         },
     ];
 }

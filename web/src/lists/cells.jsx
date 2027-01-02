@@ -17,9 +17,9 @@ import { useFitSentence } from '../actions/useFitSentence.js';
 import { currencyPrice, dispenserRowPath, neverOpened } from '../dispenser/dispenser.js';
 import { ago, amt, date, int } from '../parts/format.js';
 import partStyles from '../parts/parts.module.css';
+import { fieldLink, isLinkField } from '../links/fieldLinks.js';
 import { Tag } from '../parts/Tag.jsx';
-import { addressHref, contractHref } from './addressHref.js';
-import cellStyles from './cells.module.css';
+import { addressPage, contractHref } from './addressHref.js';
 
 const DASH = '–';
 
@@ -40,6 +40,12 @@ function valueOrDash(value, format = String) {
     return present(value) ? format(value) : DASH;
 }
 
+// Leads a value to the page of what its field names, with the same words.
+function linkedText(key, row, { coin } = {}, text) {
+    const link = fieldLink(key, row[key], { coin, records: [row] });
+    return link ? <a href={link.href}>{text}</a> : text;
+}
+
 export function blockCell(label, key = 'block_index') {
     return {
         label,
@@ -50,6 +56,7 @@ export function blockCell(label, key = 'block_index') {
             if (!present(value)) return DASH;
             const text = int(value);
             if (!present(coin)) return text;
+            if (isLinkField(key)) return linkedText(key, row, { coin }, text);
             const coinPath = encodeURIComponent(coin);
             const block = encodeURIComponent(value);
             return <a href={`/${coinPath}/block/${block}`}>{text}</a>;
@@ -115,13 +122,18 @@ export function addressCell(label, key) {
         render(row, index, context = {}) {
             const value = row[key];
             if (!present(value)) return DASH;
+            const known = present(context.coin) && isLinkField(key);
+            const href = known
+                ? fieldLink(key, value, { coin: context.coin, records: [row] })?.href
+                : addressPage(value, context.coin);
+            if (!href) return <AddressText address={value} />;
             return (
                 <a
-                    href={addressHref(value, context.coin ?? '')}
+                    href={href}
                     title={value}
                 >
                     <span style={{ display: 'block', minWidth: 0 }}>
-                        <AddressText address={value} className={cellStyles.linkedAddress} />
+                        <AddressText address={value} />
                     </span>
                 </a>
             );
@@ -154,12 +166,14 @@ export function contractCell(label, key) {
         render(row, index, { coin } = {}) {
             const value = row[key];
             if (!present(value)) return DASH;
+            if (present(coin) && isLinkField(key)) return linkedText(key, row, { coin }, int(value));
             return <a href={contractHref(value, coin ?? '')}>{int(value)}</a>;
         },
     };
 }
 
-export function tokenCell(label, key, fallbackKey) {
+// The action tells what the fields mean in a list whose rows do not name their action.
+export function tokenCell(label, key, fallbackKey, action = null) {
     return {
         label,
         key,
@@ -167,9 +181,14 @@ export function tokenCell(label, key, fallbackKey) {
         render(row, index, context = {}) {
             const tick = row[key];
             if (!present(tick)) return valueOrDash(row[fallbackKey]);
+            const known = present(context.coin) && isLinkField(key);
+            const link = known ? fieldLink(key, tick, {
+                coin: context.coin, records: action === null ? [row] : [row, { action }],
+            }) : null;
+            if (known && !link) return tick;
             return (
-                <a href={`/${encodeURIComponent(context.coin ?? '')}/token/${encodeURIComponent(tick)}`}>
-                    <TokenIcon coin={context.coin} tick={tick} />
+                <a href={link?.href ?? `/${encodeURIComponent(context.coin ?? '')}/token/${encodeURIComponent(tick)}`}>
+                    <TokenIcon coin={link?.coin ?? context.coin} tick={tick} />
                     {tick}
                 </a>
             );
@@ -199,7 +218,7 @@ export function numberCell(label, key) {
         label,
         key,
         width: '8rem',
-        render: (row) => valueOrDash(row[key], int),
+        render: (row, index, context) => linkedText(key, row, context, valueOrDash(row[key], int)),
     };
 }
 
@@ -207,7 +226,7 @@ export function textCell(label, key) {
     return {
         label,
         key,
-        render: (row) => valueOrDash(row[key]),
+        render: (row, index, context) => linkedText(key, row, context, valueOrDash(row[key])),
     };
 }
 

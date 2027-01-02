@@ -18,7 +18,7 @@ import {
     timeCell,
     tokenCell,
 } from '../../lists/cells.jsx';
-import cellStyles from '../../lists/cells.module.css';
+import { fieldText } from '../../links/FieldLink.jsx';
 import { Tag } from '../../parts/Tag.jsx';
 import { int } from '../../parts/format.js';
 
@@ -48,7 +48,7 @@ function contractDeployerValue(source, coin) {
             title: address,
             style: { display: 'block', minWidth: 0, whiteSpace: 'nowrap' },
         },
-        createElement(AddressText, { address, className: cellStyles.linkedAddress }),
+        createElement(AddressText, { address }),
     );
 }
 
@@ -257,7 +257,8 @@ function contractHeader(contract, coin) {
             },
             { label: 'Staking', value: stakeable ? 'Stakeable' : 'No' },
             { label: 'Cooldown', value: stakeable ? `${int(contract.cooldown_blocks)} blocks` : DASH },
-            { label: 'Slash Destination', value: stakeable ? contract.slash_destination ?? 'BURN' : DASH },
+            { label: 'Slash Destination', value: stakeable
+                ? fieldText('slash_destination', contract, coin) ?? 'BURN' : DASH },
             { label: 'Can Emit', value: permissions(contract) },
             { label: 'Max Fee Take', value: maxTake(contract.max_take_bps) },
         ],

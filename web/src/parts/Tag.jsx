@@ -14,6 +14,7 @@ export function Tag({ children, ok = false, tone = null, className = '' }) {
     const resolvedTone = tone ?? (ok ? 'success' : null);
     return (
         <span
+            data-bubble
             className={`${styles.tag} ${resolvedTone ? styles[resolvedTone] ?? '' : ''} ${className}`.trim()}
         >
             {children}

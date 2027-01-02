@@ -23,11 +23,11 @@ import {
 } from 'react';
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { ActionDetails } from '../../actions/ActionDetails.jsx';
-import { actionListPath } from '../../actions/actionListPath.js';
 import { actionDetails } from '../../actions/details/index.js';
 import { useFitSentence } from '../../actions/useFitSentence.js';
 import { apiClient } from '../../api/client.js';
 import { baseOf, btcCoin, NETWORK_LABELS } from '../../api/networks.js';
+import { PageLink } from '../../links/FieldLink.jsx';
 import { PagingBar } from '../../lists/PagingBar.jsx';
 import { Card } from '../../parts/Card.jsx';
 import { HeaderLine } from '../../parts/HeaderLine.jsx';
@@ -50,7 +50,6 @@ import {
 import { PriceAgreement } from '../prices/FeePrice.jsx';
 import { usePriceRound } from '../prices/priceRound.js';
 import { statCards } from './statCards.js';
-import badgeLinkStyles from './actionBadgeLink.module.css';
 import styles from './home.module.css';
 
 const CHAIN_NAMES = Object.freeze({ BTC: 'Bitcoin', DOGE: 'Dogecoin', LTC: 'Litecoin' });
@@ -60,9 +59,7 @@ const CHANGE_BUTTON_STYLE = Object.freeze({
     padding: 0,
     border: 0,
     background: 'none',
-    color: 'var(--xc-link)',
     font: 'inherit',
-    textDecoration: 'underline',
 });
 
 export function pageHref(coin, path) {
@@ -71,23 +68,63 @@ export function pageHref(coin, path) {
 
 const PRICE_LABELS = new Set(['XCHAIN price', 'XCHAIN fee price']);
 
+function BlockHeight({ block }) {
+    return (
+        <PageLink kind="block" value={block?.height} coin={block?.coin}>{int(block?.height)}</PageLink>
+    );
+}
+
 function StatValue({ card }) {
     if (PRICE_LABELS.has(card.label)) {
         return card.sub?.noTrades ? 'No trades yet' : (card.value ?? amt(null));
     }
-    if (card.label === 'Latest blocks') return int(card.value?.height);
+    if (card.label === 'Latest blocks') return <BlockHeight block={card.value} />;
     if (card.label === 'Fees') {
         return `${int(card.value?.amount)} ${card.value?.unit}`;
     }
     return int(card.value);
 }
 
-function StatSub({ card, coin }) {
+function PendingLink({ network, pending }) {
+    const count = int(pending);
+    return (
+        <a href={`/${network}/mempool`} aria-label={`${count} pending ${pending === 1 ? 'action' : 'actions'}`}>
+            {`${count} pending`}
+        </a>
+    );
+}
+
+// An unknown count keeps its line empty, so nothing moves when it arrives.
+function ActionsSub({ card, network }) {
+    const link = card.pending === null
+        ? null
+        : <PendingLink network={network} pending={card.pending} />;
+    return (
+        <span className={styles.subLines}>
+            <span>{card.sub}</span>
+            {link ?? <span aria-hidden="true">{'\u00a0'}</span>}
+        </span>
+    );
+}
+
+function usePendingReads({ pendingRead = null }) {
+    const [arrived, setArrived] = useState(null);
+    useEffect(() => {
+        if (!pendingRead) return undefined;
+        let active = true;
+        pendingRead.then((reads) => { if (active) setArrived({ pendingRead, reads }); });
+        return () => { active = false; };
+    }, [pendingRead]);
+    return arrived?.pendingRead === pendingRead ? arrived.reads : null;
+}
+
+function StatSub({ card, coin, network }) {
+    if (card.label === 'Actions') return <ActionsSub card={card} network={network} />;
     if (PRICE_LABELS.has(card.label)) {
         const floor = card.sub?.floor ? <>Floor {card.sub.floor}</> : null;
         if (!card.sub?.round) return floor;
         return (
-            <span className={styles.feePriceSub}>
+            <span className={styles.subLines}>
                 {floor ? <span>{floor}</span> : null}
                 <PriceAgreement round={card.sub.round} coin={coin} />
             </span>
@@ -98,19 +135,20 @@ function StatSub({ card, coin }) {
             <span key={item.base}>
                 {item.base} {card.label === 'Fees'
                     ? `${int(item.amount)} ${item.unit}`
-                    : int(item.height)}
+                    : <BlockHeight block={item} />}
             </span>
         ));
     }
     return card.sub;
 }
 
-function HomeStats({ result, viewCoin }) {
+function HomeStats({ network, result, viewCoin }) {
     const currency = usePreference('fiat');
     const price = usePriceRound(result);
+    const pendingReads = usePendingReads(result);
     return (
         <section className={styles.stats} aria-label="Network statistics">
-            {statCards({ ...result, ...price }, currency).map((card) => {
+            {statCards({ ...result, ...price, pendingReads }, currency).map((card) => {
                 const hasSub = card.sub !== null && card.sub?.noTrades !== true;
                 return (
                     <StatCard
@@ -119,7 +157,9 @@ function HomeStats({ result, viewCoin }) {
                         label={card.label}
                         value={<StatValue card={card} />}
                         sub={hasSub ? (
-                            <span className={styles.statSub}><StatSub card={card} coin={viewCoin} /></span>
+                            <span className={styles.statSub}>
+                                <StatSub card={card} coin={viewCoin} network={network} />
+                            </span>
                         ) : null}
                     />
                 );
@@ -140,22 +180,6 @@ function ListHead({ children, href, label }) {
                 View all
             </a>
         </div>
-    );
-}
-
-function ActionBadge({ action, coin }) {
-    const path = actionListPath(action);
-    const badge = <Tag className={styles.actionBadge}>{action}</Tag>;
-
-    if (path === null) return badge;
-    return (
-        <a
-            className={badgeLinkStyles.link}
-            href={`/${coin}/${path}`}
-            aria-label={`${action} list`}
-        >
-            {badge}
-        </a>
     );
 }
 
@@ -299,7 +323,7 @@ function ActionList({ pageState, total, viewCoin, onPage }) {
                         role="listitem"
                         key={`${row.coin}:${row.action_index}:${index}`}
                     >
-                        <ActionBadge action={row.action} coin={row.coin} />
+                        <Tag className={styles.actionBadge}>{row.action}</Tag>
                         <LatestActionDetails row={row} />
                         <span className={`${styles.age} ${styles.nowrap}`}>
                             {ago(row.timestamp)}
@@ -336,6 +360,7 @@ function chainFilterLine(chains) {
             <span>{`Showing ${name} only.`}</span>{' '}
             <button
                 type="button"
+                data-link-text
                 style={CHANGE_BUTTON_STYLE}
                 onClick={() => window.dispatchEvent(new Event(OPEN_SETTINGS_EVENT))}
             >
@@ -447,7 +472,7 @@ function HomeContent({ client, network, result }) {
                 title={`XChain ${NETWORK_LABELS[network]} Explorer`}
                 sub={chainFilterLine(result.chains)}
             />
-            <HomeStats result={result} viewCoin={viewCoin} />
+            <HomeStats network={network} result={result} viewCoin={viewCoin} />
             <section className={styles.lists} aria-label="Latest network activity">
                 <BlockList
                     pageState={blocks}

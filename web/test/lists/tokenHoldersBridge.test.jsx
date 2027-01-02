@@ -71,8 +71,8 @@ describe('token holder and bridge list values', () => {
     })
 
     it('maps bridge transfer fields and chain-specific address links', async () => {
-        const srcAddress = 'nabc1234567890srcaddress'
-        const destAddress = 'tb1q1234567890destaddress'
+        const srcAddress = 'nYE1cteYw35ztiQqRAHY9TcXMgH75116d4'
+        const destAddress = 'tb1qdest0000000000000000000000000000000000'
         renderList(
             {
                 key: 'bridge-transfers',

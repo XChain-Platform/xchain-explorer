@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { int } from '../../../src/parts/format.js';
 import { describeSystem } from '../../../src/actions/details/system.js';
 
 const require = createRequire(import.meta.url);
@@ -100,6 +101,8 @@ function joined(segments) {
             return `${amount}${segment.tick}`;
         }
         if ('action_index' in segment) return String(segment.action_index);
+        if ('address' in segment) return String(segment.address);
+        if ('block' in segment) return int(segment.block);
         if ('badge' in segment) return ` ${segment.badge} `;
         return '';
     }).join('');
@@ -202,7 +205,8 @@ describe('describeSystem segments', () => {
             { amount: null, tick: 'DANK' },
             { text: ' ' },
             { text: 'to DOGE' },
-            { text: ' addrD' },
+            { text: ' ' },
+            { address: 'addrD', coin: 'TDOGE' },
         ]);
     });
 

@@ -82,7 +82,7 @@ function Tile({ item, href }) {
         <>
             <IconBox icon={item.icon} />
             <span className={styles.tileCopy}>
-                <strong>{item.title}</strong>
+                <strong data-link-text>{item.title}</strong>
                 <span>{item.description}</span>
             </span>
         </>
@@ -222,7 +222,7 @@ function Community() {
                         >
                             <span className={styles.iconBox} aria-hidden="true"><Icon size={18} /></span>
                             <span className={styles.tileCopy}>
-                                <strong>{item.title}</strong>
+                                <strong data-link-text>{item.title}</strong>
                                 <span>{item.description}</span>
                             </span>
                         </a>

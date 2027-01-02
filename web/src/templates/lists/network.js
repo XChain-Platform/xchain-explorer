@@ -3,6 +3,8 @@
 
 import { Activity, Handshake, Settings2, Waypoints } from 'lucide-react';
 
+import { btcCoin, networkOf } from '../../api/networks.js';
+import { pageOf } from '../../links/fieldLinks.js';
 import { textCell, timeCell } from '../../lists/cells.jsx';
 
 function listColumn(definition) {
@@ -10,6 +12,15 @@ function listColumn(definition) {
         label: definition.label,
         field: definition.key,
         format: (_value, row) => definition.render(row),
+    });
+}
+
+// A peer names itself by its Bitcoin address, or by the place it listens at, such as ws://host:port.
+function peerColumn(label, key) {
+    return Object.freeze({
+        ...listColumn(textCell(label, key)),
+        link: (value, _row, { coin }) => (String(value ?? '').includes(':')
+            ? null : pageOf('address', value, btcCoin(networkOf(coin)))),
     });
 }
 
@@ -27,8 +38,8 @@ export const configs = Object.freeze([
         title: 'P2P Peers',
         columns: Object.freeze([
             listColumn(timeCell('Last Seen', 'last_seen_at')),
-            listColumn(textCell('Address', 'addr')),
-            listColumn(textCell('Validator', 'validator_id')),
+            peerColumn('Address', 'addr'),
+            peerColumn('Validator', 'validator_id'),
             Object.freeze({ label: 'Type', field: peerType }),
         ]),
     }),

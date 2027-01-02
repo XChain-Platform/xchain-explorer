@@ -28,6 +28,8 @@ import { columnsFor } from '../../lists/columns.js';
 import { amountWithToken } from '../../lists/pairValues.js';
 import { pairCrossChainMatches, tradeRows } from '../../pages/market/marketTabRows.js';
 import { DataTable } from '../../parts/DataTable.jsx';
+import { AmountOf, PageLink } from '../../links/FieldLink.jsx';
+import { coinOnChain } from '../../api/networks.js';
 import { amt, int } from '../../parts/format.js';
 import { DispenserHeader } from './DispenserHeader.jsx';
 import { MarketHeader } from './MarketHeader.jsx';
@@ -131,7 +133,12 @@ function amountAssetCell(label, amountKey, tickKey, coinKey) {
         label,
         key: amountKey,
         width: '10rem',
-        render: (row) => amountWithToken(row, amountKey, tickKey, coinKey) ?? DASH,
+        render(row, index, { coin } = {}) {
+            if (amountWithToken(row, amountKey, tickKey, coinKey) === null) return DASH;
+            return createElement(AmountOf, {
+                amount: amt(row[amountKey]), tickKey, coinKey, record: row, coin,
+            });
+        },
     };
 }
 
@@ -188,6 +195,18 @@ function crossChainRows(rows, params = activeMarketPair) {
     }));
 }
 
+function crossChainAmounts() {
+    const side = (row, name, coin) => createElement(AmountOf, {
+        amount: value(row[`${name}_amount`], amt), tickKey: `${name}_tick`, record: row, coin,
+    });
+    return {
+        ...textCell('Amounts', 'amounts'),
+        render: (row, index, { coin } = {}) => createElement(
+            Fragment, null, side(row, 'a', coin), ' / ', side(row, 'b', coin),
+        ),
+    };
+}
+
 function dispenserHeader(dispenser) {
     const state = dispenser.state ?? {};
     return {
@@ -220,19 +239,32 @@ function dispenserHeader(dispenser) {
     };
 }
 
-function earnedFees(fees) {
-    if (!Array.isArray(fees) || fees.length === 0) return 'None yet';
-    return fees.map((fee) => assetAmount(fee.amount, fee.tick)).join(', ');
+// Sets values side by side with a comma between them.
+function separated(parts) {
+    return createElement(Fragment, null, ...parts.flatMap((part, index) => (index === 0 ? [part] : [', ', part])));
 }
 
-function publishedPairs(price) {
+function earnedFees(fees, coin) {
+    if (!Array.isArray(fees) || fees.length === 0) return 'None yet';
+    return separated(fees.map((fee) => createElement(AmountOf, {
+        amount: value(fee.amount, amt), tickKey: 'tick', record: fee, coin,
+    })));
+}
+
+function publishedPairs(price, coin) {
     if (price === null) return 'Unavailable on this node';
     const pairs = Array.isArray(price?.pairs) ? price.pairs : [];
     if (pairs.length === 0) return 'None';
-    return pairs.map((pair) => `${pair.coin}/${pair.tick}/${pair.fiat}`).join(', ');
+    return separated(pairs.map((pair) => createElement(
+        Fragment, null, `${pair.coin}/`,
+        createElement(PageLink, {
+            kind: 'token', value: pair.tick, coin: coin ? coinOnChain(coin, pair.coin) : null,
+        }, pair.tick),
+        `/${pair.fiat}`,
+    )));
 }
 
-function oracleHeader(oracle) {
+function oracleHeader(oracle, coin) {
     const counts = oracle.counts ?? {};
     return {
         icon: ChartNoAxesCombined,
@@ -241,12 +273,12 @@ function oracleHeader(oracle) {
         left: [
             { label: 'Markets Created', value: value(oracle.total_feeds, int) },
             { label: 'Still Active', value: value(oracle.active_feeds, int) },
-            { label: 'Fees Earned', value: earnedFees(oracle.fees_earned) },
+            { label: 'Fees Earned', value: earnedFees(oracle.fees_earned, coin) },
         ],
         right: [
             { label: 'Resolved', value: value(counts.resolved, int) },
             { label: 'Cancelled', value: value(counts.cancelled, int) },
-            { label: 'Pairs Published', value: publishedPairs(oracle.price) },
+            { label: 'Pairs Published', value: publishedPairs(oracle.price, coin) },
         ],
     };
 }
@@ -346,7 +378,7 @@ export const configs = Object.freeze([
                 mapRows: crossChainRows,
                 columns: columns(
                     textCell('Chains', 'chains'),
-                    textCell('Amounts', 'amounts'),
+                    crossChainAmounts(),
                     textCell('Status', 'status'),
                     timeCell('Time'),
                 ),

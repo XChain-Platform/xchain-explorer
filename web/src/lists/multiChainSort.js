@@ -8,6 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { onChain } from './onChain.js';
 import { CHAINS, baseOf } from '../api/networks.js';
 
 export function mergeNewestBy(chains, field, count) {
@@ -20,7 +21,7 @@ export function mergeNewestBy(chains, field, count) {
             chain: chain === -1 ? CHAINS.length : chain,
             order: order++,
             value: Number(row[field]),
-            row: { ...row, coin },
+            row: onChain(row, coin),
         }));
     });
 

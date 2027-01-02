@@ -51,16 +51,8 @@
 
 .chain a {
     overflow: hidden;
-    color: var(--xc-text);
     font-size: var(--xc-text-sm);
     font-weight: 600;
-    text-decoration: none;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.chain a:hover,
-.chain a:focus-visible {
-    color: var(--xc-link);
-    text-decoration: underline;
 }

@@ -17,11 +17,11 @@ import { HubRegistrationCard } from './HubRegistrationCard.jsx';
 import { ValidatorSetHealth } from './ValidatorSetHealth.jsx';
 import styles from './validatorsLanding.module.css';
 
-function LandingRows({ data }) {
+function LandingRows({ data, coin }) {
     return (
         <>
             <div className={styles.row}>
-                <ValidatorSetHealth summary={data} />
+                <ValidatorSetHealth summary={data} coin={coin} />
                 <HubRegistrationCard summary={data} />
             </div>
             <div className={styles.row}>
@@ -32,7 +32,7 @@ function LandingRows({ data }) {
     );
 }
 
-export function ValidatorsLanding({ data, error }) {
+export function ValidatorsLanding({ data, error, coin }) {
     if (data === null) {
         if (error) {
             return <p className={styles.status}>Still counting</p>;
@@ -56,7 +56,7 @@ export function ValidatorsLanding({ data, error }) {
             {hasCounting ? (
                 <p className={styles.status}>Some figures are still being counted.</p>
             ) : null}
-            <LandingRows data={data} />
+            <LandingRows data={data} coin={coin} />
         </div>
     );
 }

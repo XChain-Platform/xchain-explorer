@@ -34,6 +34,7 @@ import { SteadyCode } from '../../dispenser/SteadyCode.jsx';
 import { ROW_LIMIT } from '../../dispenser/useAddressDispensers.js';
 import { usePaymentChecks } from '../../dispenser/usePaymentChecks.js';
 import { chainField } from '../../parts/chainField.jsx';
+import { fieldText } from '../../links/FieldLink.jsx';
 import { LinkButton, LinkButtons } from '../../parts/LinkButton.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 
@@ -323,8 +324,8 @@ function Ticket({ data: page, coin, client, onReload }) {
                             <div className={styles.perVend}>
                                 <span>
                                     {ownership
-                                        ? `Ownership of ${giveTick}`
-                                        : `${amt(data.give_amount)} ${giveTick} per purchase`}
+                                        ? <>Ownership of {fieldText('give_tick', data, coin) ?? giveTick}</>
+                                        : <>{amt(data.give_amount)} {fieldText('give_tick', data, coin) ?? giveTick} per purchase</>}
                                 </span>
                                 {' · sold by '}
                                 <a
@@ -373,7 +374,7 @@ function Ticket({ data: page, coin, client, onReload }) {
                     </div>
 
                     <div className={styles.details}>
-                        Opened block {int(data.block_index)}
+                        Opened block {fieldText('block_index', data, coin, int) ?? int(data.block_index)}
                         {' · owner '}
                         <a
                             href={

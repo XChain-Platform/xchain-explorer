@@ -25,6 +25,7 @@ const EXPECTED_URLS = [
     ...COINS.map((coin) => `/${coin}/api/home?limit=10&view=summary`),
     '/TBTC/api/token/XCHAIN',
     '/TBTC/api/price_snapshots?limit=100',
+    ...COINS.map((coin) => `/${coin}/api/pending?view=summary`),
 ];
 
 function bodyFor(url, rowCount = 2) {
@@ -87,10 +88,10 @@ async function run(rowCount = 2, respond = (url) => ({ body: bodyFor(url, rowCou
 afterEach(() => localStorage.clear());
 
 describe('loadHome', () => {
-    it('performs the exact five-read testnet plan', async () => {
+    it('performs the exact eight-read testnet plan', async () => {
         const { counter, result } = await run();
 
-        expect(counter.count()).toBe(5);
+        expect(counter.count()).toBe(8);
         expect(counter.urls()).toEqual(EXPECTED_URLS);
         expect(result.chains.map(({ coin }) => coin)).toEqual(COINS);
         expect(result.chains[0]).toMatchObject({
@@ -118,7 +119,7 @@ describe('loadHome', () => {
                 .map((url) => url.includes('/api/home?') ? url.replace('limit=10', 'limit=100') : url));
         expect(checkPageLoad({
             page: 'Home',
-            expected: 5,
+            expected: 8,
             small: small.counter.urls(),
             large: large.counter.urls(),
         })).toEqual([]);
@@ -179,6 +180,7 @@ describe('loadHome', () => {
         expect(counter.urls()).toContain('/TBTC/api/token/XCHAIN');
         expect(counter.urls().filter((url) => url.startsWith('/TDOGE/'))).toEqual([
             '/TDOGE/api/home?limit=10&view=summary',
+            '/TDOGE/api/pending?view=summary',
             '/TDOGE/api/home?limit=10',
             '/TDOGE/api/network',
             '/TDOGE/api/blocks?limit=10',
@@ -197,6 +199,7 @@ describe('loadHome', () => {
 
         expect(counter.urls().filter((url) => url.startsWith('/TDOGE/'))).toEqual([
             '/TDOGE/api/home?limit=10&view=summary',
+            '/TDOGE/api/pending?view=summary',
             '/TDOGE/api/home?limit=10',
         ]);
         expect(result.chains.every(({ ok }) => ok)).toBe(true);

@@ -41,8 +41,8 @@ const cases = Object.freeze({
         header: {
             action: 'DISPENSER',
             action_index: '42',
-            source: 'tb1qowner',
-            get_address: 'tb1qpayto',
+            source: 'tb1qwner0000000000000000000000000000000000',
+            get_address: 'tb1qpayt0000000000000000000000000000000000',
             give_tick: 'XCHAIN',
             give_amount: '25',
             get_coin: 'BTC',
@@ -54,18 +54,18 @@ const cases = Object.freeze({
             action_index: '43',
             block_index: '201',
             timestamp: '1767225600',
-            destination: 'tb1qbuyer',
+            destination: 'tb1quyer0000000000000000000000000000000000',
             give_amount: '25',
             get_amount: '0.01',
         },
         heading: 'Dispenser #42',
         headerValue: '25 XCHAIN per purchase',
-        rowTitle: 'tb1qbuyer',
+        rowTitle: 'tb1quyer0000000000000000000000000000000000',
     }),
     oracle: Object.freeze({
-        query: 'tb1qoracle',
+        query: 'tb1qracle000000000000000000000000000000000',
         header: {
-            address: 'tb1qoracle',
+            address: 'tb1qracle000000000000000000000000000000000',
             total_feeds: 8,
             active_feeds: 2,
             counts: { resolved: 5, cancelled: 1 },
@@ -79,14 +79,14 @@ const cases = Object.freeze({
             id: '7',
             block_time: '1767225600',
             source_chain: 'BTC',
-            source_address: 'tb1qoracle',
+            source_address: 'tb1qracle000000000000000000000000000000000',
             tick: 'XCHAIN',
             fiat: 'USD',
             value: '12.5',
         },
-        heading: 'Oracle tb1qoracle',
+        heading: 'Oracle tb1qracle000000000000000000000000000000000',
         headerValue: 'BTC/XCHAIN/USD',
-        rowTitle: 'tb1qoracle',
+        rowTitle: 'tb1qracle000000000000000000000000000000000',
     }),
     rich_list: Object.freeze({
         query: 'XCHAIN',
@@ -100,13 +100,13 @@ const cases = Object.freeze({
             top_ten_percent: '40',
         },
         row: {
-            address: 'tb1qholder',
+            address: 'tb1qhlder000000000000000000000000000000000',
             amount: '125000',
             percent: '12.5%',
         },
         heading: 'XCHAIN Rich List',
         headerValue: '1,000,000',
-        rowTitle: 'tb1qholder',
+        rowTitle: 'tb1qhlder000000000000000000000000000000000',
     }),
 });
 
@@ -172,7 +172,7 @@ describe('trading detail configs', () => {
             );
 
             expect(await screen.findByRole('heading', { name: fixture.heading })).toBeTruthy();
-            expect(screen.getByText(fixture.headerValue)).toBeTruthy();
+            expect(document.body.textContent).toContain(fixture.headerValue);
             const table = await screen.findByRole('table');
             if (fixture.rowTitle) {
                 expect(within(table).getAllByTitle(fixture.rowTitle)).toHaveLength(2);

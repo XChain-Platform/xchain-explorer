@@ -102,6 +102,7 @@ function joined(segments) {
         if (Object.hasOwn(segment, 'address')) return String(segment.address);
         if (Object.hasOwn(segment, 'tx')) return String(segment.tx);
         if (Object.hasOwn(segment, 'action_index')) return String(segment.action_index);
+        if (Object.hasOwn(segment, 'contract')) return String(segment.contract);
         return String(segment.badge);
     }).join('');
 }
@@ -112,7 +113,7 @@ function expectParity(action, info) {
     expect(joined(segments)).toBe(htmlText(legacyDetails(action, info)));
     expect(segments.every((segment) => {
         const shape = Object.keys(segment).sort().join(',');
-        return ['action_index', 'address', 'amount,tick', 'badge', 'text', 'tx'].includes(shape);
+        return ['action_index', 'address', 'amount,tick', 'badge', 'contract', 'text', 'tx'].includes(shape);
     })).toBe(true);
 }
 
@@ -127,13 +128,13 @@ describe('describeContract legacy parity', () => {
         expectParity(row.action, row);
     });
 
-    it('uses semantic amount and action index segments', () => {
+    it('uses semantic amount and contract segments', () => {
         expect(describeContract('DEPOSIT', {
             amount: '100', tick: 'XCHAIN', contract_index: 5,
         }, 'BTC')).toEqual([
             { amount: '100', tick: 'XCHAIN' },
             { text: ' into contract ' },
-            { action_index: 5 },
+            { contract: 5 },
         ]);
     });
 

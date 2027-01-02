@@ -158,7 +158,7 @@ describe('home fee price card', () => {
         expect(card.textContent).toBe('XCHAIN fee price$0.45Floor $0.00Agreed by 4 validators, 5 min ago');
         expect(within(card).getByRole('link').getAttribute('href')).toBe('/BTC/price_snapshots');
         expect(client.read.mock.calls.map(([name]) => name))
-            .toEqual(['home', 'home', 'home', 'token', 'priceSnapshots']);
+            .toEqual(['home', 'home', 'home', 'token', 'priceSnapshots', 'pending', 'pending', 'pending']);
     });
 
     it('keeps the fee price apart from a market price', () => {

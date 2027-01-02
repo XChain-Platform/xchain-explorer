@@ -40,11 +40,11 @@ function renderCheckpointTab(tab, record, verify, client) {
 describe('checkpoint tabs', () => {
     it('renders validator signatures locally with links, keys, and signing status', () => {
         const validators = [
-            { source: 'tb1qvalidator1', pubkey: '0123456789abcdef01234567', weight: '1000' },
-            { source: 'tb1qvalidator2', pubkey: 'aaaaaaaaaaaaaaaaaaaaaaaa', weight: '2000' },
-            { source: 'tb1qvalidator3', pubkey: 'bbbbbbbbbbbbbbbbbbbbbbbb', weight: '3000' },
-            { source: 'tb1qvalidator4', pubkey: 'cccccccccccccccccccccccc', weight: '4000' },
-            { source: 'tb1qvalidator5', pubkey: 'dddddddddddddddddddddddd', weight: null },
+            { source: 'tb1qvaldatra000000000000000000000000000000', pubkey: '0123456789abcdef01234567', weight: '1000' },
+            { source: 'tb1qvaldatrc000000000000000000000000000000', pubkey: 'aaaaaaaaaaaaaaaaaaaaaaaa', weight: '2000' },
+            { source: 'tb1qvaldatrd000000000000000000000000000000', pubkey: 'bbbbbbbbbbbbbbbbbbbbbbbb', weight: '3000' },
+            { source: 'tb1qvaldatre000000000000000000000000000000', pubkey: 'cccccccccccccccccccccccc', weight: '4000' },
+            { source: 'tb1qvaldatrf000000000000000000000000000000', pubkey: 'dddddddddddddddddddddddd', weight: null },
         ];
         const verify = {
             validators,

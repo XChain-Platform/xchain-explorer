@@ -39,6 +39,7 @@ export function ChainSplit({ items, names = false, label = null, pill = false })
                         }`.trim()}
                         role={linked ? undefined : 'group'}
                         aria-label={`${name} ${shownValue}`}
+                        data-bubble={pill ? '' : undefined}
                         href={href}
                         key={`${coin}-${index}`}
                     >

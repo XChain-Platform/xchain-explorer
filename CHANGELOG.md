@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- A pasted link to a token, an address, an action or a transaction shows a card with its own words and picture.
+- Every address, token, block, action, contract and transaction the explorer shows leads to its own page, on the chain it belongs to.
+- The Actions box of the home page shows how many actions are pending, as a link to the Mempool page.
+- Every text link of the explorer has one look, blue and underlined, from one rule in `web/src/links.css`; the footer and the bubbles keep their own look.
+- The name of an action under Latest Actions on the home page is a bubble and no longer a link.
+- Long source and test files are split into smaller parts without a change in what they do.
+
 ## [1.0.14] - 2027-01-01
 
 - The Links tab of a token lists the links of that token, and `/api/links/{token}/token` answers them.

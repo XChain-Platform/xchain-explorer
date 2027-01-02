@@ -20,8 +20,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { HomePage } from '../../src/pages/home/HomePage.jsx';
 import styles from '../../src/pages/home/home.module.css';
 
-const source = 'tb1qsource000000000000000000000000000000000';
-const destination = 'tb1qdestination0000000000000000000000000000000';
+const source = 'tb1qsurce000000000000000000000000000000000';
+const destination = 'tb1qdestnatn000000000000000000000000000000';
 const testDir = dirname(fileURLToPath(import.meta.url));
 
 function initialHome() {

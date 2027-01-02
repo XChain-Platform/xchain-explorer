@@ -227,7 +227,7 @@ describe('a very long token name', () => {
     it('stays whole in the line under the heading', async () => {
         const name = 'LONGNAME.'.repeat(27);
         const { facts } = await open(detail({ give_tick: name }));
-        expect(screen.getByText(`1 ${name} per purchase`)).toBeTruthy();
+        expect(facts.textContent).toContain(`1 ${name} per purchase`);
         expect(facts.querySelector('[class*="longName"]')).not.toBeNull();
         cleanup();
         expect((await open(detail())).facts.querySelector('[class*="longName"]')).toBeNull();

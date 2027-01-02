@@ -57,7 +57,7 @@ function parsePinnedLimits(confText) {
 // today; a bare process.env read still counts, so the fixtures below stay valid.
 function parseSourceLimits(sourceText) {
     const defaults = new Map();
-    const re = /parseInt\((?:process\.env|configEnv\(\)|configInfo\.env)\.([A-Za-z0-9_]+_RATE_LIMIT_RPM),\s*10\)\s*\|\|\s*(\d+)/g;
+    const re = /parseInt\((?:process\.env|configEnv\(\)|configInfo\.env|env)\.([A-Za-z0-9_]+_RATE_LIMIT_RPM),\s*10\)\s*\|\|\s*(\d+)/g;
     let m;
     while ((m = re.exec(sourceText)) !== null)
         defaults.set(m[1], parseInt(m[2], 10));
@@ -121,9 +121,9 @@ describe('Security: Rate Limiting: pinned drop-in matches source defaults (rows 
 
     const { unpinned, orphaned, drifted } = comparePinsToSource(pins, sourceDefaults);
 
-    it('sees thirteen limiter env vars on each side today (sanity: the parsers matched something)', function () {
-        expect(pins.size).to.equal(14);
-        expect(sourceDefaults.size).to.equal(14);
+    it('sees fifteen limiter env vars on each side today (sanity: the parsers matched something)', function () {
+        expect(pins.size).to.equal(15);
+        expect(sourceDefaults.size).to.equal(15);
     });
 
     it('pins every knob the source reads (row 33: no unpinned variable)', function () {

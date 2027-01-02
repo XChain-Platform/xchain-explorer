@@ -12,6 +12,7 @@ import { Link2 } from 'lucide-react';
 import { tokenIconUrl } from '../../actions/TokenIcon.jsx';
 import { apiClient } from '../../api/client.js';
 import { NETWORK_COINS, baseOf } from '../../api/networks.js';
+import { PageLink } from '../../links/FieldLink.jsx';
 import { addressHref } from '../../lists/addressHref.js';
 import { amt, formatTime, short } from '../../parts/format.js';
 import { WindowPill } from '../../parts/landing/LandingCard.jsx';
@@ -56,7 +57,9 @@ function FeedCard({ feed, network, now }) {
             <div className={styles.identity}>
                 <FeedIcon coin={feedCoin} tick={feed.tick} />
                 <div className={styles.identityText}>
-                    <h3>{feed.tick}/{feed.fiat}</h3>
+                    <h3>
+                        <PageLink kind="token" value={feed.tick} coin={feedCoin}>{feed.tick}</PageLink>/{feed.fiat}
+                    </h3>
                     <span>published on {feed.source_chain}</span>
                 </div>
             </div>

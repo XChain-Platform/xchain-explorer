@@ -104,28 +104,18 @@ afterEach(() => {
 });
 
 describe('home action list links', () => {
-    it('links supported action badges to the per-coin action list', async () => {
-        localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
-        render(<HomePage network="testnet" client={actionClient()} />);
-
-        const link = await screen.findByRole('link', { name: 'SEND list' });
-
-        expect(link.getAttribute('href')).toBe('/TBTC/sends');
-        expect(link.hasAttribute('title')).toBe(false);
-    });
-
-    it('leaves unsupported action badges as plain text', async () => {
+    it('shows the name of every action as a bubble and not as a link', async () => {
         localStorage.setItem('xchain-explorer.pref.chain', 'BTC');
         render(<HomePage network="testnet" client={actionClient()} />);
 
         await screen.findByRole('list', { name: 'Latest Actions' });
-        const row = actionRows().find((candidate) => (
-            candidate.firstElementChild.textContent === 'XBRIDGE'
-        ));
-        const badge = row.firstElementChild;
-
-        expect(badge.closest('a')).toBeNull();
-        expect(badge.querySelector('a')).toBeNull();
+        expect(actionRows().map((row) => row.firstElementChild.textContent)).toEqual(['SEND', 'XBRIDGE']);
+        actionRows().forEach((row) => {
+            const badge = row.firstElementChild;
+            expect(badge.hasAttribute('data-bubble')).toBe(true);
+            expect(badge.closest('a')).toBeNull();
+            expect(badge.querySelector('a')).toBeNull();
+        });
     });
 
     it('links every action row to its per-coin action page', async () => {

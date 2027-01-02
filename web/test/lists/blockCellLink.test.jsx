@@ -43,11 +43,22 @@ describe('block cell links', () => {
         renderBlock({
             column: blockCell('Resume Block', 'resume_block'),
             context: { coin: 'TBTC' },
-            row: { resume_block: 164394 },
+            row: { resume_block: 164394, block_index: 164390, timestamp: 1700000000 },
         });
 
         const link = screen.getByRole('link', { name: '164,394' });
         expect(link.getAttribute('href')).toBe('/TBTC/block/164394');
+    });
+
+    it('leaves a planned block as text until it must have been mined', () => {
+        renderBlock({
+            column: blockCell('Resume Block', 'resume_block'),
+            context: { coin: 'TBTC' },
+            row: { resume_block: 999999, block_index: 164390, timestamp: 1700000000 },
+        });
+
+        expect(screen.getByText('999,999')).toBeTruthy();
+        expect(screen.queryByRole('link')).toBeNull();
     });
 
     it('renders an unlinked number without a coin', () => {

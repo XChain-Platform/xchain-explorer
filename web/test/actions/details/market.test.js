@@ -231,7 +231,7 @@ describe('describeMarket segments', () => {
             { text: 'BTC action ' },
             { action_index: 101 },
             { text: ' to DOGE action ' },
-            { action_index: 202 },
+            { action_index: 202, coin: 'TDOGE' },
         ]);
         expect(JSON.stringify(describeMarket('FILE', rowFor('FILE'), 'TBTC'))).not.toContain('<a');
     });

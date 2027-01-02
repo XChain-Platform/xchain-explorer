@@ -27,3 +27,8 @@
 # in-memory schema with sqlite.exec('ATTACH DATABASE ...'), and the scan reads its leading word
 # as a binary. Same false positive, same correction.
 -ATTACH
+#
+# UPDATE is SQL too: test/unit/share/facts/facts_reads.test.js changes a fixture row with
+# sqlite.exec('UPDATE sends ...'), and the scan reads its leading word as a binary.
+# Same false positive, same correction.
+-UPDATE

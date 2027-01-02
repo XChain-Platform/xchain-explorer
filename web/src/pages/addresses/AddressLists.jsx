@@ -12,6 +12,7 @@ import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import * as Lucide from 'lucide-react';
 import { TokenIcon } from '../../actions/TokenIcon.jsx';
 import { baseOf, CHAIN_LABELS } from '../../api/networks.js';
+import { PageLink } from '../../links/FieldLink.jsx';
 import { addressHref } from '../../lists/addressHref.js';
 import { ago, amt, formatPercentage, int, short } from '../../parts/format.js';
 import { LandingCard } from '../../parts/landing/LandingCard.jsx';
@@ -141,7 +142,9 @@ export function BiggestHolders({ data }) {
                 <p className={styles.holderHead}>
                     <TokenIcon coin={holders.coin} tick={tick} />
                     <span>
-                        <strong>{tick}</strong>
+                        <strong>
+                            <PageLink kind="token" value={tick} coin={holders.coin}>{tick}</PageLink>
+                        </strong>
                         {` on ${chain}, ${int(holders.holder_count)} ${
                             Number(holders.holder_count) === 1 ? 'holder' : 'holders'
                         }`}

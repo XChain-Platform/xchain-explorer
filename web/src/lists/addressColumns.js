@@ -8,6 +8,7 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
+import { createElement } from 'react'
 import {
     actionCell,
     addressCell,
@@ -21,6 +22,8 @@ import {
     timeCell,
     tokenCell,
 } from './cells.jsx'
+import { AmountOf } from '../links/FieldLink.jsx'
+import { fieldLink } from '../links/fieldLinks.js'
 
 const columns = (...definitions) => Object.freeze(definitions.map(Object.freeze))
 
@@ -28,10 +31,10 @@ function amountTokenCell(label, amountKey, tokenKey, fallbackKey) {
     const cell = amountCell(label, amountKey)
     return {
         ...cell,
-        render(row) {
-            const amount = cell.render(row)
-            const token = row[tokenKey] ?? row[fallbackKey]
-            return token ? `${amount} ${token}` : amount
+        render(row, index, { coin } = {}) {
+            return createElement(AmountOf, {
+                amount: cell.render(row), tickKey: tokenKey, coinKey: fallbackKey, record: row, coin,
+            })
         },
     }
 }
@@ -40,12 +43,13 @@ function pairCell(label, leftKey, rightKey) {
     const cell = textCell(label, leftKey)
     return {
         ...cell,
-        render(row) {
+        render(row, index, { coin } = {}) {
             const left = cell.render(row)
             const right = row[rightKey]
-            return right === null || right === undefined || right === ''
-                ? left
-                : `${left}:${right}`
+            if (right === null || right === undefined || right === '') return left
+            const text = `${left}:${right}`
+            const link = fieldLink(rightKey, right, { coin, records: [row] })
+            return link ? createElement('a', { href: link.href }, text) : text
         },
     }
 }

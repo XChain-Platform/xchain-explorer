@@ -52,8 +52,11 @@ describe('DispenserLeaderboard', () => {
         expect(within(panel).getByText(
             'Most valid dispenses. Window: All time, because the last 7 days are empty',
         )).toBeTruthy();
-        expect(within(rows[1]).getByRole('link', { name: 'FAIRYWINK' })).toBeTruthy();
-        expect(within(rows[1]).getByText('1 FAIRYWINK for 5 DOGE')).toBeTruthy();
+        const lot = within(rows[1]).getByText(/for 5 DOGE/);
+        expect(lot.textContent).toBe('1 FAIRYWINK for 5 DOGE');
+        expect(within(rows[1]).getAllByRole('link', { name: 'FAIRYWINK' })
+            .map((link) => link.getAttribute('href')))
+            .toEqual(['/TDOGE/dispenser/4301', '/TDOGE/token/FAIRYWINK']);
         expect(within(rows[1]).getByText('0 of 5')).toBeTruthy();
     });
 
@@ -66,8 +69,8 @@ describe('DispenserLeaderboard', () => {
 
         fireEvent.click(view.getByRole('tab', { name: 'New' }));
         expect(selectedWindow(view).textContent).toBe('7 days');
-        expect(within(view.getByRole('tabpanel')).getByRole('link', { name: 'BAC0N' }))
-            .toBeTruthy();
+        expect(within(view.getByRole('tabpanel')).getAllByRole('link', { name: 'BAC0N' }))
+            .toHaveLength(2);
 
         fireEvent.click(view.getByRole('button', { name: 'All time' }));
         fireEvent.click(view.getByRole('tab', { name: 'Trending' }));
@@ -93,11 +96,11 @@ describe('DispenserLeaderboard', () => {
     it('links each dispenser to its own page', () => {
         const view = renderBoard();
 
-        expect(within(view.getByRole('tabpanel')).getByRole('link', { name: 'FAIRYWINK' })
+        expect(within(view.getByRole('tabpanel')).getAllByRole('link', { name: 'FAIRYWINK' })[0]
             .getAttribute('href')).toBe('/TDOGE/dispenser/4301');
 
         fireEvent.click(view.getByRole('tab', { name: 'Nearly sold out' }));
-        expect(within(view.getByRole('tabpanel')).getByRole('link', { name: 'D0R1T0S' })
+        expect(within(view.getByRole('tabpanel')).getAllByRole('link', { name: 'D0R1T0S' })[0]
             .getAttribute('href')).toBe('/TDOGE/dispenser/4302');
     });
 

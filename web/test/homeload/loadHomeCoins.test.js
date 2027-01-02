@@ -62,6 +62,7 @@ describe('loadHome selected coins', () => {
         expect(counter.urls()).toEqual([
             '/TDOGE/api/home?limit=10&view=summary',
             '/TDOGE/api/price_snapshots?limit=100',
+            '/TDOGE/api/pending?view=summary',
         ]);
         expect(result.chains.map(({ coin }) => coin)).toEqual(['TDOGE']);
         expect(result.xchain).toEqual({ ok: false, skipped: true });
@@ -76,6 +77,8 @@ describe('loadHome selected coins', () => {
             '/TLTC/api/home?limit=10&view=summary',
             '/TBTC/api/token/XCHAIN',
             '/TBTC/api/price_snapshots?limit=100',
+            '/TBTC/api/pending?view=summary',
+            '/TLTC/api/pending?view=summary',
         ]);
         expect(statCards(result)[1].sub).toBe('Across BTC and LTC');
     });
@@ -99,7 +102,7 @@ describe('loadHome selected coins', () => {
         expect(cards[1].sub).toBe('On DOGE');
         expect(cards[3]).toEqual({
             label: 'Latest blocks',
-            value: { base: 'DOGE', height: 5500000 },
+            value: { base: 'DOGE', coin: 'TDOGE', height: 5500000 },
             sub: [],
         });
         expect(cards[4]).toEqual({

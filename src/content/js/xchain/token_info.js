@@ -337,7 +337,7 @@ function tokenInfo_getJsonUrl(info){
             // Same gateway the server resolves ipfs: through (IPFS_GATEWAY in
             // src/icons/resolver.js) and the same one this file already rewrites
             // ipfs:// image entries to below. Pointing the page somewhere else
-            // makes it render icons the downloader could not fetch, and vice
+            // makes it render icons the icon worker could not fetch, and vice
             // versa. The optional // is stripped here too, so the ipfs://HASH
             // form does not land as a double-slashed path the gateway 404s.
             jsonUrl = 'https://ipfsc.crystalsuite.com/' + String(desc).replace(/^ipfs:(\/\/)?/i,'').trim();

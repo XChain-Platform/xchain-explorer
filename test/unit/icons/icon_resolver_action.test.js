@@ -17,8 +17,9 @@ const { JSDOM } = require('jsdom');
 const SOURCE = require('../../helpers/content-source.js');
 const {
     resolveDescriptionToSource,
-    selectIconUrlFromCip25Json,
+    iconAddresses,
 } = require('../../../src/icons/resolver');
+const bestIcon = (json) => iconAddresses(json)[0] ?? null;
 
 function pageWindow(){
     const dom = new JSDOM('<!doctype html><html><body></body></html>', {
@@ -80,46 +81,58 @@ describe('IconResolver.resolveDescriptionToSource: action scheme', function(){
     });
 });
 
-describe('IconResolver.selectIconUrlFromCip25Json: TIS data_ref', function(){
+describe('IconResolver.bestIcon: entries without a known type', function(){
+    const art = { type: 'image/png', name: 'art.png', data: 'https://a.example/art.png' };
+    const named = { type: 'image/png', name: 'Icon 64x64', data: 'https://a.example/icon.png' };
+    it('takes the entry named just "icon", after a real icon and before the large picture', function(){
+        expect(bestIcon({ images: [art, named] })).to.equal(named.data);
+        expect(bestIcon({ images: [{ type: 'large', data: 'https://a.example/l.png' }, { role: 'Icon', data: named.data }] })).to.equal(named.data);
+        expect(bestIcon({ images: [named, { type: 'icon', size: '48x48', data: 'https://a.example/i.png' }] })).to.equal('https://a.example/i.png');
+        for(const name of ['Icons of our time', 'icon']) expect(bestIcon({ images: [art, { type: 'large', name, data: 'https://a.example/l.png' }] })).to.equal('https://a.example/l.png');
+        expect(bestIcon({ images: [art, { ...named, name: 'Iconic moment' }] })).to.equal(art.data);
+    });
+});
+
+describe('IconResolver.bestIcon: TIS data_ref', function(){
     it('prefers data_ref over data on the same entry, as the page does', function(){
         // Prefer the action reference resolved by the token page.
         let json = { images: [{ type: 'icon', size: '64x64', data: 'https://x.com/old.png', data_ref: 'action:9' }] };
-        expect(selectIconUrlFromCip25Json(json)).to.equal('action:9');
+        expect(bestIcon(json)).to.equal('action:9');
     });
     it('keeps data when data_ref is absent or empty', function(){
-        expect(selectIconUrlFromCip25Json({ images: [{ type: 'icon', data: 'https://x.com/a.png', data_ref: '  ' }] }))
+        expect(bestIcon({ images: [{ type: 'icon', data: 'https://x.com/a.png', data_ref: '  ' }] }))
             .to.equal('https://x.com/a.png');
-        expect(selectIconUrlFromCip25Json({ images: [{ type: 'icon', data: 'https://x.com/a.png' }] }))
+        expect(bestIcon({ images: [{ type: 'icon', data: 'https://x.com/a.png' }] }))
             .to.equal('https://x.com/a.png');
     });
     it('makes a data_ref-only entry usable at all', function(){
-        expect(selectIconUrlFromCip25Json({ images: [{ type: 'icon', data_ref: 'action:BTC:12' }] }))
+        expect(bestIcon({ images: [{ type: 'icon', data_ref: 'action:BTC:12' }] }))
             .to.equal('action:BTC:12');
     });
 
     // Ignore unresolved data_ref values so the downloader matches the token page.
     it('ignores a URL-shaped data_ref and keeps the entry data, as the page does', function(){
         const json = { images: [{ type: 'icon', size: '64x64', data: 'https://good/x.png', data_ref: 'https://other/y.png' }] };
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://good/x.png');
+        expect(bestIcon(json)).to.equal('https://good/x.png');
     });
     it('ignores a garbage data_ref and keeps the entry data', function(){
         const json = { images: [{ type: 'icon', data: 'https://good/x.png', data_ref: 'not-a-ref' }] };
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://good/x.png');
+        expect(bestIcon(json)).to.equal('https://good/x.png');
     });
     it('never returns a raw non-action data_ref when the entry has no data', function(){
-        expect(selectIconUrlFromCip25Json({ images: [{ type: 'icon', data_ref: 'https://other/y.png' }] }))
+        expect(bestIcon({ images: [{ type: 'icon', data_ref: 'https://other/y.png' }] }))
             .to.equal(null);
-        expect(selectIconUrlFromCip25Json({ images: [{ type: 'icon', data_ref: 'action:' }] }))
+        expect(bestIcon({ images: [{ type: 'icon', data_ref: 'action:' }] }))
             .to.equal(null);
     });
     it('still substitutes an upper-case action ref, matching the page regex', function(){
-        expect(selectIconUrlFromCip25Json({ images: [{ type: 'icon', data: 'https://x/a.png', data_ref: 'ACTION:9' }] }))
+        expect(bestIcon({ images: [{ type: 'icon', data: 'https://x/a.png', data_ref: 'ACTION:9' }] }))
             .to.equal('ACTION:9');
-        expect(selectIconUrlFromCip25Json({ images: [{ type: 'icon', data: 'https://x/a.png', data_ref: 'Action:Doge:9' }] }))
+        expect(bestIcon({ images: [{ type: 'icon', data: 'https://x/a.png', data_ref: 'Action:Doge:9' }] }))
             .to.equal('Action:Doge:9');
     });
     it('trims a padded action ref instead of substituting the whitespace', function(){
-        expect(selectIconUrlFromCip25Json({ images: [{ type: 'icon', data: 'https://x/a.png', data_ref: '  action:9  ' }] }))
+        expect(bestIcon({ images: [{ type: 'icon', data: 'https://x/a.png', data_ref: '  action:9  ' }] }))
             .to.equal('action:9');
     });
 
@@ -131,7 +144,7 @@ describe('IconResolver.selectIconUrlFromCip25Json: TIS data_ref', function(){
             const source = { images: [{ type: 'icon', size: '64x64', data: 'https://x/a.png', data_ref: ref }] };
             const page = JSON.parse(JSON.stringify(source));
             win.resolveTisDataRefs(page);
-            const worker = selectIconUrlFromCip25Json(source);
+            const worker = bestIcon(source);
             const workerUsesRef = typeof worker === 'string' && /^action:/i.test(worker);
             const pageUsesRef = page.images[0].data !== source.images[0].data;
             expect(pageUsesRef, JSON.stringify(ref)).to.equal(workerUsesRef);

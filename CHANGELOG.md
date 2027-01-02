@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Every place that shows a token shows its icon, and the token page shows the icon beside the large image.
+- A program of its own, off by default, fetches the pictures of tokens and keeps them as icons of 256x256 and 64x64 in a folder outside the release.
+- Once an hour that program asks for every picture and info file it knows whether it changed, and fetches only what did.
+- That program sends at most 2,000 requests an hour, redirects and second tries included, and new tokens go first.
+- An icon named in a token's info file wins, by size and square ones first, and without one the icon is made from the large picture.
+- `/icon/{BASE}/{network}/{tick}.png` answers with the default logo itself instead of a redirect to it.
+- A new icon has a new address, so no browser keeps an old one.
+- `deploy/sync-icons` copies the icon folder to other web servers every five minutes.
+- An explorer that showed token icons through `iconDownload` now needs the icon worker with `EXPLORER_ICON_WORKER=1`.
+- The old icon download inside the explorer is gone, with its `iconDownload` settings, ImageMagick and its writes into the indexer's `icons` table.
+- The File tab shows a JSON file with one name and value per line, indented and in colors, and names every hidden character in it.
+- An icon in the picture list of a token no longer shows below or in place of its main picture.
+- The link card of a token shows the same picture as its page, and its icon only when it has no other.
 - A pasted link to a token, an address, an action or a transaction shows a card with its own words and picture.
 - Every address, token, block, action, contract and transaction the explorer shows leads to its own page, on the chain it belongs to.
 - The Actions box of the home page shows how many actions are pending, as a link to the Mempool page.

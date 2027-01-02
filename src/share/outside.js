@@ -15,8 +15,8 @@
  *
  * XChain Explorer - pictures and description files from outside servers
  *
- * The addresses come from strangers. Every fetch goes through the icon downloader's
- * guarded GET, with a narrower gate on top: https on port 443 only, at every hop.
+ * The addresses come from strangers. Every fetch goes through the
+ * guarded GET the icon worker uses, with a narrower gate on top: https on port 443 only, at every hop.
  * A slow server never holds up an answer for long: the fetch goes on by itself and
  * the next request finds what it brought.
  *
@@ -163,4 +163,4 @@ class Outside {
     }
 }
 
-module.exports = { Outside, OUTSIDE_NAME, GIF_START_BYTES };
+module.exports = { Outside, OUTSIDE_NAME, GIF_START_BYTES, addressesOf };

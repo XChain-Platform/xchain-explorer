@@ -67,11 +67,12 @@ describe('Special Endpoints', function () {
 
     it('icon path traversal is blocked', async function () {
         // Express normalizes paths with ../ before the handler sees them.
-        // The resulting path either stays inside the icon dir (→ 302 redirect to default)
+        // The resulting path either stays inside the icon dir (→ the default picture)
         // or escapes to a non-icon route (→ 404 HTML page). Either way, no file leak.
         const res = await request.get('/icon/../../../etc/passwd');
 
-        expect([302, 403, 404]).to.include(res.status);
+        expect([200, 403, 404]).to.include(res.status);
+        expect(String(res.text || res.body)).to.not.include('root:');
     });
 
     it('relay blocks private IPs (SSRF protection)', async function () {

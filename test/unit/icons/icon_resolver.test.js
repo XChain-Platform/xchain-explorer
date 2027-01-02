@@ -14,9 +14,10 @@ const { expect } = require('chai');
 
 const {
     resolveDescriptionToSource,
-    selectIconUrlFromCip25Json,
+    iconAddresses,
     rewriteSchemeUrl,
 } = require('../../../src/icons/resolver');
+const bestIcon = (json) => iconAddresses(json)[0] ?? null;
 // The token page's own rule, required the way /relay loads it, so parity is checked
 // against shipped code rather than a copy.
 const {
@@ -168,30 +169,30 @@ describe('IconResolver picks the page lane for a description matching two lanes'
 
 // CIP25 and TIS token metadata can carry several image fields at once, so the order
 // they are tried decides which picture a wallet actually shows. These lock that order.
-describe('IconResolver.selectIconUrlFromCip25Json', function(){
+describe('IconResolver.bestIcon', function(){
 
     it('falls back to top-level image field', function(){
-        expect(selectIconUrlFromCip25Json({ image: 'https://x.com/icon.png' }))
+        expect(bestIcon({ image: 'https://x.com/icon.png' }))
             .to.equal('https://x.com/icon.png');
     });
 
     it('uses top-level icon field (legacy)', function(){
-        expect(selectIconUrlFromCip25Json({ icon: 'https://x.com/thumb.png' }))
+        expect(bestIcon({ icon: 'https://x.com/thumb.png' }))
             .to.equal('https://x.com/thumb.png');
     });
 
     it('prefers icon over image when both are present', function(){
         const json = { icon: 'https://x.com/sm.png', image: 'https://x.com/lg.png' };
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://x.com/sm.png');
+        expect(bestIcon(json)).to.equal('https://x.com/sm.png');
     });
 
     it('falls back to image_large when icon and image are missing', function(){
-        expect(selectIconUrlFromCip25Json({ image_large: 'https://x.com/big.jpg' }))
+        expect(bestIcon({ image_large: 'https://x.com/big.jpg' }))
             .to.equal('https://x.com/big.jpg');
     });
 
     it('falls back to image_large_hd as last resort', function(){
-        expect(selectIconUrlFromCip25Json({ image_large_hd: 'https://x.com/hd.jpg' }))
+        expect(bestIcon({ image_large_hd: 'https://x.com/hd.jpg' }))
             .to.equal('https://x.com/hd.jpg');
     });
 
@@ -202,33 +203,38 @@ describe('IconResolver.selectIconUrlFromCip25Json', function(){
             image_large: 'https://raw.githubusercontent.com/sub/images/main/PEPE.jpg',
             image_large_hd: 'https://cdn.jsdelivr.net/gh/sub/images@main/HIRES.jpg',
         };
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://raw.githubusercontent.com/sub/images/main/THUMB.png');
+        expect(bestIcon(json)).to.equal('https://raw.githubusercontent.com/sub/images/main/THUMB.png');
     });
 });
 
-describe('IconResolver.selectIconUrlFromCip25Json', function(){
+describe('IconResolver.bestIcon', function(){
     it('picks 48x48 icon from images[]', function(){
         const json = { images: [{ type: 'icon', size: '48x48', data: 'https://x.com/sm.png' }] };
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://x.com/sm.png');
+        expect(bestIcon(json)).to.equal('https://x.com/sm.png');
     });
 
-    // The token page takes 64x64 first (content/js/xchain/token_content.js).
-    // Starting at 48x48 cached a different image than the page displayed, and
-    // upscaled it, since the downloader renders at 64px.
-    it('prefers a 64x64 icon over 48x48, as the token page does', function(){
+    it('takes the largest of the icons below 256x256', function(){
         const json = { images: [
             { type: 'icon', size: '48x48', data: 'https://x.com/48.png' },
             { type: 'icon', size: '64x64', data: 'https://x.com/64.png' },
         ]};
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://x.com/64.png');
+        expect(bestIcon(json)).to.equal('https://x.com/64.png');
     });
 
-    it('still takes 48x48 when no 64x64 icon is present', function(){
-        const json = { images: [
-            { type: 'icon', size: '128x128', data: 'https://x.com/128.png' },
-            { type: 'icon', size: '48x48',   data: 'https://x.com/48.png' },
-        ]};
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://x.com/48.png');
+    it('takes 256x256, else the smallest larger one, else the largest smaller one, else one without a size, else one that is not square', function(){
+        const icon = (size) => ({ type: 'icon', ...(size ? { size } : {}), data: 'https://x.com/' + (size || 'none') });
+        const order = ['256x256', '300x300', '512', '2000x1600', '128x128', '64x64', '48x48', undefined, '256x1', '2000x1000', '128x64'];
+        for(let from = 0; from < order.length; from++){
+            const rest = order.slice(from);
+            expect(iconAddresses({ images: [{ type: 'large', data: 'https://x.com/large' }, ...rest.map(icon).reverse()] }))
+                .to.deep.equal([...rest.map(size => icon(size).data), 'https://x.com/large']);
+        }
+    });
+
+    it('goes on with the large picture, and names each address once', function(){
+        const json = { icon: 'https://x.com/a', image: 'https://x.com/a', image_large: 'https://x.com/b', image_large_hd: 'https://x.com/c', images: [
+            { type: 'hires', data: 'https://x.com/d' }, { type: 'standard', data: 'https://x.com/e' }, { type: 'large', data: 'https://x.com/f' }] };
+        expect(iconAddresses(json)).to.deep.equal(['a', 'f', 'e', 'b', 'd', 'c'].map(name => 'https://x.com/' + name));
     });
 
     it('takes a 64x64 icon ahead of a same-size entry that is not an icon', function(){
@@ -236,62 +242,62 @@ describe('IconResolver.selectIconUrlFromCip25Json', function(){
             { type: 'standard', size: '64x64', data: 'https://x.com/std.png' },
             { type: 'icon',     size: '64x64', data: 'https://x.com/64.png' },
         ]};
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://x.com/64.png');
+        expect(bestIcon(json)).to.equal('https://x.com/64.png');
     });
 });
 
-describe('IconResolver.selectIconUrlFromCip25Json', function(){
+describe('IconResolver.bestIcon', function(){
     it('prefers 48x48 icon over a "large" entry', function(){
         const json = { images: [
             { type: 'large', data: 'https://x.com/big.png' },
             { type: 'icon',  size: '48x48', data: 'https://x.com/sm.png' },
         ]};
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://x.com/sm.png');
+        expect(bestIcon(json)).to.equal('https://x.com/sm.png');
     });
 
     it('rewrites ipfs:// in image data to gateway URL', function(){
         const json = { images: [{ type: 'icon', data: 'ipfs://QmHash' }] };
-        expect(selectIconUrlFromCip25Json(json)).to.include('ipfsc.crystalsuite.com/QmHash');
+        expect(bestIcon(json)).to.include('ipfsc.crystalsuite.com/QmHash');
     });
 
     it('rewrites ar: in image data to gateway URL', function(){
         const json = { images: [{ type: 'icon', data: 'ar:abc123' }] };
-        expect(selectIconUrlFromCip25Json(json)).to.include('arweave.net/abc123');
+        expect(bestIcon(json)).to.include('arweave.net/abc123');
     });
 
     it('rewrites ar: in top-level image field', function(){
-        expect(selectIconUrlFromCip25Json({ image: 'ar:abc123' }))
+        expect(bestIcon({ image: 'ar:abc123' }))
             .to.include('arweave.net/abc123');
     });
 
     it('returns null on empty object', function(){
-        expect(selectIconUrlFromCip25Json({})).to.equal(null);
+        expect(bestIcon({})).to.equal(null);
     });
 
     it('returns null on null input', function(){
-        expect(selectIconUrlFromCip25Json(null)).to.equal(null);
+        expect(bestIcon(null)).to.equal(null);
     });
 
     it('falls back to a standard/large entry in images[] when higher tiers are absent', function(){
         let json = { images: [{ type: 'standard', data: 'https://x.com/std.png' }] };
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://x.com/std.png');
+        expect(bestIcon(json)).to.equal('https://x.com/std.png');
         let json2 = { images: [{ type: 'large', data: 'https://x.com/lg.png' }] };
-        expect(selectIconUrlFromCip25Json(json2)).to.equal('https://x.com/lg.png');
+        expect(bestIcon(json2)).to.equal('https://x.com/lg.png');
     });
 
     it('falls back to a hires entry in images[] after standard/large', function(){
         let json = { images: [{ type: 'hires', data: 'https://x.com/hi.png' }] };
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://x.com/hi.png');
+        expect(bestIcon(json)).to.equal('https://x.com/hi.png');
     });
 
     it('falls back to the first usable images[] entry of any type', function(){
         let json = { images: [{ type: 'whatever', data: 'https://x.com/any.png' }] };
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://x.com/any.png');
+        expect(bestIcon(json)).to.equal('https://x.com/any.png');
     });
 
     it('skips malformed images[] entries when scanning fallback tiers', function(){
         let json = { images: [null, 'not-an-object', { type: 'hires', data: 'https://x.com/hi.png' }] };
-        expect(selectIconUrlFromCip25Json(json)).to.equal('https://x.com/hi.png');
+        expect(bestIcon(json)).to.equal('https://x.com/hi.png');
     });
 });
 

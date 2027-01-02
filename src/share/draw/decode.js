@@ -51,8 +51,8 @@ function pngChunk(name, body) {
     return out;
 }
 
-/** Packs plain pixels as a PNG, the only way to hand them to the drawing library. */
-function toPng({ data, width, height }) {
+/** Packs plain pixels as a PNG. The drawing library takes them no other way, and there speed counts more than size. */
+function toPng({ data, width, height }, level = 1) {
     const head = Buffer.alloc(13);
     head.writeUInt32BE(width, 0);
     head.writeUInt32BE(height, 4);
@@ -64,7 +64,7 @@ function toPng({ data, width, height }) {
     return Buffer.concat([
         Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
         pngChunk('IHDR', head),
-        pngChunk('IDAT', zlib.deflateSync(rows, { level: 1 })),
+        pngChunk('IDAT', zlib.deflateSync(rows, { level })),
         pngChunk('IEND', Buffer.alloc(0)),
     ]);
 }

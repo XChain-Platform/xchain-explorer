@@ -8,40 +8,34 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-import { apiClient } from '../api/client.js';
-import { baseOf, networkOf } from '../api/networks.js';
+import { DEFAULT_TOKEN_ICON, tokenIconUrl, useTokenIcon } from './tokenIcons.js';
 import styles from './tokenIcon.module.css';
 
-const DEFAULT_TOKEN_ICON = apiClient.url('iconDefault', {});
+export { tokenIconUrl };
 
-export function tokenIconUrl(coin, tick) {
-    const base = baseOf(coin);
-    if (tick == null || tick === '' || base === null) return null;
-    return apiClient.url('icon', {
-        BASE: base,
-        network: networkOf(coin),
-        tick,
-    });
+function useDefaultIcon(event) {
+    if (event.currentTarget.getAttribute('src') !== DEFAULT_TOKEN_ICON) {
+        event.currentTarget.src = DEFAULT_TOKEN_ICON;
+    }
+}
+
+// The icon of a token, or the default logo, in a square of this many pixels.
+export function TokenPicture({ coin, tick, side, className = '', lazy = true }) {
+    const { url } = useTokenIcon(coin, tick, side <= 32);
+    return (
+        <img
+            className={className}
+            src={url ?? DEFAULT_TOKEN_ICON}
+            onError={useDefaultIcon}
+            alt=""
+            width={side}
+            height={side}
+            {...(lazy ? { loading: 'lazy', decoding: 'async' } : {})}
+        />
+    );
 }
 
 export function TokenIcon({ coin, tick }) {
-    const url = tokenIconUrl(coin, tick);
-    if (url === null) return null;
-    function useDefaultIcon(event) {
-        if (event.currentTarget.getAttribute('src') !== DEFAULT_TOKEN_ICON) {
-            event.currentTarget.src = DEFAULT_TOKEN_ICON;
-        }
-    }
-    return (
-        <img
-            className={styles.tokenIcon}
-            src={url}
-            onError={useDefaultIcon}
-            alt=""
-            width="16"
-            height="16"
-            loading="lazy"
-            decoding="async"
-        />
-    );
+    if (tokenIconUrl(coin, tick) === null) return null;
+    return <TokenPicture coin={coin} tick={tick} side={16} className={styles.tokenIcon} />;
 }

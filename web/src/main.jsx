@@ -15,6 +15,7 @@ import './explorerType.css';
 import './links.css';
 import { App } from './App.jsx';
 import { loadConfig } from './appConfig.js';
+import { startTokenIcons } from './actions/tokenIcons.js';
 import { createApiClient } from './api/client.js';
 import { NETWORKS } from './api/networks.js';
 import { startInitialRouteData } from './shell/bootData.js';
@@ -35,6 +36,7 @@ export async function boot(options = {}) {
     const { config, error } = await configRequest;
     if (error) warn(`Explorer configuration: ${error}`);
     const client = options.client ?? createApiClient({ fetch });
+    startTokenIcons(client);
     const route = location ? initialRoute(location, config, storage) : null;
     const startRouteData = options.startRouteData ?? startInitialRouteData;
     try {

@@ -38,6 +38,9 @@ const DOCUMENTS = [
     { name: 'a', images: [{ locked: true, data: 'https://a.example/l.png' }, { name: 'icon', data: 'https://a.example/i.png' }] },
     { asset: 'A', description: '<p>It&#39;s<br>Time</p>', image: 'https://a.example/s.png', image_large: 'https://a.example/l.png' },
     { asset: 'A', images: [{ type: 'large', name: 'A', data: 'https://a.example/l.png' }, { type: 'icon', name: 'icon', data: 'ipfs://Qm' }] },
+    { name: 'a', images: [{ type: 'icon', size: '256x256', name: 'small', data: 'https://a.example/i.png' }, { type: 'large', name: 'icon', data: 'https://a.example/l.png' }] },
+    { name: 'a', images: [{ type: 'thumb', title: 'Icon 64x64', data: 'https://a.example/i.png' }, { title: 'Iconic', data: 'https://a.example/c.png' }] },
+    { name: 'a', images: [{ type: 'icon', name: 'icon', data: 'https://a.example/1.png' }, { type: 'icon', name: 'small', data: 'https://a.example/2.png' }] },
     { token: 'A', icon: 'ar:xyz', image_title: 'Big', image_large_hd: 'https://a.example/hd.png' },
     { asset: 'A', description: 'see https://a.example/in-words.jpg?x=1 now' },
     { name: 'a', images: 'no list' }, { name: 'a', images: [null, 'x', { data: '' }] }, { name: 'a' }

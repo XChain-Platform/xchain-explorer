@@ -318,24 +318,23 @@ describe('Boundary: Icon Path Traversal', function () {
         const res = mockRes();
         await explorer.processIconRequest(req, res);
         // On Linux, backslashes are literal filename chars, path stays within icons dir
-        // File doesn't exist -> redirect to default
+        // No such token -> the default logo
         const code = res._redirect ? res._redirect.code : res._status;
         expect(code).to.be.oneOf([200, 302, 403]);
     });
 
-    it('nonexistent file redirects to default.png', async function () {
-        const fsStub = { existsSync: () => false };
-        const explorer = makeExplorer(null, fsStub);
+    it('nonexistent file is answered with the default logo, without a redirect', async function () {
+        const explorer = makeExplorer();
         const req = makeIconReq('/NONEXISTENT.png');
         const res = mockRes();
         await explorer.processIconRequest(req, res);
-        expect(res._redirect).to.deep.include({ code: 302, url: '/icon/default.png' });
+        expect(res._redirect).to.equal(null);
+        expect(res._sentFile).to.equal('default.png');
     });
 
     it('existing file is served via sendFile', async function () {
-        const fsStub = { existsSync: () => true };
-        const explorer = makeExplorer(null, fsStub);
-        const req = makeIconReq('/BTC.png');
+        const explorer = makeExplorer();
+        const req = makeIconReq('/BTC/mainnet/BTC.png');
         const res = mockRes();
         await explorer.processIconRequest(req, res);
         expect(res._sentFile).to.be.a('string');
@@ -361,22 +360,16 @@ describe('Boundary: Icon Path Traversal', function () {
         const req = makeIconReq('/' + longName);
         const res = mockRes();
         await explorer.processIconRequest(req, res);
-        // File won't exist -> redirect to default
-        expect(res._redirect).to.deep.include({ code: 302, url: '/icon/default.png' });
+        // No such token, so the default logo
+        expect(res._redirect).to.equal(null);
+        expect(res._sentFile).to.equal('default.png');
     });
 
     it('blocks null byte injection attempt', async function () {
         const explorer = makeExplorer();
         const req = makeIconReq('/test\x00.png');
         const res = mockRes();
-        try {
-            await explorer.processIconRequest(req, res);
-            // Should either block (403) or redirect (302); should not serve wrong file
-            const code = res._status || (res._redirect ? res._redirect.code : 0);
-            expect([302, 403]).to.include(code);
-        } catch (e) {
-            // Node.js may throw ERR_INVALID_ARG_VALUE for null bytes in paths
-            expect(e).to.exist;
-        }
+        await explorer.processIconRequest(req, res);
+        expect(res._sentFile).to.equal('default.png');
     });
 });

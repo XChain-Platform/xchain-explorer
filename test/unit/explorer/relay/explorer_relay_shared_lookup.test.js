@@ -28,7 +28,7 @@ function makeExplorer(axiosStub) {
 }
 
 // The /relay DNS-rebind lookup is the shared http/ssrf_guard.js builder, so the
-// relay and the IconDownloader cannot drift apart.
+// relay and the icon worker cannot drift apart.
 describe('XChainExplorer#ssrfSafeLookup shared guard', function () {
     const relay     = require('../../../../src/explorer/relay.js');
     const ssrfGuard = require('../../../../src/http/ssrf_guard.js');

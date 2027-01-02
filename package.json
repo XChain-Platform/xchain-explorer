@@ -36,6 +36,7 @@
   },
   "scripts": {
     "api": "node ./src/api.js",
+    "icons": "node ./src/icons/worker_program.js",
     "vendor:vm": "bash bin/vendor-vm.sh",
     "check:vm": "bash bin/vendor-vm.sh check",
     "identity": "node bin/explorer-identity.js",

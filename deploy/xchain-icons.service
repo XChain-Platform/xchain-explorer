@@ -1,0 +1,66 @@
+; The icon worker: fetches the pictures of tokens and writes them as icons into
+; one folder. One machine runs it; every other explorer serves a copy of the
+; folder (see sync-icons/). Installing it changes nothing by itself: without
+; EXPLORER_ICON_WORKER=1 in the explorer's .env it says so and ends.
+;
+; It runs as the account of the explorer (`<deploy-user>`) and, like xchain-explorer.service,
+; reads src/config.json. Where the explorer gets its config from a hub, drop the NO_HUB
+; line. Its database sessions refuse to write.
+;
+; Another folder than /var/lib/xchain-icons needs EXPLORER_ICON_DIR in the .env and
+; a drop-in with "ReadWritePaths=<that folder>", because everything else is read-only.
+
+[Unit]
+Description=xchain-explorer icon worker
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<deploy-user>
+Group=<deploy-user>
+WorkingDirectory=/home/<deploy-user>/xchain-explorer
+Environment=NODE_ENV=production
+Environment=NO_HUB=1
+Environment=DB_POOL_SIZE=2
+Environment=CONFIG_CACHE_FILE=/tmp/config-cache.json
+ExecStart=/usr/bin/node --max-old-space-size=256 src/icons/worker_program.js
+Restart=on-failure
+RestartSec=30
+
+# It shares the machine with more important programs.
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=20
+CPUQuota=100%
+MemoryHigh=640M
+MemoryMax=768M
+MemorySwapMax=0
+TasksMax=64
+
+# The only folder it may write to, readable for the web server and the sync job.
+StateDirectory=xchain-icons
+StateDirectoryMode=0755
+UMask=0022
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

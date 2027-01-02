@@ -56,7 +56,6 @@ async function startedBy(env){
     const recorder = (name) => class { start(){ started.push(name); } };
     const XChainExplorer = proxyquire('../../../src/XChainExplorer.js', {
         './mirror/sync_manager.js':     recorder('mirror writer'),
-        './icons/downloader.js':        recorder('icon downloader'),
         './display/mirror_view.js':     recorder('mirror view'),
         './display/data_age.js':        { DataAge: recorder('data age') },
         './mirror/operational_cache.js': class {}
@@ -66,8 +65,8 @@ async function startedBy(env){
 }
 
 describe('display-only: writers', function () {
-    it('starts the mirror writer and the icon downloader only when off', async function () {
-        expect(await startedBy({})).to.deep.equal(['mirror writer', 'icon downloader']);
+    it('starts the mirror writer only when off', async function () {
+        expect(await startedBy({})).to.deep.equal(['mirror writer']);
         expect(await startedBy(ON)).to.deep.equal(['mirror view', 'data age']);
     });
 

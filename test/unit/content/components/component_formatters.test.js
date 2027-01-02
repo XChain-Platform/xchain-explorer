@@ -170,16 +170,16 @@ describe('formatters module (M2.1)', function () {
             const hadXC = Object.prototype.hasOwnProperty.call(global, 'XC'), prevXC = global.XC;
             global.XC = { coin: 'DOGE', network: 'testnet' };
             try {
-                assert.equal(F.getTokenIcon('XCHAIN'), '/icon/DOGE/testnet/XCHAIN.png');
+                assert.equal(F.getTokenIcon('XCHAIN'), '/icon/DOGE/testnet/XCHAIN.png?s=64');
                 assert.equal(F.getTokenIcon('$$$$$$$$$$$78324%@##*(@#'),
-                    '/icon/DOGE/testnet/%24%24%24%24%24%24%24%24%24%24%2478324%25%40%23%23*(%40%23.png');
+                    '/icon/DOGE/testnet/%24%24%24%24%24%24%24%24%24%24%2478324%25%40%23%23*(%40%23.png?s=64');
                 const out = F.getTokenIcon('a/b?c#d');
                 assert.equal(out.includes('#'), false);
-                assert.equal(out.includes('?'), false);
+                assert.equal(out.indexOf('?'), out.indexOf('?s=64'));
                 assert.equal(out.split('/').length, 5, 'the tick stays one segment');
                 // The img a link carries falls back to the default icon on load error.
                 const link = F.formatLink('/TDOGE/token/X', 'X', 'a b');
-                assert.match(link, /<img src="\/icon\/DOGE\/testnet\/a%20b\.png"/);
+                assert.match(link, /<img src="\/icon\/DOGE\/testnet\/a%20b\.png\?s=64"/);
                 assert.match(link, /onerror="this\.onerror=null;this\.src='\/icon\/default\.png';"/);
             } finally {
                 if(hadXC) global.XC = prevXC; else delete global.XC;

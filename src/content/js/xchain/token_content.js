@@ -209,31 +209,45 @@ function tokenContent_renderVideoFilesDns(o, videoItem, video, imageItem, audioI
     }
     return [videoItem, video, title];
 }
+// How well the size of an icon fits, lower is better: 256x256, then larger ones upwards, then
+// smaller ones downwards, then no size, then what is not square (one side more than 1.25 times
+// the other). Several sizes count with the best of them, as in iconRank in src/icons/resolver.js.
+function tokenContent_iconRank(size){
+    var text = typeof size == 'string' || typeof size == 'number' ? String(size).slice(0, 200).toLowerCase() : '',
+        best = Infinity;
+    text.replace(/px/g, ' ').replace(/\s*[x×]\s*/g, 'x').split(/[\s,;]+/).forEach(function(part){
+        var match = /^(\d{1,5})(?:x(\d{1,5}))?$/.exec(part);
+        if(!match) return;
+        var one  = Number(match[1]),
+            side = Math.max(one, Number(match[2] || one)),
+            thin = Math.min(one, Number(match[2] || one)),
+            rank = (side > thin * 1.25 ? 3e6 : 0) + (side >= 256 ? side - 256 + 1 : 1e6 - side);
+        best = Math.min(best, !side ? 2e6 : side === 256 && thin === 256 ? 0 : rank);
+    });
+    return best === Infinity ? 2e6 : best;
+}
+
+// The icon among the pictures of an info file, undefined when none is one. The same rule as in
+// iconAddresses in src/icons/resolver.js: by type, then by a name that is "icon", then by one that
+// says it, and what is not square only after all of these.
+function tokenContent_iconEntry(images){
+    var text   = function(value){ return typeof value == 'string' ? value.trim() : ''; },
+        type   = function(item){ return typeof item.type == 'string' ? item.type.toLowerCase() : ''; },
+        bySize = function(a, b){ return tokenContent_iconRank(a.size) - tokenContent_iconRank(b.size); },
+        says   = function(pattern, fields){ return function(item){ return fields.some(function(field){ return pattern.test(text(item[field])); }); }; },
+        usable = images.filter(function(item){ return item && text(item.data); }),
+        others = usable.filter(function(item){ return ['icon', 'large', 'standard', 'hires'].indexOf(type(item)) === -1; }),
+        icons  = usable.filter(function(item){ return type(item) === 'icon'; }).sort(bySize).concat(
+            others.filter(says(/^icon(?:[\s_-]*\d+(?:\s*[x×]\s*\d+)?(?:\s*px)?)?$/i, ['name', 'title', 'role'])).sort(bySize),
+            others.filter(says(/icon(?![a-z])/i, ['name', 'role'])));
+    return icons.find(function(item){ return tokenContent_iconRank(item.size) < 3e6; }) || icons[0];
+}
+
 // Select and display the preferred token icon.
 function tokenContent_displayIcon(o){
-    // Token Icon
-    var icon = false;
-    if(o.images.length){
-        // First try to find 64x64 icon
-        o.images.forEach(function(item){
-            if(!icon && item.type=='icon' && item.size=='64x64')
-                icon = item.data;
-        });
-        // Failover to try to find 48x48 icon
-        o.images.forEach(function(item){
-            if(!icon && item.type=='icon' && item.size=='48x48')
-                icon = item.data;
-        });
-        // If we couldn't find an icon, use the first icon in the list
-        o.images.forEach(function(item){
-            if(!icon && item.type=='icon')
-                icon = item.data;
-        });
-    }
+    var icon = tokenContent_iconEntry(o.images);
     // Use legacy "image" param if we couldn't find icon in the CIP25 images array
-    if(!icon && o.image)
-        icon = o.image;
-    // Handle displaying token icon image
+    icon = icon ? icon.data : o.image;
     if(icon)
         displayTokenIcon(icon);
 }

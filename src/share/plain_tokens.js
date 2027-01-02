@@ -48,12 +48,18 @@ class PlainTokens {
         }
     }
 
-    async has(coin, tick){
+    /** Whether the list could be read at least once; until then has() says no to every token. */
+    async known(){
         if(this.now() - this.checkedAt >= RECHECK_MS){
             this.checkedAt = this.now();
             this.checking = this.refresh();
         }
         await this.checking;
+        return this.stamp !== null;
+    }
+
+    async has(coin, tick){
+        await this.known();
         return this.list.has(tick) || this.list.has(`${coin}/${tick}`);
     }
 }

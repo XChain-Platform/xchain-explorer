@@ -34,6 +34,7 @@
 
 const batchReads    = require('./batch.js');
 const fileRoutes    = require('./files.js');
+const iconRoutes    = require('./mount/icons.js');
 const mirrorGate    = require('./mirror_gate.js');
 const checkpoints   = require('./proofs.js');
 const stateProofs   = require('./state_proofs.js');
@@ -49,7 +50,7 @@ const sharePreviews = require('./mount/share.js');
 // Listed in the order the methods appeared in the class, which is the order they
 // install in. It has no effect beyond which family a collision is reported
 // against, because every name is distinct.
-const FAMILIES = [batchReads, fileRoutes, mirrorGate, checkpoints, stateProofs, feesPreflight, relayEgress, paging, routeMounts,
+const FAMILIES = [batchReads, fileRoutes, iconRoutes, mirrorGate, checkpoints, stateProofs, feesPreflight, relayEgress, paging, routeMounts,
     addressHistory, priceHistory, nativeHistory, sharePreviews];
 
 /**

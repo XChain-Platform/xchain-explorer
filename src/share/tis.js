@@ -27,7 +27,7 @@
 'use strict';
 
 const { tokenInfo_metadataUrl, tokenInfo_expectedHash, tokenInfo_jsonPattern } = require('../content/js/xchain/token_info.js');
-const { resolveDescriptionToSource } = require('../icons/resolver.js');
+const { resolveDescriptionToSource, isIconEntry } = require('../icons/resolver.js');
 
 const MAX_METADATA_BYTES = 2 * 1024 * 1024;
 const MAX_MEDIA = 256;
@@ -112,11 +112,18 @@ function legacyImages(doc){
     return images.slice(0, MAX_MEDIA);
 }
 
-// The stage's order: the first picture not named as an icon, then the others.
+// The stage's order: the first picture that does not speak of an icon, then the others, and
+// the icons of the token only after every real picture.
 function stageOrder(images){
     const open = images.filter(entry => !entry.locked);
-    const first = open.findIndex(entry => !/icon/i.test(`${textValue(entry.name) ?? ''} ${textValue(entry.title) ?? ''}`));
-    return first > 0 ? [open[first], ...open.slice(0, first), ...open.slice(first + 1)] : open;
+    const icons = open.filter(isIconEntry);
+    const real = open.filter(entry => !isIconEntry(entry));
+    return real.length ? [...firstShown(real), ...icons] : firstShown(open);
+}
+
+function firstShown(images){
+    const first = images.findIndex(entry => !/icon/i.test(`${textValue(entry.name) ?? ''} ${textValue(entry.title) ?? ''}`));
+    return first > 0 ? [images[first], ...images.slice(0, first), ...images.slice(first + 1)] : images;
 }
 
 function decodeEntities(text){

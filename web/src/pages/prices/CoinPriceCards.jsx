@@ -10,8 +10,7 @@
 
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
-import { tokenIconUrl } from '../../actions/TokenIcon.jsx';
-import { apiClient } from '../../api/client.js';
+import { TokenPicture } from '../../actions/TokenIcon.jsx';
 import { baseOf, btcCoin, NETWORK_COINS } from '../../api/networks.js';
 import { AreaChart } from '../../parts/landing/AreaChart.jsx';
 import { WindowPill } from '../../parts/landing/LandingCard.jsx';
@@ -20,28 +19,9 @@ import { PageState } from '../../shell/PageState.jsx';
 import { dayLabel, priceText } from './priceLanding.js';
 import styles from './coinPriceCards.module.css';
 
-const DEFAULT_TOKEN_ICON = apiClient.url('iconDefault', {});
-
 function ChainIcon({ network, asset }) {
     if (asset === 'XCHAIN') {
-        function useDefaultIcon(event) {
-            if (event.currentTarget.getAttribute('src') !== DEFAULT_TOKEN_ICON) {
-                event.currentTarget.src = DEFAULT_TOKEN_ICON;
-            }
-        }
-
-        return (
-            <img
-                className={styles.tokenIcon}
-                src={tokenIconUrl(btcCoin(network), 'XCHAIN')}
-                onError={useDefaultIcon}
-                alt=""
-                width="28"
-                height="28"
-                loading="lazy"
-                decoding="async"
-            />
-        );
+        return <TokenPicture coin={btcCoin(network)} tick="XCHAIN" side={28} className={styles.tokenIcon} />;
     }
 
     const chainCoin = NETWORK_COINS[network]?.find((coin) => baseOf(coin) === asset);

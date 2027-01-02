@@ -21,7 +21,7 @@ Query and presentation layer for the XChain Platform. Reads from the Indexer dat
 - **60+ REST endpoints**: tokens, balances, transactions, market data, DEX state, addresses, blocks, files, staking, attestations, contracts, messages
 - **Four interfaces**: REST API, JSON-RPC 2.0, WebSocket real-time push, and a web block explorer served from the same process
 - **Multi-chain support**: Bitcoin, Litecoin, and Dogecoin today on mainnet, testnet, and regtest (9 networks)
-- **Read-only by default**: only writes to the Indexer database when the optional icon downloader is enabled
+- **Read-only**: never writes to an indexer or decoder database
 - **WebSocket API**: real-time push of blocks, actions, and lifecycle events with per-channel subscriptions and catch-up replay
 - **Config discovery**: fetches configuration from xchain-hub and refreshes every 60 seconds
 - **SSL/TLS support**: serves both HTTP and HTTPS with configurable certificates
@@ -29,7 +29,7 @@ Query and presentation layer for the XChain Platform. Reads from the Indexer dat
 - **Security hardened**: Helmet CSP, CORS, SSRF-protected relay, parameterized SQL, directory traversal prevention
 - **DataTables integration**: server-side pagination endpoints for the web UI
 - **Chart.js integration**: candlestick, market depth, and line charts
-- **Icon service**: token icons with automatic fallback and optional background downloader
+- **Icon service**: token icons from an optional worker of its own, with a default logo for every other token
 - **BigNumber precision**: arbitrary-precision arithmetic for all amounts and prices
 - **Contract pages**: on-chain source with syntax highlighting, a server-verified hash badge, extracted method list, and constructor params; a Read Contract card calls the sandboxed `POST /{COIN}/api/contract/{idx}/call` endpoint (off by default via `EXPLORER_VM_QUERY_ENABLED`), and a Write Contract card deep-links per-method calls into the wallet
 - **Self-synced hub mirror**: optional local copy of the hub-mirror tables (`database.checkpoint.self_sync` plus a hub endpoint, `database.checkpoint.hub_url` or the `HUB_API_URL` env) removes the hard requirement for a co-located hub DB; `GET /{COIN}/api/hub-mirror/status` reports staleness. `self_sync` with no hub endpoint is refused at startup (`ALLOW_NO_COLOCATED_HUB_DB=1` downgrades it to a warning and fails the hub-mirrored routes per request), because a mirror with no writer serves frozen rows
@@ -207,7 +207,7 @@ on each copy. It is off by default, and any value other than `1`, `true`,
 A display-only copy:
 
 - starts no hub mirror client, creates no schema or table, runs no column
-  migration and no icon download, whatever `config.json` says;
+  migration, whatever `config.json` says;
 - opens every database session read-only;
 - answers `GET /health` with its kind (`copy`), the age of its data
   (`data_age_seconds`) and the limit (`max_data_age_seconds`), and adds the
@@ -270,8 +270,8 @@ Three things stay with one process and need a rule in front of the copies:
 
 - `/connect-demo/*` keeps its requests in memory, so send that path to one
   explorer only;
-- icon files (`src/content/icons`) exist only where the icon download runs, so
-  send `/icon/*` there or copy the files;
+- token icons are made on one machine; give the copies the same folder, or a copy
+  of it (`deploy/sync-icons/`), as `EXPLORER_ICON_DIR`;
 - rate limits and connection limits count per process, so a visitor spread over
   several copies gets the allowance of each. Each copy also needs the visitor
   address from its proxy, or all visitors share one allowance.
@@ -305,33 +305,71 @@ ALTER TABLE swaps  ADD COLUMN give_ownership TINYINT(1) NOT NULL DEFAULT 0;
 ALTER TABLE swaps  ADD COLUMN get_ownership  TINYINT(1) NOT NULL DEFAULT 0;
 ```
 
-## Icon Downloader (optional)
+## Token icons (optional)
 
-The explorer can optionally download, resize, and cache token icons sourced from each token's `description` field (JSON URLs, IPFS, Arweave, Ordinals, imgur, stamps, bare image URLs). Disabled by default.
+**If you run your own explorer:** token icons now need the icon worker with
+`EXPLORER_ICON_WORKER=1`; the old download on a page view is gone.
 
-The `icons` table backing this feature is created automatically by xchain-indexer at startup (no migration needed). To enable on the explorer side:
+A program of its own, the icon worker, fetches the picture each token names and makes an
+icon of it. It is off by default, and no explorer starts it. It reads the databases and
+writes only into its folder.
 
-1. Grant the explorer's MySQL user `SELECT, INSERT, UPDATE, DELETE` on the `icons` table in each indexer database the explorer is configured against.
-2. Make sure ImageMagick `convert` is on the host PATH.
-3. Set `iconDownload.enabled` to `true` in `config.json` and restart the explorer.
+On one machine:
 
-```json
-"iconDownload": {
-    "enabled":         true,
-    "intervalMinutes": 15,
-    "batchSize":       50,
-    "fetchTimeoutMs":  5000,
-    "fetchDeadlineMs": 30000,
-    "maxBytes":        5242880,
-    "iconSize":        64
-}
-```
+1. Install `deploy/xchain-icons.service` (or run `node src/icons/worker_program.js`).
+2. Set `EXPLORER_ICON_WORKER=1` in the explorer's `.env` and start the service.
 
-Generated icons are written to `src/content/icons/{COIN}/{NETWORK}/{TICK}.png` and served by the existing `/icon/...` endpoint. Failed fetches back off (1h -> 1d -> 7d -> permanent) so unreachable URLs aren't repeatedly retried.
+| Setting | Meaning |
+|---|---|
+| `EXPLORER_ICON_WORKER` | `1` switches the worker on (default off) |
+| `EXPLORER_ICON_DIR` | the folder of the icons, outside every release (default `/var/lib/xchain-icons`). Every explorer serves the icons it finds there, with or without the worker |
+| `EXPLORER_SHARE_PLAIN_TOKENS_FILE` | the tokens that keep the default logo, the same list as for link cards |
 
-Downloading has a `fetchDeadlineMs` wall-clock ceiling (default 30000) in addition to the idle `fetchTimeoutMs`. `maxBytes` caps the bytes fetched, which says nothing about what they decode to: a small raster declaring enormous dimensions expands to gigabytes of pixel buffer. Every ImageMagick invocation therefore carries `-limit memory` / `-limit map` / `-limit disk` (`convertMemoryLimit`, `convertMapLimit`, `convertDiskLimit`; defaults `256MiB`, `256MiB`, `0`) and a `convertTimeoutMs` wall-clock ceiling (default 20000) after which the child is SIGKILLed and the row fails into the normal backoff. These bounds exist because one pass holds a re-entrancy guard covering every coin and network, so a single hostile image would otherwise stall icon downloading until the process restarts.
+With several web servers, one machine runs the worker and `deploy/sync-icons/` copies the
+folder to the others every five minutes.
 
-Accepted source formats are PNG, JPEG, GIF and WebP, decided by sniffing the downloaded bytes rather than by trusting the URL. **SVG is refused:** the renderer behind it dereferences external references, and those fetches would leave ImageMagick without passing the downloader's private-address and web-port checks, so a token whose only icon is an SVG gets no icon: a description that is a bare `.svg` URL resolves to no icon source and is never fetched, and an SVG reached any other way (a JSON metadata link, an extensionless URL) is recorded failed (`unsupported mime 'image/svg+xml'`). A conversion writes to a temporary file beside the icon and replaces the served PNG only once it completes, so a failed or killed conversion leaves the previous icon in place. Egress is restricted to ports 80 and 443, on the first request and on every redirect hop, the same restriction `/relay` enforces.
+**Which picture.** The token's description leads to a picture or to an info file, by web
+address, `action:`, `ar:`, `ipfs:`, `ord:` or `stamp:`. An entry of type `icon` wins: 256x256,
+else the smallest larger one, else the largest smaller one, else one without a size. Next comes an
+entry of no known type named just "icon", then one whose name or role ends a word in "icon", such as
+`duck_icon.jpg`. An entry whose size says that it is not square, one side more than 1.25 times the
+other, comes after all of these. Of several sizes, such as `16x16 256x256`, the best one counts.
+Without any of them the icon is made from the large picture. PNG, JPEG, GIF and WebP up to 5 MB and 30 million pixels are read, and a
+moving GIF gives its first picture. SVG is refused.
+
+**What comes out.** A PNG of 256x256 and one of 64x64. The picture is fitted into the square
+without cutting or stretching it; the rest is transparent.
+
+**When.** A new token or a changed description is found within about five minutes. Every web
+address an icon came from, the picture and the info file, is asked again once an hour, spread over
+the hour. The question is conditional (`ETag` or `Last-Modified`); a server that knows neither
+sends the whole file, and its hash decides. One address is asked once, however many tokens name
+it, and one server answers two questions at a time. A token without an icon whose picture cannot be
+had is tried again after one hour, then six, then daily.
+
+**How much.** The worker sends at most 2,000 requests in any hour, all counted: info files,
+pictures, redirects, second tries and questions. New tokens go first, and the last 40 requests of an
+hour are kept for them. What does not fit waits for the next hour and is not forgotten, so with many
+addresses the time between two questions grows, up to about a day. Above 48,000 known addresses the
+limit is what asking each of them once a day takes. The count is kept in the icon folder and
+survives a restart. Without a count that can be read, as on the very first start, the log says
+`ICON_COUNT_UNREADABLE` and the first hour holds only those 40 requests.
+
+The last good icon stays while a link is broken. It goes when the description or an intact info
+file names no picture any more, or when the token is put on the list.
+
+**Addresses.** `/icon/{BASE}/{network}/{tick}.png` always answers with a picture, never with a
+redirect. `?s=64` asks for the small size, `?v={mark}` for one exact picture, which browsers may
+keep for a year, and `?t={tick}` carries a name with a slash in it.
+`/icon/{BASE}/{network}/index.json` lists the mark of every token that has an icon.
+
+**Safety.** Every address was written by a stranger. Each request and redirect may only go to
+port 80 or 443 of a public address, with a limit on time and size, and the pictures are decoded
+in a thread that is ended when it takes too long. A token's name never becomes a file name.
+
+The worker takes the place of the old in-process icon downloader: `iconDownload` in
+`config.json`, ImageMagick and the write grant on the `icons` table are no longer used. The
+indexer still creates that table; nothing here reads or writes it.
 
 ## API diagnostics (optional, off by default)
 

@@ -1,0 +1,57 @@
+/* Copyright © 2025-2026 Dankest, LLC */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+pre.json {
+    max-height: 70vh;
+    unicode-bidi: isolate;
+}
+
+pre.json span {
+    display: inline;
+    unicode-bidi: isolate;
+}
+
+pre.json .line {
+    display: block;
+    white-space: pre;
+}
+
+/* A long value wraps under its own indent. A deep line keeps a readable width and the box scrolls. */
+pre.json .entry {
+    display: inline-block;
+    width: calc(100% - var(--indent, 0ch));
+    min-width: 20ch;
+    vertical-align: top;
+    white-space: pre-wrap;
+}
+
+pre.json .name {
+    color: var(--xc-info);
+}
+
+pre.json .string {
+    color: var(--xc-success);
+}
+
+pre.json .number {
+    color: var(--xc-warning-text);
+}
+
+pre.json .word {
+    color: var(--xc-text-muted);
+}
+
+/* A box of its own keeps a direction mark from reordering the text around it. */
+pre.json .mark {
+    display: inline-block;
+    font-size: 0;
+}
+
+.mark::before {
+    content: attr(data-code);
+    padding: 0 4px;
+    border: 1px solid var(--xc-border);
+    border-radius: var(--xc-radius-pill);
+    color: var(--xc-text-muted);
+    font-size: var(--xc-text-xs);
+}

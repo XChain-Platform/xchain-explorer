@@ -24,7 +24,6 @@ const dns            = require('dns');
 const axios          = require('axios');
 const util           = require('./lib/utility.js');
 const database       = require('./db/index.js');
-const IconDownloader = require('./icons/downloader.js');
 const HubOperationalCache = require('./mirror/operational_cache.js');
 const HubMirrorSyncManager = require('./mirror/sync_manager.js');
 const DisplayMirrorView  = require('./display/mirror_view.js');
@@ -145,7 +144,7 @@ class XChainExplorer {
         // endpoint is configured; db/index.js then falls back to the legacy co-located
         // hub schema read.
         this.hubOperational = new HubOperationalCache(this);
-        // A display-only copy reads what another explorer writes: no mirror client, no icon worker.
+        // A display-only copy reads what another explorer writes: no mirror client.
         if(isDisplayOnly(this.configInfo && this.configInfo.env)){
             this.hubMirrorSync = new DisplayMirrorView(this);
             this.dataAge = new DataAge(this.db, { createPool: mariadb.createPool });
@@ -161,14 +160,6 @@ class XChainExplorer {
             await this.hubMirrorSync.start();
         } catch (e){
             log.error('HUB_MIRROR_START_FAILED', { err: e && e.message ? e.message : e, stack: e && e.stack });
-        }
-        // Optional: in-process icon downloader. Opt-in via configInfo.iconDownload.enabled.
-        // Requires sql/icons.sql installed in each indexer DB and ImageMagick `convert` on PATH.
-        this.iconDownloader = new IconDownloader(this);
-        try {
-            await this.iconDownloader.start();
-        } catch (e){
-            log.error('ICON_DOWNLOADER_START_FAILED', { err: e && e.message ? e.message : e, stack: e && e.stack });
         }
     }
 

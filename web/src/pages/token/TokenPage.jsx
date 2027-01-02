@@ -9,13 +9,15 @@
 // contact legal@dankest.llc.
 
 import { useEffect, useMemo, useState } from 'react';
+import { useTokenIcon } from '../../actions/tokenIcons.js';
 import { apiClient } from '../../api/client.js';
-import { baseOf, COINS, networkOf } from '../../api/networks.js';
+import { COINS } from '../../api/networks.js';
 import { PageState } from '../../shell/PageState.jsx';
 import { rawFilePathRule } from '../../tis/dataRefs.js';
+import { iconEntry } from '../../tis/iconEntry.js';
 import { createMetadataReader, loadTis, readBoundedText } from '../../tis/loadTis.js';
 import { safeUrl } from '../../tis/safeUrl.js';
-import { textValue, tisEntries } from '../../tis/tisFields.js';
+import { tisEntries } from '../../tis/tisFields.js';
 import { isLinkedDescription } from '../../tis/metadataUrl.js';
 import { usePriceRound } from '../prices/priceRound.js';
 import { DetailsTab } from './DetailsTab.jsx';
@@ -80,21 +82,11 @@ function useTokenData(client, coin, tick, tis, readMetadata) {
     return [state, () => setRevision((value) => value + 1)];
 }
 
-function iconUrl(client, coin, tick) {
-    const iconClient = typeof client.url === 'function' ? client : apiClient;
-    return iconClient.url('icon', {
-        BASE: baseOf(coin),
-        network: networkOf(coin),
-        tick,
-    });
-}
-
-function tisIconUrl(tis, isFilePath) {
-    const images = tisEntries(tis?.images);
-    const icon = images.find((image) => (
-        /icon/i.test(`${textValue(image.name, true) ?? ''} ${textValue(image.role, true) ?? ''}`)
-    )) ?? images[0];
-    return safeUrl(icon?.data, isFilePath);
+// The icon the server keeps. Only where it has none, the picture the info file names.
+function useHeaderIcon(coin, tick, tis, isFilePath) {
+    const { url, known } = useTokenIcon(coin, tick);
+    const named = safeUrl(iconEntry(tisEntries(tis?.images))?.data, isFilePath);
+    return known === 'none' || known === 'unknown' ? named || url : url;
 }
 
 async function readText(path) {
@@ -107,6 +99,7 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
     const rawPath = (fileCoin, index) => filePath(client, fileCoin, index);
     const isFilePath = rawFilePathRule(rawPath, COINS);
     const price = usePriceRound(data);
+    const headerIcon = useHeaderIcon(coin, tick, data.tis, isFilePath);
     const tabsClient = useMemo(() => (
         typeof client.readCount === 'function'
             ? client
@@ -132,7 +125,7 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
                 priceLoading={price.priceLoading}
                 market={data.market}
                 tis={data.tis}
-                imageUrl={tisIconUrl(data.tis, isFilePath) || iconUrl(client, coin, tick)}
+                imageUrl={headerIcon}
             />
             <div className={styles.tabs}>
                 <TokenDataTabs

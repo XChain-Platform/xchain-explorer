@@ -188,9 +188,9 @@ function isNftToken(decimals, lockMaxSupply){
 // percent-encoded: a tick is free text and one carrying '#' or '%' (TDOGE
 // action 2693 issued "$$$$$$$$$$$78324%@##*(@#") otherwise truncates the
 // request at the fragment, or fails URL parsing outright, and the browser
-// shows a broken image instead of the token's icon or the default.
+// shows a broken image instead of the icon. One page shows it unscaled, hence 64.
 function getTokenIcon(token){
-    let icon = '/icon/' + XC.coin + '/' + XC.network + '/' + encodeURIComponent(String(token)) + '.png';
+    let icon = '/icon/' + XC.coin + '/' + XC.network + '/' + encodeURIComponent(String(token)) + '.png?s=64';
     return icon
 }
 

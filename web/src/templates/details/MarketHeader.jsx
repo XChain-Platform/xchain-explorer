@@ -4,8 +4,7 @@
 import { useEffect, useState } from 'react';
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
 import { ArrowLeftRight } from 'lucide-react';
-import { tokenIconUrl } from '../../actions/TokenIcon.jsx';
-import { apiClient } from '../../api/client.js';
+import { TokenPicture } from '../../actions/TokenIcon.jsx';
 import { baseOf, networkOf } from '../../api/networks.js';
 import { PageLink } from '../../links/FieldLink.jsx';
 import { fiat } from '../../money/fiat.js';
@@ -20,7 +19,6 @@ const CHAIN = Object.freeze({
     LTC: ['litecoin', '#345D9D'],
 });
 
-const DEFAULT_TOKEN_ICON = apiClient.url('iconDefault', {});
 const EMPTY_BOOK = Object.freeze({ asks: Object.freeze([]), bids: Object.freeze([]) });
 
 function isChainCoin(coin, tick) {
@@ -53,24 +51,7 @@ function PairAsset({ coin, tick }) {
         );
     }
 
-    function useDefaultIcon(event) {
-        if (event.currentTarget.getAttribute('src') !== DEFAULT_TOKEN_ICON) {
-            event.currentTarget.src = DEFAULT_TOKEN_ICON;
-        }
-    }
-
-    return (
-        <img
-            className={styles.tokenAsset}
-            src={tokenIconUrl(coin, tick) || DEFAULT_TOKEN_ICON}
-            onError={useDefaultIcon}
-            alt=""
-            width="44"
-            height="44"
-            loading="lazy"
-            decoding="async"
-        />
-    );
+    return <TokenPicture coin={coin} tick={tick} side={44} className={styles.tokenAsset} />;
 }
 
 function PairLink({ coin, tick, className = '' }) {

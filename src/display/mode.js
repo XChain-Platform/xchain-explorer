@@ -14,8 +14,8 @@
  * XChain Explorer - the display-only setting
  *
  * A display-only copy serves from read-only database replicas beside other
- * copies. It writes nothing: no hub mirror client, no table creation, no icon
- * downloader, and every database session it opens is read-only.
+ * copies. It writes nothing: no hub mirror client, no table creation, and every
+ * database session it opens is read-only.
  *
  ********************************************************************/
 

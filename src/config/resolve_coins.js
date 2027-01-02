@@ -97,10 +97,6 @@ function applyExplorerSection(config, jsonConfig, api){
     // The explorer's own API details, carried forward to every consumer
     // of the config.
     config['API'] = api;
-
-    // Optional icon-downloader settings, carried forward for icons/downloader.js.
-    if(jsonConfig.iconDownload)
-        config['iconDownload'] = jsonConfig.iconDownload;
 }
 
 /**

@@ -12,6 +12,7 @@
  *
  **********************************************************************/
 
+import { isIconEntry } from '../../tis/iconEntry.js';
 import { MAX_FILES, textValue, tisEntries } from '../../tis/tisFields.js';
 
 function unlockedEntries(value, limit) {
@@ -20,7 +21,9 @@ function unlockedEntries(value, limit) {
 
 export function pickStage(tis) {
   const source = tis && typeof tis === 'object' ? tis : {};
-  const images = unlockedEntries(source.images);
+  const all = unlockedEntries(source.images);
+  const pictures = all.filter((image) => !isIconEntry(image));
+  const images = pictures.length > 0 ? pictures : all;
   const preferredPosterIndex = images.findIndex(
     (image) => !/icon/i.test(`${textValue(image.name, true) ?? ''} ${textValue(image.title, true) ?? ''}`),
   );

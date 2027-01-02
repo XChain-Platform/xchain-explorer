@@ -53,7 +53,7 @@ export function textPreview(bytes, type, truncated = false) {
 }
 
 // Right-to-left letters and the invisible marks that change the writing direction.
-const TWO_WAY = /[\u0590-\u08ff\u200e\u200f\u202a-\u202e\u2066-\u2069\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u;
+export const TWO_WAY = /[\u0590-\u08ff\u200e\u200f\u202a-\u202e\u2066-\u2069\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u;
 
 // Browsers can freeze for many seconds laying out one long block that mixes
 // writing directions, so such a text is cut into short blocks, at line ends if it has any.

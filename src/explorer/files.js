@@ -12,11 +12,10 @@
  *
  **********************************************************************
  *
- * XChain Explorer - icon and FILE bytes
+ * XChain Explorer - FILE bytes
  *
- * The two routes that serve bytes off disk or out of the decoder database: token
- * icons from a fixed directory, and FILE action content (token-gated ciphertext
- * or stored, possibly compressed, plain bytes).
+ * The route that serves FILE action content out of the decoder database:
+ * token-gated ciphertext or stored, possibly compressed, plain bytes.
  *
  * Authored as a class body and installed onto XChainExplorer.prototype by
  * explorer/install.js, so `this` is the explorer instance at call time.
@@ -25,7 +24,6 @@
 
 'use strict';
 
-const path        = require('path');
 const compression = require('../http/compression.js');
 const coins = require('../coins');
 const { CACHE_CLASSES } = require('../http/cache_control.js');
@@ -39,16 +37,6 @@ const log = getLogger();
 const IMMUTABLE_STORED_FORM_ERRORS = new Set([
     'RATIO_GUARD_TRIPPED', 'INVALID_DEFLATE_STREAM', 'EMPTY_STREAM'
 ]);
-
-// The entry file's own `fs`, handed over at install time rather than required
-// here. Several suites build the explorer through proxyquire with `fs` replaced in
-// XChainExplorer.js's require map; a second require in this file would resolve to
-// the real module and quietly escape that stub.
-let fs = null;
-
-function useHostBindings(host){
-    fs = host.fs;
-}
 
 async function setFileCacheClass(db, config, res, blockIndexes){
     let cls = 'tip';
@@ -98,42 +86,6 @@ async function gatedFileDisposition(db, coin, actionIndex){
 }
 
 class FileRoutes {
-
-    // ICON request handler: serves token icons from a fixed directory and refuses
-    // any resolved path that escapes it, because the request path reaches here
-    // unvalidated. A miss redirects to the default request, which serves the
-    // fixed unknown-coin image without re-entering the redirect path.
-    async processIconRequest(req, res){
-        // '..' because this part sits one directory below the class file the route
-        // was written in: the icons still live at src/content/icons.
-        const dirPath  = path.resolve(path.join(__dirname, '..', 'content/icons'));
-        const fallbackPath = path.resolve(path.join(dirPath, 'default.png'));
-        const fallbackImage = path.resolve(path.join(dirPath, '..', 'images', 'coin-unknown-64.png'));
-        // req.path is the raw, still-encoded path. The client percent-encodes
-        // the tick segment (getTokenIcon), and the downloader names the file
-        // after the raw tick, so the segment is decoded before the disk lookup
-        // or a tick with '%' or '#' in it never finds its own icon. A path
-        // whose encoding does not parse is a miss, not an error page.
-        let rel;
-        try {
-            rel = decodeURIComponent(req.path.replace(/^\/icon/, ''));
-        } catch(_){
-            return res.redirect(302, '/icon/default.png');
-        }
-        if(rel.includes('\0'))
-            return res.redirect(302, '/icon/default.png');
-        const filePath = path.resolve(path.join(dirPath, rel));
-        if(!filePath.startsWith(dirPath + path.sep))
-            return res.status(403).json({ error: 'Access denied', code: 'PATH_DENIED' });
-        if(fs.existsSync(filePath)){
-            res.sendFile(filePath);
-        } else if(filePath === fallbackPath) {
-            if(fs.existsSync(fallbackImage)) return res.sendFile(fallbackImage);
-            return res.status(404).json({ error: 'Icon not found', code: 'ICON_NOT_FOUND' });
-        } else {
-            res.redirect(302, '/icon/default.png');
-        }
-    }
 
     /**********************************************************
      * FILE content: GET /{COIN}/api/file/{ACTION_INDEX}/raw
@@ -397,4 +349,4 @@ class FileRoutes {
     }
 }
 
-module.exports = { methods: FileRoutes.prototype, useHostBindings, safeAttachmentFilename, setFileCacheClass };
+module.exports = { methods: FileRoutes.prototype, safeAttachmentFilename, setFileCacheClass };

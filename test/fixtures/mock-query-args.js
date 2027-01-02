@@ -163,7 +163,7 @@ function mockRes() {
         },
         type: function(t) { res._type = t; return res; },
         send: function(body) { res._body = body; return res; },
-        sendFile: function(f) { res._sentFile = f; return res; },
+        sendFile: function(f, options, done) { res._sentFile = f; if(done) done(); return res; },
         redirect: function(code, url) { res._redirect = { code, url }; return res; },
         json: function(obj) { res._body = obj; res._type = 'json'; return res; }
     };

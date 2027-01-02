@@ -186,9 +186,9 @@ describe('@p2 @action Less-used action type endpoints regression', function () {
 
 describe('@p2 @icon Icon endpoint regression', function () {
 
-    it('nonexistent icon redirects to default', async function () {
+    it('nonexistent icon is answered with the default logo itself', async function () {
         const res = await request.get('/icon/nonexistent.png');
-        expect(res.status).to.equal(302);
-        expect(res.headers.location).to.equal('/icon/default.png');
+        expect(res.status).to.equal(200);
+        expect(res.headers['content-type']).to.match(/^image\/png/);
     });
 });

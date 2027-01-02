@@ -57,7 +57,7 @@ If we cannot meet a timeline, we will tell you why and propose a new one. We wil
 - SSRF via the relay endpoint or any path that makes outbound requests based on caller-supplied URLs.
 - Path traversal or directory listing in static-file serving.
 - Information leakage: stack traces, internal paths, or database errors surfaced to unauthenticated callers.
-- The icon downloader when enabled: SSRF, path traversal, or resource exhaustion via on-chain-embedded URLs.
+- The icon worker when enabled: SSRF, path traversal, or resource exhaustion via on-chain-embedded URLs.
 
 ### Out of scope
 

@@ -54,9 +54,7 @@ describe('resolve_coins explorer section', function(){
 
     it('adds the explorer-wide configuration sections', function(){
         const api = { host: '127.0.0.1', port: 3000 };
-        const iconDownload = { enabled: true };
-        const config = explorerConfig({ iconDownload }, api);
-        const withoutIcon = explorerConfig({ iconDownload: false }, api);
+        const config = explorerConfig({}, api);
 
         assert.deepStrictEqual(config.COIN_SUPPORTED, {
             BTC: 'Bitcoin (mainnet)',
@@ -73,8 +71,6 @@ describe('resolve_coins explorer section', function(){
         assert.strictEqual(config.DISPENSER_LIST_DELAY, 3600);
         assert.strictEqual(config.DISPENSER_CLOSE_DELAY, 3600);
         assert.strictEqual(config.API, api);
-        assert.strictEqual(config.iconDownload, iconDownload);
-        assert.strictEqual(Object.hasOwn(withoutIcon, 'iconDownload'), false);
     });
 });
 

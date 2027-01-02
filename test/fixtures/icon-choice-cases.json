@@ -1,0 +1,61 @@
+{
+    "about": "Which entry of an info file's images is the token's icon. orders: the best entry first; any end of a list must still give its first entry, also when the list is turned around. same: every size in it counts like the one it stands under.",
+    "orders": {
+        "icons by size": [
+            { "type": "icon", "size": "256x256" },
+            { "type": "icon", "size": "256x250" },
+            { "type": "icon", "size": "320x256" },
+            { "type": "icon", "size": "512" },
+            { "type": "icon", "size": "1024x1000" },
+            { "type": "icon", "size": "2000x1600" },
+            { "type": "icon", "size": "250x200" },
+            { "type": "icon", "size": "128x128" },
+            { "type": "icon", "size": "64x64" },
+            { "type": "icon", "size": "48x40" },
+            { "type": "icon" },
+            { "type": "icon", "size": "256x1" },
+            { "type": "icon", "size": "300x1000" },
+            { "type": "icon", "size": "128x64" }
+        ],
+        "icons with several sizes": [
+            { "type": "icon", "size": "16x16 300x300" },
+            { "type": "icon", "size": "512x512" },
+            { "type": "icon", "size": "1024x1024, 48x48, 20000x20000" },
+            { "type": "icon", "size": "48x48 128x128" },
+            { "type": "icon", "size": "256x1 64x64" },
+            { "type": "icon", "size": "16x16 24x24" },
+            { "type": "icon" },
+            { "type": "icon", "size": "300x1 257x1" },
+            { "type": "icon", "size": "1000x10" }
+        ],
+        "a strip and a square that is an icon by its name": [
+            { "type": "", "name": "icon", "size": "256x256" },
+            { "type": "icon", "size": "256x1" }
+        ],
+        "by type, by a name that is icon, by a name that says icon, then what is not square": [
+            { "type": "Icon", "size": "48x48" },
+            { "type": "icon" },
+            { "type": "image/png", "title": "ICON-256", "size": "256x256" },
+            { "name": " Icon 64x64 ", "size": "64x64" },
+            { "role": "icon" },
+            { "type": "image/jpeg", "name": "duck_icon.jpg", "size": "256x256" },
+            { "type": "icon", "size": "1x256" },
+            { "name": "icon", "size": "256x1" },
+            { "role": "my_icon", "size": "10x900" }
+        ]
+    },
+    "same": {
+        "256x256": ["256X256", "256 x 256", "256×256", " 256px ", "256px x 256px", 256, "16x16 256x256", "256x256, 512x512", "16 32 256", "any 256x256"],
+        "100x80": ["100 x 80 px", "80X100", "16x16 100x80"],
+        "": ["any", "0x0", "large", "-256x256", null, true, { "width": 256 }]
+    },
+    "never": [
+        { "type": "icon", "size": "256x256", "data": null },
+        { "type": "icon", "size": "256x256", "data": "  " },
+        { "type": "icon", "size": "256x256", "data": 7 },
+        { "type": "large", "name": "icon", "size": "256x256", "data": "https://a.example/large.png" },
+        { "type": "Standard", "name": "icon", "size": "256x256", "data": "https://a.example/standard.png" },
+        { "type": "hires", "role": "icon", "size": "256x256", "data": "https://a.example/hires.png" },
+        { "type": "image/png", "name": "Iconic moment", "size": "256x256", "data": "https://a.example/iconic.png" }
+    ]
+}

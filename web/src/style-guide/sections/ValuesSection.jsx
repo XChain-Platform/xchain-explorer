@@ -11,7 +11,7 @@
 import { AddressText } from '@xchain-wallet/core/ui/AddressText.jsx';
 import { AssetMark } from '@xchain-wallet/core/ui/AssetMark.jsx';
 import { ChainBadge } from '@xchain-wallet/core/ui/ChainBadge.jsx';
-import { TokenIcon } from '../../actions/TokenIcon.jsx';
+import { TokenIcon, TokenPicture } from '../../actions/TokenIcon.jsx';
 import { Amount } from '../../money/Amount.jsx';
 import { ChainChip } from '../../parts/ChainChip.jsx';
 import { EllipsisText } from '../../parts/EllipsisText.jsx';
@@ -141,6 +141,7 @@ function TokenIconSection() {
                         <TokenIcon coin="BTC" tick="XCHAIN" />
                         XCHAIN on Bitcoin
                     </a>
+                    <TokenPicture coin="TBTC" tick="XCHAIN" side={48} />
                 </div>
             </LiveExample>
         </Section>

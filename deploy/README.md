@@ -9,6 +9,8 @@ two files put it under version control.
 |---|---|
 | `xchain-explorer.service` | `/etc/systemd/system/xchain-explorer.service` |
 | `logrotate-xchain-explorer-app` | `/etc/logrotate.d/xchain-explorer-app` |
+| `xchain-icons.service` | `/etc/systemd/system/xchain-icons.service`, only where the icon worker runs |
+| `sync-icons/sync-icons.sh` | `/usr/local/sbin/sync-icons.sh`, only there and only with several web servers |
 | `tbtc-tip-gates.conf` | `/etc/systemd/system/xchain-explorer.service.d/tbtc-tip-gates.conf` |
 | `rate-limits.conf` | `/etc/systemd/system/xchain-explorer.service.d/rate-limits.conf` |
 

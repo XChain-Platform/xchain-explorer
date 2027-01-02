@@ -9,8 +9,7 @@
 // contact legal@dankest.llc.
 
 import { Link2 } from 'lucide-react';
-import { tokenIconUrl } from '../../actions/TokenIcon.jsx';
-import { apiClient } from '../../api/client.js';
+import { TokenPicture } from '../../actions/TokenIcon.jsx';
 import { NETWORK_COINS, baseOf } from '../../api/networks.js';
 import { PageLink } from '../../links/FieldLink.jsx';
 import { addressHref } from '../../lists/addressHref.js';
@@ -18,7 +17,6 @@ import { amt, formatTime, short } from '../../parts/format.js';
 import { WindowPill } from '../../parts/landing/LandingCard.jsx';
 import styles from './tokenFeeds.module.css';
 
-const DEFAULT_TOKEN_ICON = apiClient.url('iconDefault', {});
 const HEADING_ID = 'token-price-feeds-heading';
 
 function networkCoin(network, base) {
@@ -26,24 +24,7 @@ function networkCoin(network, base) {
 }
 
 function FeedIcon({ coin, tick }) {
-    function useDefaultIcon(event) {
-        if (event.currentTarget.getAttribute('src') !== DEFAULT_TOKEN_ICON) {
-            event.currentTarget.src = DEFAULT_TOKEN_ICON;
-        }
-    }
-
-    return (
-        <img
-            className={styles.icon}
-            src={tokenIconUrl(coin, tick) ?? DEFAULT_TOKEN_ICON}
-            onError={useDefaultIcon}
-            alt=""
-            width="28"
-            height="28"
-            loading="lazy"
-            decoding="async"
-        />
-    );
+    return <TokenPicture coin={coin} tick={tick} side={28} className={styles.icon} />;
 }
 
 function FeedCard({ feed, network, now }) {

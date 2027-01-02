@@ -38,8 +38,7 @@ import { fieldText } from '../../links/FieldLink.jsx';
 import { LinkButton, LinkButtons } from '../../parts/LinkButton.jsx';
 import { SheetRows } from '../../parts/SheetRows.jsx';
 
-import { apiClient } from '../../api/client.js';
-import { tokenIconUrl } from '../../actions/TokenIcon.jsx';
+import { TokenPicture } from '../../actions/TokenIcon.jsx';
 import { multiplyDecimals } from '../../money/decimal.js';
 import { amt, int } from '../../parts/format.js';
 import styles from './dispenserHeader.module.css';
@@ -47,7 +46,6 @@ import styles from './dispenserHeader.module.css';
 const DASH = '–';
 const TOKEN_DECIMALS = 18;
 const LONG_NAME = 60;
-const DEFAULT_TOKEN_ICON = apiClient.url('iconDefault', {});
 
 function ratio(value, divisor) {
     const numerator = Number(value);
@@ -69,22 +67,7 @@ function titleCase(value) {
 }
 
 function TokenArt({ coin, tick }) {
-    function useDefaultIcon(event) {
-        if (event.currentTarget.getAttribute('src') !== DEFAULT_TOKEN_ICON) {
-            event.currentTarget.src = DEFAULT_TOKEN_ICON;
-        }
-    }
-
-    return (
-        <img
-            className={styles.tokenArt}
-            src={tokenIconUrl(coin, tick) ?? DEFAULT_TOKEN_ICON}
-            onError={useDefaultIcon}
-            alt=""
-            width="120"
-            height="120"
-        />
-    );
+    return <TokenPicture coin={coin} tick={tick} side={120} className={styles.tokenArt} lazy={false} />;
 }
 
 // Names a price in a currency, and the coin amount only as far as the rate is known.

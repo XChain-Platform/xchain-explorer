@@ -16,7 +16,6 @@ const { expect } = require('chai');
 const { createConfigInfoStub } = require('../../../fixtures/mock-config.js');
 const { mockRes } = require('../../../fixtures/mock-query-args.js');
 const lookupMethods = require('../../../../src/db/readers/entities/lookups.js');
-const iconFetch = require('../../../../src/icons/downloader/fetch.js');
 
 function explorer(db){
     const XChainExplorer = proxyquire('../../../../src/XChainExplorer.js', {
@@ -58,17 +57,6 @@ describe('multipart FILE missing-table fallthrough', function(){
 
         expect(res._status).to.equal(200);
         expect(res._body.equals(Buffer.from('legacy bytes'))).to.equal(true);
-        expect(db.getGatedFileRaw.calledOnce).to.equal(true);
-        expect(db.getFileRaw.calledOnce).to.equal(true);
-    });
-
-    it('reads a legacy icon after the same schema failure', async function(){
-        const db = missingTableDb('ICON');
-
-        const bytes = await iconFetch.fetchActionFileBytes(
-            { explorer: { db } }, { index: '50' }, { poolKey: 'RBTC' });
-
-        expect(bytes.equals(Buffer.from('ICON'))).to.equal(true);
         expect(db.getGatedFileRaw.calledOnce).to.equal(true);
         expect(db.getFileRaw.calledOnce).to.equal(true);
     });

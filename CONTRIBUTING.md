@@ -92,7 +92,7 @@ Run the no-external-services tiers before every commit; `npm run ci` and `npm ru
 - **Comments are rare on purpose.** Don't restate what well-named code already says. Do comment a *why* that isn't obvious: a hidden invariant, a security-relevant constraint, a workaround with a reference.
 - **Never use the em-dash character** in code, comments, or docs. Rewrite the sentence (a comma, colon, or parentheses) instead.
 - **Two trailing spaces** on consecutive bold-label markdown lines so CommonMark renders the line break instead of collapsing them.
-- **Read-only contract.** The explorer never writes to the indexer database except via the optional icon downloader. Keep it that way.
+- **Read-only contract.** The explorer never writes to the indexer database. Keep it that way.
 
 ---
 

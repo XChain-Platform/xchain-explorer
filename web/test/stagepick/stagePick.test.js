@@ -125,6 +125,62 @@ describe('pickStage', () => {
     });
   });
 
+  const art = { type: 'large', name: 'Card' };
+  const icon = { type: 'icon', size: '256x256', name: 'icon' };
+
+  it.each([
+    icon,
+    { type: 'ICON', name: 'Card' },
+    { name: 'icon' },
+    { name: ' Icon 64x64 ' },
+    { title: 'ICON-256' },
+    { type: 'thumb', name: 'icon_48px' },
+  ])('shows an icon neither as the poster nor as a thumbnail %#', (entry) => {
+    expect(pickStage({ images: [entry, art] })).toEqual({
+      kind: 'image', item: art, poster: art, thumbnails: [],
+    });
+  });
+
+  it.each(['standard', 'large', 'hires'])('keeps a %s picture named icon', (type) => {
+    const picture = { type, name: 'icon' };
+
+    expect(pickStage({ images: [art, picture] }).thumbnails).toEqual([picture]);
+  });
+
+  it('keeps a large picture whose title only starts with icon', () => {
+    const moment = { type: 'large', title: 'Iconic moment' };
+
+    expect(pickStage({ images: [art, icon, moment] }).thumbnails).toEqual([moment]);
+    expect(pickStage({ images: [icon, moment] })).toMatchObject({ item: moment, thumbnails: [] });
+  });
+
+  it('keeps further real pictures below the main picture', () => {
+    const more = [{ type: 'standard', name: 'Back' }, { type: 'hires', name: 'Print' }];
+
+    expect(pickStage({ images: [art, icon, ...more] }).thumbnails).toEqual(more);
+  });
+
+  it('leaves a token with only icons as it was', () => {
+    const second = { type: 'icon', name: 'Small' };
+
+    expect(pickStage({ images: [icon, second] })).toEqual({
+      kind: 'image', item: second, poster: second, thumbnails: [icon],
+    });
+    expect(pickStage({ images: [icon] })).toEqual({
+      kind: 'image', item: icon, poster: icon, thumbnails: [],
+    });
+  });
+
+  it.each([
+    ['video', { video: [{ name: 'clip.mp4' }] }],
+    ['audio', { audio: [{ name: 'theme.mp3' }] }],
+    ['html', { html: '<p>Token page</p>' }],
+  ])('drops the icon on a %s token', (kind, media) => {
+    expect(pickStage({ ...media, images: [icon, art] })).toMatchObject({
+      kind, poster: art, thumbnails: [],
+    });
+  });
+
   it.each([null, {}])('handles an empty input %#', (tis) => {
     expect(pickStage(tis)).toEqual({
       kind: null,

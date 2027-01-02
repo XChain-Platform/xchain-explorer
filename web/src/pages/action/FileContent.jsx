@@ -8,6 +8,8 @@ import { EllipsisText } from '../../parts/EllipsisText.jsx';
 import { Panel } from '../../parts/Panel.jsx';
 import partStyles from '../../parts/parts.module.css';
 import { fileDescriptor, mediaKind, textBlocks } from './fileContent.js';
+import { JsonText } from './JsonText.jsx';
+import { jsonLines } from './jsonLines.js';
 import { explainMediaFailure, loadFileContent } from './loadFileContent.js';
 import styles from './fileContent.module.css';
 
@@ -118,9 +120,10 @@ function FileMedia({ file, hidden, as: Element }) {
             : { alt: file.title || file.name })} />;
 }
 
-function TextContent({ text }) {
+function TextContent({ text, truncated }) {
+    const lines = useMemo(() => (truncated ? null : jsonLines(text)), [text, truncated]);
     const blocks = useMemo(() => textBlocks(text), [text]);
-    return (
+    return lines ? <JsonText lines={lines} /> : (
         <pre className={styles.text} dir="auto" tabIndex={0}>
             {blocks.length === 1 ? text : blocks.map((block, index) => <span key={index}>{block}</span>)}
         </pre>
@@ -150,7 +153,7 @@ function FilePreview({ file, hidden }) {
         </button>;
         case 'text': return <div>
             {file.truncated ? <p>Showing the first 256 KB</p> : null}
-            <TextContent text={file.text} />
+            <TextContent text={file.text} truncated={file.truncated} />
         </div>;
         case 'image': return <FileMedia key={`image:${file.url}`} as="img" file={file} hidden={hidden} />;
         case 'audio': return <FileMedia key={`audio:${file.url}`} as="audio" file={file} hidden={hidden} />;

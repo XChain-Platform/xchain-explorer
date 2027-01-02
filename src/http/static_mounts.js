@@ -51,7 +51,7 @@ const STATIC_DIRECTORIES = [
 
 // The mounts the guards exempt. Deliberately NARROWER than the mount list above:
 // only the two image mounts a page pulls in a burst are exempt, `/images` from
-// express.static and `/icon` from the downloader's own handler. Everything else
+// express.static and `/icon` from its own handler. Everything else
 // (css, js, themes, components, fontawesome) counts against both guards,
 // which is what ships today - the extension test never matched a .css or a .js -
 // so this change only ever REMOVES an exemption and grants no new one. Widening

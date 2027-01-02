@@ -21,12 +21,11 @@
 
 'use strict';
 
-const proxyquire = require('proxyquire');
 const sinon      = require('sinon');
 const { expect } = require('chai');
 
 // Canonical http/ssrf_guard.js module: the range list shared by /relay AND the
-// IconDownloader. Covers the ranges added when the two drifted copies were
+// icon worker. Covers the ranges added when the two drifted copies were
 // unified (CGNAT 100.64/10, unspecified ::, complete ULA/link-local).
 describe('Security: SSRF: canonical range classifier (ssrf-guard.js)', function () {
     const { isPrivateAddress } = require('../../../../src/http/ssrf_guard.js');
@@ -153,85 +152,61 @@ describe('Security: SSRF: canonical range classifier (ssrf-guard.js)', function 
     });
 });
 
-// IconDownloader egress: fetches URLs derived from on-chain token descriptions
-// (attacker-controlled), so it MUST carry the SSRF lookup guard on its axios
-// request or a token description of http://169.254.169.254/x.json turns the
-// explorer into an SSRF proxy.
-describe('Security: SSRF: IconDownloader fetch guard', function () {
+// The icon worker fetches addresses out of on-chain token descriptions, which anybody
+// writes, so each request carries the lookup guard. Without it a description of
+// http://169.254.169.254/x.json turns the worker into a way into the private network.
+describe('Security: SSRF: icon worker fetch guard', function () {
+    const { Outside } = require('../../../../src/icons/outside.js');
+    const publicDns = { lookup: (h, o, cb) => (typeof o === 'function' ? o : cb)(null, '93.184.216.34', 4) };
+    const privateDns = { lookup: (h, o, cb) => (typeof o === 'function' ? o : cb)(null, '169.254.169.254', 4) };
+    const answering = () => ({ get: sinon.stub().callsFake(async () => ({ status: 200, data: [Buffer.from('x')], headers: {} })) });
+    const fetching = (axiosStub, url, dns = publicDns) => new Outside({ axios: axiosStub, dns }).get(url, { until: performance.now() + 5000 });
+
     it('wires the SSRF lookup shim into its axios request options', async function () {
-        const axiosStub = { get: sinon.stub().resolves({ status: 200, data: Buffer.from([]), headers: {} }) };
-        const IconDownloader = proxyquire('../../../../src/icons/downloader.js', {
-            axios: axiosStub,
-            './resolver': { resolveDescriptionToSource: () => null, selectIconUrlFromCip25Json: () => null },
-        });
-        const dl = new IconDownloader({ util: {} });
-        await dl.httpFetch('https://example.com/icon.png');
+        const axiosStub = answering();
+        await fetching(axiosStub, 'https://example.com/icon.png');
         const opts = axiosStub.get.firstCall.args[1];
-        expect(opts.lookup, 'IconDownloader fetch must set a lookup guard').to.be.a('function');
+        expect(opts.lookup, 'the fetch must set a lookup guard').to.be.a('function');
         expect(opts.proxy).to.equal(false);
         expect(opts.httpAgent).to.not.equal(require('http').globalAgent);
         expect(opts.httpsAgent).to.not.equal(require('https').globalAgent);
     });
 
-    it('the wired lookup rejects a private resolution (RELAY_DENIED)', function (done) {
-        const axiosStub = { get: sinon.stub().resolves({ status: 200, data: Buffer.from([]), headers: {} }) };
-        const dnsStub   = { lookup: (h, o, cb) => { if (typeof o === 'function') { cb = o; } cb(null, '169.254.169.254', 4); } };
-        const IconDownloader = proxyquire('../../../../src/icons/downloader.js', {
-            axios: axiosStub,
-            dns:   dnsStub,
-            './resolver': { resolveDescriptionToSource: () => null, selectIconUrlFromCip25Json: () => null },
-        });
-        const dl = new IconDownloader({ util: {} });
-        dl.httpFetch('https://metadata.attacker.example/x.png').then(() => {
-            // force the request so the lookup runs
-        }).catch(() => {});
+    it('the wired lookup rejects a private resolution (RELAY_DENIED)', async function () {
+        const axiosStub = answering();
+        await fetching(axiosStub, 'https://metadata.attacker.example/x.png', privateDns);
         const opts = axiosStub.get.firstCall.args[1];
-        opts.lookup('metadata.attacker.example', {}, (err) => {
-            expect(err).to.be.an('error');
-            expect(err.code).to.equal('RELAY_DENIED');
-            done();
-        });
+        const err = await new Promise((resolve) => opts.lookup('metadata.attacker.example', {}, resolve));
+        expect(err).to.be.an('error');
+        expect(err.code).to.equal('RELAY_DENIED');
     });
-});
 
-describe('Security: SSRF: IconDownloader fetch guard', function () {
-    // Web ports only, the rule /relay already enforces over the same class of
-    // attacker-written URLs: the private-range checks pass a PUBLIC address, so
-    // an unrestricted port makes this fetch a service probe whose result is
-    // readable in the icons row (status, last_error).
+    // The private-range checks pass a PUBLIC address, so an unrestricted port would make
+    // this fetch a probe of other people's services.
     describe('web-port restriction', function () {
-        const load = (axiosStub) => proxyquire('../../../../src/icons/downloader.js', {
-            axios: axiosStub,
-            './resolver': { resolveDescriptionToSource: () => null, selectIconUrlFromCip25Json: () => null },
-        });
-
-        it('refuses a non-web port before any socket opens', async function () {
-            const axiosStub = { get: sinon.stub().resolves({ status: 200, data: Buffer.from([]), headers: {} }) };
-            const dl = new (load(axiosStub))({ util: {} });
-            for (const url of ['https://victim.example:6379/x.png', 'http://victim.example:22/x.png',
-                               'http://victim.example:8080/x.png']) {
-                let err = null;
-                try { await dl.httpFetch(url); } catch (e) { err = e; }
-                expect(err, url).to.be.an('error');
-                expect(err.code, url).to.equal('RELAY_DENIED');
+        it('refuses a non-web port before any request is issued', async function () {
+            const axiosStub = answering();
+            for (const url of ['https://example.com:6379/icon.png', 'http://example.com:22/icon.png', 'http://example.com:8080/icon.png', 'https://example.com:9200/_cat/indices']) {
+                let error = null;
+                try { await fetching(axiosStub, url); } catch (e) { error = e; }
+                expect(error, url).to.be.an('error');
+                expect(error.message).to.match(/port is not permitted/);
             }
             expect(axiosStub.get.callCount, 'no request may be issued').to.equal(0);
         });
 
         it('still allows the web ports, default or explicit', async function () {
-            const axiosStub = { get: sinon.stub().resolves({ status: 200, data: Buffer.from([]), headers: {} }) };
-            const dl = new (load(axiosStub))({ util: {} });
+            const axiosStub = answering();
             for (const url of ['https://example.com/icon.png', 'http://example.com/icon.png',
                                'https://example.com:443/icon.png', 'http://example.com:80/icon.png']) {
-                await dl.httpFetch(url);
+                await fetching(axiosStub, url);
             }
             expect(axiosStub.get.callCount).to.equal(4);
         });
 
         it('re-checks the port on a redirect hop', async function () {
-            const axiosStub = { get: sinon.stub().resolves({ status: 200, data: Buffer.from([]), headers: {} }) };
-            const dl = new (load(axiosStub))({ util: {} });
-            await dl.httpFetch('https://example.com/icon.png');
+            const axiosStub = answering();
+            await fetching(axiosStub, 'https://example.com/icon.png');
             const opts = axiosStub.get.firstCall.args[1];
             expect(() => opts.beforeRedirect({ href: 'http://example.com:6379/icon.png' }))
                 .to.throw(/port is not permitted/);

@@ -251,6 +251,7 @@ describe('API client', () => {
             contractCall: '/{COIN}/api/contract/{CONTRACT_INDEX}/call',
             exceptions: {
                 iconDefault: '/icon/default.png',
+                iconIndex: '/icon/{BASE}/{network}/index.json',
                 icon: '/icon/{BASE}/{network}/{tick}.png',
                 relay: '/relay',
                 addressMempool: '/{COIN}/api/mempool/{QUERY}/address',

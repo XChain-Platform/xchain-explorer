@@ -42,11 +42,11 @@
  *
  * One client instance runs per UNIQUE (host, port, schema) target, not per
  * coin: the hub feed is platform-global (its tables carry every chain), so
- * two coins sharing one mirror schema must not double-subscribe. Lifecycle
- * follows the IconDownloader precedent: constructed in XChainExplorer.init(),
- * start()/stop(), failures logged rather than fatal. Initialization retries
- * locally. A client that starts successfully reconnects on its own; a start
- * rejection returns to this manager's initialization retry.
+ * two coins sharing one mirror schema must not double-subscribe. Lifecycle:
+ * constructed in XChainExplorer.init(), start()/stop(), failures logged rather
+ * than fatal. Initialization retries locally. A client that starts successfully
+ * reconnects on its own; a start rejection returns to this manager's
+ * initialization retry.
  *
  ********************************************************************/
 

@@ -1,18 +1,7 @@
-# XChain Token Icons
+# Icons that ship with the explorer
 
-# Directory Structure
+`{BASE}/{network}/{TICK}.png` holds the logos of the blockchains' own coins, and
+`default.png` is the logo of every token without an icon.
 
-Token icons are stored in the {COIN}/{NETWORK}/{TOKEN}.png format
-
-# Token image format
-
-Token icons should be 64x64 and can be in any supported image format.
-
-# Explorer icon format is 64x64 PNG format
-
-Token icons in the explorer are converted to a 64x64 png via imagemagik 
-in order to be able to reference token icons in a standardized way.
-
-To generate icons for use in the explorer run the following script:
-
-`xchain-explorer/src/createTokenIcons.js`
+The icons of tokens do not belong here. The icon worker writes them into the folder that
+`EXPLORER_ICON_DIR` names, outside every release; see "Token icons" in the main README.

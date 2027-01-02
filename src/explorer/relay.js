@@ -73,7 +73,7 @@ class RelayEgress {
     // SSRF guard helper: classify a resolved IP literal as a private, loopback,
     // link-local, CGNAT, unique-local or cloud-metadata address that the /relay
     // endpoint must refuse to connect to. Delegates to the canonical classifier
-    // in http/ssrf_guard.js so the /relay and IconDownloader egress paths share one
+    // in http/ssrf_guard.js so /relay, the icon worker and the link cards share one
     // range list instead of drifting apart.
     isPrivateAddress(ip){
         return ssrfGuard.isPrivateAddress(ip);
@@ -84,7 +84,7 @@ class RelayEgress {
     // (rather than re-resolving separately) means there is no gap between the
     // check and the connection, closing the DNS-name / DNS-rebinding bypass of
     // the literal hostname blocklist.
-    // Delegates to ssrf_guard.makeSafeLookup, so /relay and the IconDownloader share
+    // Delegates to ssrf_guard.makeSafeLookup, so /relay, the icon worker and the link cards share
     // one DNS-rebind guard (all:true walk, fail-closed RELAY_DENIED) instead of two copies.
     ssrfSafeLookup(hostname, options, callback){
         return safeLookup(hostname, options, callback);

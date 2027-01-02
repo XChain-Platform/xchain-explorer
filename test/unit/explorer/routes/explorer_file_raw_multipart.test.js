@@ -18,7 +18,6 @@ const { mockRes } = require('../../../fixtures/mock-query-args.js');
 const lookupMethods = require('../../../../src/db/readers/entities/lookups.js');
 const compression = require('../../../../src/http/compression.js');
 const coins = require('../../../../src/coins');
-const iconFetch = require('../../../../src/icons/downloader/fetch.js');
 const { completeRecord, manifestData, reader } = require('./explorer_file_raw_multipart.test/support/fixtures.js');
 const fileRoutes = require('../../../../src/explorer/files.js');
 const FINALITY_DEPTH = coins.resolveConfirmations({}, 'regtest').BTC;
@@ -360,27 +359,5 @@ describe('multipart FILE action fields', function () {
         );
         expect(result.storedForm).to.equal(true);
         expect(result.bytes.equals(stored)).to.equal(true);
-    });
-});
-
-describe('multipart FILE icon source', function () {
-    it('skips a manifest before the gated and legacy FILE readers', async function () {
-        const db = {
-            pools: { RBTC: {} },
-            getMultipartFileRaw: sinon.stub().resolves({ kind: 'manifest' }),
-            getGatedFileRaw: sinon.stub().resolves([]),
-            getFileRaw: sinon.stub().resolves(null)
-        };
-        let error = null;
-        try {
-            await iconFetch.fetchActionFileBytes({ explorer: { db } }, { index: '50' }, { poolKey: 'RBTC' });
-        } catch(e) {
-            error = e;
-        }
-        expect(error).to.be.an('error');
-        expect(error.message).to.include('multi-part manifest');
-        expect(db.getMultipartFileRaw.firstCall.args[2]).to.deep.equal({ metadataOnly: true });
-        expect(db.getGatedFileRaw.called).to.equal(false);
-        expect(db.getFileRaw.called).to.equal(false);
     });
 });

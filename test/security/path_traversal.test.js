@@ -92,23 +92,21 @@ describe('Security: Path Traversal: Boundary check logic', function () {
 describe('Security: Path Traversal: Icon request behavior', function () {
 
     it('sends file when icon exists within directory', async function () {
-        const fsStub = { existsSync: sinon.stub().returns(true) };
-        const explorer = makeExplorer(fsStub);
+        const explorer = makeExplorer();
         const res = mockRes();
 
-        await explorer.processIconRequest(makeIconReq('/BTC.png'), res);
-        // Should call sendFile (not 403)
-        expect(res._status).to.not.equal(403);
-        expect(res._sentFile).to.be.a('string');
+        await explorer.processIconRequest(makeIconReq('/BTC/mainnet/BTC.png'), res);
+        expect(res._status).to.equal(200);
+        expect(res._sentFile).to.equal('BTC/mainnet/BTC.png');
     });
 
-    it('redirects to default.png when icon not found', async function () {
-        const explorer = makeExplorer({ existsSync: () => false });
+    it('sends the default logo when the icon is not found', async function () {
+        const explorer = makeExplorer();
         const res = mockRes();
 
         await explorer.processIconRequest(makeIconReq('/NONEXISTENT.png'), res);
-        expect(res._redirect).to.be.an('object');
-        expect(res._redirect.url).to.include('/icon/default.png');
+        expect(res._redirect).to.equal(null);
+        expect(res._sentFile).to.equal('default.png');
     });
 
     it('returns 403 for directory escape attempt', async function () {
@@ -138,7 +136,7 @@ describe('Security: Path Traversal: Edge cases', function () {
         const res = mockRes();
         const longPath = '/' + 'A'.repeat(500) + '.png';
         await explorer.processIconRequest(makeIconReq(longPath), res);
-        // Should not throw; either serves or redirects
+        // Should not throw
         expect(res._status).to.not.equal(500);
     });
 });

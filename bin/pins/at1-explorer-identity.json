@@ -7401,10 +7401,6 @@
         "Database#getValidator (M4 composed validator detail) serves capabilities over hub JSON-RPC when a hub is configured, and never touches the co-located schema",
         "Database#getValidator (M4 composed validator detail) treats an unreachable federation registry as UNKNOWN, not as unregistered"
       ],
-      "5c86024844078216": [
-        "Database#getTransaction network fee returns null when the indexed miner fee is null",
-        "Database#getTransaction network fee returns the miner fee in satoshis without adding a query"
-      ],
       "5d7653d542fa99aa": [
         "ACTION query methods: sql.order and sql.limit interpolation getAirdrops uses sql.order=DESC in ORDER BY clause",
         "ACTION query methods: sql.order and sql.limit interpolation getIssues uses sql.limit=10 in LIMIT clause",
@@ -8939,6 +8935,14 @@
         "Security: SSRF: proxy bypass ignored proxy notice names each configured proxy variable once and still pins direct egress",
         "Security: SSRF: proxy bypass ignored proxy notice stays silent when no proxy variable is configured",
         "Security: SSRF: proxy bypass keeps environment proxies outside guarded requests"
+      ],
+      "7376a09d311fc584": [
+        "Database#getTransaction network fee returns null for a saved 0 in the summary the transaction page reads",
+        "Database#getTransaction network fee returns null when the indexed miner fee is null",
+        "Database#getTransaction network fee returns null when the saved miner fee is bigint 0, which is never a measured fee",
+        "Database#getTransaction network fee returns null when the saved miner fee is number 0, which is never a measured fee",
+        "Database#getTransaction network fee returns null when the saved miner fee is string 0, which is never a measured fee",
+        "Database#getTransaction network fee returns the miner fee in satoshis without adding a query"
       ],
       "75443ba46b66e7c8": [
         "search destination by query class (continued) keeps a number on the block page when the tip is unknown",
@@ -16038,7 +16042,7 @@
       },
       "test": {
         "fileCount": 731,
-        "titleCount": 10964,
+        "titleCount": 10968,
         "files": {
           "test/unit/action_detail/action_detail_cards.test.js": "ff48afd63b75d2cc",
           "test/unit/action_detail/action_detail_deploy_resolution.test.js": "19763ddde29bfb7f",
@@ -16411,7 +16415,7 @@
           "test/unit/db/readers/entities/home.test.js": "41d3216dd9d51a84",
           "test/unit/db/readers/entities/token_stats.test.js": "c669c8fd703d2f70",
           "test/unit/db/readers/entities/token_surface_concurrency.test.js": "eaabf6428f4914e1",
-          "test/unit/db/readers/entities/transaction_network_fee.test.js": "5c86024844078216",
+          "test/unit/db/readers/entities/transaction_network_fee.test.js": "7376a09d311fc584",
           "test/unit/db/readers/entities/transaction_primary_action.test.js": "1fdc958d78c7e5a5",
           "test/unit/db/readers/files_multipart_part_detail.test.js": "8d398aa3ee7c05b6",
           "test/unit/db/readers/governance/governance_stats.test.js": "2426d6860474ee9d",

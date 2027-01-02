@@ -75,4 +75,28 @@ describe('Database#getTransaction network fee', function () {
         sinon.assert.callCount(db.doQuery, 2);
         sinon.assert.notCalled(db.getTransactionData);
     });
+
+    for(const saved of [0, '0', 0n]){
+        it(`returns null when the saved miner fee is ${typeof saved} 0, which is never a measured fee`, async function () {
+            const db = makeDb(saved);
+
+            const [data] = await db.getTransaction(config());
+
+            expect(data.network_fee).to.equal(null);
+            sinon.assert.callCount(db.doQuery, 2);
+            sinon.assert.notCalled(db.getTransactionData);
+        });
+    }
+
+    it('returns null for a saved 0 in the summary the transaction page reads', async function () {
+        const db = makeDb(0);
+        const summary = config();
+        summary.data.query = { view: 'summary' };
+
+        const [data] = await db.getTransaction(summary);
+
+        expect(data.compact).to.equal(true);
+        expect(data.network_fee).to.equal(null);
+        sinon.assert.callCount(db.doQuery, 2);
+    });
 });

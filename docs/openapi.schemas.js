@@ -436,7 +436,7 @@ const TRANSACTION = {
         compact: { type: 'boolean', description: 'True for the opt-in view=summary response' },
         network_fee: {
             type: ['integer', 'null'],
-            description: 'Miner fee paid by the transaction, in satoshis',
+            description: 'Miner fee paid by the transaction, in satoshis, or null when it is not known',
         },
         primary_action: {
             $ref: '#/components/schemas/ActionDetail',

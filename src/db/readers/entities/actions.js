@@ -165,9 +165,8 @@ function attachTransactionPayload(db, config, data, txData) {
     } else {
         data.tx_data = (!db.util.isNull(txData)) ? txData.data : null;
     }
-    data.network_fee = txData && txData.fee !== null && txData.fee !== undefined
-        ? Number(txData.fee)
-        : null;
+    // The decoder saves 0 for every fee without measuring it, so 0 means not known.
+    data.network_fee = txData && Number(txData.fee) > 0 ? Number(txData.fee) : null;
 }
 
 async function summarizeTransaction(db, config, data) {

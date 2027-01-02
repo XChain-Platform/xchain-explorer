@@ -25,6 +25,7 @@ const axios = require('axios');
 const dns = require('dns');
 const { Outside, GIF_START_BYTES } = require('../../../src/share/outside.js');
 const { httpFetchStart } = require('../../../src/icons/downloader/fetch.js');
+const { countersOn, itAlsoMeasures } = require('../../helpers/coverage_counters.js');
 const { PNG, GIF } = require('./support/stand_ins.js');
 
 const soon = (ms = 1000) => ({ until: Date.now() + ms, freshMs: 60000 });
@@ -89,13 +90,13 @@ describe('share: outside servers', () => {
         expect(calls).to.deep.equal(['https://arweave.net/raw/' + id, 'https://arweave.net/' + id]);
     });
 
-    it('does not wait for a slow server, and has its answer the next time', async () => {
+    itAlsoMeasures('does not wait for a slow server, and has its answer the next time', async () => {
         const calls = [];
         const client = { async get(url){ calls.push(url); await sleep(80); return { status: 200, headers: {}, data: [PNG] }; } };
         const outside = outsideWith(client);
         const started = Date.now();
         expect(await outside.get('https://a.example/x.png', soon(20))).to.deep.equal({ bytes: null, waiting: true });
-        expect(Date.now() - started).to.be.below(70);
+        if(!countersOn) expect(Date.now() - started).to.be.below(70);
         await sleep(100);
         expect((await outside.get('https://a.example/x.png', soon(20))).bytes.equals(PNG)).to.equal(true);
         expect(calls).to.have.length(1);

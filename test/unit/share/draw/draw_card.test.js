@@ -27,6 +27,7 @@ const { monitorEventLoopDelay } = require('perf_hooks');
 const { createDrawer } = require('../../../../src/share/draw_card');
 const { decodePicture } = require('../../../../src/share/draw/decode');
 const { inspectPicture } = require('../../../../src/share/draw/inspect');
+const { countersOn, itMeasures, itAlsoMeasures } = require('../../../helpers/coverage_counters.js');
 const { png, jpeg, webp, gif } = require('./support/pictures');
 
 const stuck = path.join(__dirname, 'support', 'stuck_worker.js');
@@ -110,13 +111,13 @@ describe('share/draw_card', function () {
         isCard(await drawer().drawCard(card({ title: chain, description: chain, facts: [{ label: chain, value: chain }] })));
     });
 
-    it('ends a stuck drawing and draws the next card with a new worker', async () => {
+    itAlsoMeasures('ends a stuck drawing and draws the next card with a new worker', async () => {
         const one = drawer({ worker: stuck, drawMs: 400 });
         const started = Date.now();
         const first = assert.rejects(one.drawCard(card({ title: 'hang' })), { code: 'SHARE_DRAW_TIMEOUT' });
         const second = one.drawCard(card({ title: 'fine' }));
         await first;
-        assert.ok(Date.now() - started < 2000);
+        if (!countersOn) assert.ok(Date.now() - started < 2000);
         assert.strictEqual((await second).bytes.toString(), 'fine');
     });
 
@@ -154,7 +155,7 @@ describe('share/draw_card', function () {
         assert.ok(bytes.equals(before));
     });
 
-    it('keeps the main thread free while it draws', async () => {
+    itMeasures('keeps the main thread free while it draws', async () => {
         const { drawCard } = drawer();
         const bytes = jpeg(2000, 2000, (x, y) => [x % 255, y % 255, (x ^ y) % 255, 255]);
         await drawCard(card());

@@ -16,6 +16,7 @@
  * XChain Explorer - tests for the byte limits of everything the previews remember
  *
  * Each test fills one memory with large entries and stops at the first breach.
+ * While coverage counters run, the filling and its answers stay, the weighing does not.
  *
  ********************************************************************/
 
@@ -34,6 +35,7 @@ const { FileStore } = require('../../../src/share/store.js');
 const { MinuteCount } = require('../../../src/share/gate.js');
 const { PlainTokens } = require('../../../src/share/plain_tokens.js');
 const { font, FILES } = require('../../../src/share/draw/fonts.js');
+const { countersOn, itMeasures, itAlsoMeasures } = require('../../helpers/coverage_counters.js');
 const { PNG, standInHost, tokenRow, standInOutside } = require('./support/stand_ins.js');
 
 const MB = 1024 * 1024;
@@ -58,6 +60,10 @@ async function used(){
 
 // Adds entries until the process holds more than the limit allows, or to the end.
 async function fill(limit, count, step, add, slack = SLACK){
+    if(countersOn){
+        for(let n = 1; n <= count; n++) await add(n);
+        return;
+    }
     const before = await used();
     let grown = 0;
     for(let n = 1; n <= count && grown <= limit + slack; n++){
@@ -96,7 +102,7 @@ describe('share: the limits of the memory', function(){
     this.timeout(30000);
     useFolder();
 
-    it('asks for many numbers whose tokens carry their picture in the description', async () => {
+    itAlsoMeasures('asks for many numbers whose tokens carry their picture in the description', async () => {
         const { service } = previews({ describe: stamp });
         await fill(48 * MB, 80, 10, async (n) => {
             expect(await service.card(`/BTC/token-${n}-000000000000.jpg`, '1.1.1.' + n)).to.have.property('moved');
@@ -128,7 +134,7 @@ describe('share: the limits of the memory', function(){
     this.timeout(30000);
     useFolder();
 
-    it('shows pages whose pictures have very long addresses', async () => {
+    itAlsoMeasures('shows pages whose pictures have very long addresses', async () => {
         const { service } = previews({ describe: (n) => `https://a.example/${longText(n, MB)}.png`,
             outside: { get: async () => ({ bytes: null, waiting: false }) } });
         await fill(48 * MB, 120, 10, async (n) => {
@@ -136,7 +142,7 @@ describe('share: the limits of the memory', function(){
         });
     });
 
-    it('meets many pictures with very long addresses that cannot be drawn', async () => {
+    itAlsoMeasures('meets many pictures with very long addresses that cannot be drawn', async () => {
         const { service } = previews({ drawCard: async (card) => {
             if(card.picture) throw Object.assign(new Error('bad'), { code: 'SHARE_DRAW_FAILED' });
             return { bytes: Buffer.from('plain') };
@@ -151,7 +157,7 @@ describe('share: the limits of the memory', function(){
         expect(await service.choose({ pictures: [last.picture] }, 0)).to.deep.equal({ waiting: false });
     });
 
-    it('draws many cards with large pictures at once', async () => {
+    itAlsoMeasures('draws many cards with large pictures at once', async () => {
         const stuck = [];
         const { service } = previews({
             describe: (n) => `https://a.example/${n}.png`,
@@ -173,7 +179,7 @@ describe('share: the limits of the memory', function(){
     this.timeout(30000);
     useFolder();
 
-    it('fetches many large pictures while the folder is slow', async () => {
+    itMeasures('fetches many large pictures while the folder is slow', async () => {
         const stuck = [];
         const client = { get: async () => ({ status: 200, headers: {}, data: (async function*(){ yield picture(4 * MB); })() }) };
         const outside = new Outside({ axios: client, dns, store: { find: async () => null, put: () => new Promise((resolve) => stuck.push(resolve)) } });
@@ -182,13 +188,13 @@ describe('share: the limits of the memory', function(){
         });
     });
 
-    it('keeps no very long address and no very long host name while a server is slow', async () => {
+    itMeasures('keeps no very long address and no very long host name while a server is slow', async () => {
         const client = { get: () => new Promise(() => {}) };
         const outside = new Outside({ axios: client, dns });
         await fill(4 * MB, 40, 5, (n) => outside.get(`https://${'a'.repeat(MB)}${n}.example/x.png`, { until: 0, freshMs: 1000 }));
     });
 
-    it('counts many clients whose address was cut out of a long header', async () => {
+    itAlsoMeasures('counts many clients whose address was cut out of a long header', async () => {
         const count = new MinuteCount(60);
         await fill(8 * MB, 10000, 500, (n) => { expect(count.allow(longText('', 16000).concat(n + '.100.100.100').slice(16000))).to.equal(true); });
         for(let n = 0; n < 59; n++) expect(count.allow('1.1.1.1')).to.equal(true);
@@ -197,7 +203,7 @@ describe('share: the limits of the memory', function(){
         expect(count.allow('1.1.1.2')).to.equal(true);
     });
 
-    it('notes many small files', async () => {
+    itAlsoMeasures('notes many small files', async () => {
         const none = async () => {};
         const own = { isDirectory: () => true, uid: process.getuid() };
         const store = new FileStore({ dir: folder, limit: 500 * MB, names: OUTSIDE_NAME },
@@ -214,13 +220,13 @@ describe('share: the limits of the memory', function(){
     this.timeout(30000);
     useFolder();
 
-    it('looks up many characters in every font', async () => {
+    itAlsoMeasures('looks up many characters in every font', async () => {
         const fonts = Object.keys(FILES).map(font);
         await fill(4 * MB, 60000, 10000, (n) => { for(const one of fonts) one.covers(0x3000 + n); }, 4 * MB);
         expect(font('cjk').covers(0x4e00)).to.equal(true);
     });
 
-    it('reads the longest list of plain tokens', async () => {
+    itAlsoMeasures('reads the longest list of plain tokens', async () => {
         const file = path.join(folder, 'long.txt');
         fs.writeFileSync(file, Array.from({ length: 170000 }, (_, n) => n.toString(36).padStart(5, 'A')).join('\n'));
         const plain = new PlainTokens(file);
@@ -246,14 +252,14 @@ describe('share: the limits of the memory', function(){
     useFolder();
 
     for(const [name, [limit, value, longKey]] of Object.entries(MEMORIES))
-        it(`holds "${name}" below ${limit} MB, its keys counted`, async () => {
+        itAlsoMeasures(`holds "${name}" below ${limit} MB, its keys counted`, async () => {
             const { service } = previews();
             await fill(limit * MB, 200, 20, (n) => { service[name].set(longKey ? longText(n, MB / 2) : 'k' + n, value(n)); });
             expect(service[name].size).to.be.above(0);
             expect(service[name].calculatedSize).to.be.within(limit * MB / 2, limit * MB);
         });
 
-    it('holds the pictures as fetched below 32 MB, however small they are', async () => {
+    itAlsoMeasures('holds the pictures as fetched below 32 MB, however small they are', async () => {
         const outside = new Outside({ axios: {}, dns });
         await fill(32 * MB, 300000, 20000, (n) => { outside.recent.set(String(n).padStart(64, '0') + '.bin', { bytes: Buffer.alloc(1), at: n }); });
         outside.recent.clear();

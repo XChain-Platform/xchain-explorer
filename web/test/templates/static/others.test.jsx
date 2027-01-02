@@ -114,10 +114,14 @@ describe('other static pages', () => {
         expect(headings[0].closest('header')).toBeTruthy();
         expect(screen.queryByRole('heading', { name: 'XChain Platform APIs' })).toBeNull();
         expect(document.getElementById('swagger-ui')).toBeTruthy();
-        expect(document.head.querySelector('link[href="/css/swagger-ui.css"]')).toBeTruthy();
 
-        const bundle = document.head.querySelector('script[src="/js/swagger-ui-bundle.js"]');
-        expect(bundle).toBeTruthy();
+        // The page adds both in an effect, a moment after the heading is shown.
+        let bundle;
+        await waitFor(() => {
+            expect(document.head.querySelector('link[href="/css/swagger-ui.css"]')).toBeTruthy();
+            bundle = document.head.querySelector('script[src="/js/swagger-ui-bundle.js"]');
+            expect(bundle).toBeTruthy();
+        });
         const destroy = vi.fn();
         window.SwaggerUIBundle = Object.assign(vi.fn(() => ({ destroy })), {
             presets: { apis: 'apis-preset' },

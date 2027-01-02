@@ -19,6 +19,7 @@ export function OverviewTab({
     plainDescription = null,
     metadataFailed = false,
     isFilePath,
+    coin,
     readText,
     id = 'token-panel',
 }) {
@@ -35,6 +36,7 @@ export function OverviewTab({
                 <PublishedInfo
                     tis={tis}
                     isFilePath={isFilePath}
+                    coin={coin}
                     plainDescription={plainDescription}
                     metadataFailed={metadataFailed}
                 />

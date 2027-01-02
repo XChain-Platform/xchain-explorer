@@ -112,6 +112,7 @@ function TokenContent({ data, client, coin, tick, overview, readPublishedText })
             plainDescription={data.plainDescription}
             metadataFailed={data.metadataFailed}
             isFilePath={isFilePath}
+            coin={coin}
             readText={readPublishedText}
         />
     );

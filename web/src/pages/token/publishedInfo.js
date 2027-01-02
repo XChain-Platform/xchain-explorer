@@ -14,6 +14,7 @@
 
 import { safeUrl } from '../../tis/safeUrl.js';
 import { MAX_CATEGORIES, MAX_FILES, textValue, tisEntries, tisListNotice } from '../../tis/tisFields.js';
+import { filePage } from './filePage.js';
 
 const START_LINES = 40;
 const START_CHARS = 4000;
@@ -38,7 +39,7 @@ function tisObject(tis) {
     return tis && typeof tis === 'object' && !Array.isArray(tis) ? tis : {};
 }
 
-export function publishedInfo(tis, isFilePath) {
+export function publishedInfo(tis, isFilePath, coin) {
     const source = tisObject(tis);
     const websiteText = textValue(source.website, true);
     const website = websiteText === undefined
@@ -54,6 +55,7 @@ export function publishedInfo(tis, isFilePath) {
         title: textValue(file.title, true) || textValue(file.name, true),
         name: textValue(file.name, true),
         type: textValue(file.type, true),
+        href: filePage(file.data_ref, coin),
     }));
 
     return {

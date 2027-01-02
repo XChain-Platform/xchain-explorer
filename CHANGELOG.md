@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Every text link of the explorer has one look, blue and underlined, from one rule in `web/src/links.css`; the footer and the bubbles keep their own look.
 - The name of an action under Latest Actions on the home page is a bubble and no longer a link.
 - Long source and test files are split into smaller parts without a change in what they do.
+- A file under Published information on a token page is a link to the file's own page, and its name shows once.
 - A network fee that is not known is left out of the transaction page and null in the API, no longer shown as 0.
 
 ## [1.0.14] - 2027-01-01

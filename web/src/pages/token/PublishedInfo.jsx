@@ -22,9 +22,9 @@ import { publishedInfo } from './publishedInfo.js';
 import styles from './publishedInfo.module.css';
 
 export function PublishedInfo({
-    tis, isFilePath, plainDescription = null, metadataFailed = false,
+    tis, isFilePath, coin, plainDescription = null, metadataFailed = false,
 }) {
-    const info = publishedInfo(tis, isFilePath);
+    const info = publishedInfo(tis, isFilePath, coin);
     const categoryNotice = tisListNotice(tis, 'categories');
     const fileNotice = tisListNotice(tis, 'files');
     const description = tis == null ? plainDescription : info.description;
@@ -77,8 +77,10 @@ export function PublishedInfo({
                     <ul className={styles['p-files']}>
                         {info.files.map((file, index) => (
                             <li key={`${file.name}:${file.type}:${index}`}>
-                                <EllipsisText as="strong">{file.title}</EllipsisText>
-                                <EllipsisText>{file.name}</EllipsisText>
+                                {file.href && file.title
+                                    ? <strong><EllipsisText as="a" href={file.href}>{file.title}</EllipsisText></strong>
+                                    : <EllipsisText as="strong">{file.title}</EllipsisText>}
+                                {file.name !== file.title ? <EllipsisText>{file.name}</EllipsisText> : null}
                                 <EllipsisText>{file.type}</EllipsisText>
                             </li>
                         ))}
